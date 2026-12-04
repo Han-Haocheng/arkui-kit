@@ -8,6 +8,14 @@
 
 > 当前版本：0.15.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
 
+### Changed
+
+- **修正包声明与 release 构建口径（#80，Closes #80）**：#73 的打包演练实测 HAR 是 byteCodeHAR（源码剥离），本笔先查官方文档再定字段，不凭现象删。
+  - **结论：`main` 保留，不声明 `types` / `files`**。[oh-package.json5 字段说明](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-oh-package-json5) 把模块级 `main` 列为**必选**（「指定加载的入口文件」）、`types` 为可选；[构建HAR](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-hvigor-build-har) 写明 `main` 定义导出入口、5.0.3.800 起默认构建字节码 HAR，包内清单由 hvigor 生成为 `"types": "Index.d.ets"` 且不带 `main`（#73 实测）。源清单 `main` 指源码入口、包内 `types` 指声明文件，官方口径下各自自洽；`types` 指向的 `.d.ets` 只在构建期生成，故不在源清单声明；`files` 不是 ohpm 字段（官方只有 `oh-exports`），HAR 裁剪走 `buildOption.packingOptions.asset` 或 `.ohpmignore`。`kit/oh-package.json5` 就地补注释写清这三条与依据。
+  - **门禁 16 收敛**：`fail=0 warn=2` → `fail=0 warn=1`——字节码形态从 `warn` 改记 `note`（官方默认形态，`.d.ets` / `ets/modules.abc` 缺了照样 FAIL），只剩「演练产物是 debug 构建」这条发布资格提示，`BUILD_MODE=release` 实测归零（`fail=0 warn=0`）。
+  - **新增发布构建开关**：`scripts/build.sh` 支持 `BUILD_MODE=release`（等价 `-p buildMode=release`，只作用于 kit HAR；`demo` HAP 仍 debug），非法值 exit 2；`docs/ci.md` §5/§6、`CONTRIBUTING.md` §5、`README.md` §9 同步。
+  - **变异自测**：`types` 改成 `IndexMissing.d.ets` → rc=1 并点名文件不存在；`main` 改成 `IndexMissing.ets` → rc=1（源清单 + 包内两处）；还原后 rc=0、`git diff` 干净。不真发布、不打 tag、不改依赖、不改 API，版本号不动。
+
 ### Breaking
 
 - **删除 10 个超期的 `Md3*` 类型别名（#71，Closes #71；`0.14.0` → `0.15.0`）**：`ar-deprecation-policy` 裁决「立即删除」（10 个全删，不续期、不冻结）。10 个 `export type Md3* = Kit*;` 纯别名连同它们的 `@deprecated` JSDoc 一起从 `kit/src/main/ets/theme/AppTheme.ets` 移除（原第 84–434 行区间），`kit/Index.ets` 的 10 个导出项同笔删掉。

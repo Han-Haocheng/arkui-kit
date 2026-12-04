@@ -10,6 +10,19 @@ HVIGOR_HOME="${HVIGOR_HOME:-/opt/deveco-sdk/cmdline-tools/hvigor}"
 OHPM_HOME="${OHPM_HOME:-/opt/deveco-sdk/cmdline-tools/ohpm}"
 NODE_HOME="${NODE_HOME:-/usr/bin}"
 
+# 构建模式（#80）：官方参数是 -p buildMode={debug|release}，且**缺省构建 HAR 就是 debug**
+# （hvigorw 文档「编译构建」扩展参数），所以本演练默认 debug；真发布必须显式 release：
+#     BUILD_MODE=release bash scripts/build.sh
+# 只作用于 kit HAR（发布物）；demo HAP 是本地演示宿主、不发布，仍按缺省 debug 构建。
+BUILD_MODE="${BUILD_MODE:-debug}"
+case "$BUILD_MODE" in
+  debug | release) ;;
+  *)
+    echo "BUILD_MODE 只接受 debug|release，实际 '${BUILD_MODE}'" >&2
+    exit 2
+    ;;
+esac
+
 echo '== 1/5 门禁（1–15 道：纯 node、离线，先于构建）=='
 node "$REPO_ROOT/scripts/check-kit-tokens.mjs"
 node "$REPO_ROOT/scripts/check-kit-imports.mjs"
@@ -51,8 +64,8 @@ run_hvigor() {
       node "$HVIGOR_HOME/hvigor/bin/hvigor.js" --no-daemon "$@" )
 }
 
-echo '== 2/5 kit → HAR（-p module=md3@default assembleHar）=='
-run_hvigor --mode module -p product=default -p module=md3@default assembleHar
+echo "== 2/5 kit → HAR（-p module=md3@default assembleHar，buildMode=${BUILD_MODE}）=="
+run_hvigor --mode module -p product=default -p module=md3@default -p "buildMode=${BUILD_MODE}" assembleHar
 mkdir -p "$REPO_ROOT/out/har"
 cp -f "$REPO_ROOT/kit/build/default/outputs/default/"*.har "$REPO_ROOT/out/har/"
 

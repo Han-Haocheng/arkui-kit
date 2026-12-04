@@ -9,12 +9,15 @@
  * 六条判据（离线：不联网、不读 git、不需要 DevEco，只要 build.sh 产出的 .har）：
  *   1) 产物存在：out/har/*.har（回落 kit/build/default/outputs/default/*.har）恰好一个，可解 gzip、条目 > 0。
  *   2) 源清单解析：kit/oh-package.json5 的 main / types 必须指向模块根下真实存在的文件。
- *   3) files 覆盖：声明的 files 必须覆盖 Index.ets 与 src/main/ets（前缀覆盖，不认 glob）；
- *      未声明 files 即 ohpm 默认（模块根下全部文件去默认忽略项），此时只要求这两个路径没被忽略。
+ *   3) files 覆盖（兜底判据）：oh-package.json5 的**官方字段表里没有 files**（只有 oh-exports，ohpm 6.1.1.816 起），
+ *      HAR 打包裁剪的正规入口是 build-profile.json5 的 buildOption.packingOptions.asset.include/exclude 或
+ *      .ohpmignore / .gitignore；所以本仓不声明 files，只按默认忽略项确认 Index.ets 与 src/main/ets 没被漏掉。
+ *      若日后真写了 files，本判据只拿它做前缀覆盖兜底，并记一条「非官方字段」warn。
  *   4) 包内清单：HAR 里的 package/oh-package.json5 必须存在，且它的 main / types（有哪个查哪个）
  *      在包内真实存在；两个都没有 = 消费者拿不到入口，FAIL。
  *   5) 入口形态对账：源清单声明的入口（Index.ets）要么原样在包里（源码 HAR），要么是 byteCodeHAR /
- *      混淆形态——后者必须有同名 .d.ets 与 ets/modules.abc，并记一条 warn（源码已剥离）。
+ *      混淆形态——后者必须有同名 .d.ets 与 ets/modules.abc。**字节码 HAR 是官方默认形态**（5.0.3.800 起，见
+ *      ide-hvigor-build-har「字节码HAR」），源码剥离属预期，故只记 note 不记 warn；缺 .d.ets / modules.abc 仍 FAIL。
  *   6) 入口可达性：入口文件里每个相对 import 目标必须在包内存在，styles.index.json 列出的每个 token
  *      文件也必须在包里——「包里少文件」当面红，不在脚本里绕过。
  *
@@ -25,7 +28,7 @@
  * 版本号对不对（第 14 道）、能不能发 ohpm（不真发布，TBD-7 仍未决策）、包体大小与混淆效果。
  *
  * 用法：node scripts/check-package.mjs [--json] [--har <path>]
- * 输出：PASS check-package har=out/har/md3.har mode=bytecode entries=55 files=default fail=0 warn=2
+ * 输出：PASS check-package har=out/har/md3.har mode=bytecode entries=44 files=default fail=0 warn=1
  * 退出码：0 = PASS / 1 = FAIL。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -202,7 +205,7 @@ if (srcManifest) {
 
   const files = srcManifest.files;
   if (files == null) {
-    notes.push('源清单未声明 files → 按 ohpm 默认（模块根下全部文件去默认忽略项）判定覆盖');
+    notes.push('源清单未声明 files（官方字段表无此字段）→ 只确认默认忽略项没漏掉 Index.ets / src/main/ets');
     for (const need of REQUIRED_COVERAGE) {
       const top = need.split('/')[0];
       if (DEFAULT_EXCLUDES.indexOf(top) >= 0) {
@@ -213,6 +216,7 @@ if (srcManifest) {
     fail('files', KIT_PACKAGE, 'files 必须是非空数组，实际 ' + JSON.stringify(files));
   } else {
     const norm = files.map((f) => String(f).replace(/^\.\//, '').replace(/\/+$/, ''));
+    warn('files', KIT_PACKAGE, 'oh-package.json5 官方字段表没有 files：ohpm 不认这个字段，HAR 打包裁剪走 build-profile.json5 的 buildOption.packingOptions.asset 或 .ohpmignore；本门禁只拿它当前缀覆盖兜底');
     const globs = norm.filter((f) => f.indexOf('*') >= 0);
     if (globs.length) warn('files', KIT_PACKAGE, 'files 含 glob（' + globs.join(', ') + '）：本门禁只认前缀覆盖，已跳过');
     for (const need of REQUIRED_COVERAGE) {
@@ -263,8 +267,11 @@ if (declaredMain && pkg.size) {
     if (!pkg.has(dEts)) notes.push('包内只有 ' + declaredMain + '、无 ' + dEts + '（源码 HAR 形态，声明文件可选）');
   } else if (byteCode && pkg.has(dEts)) {
     mode = 'bytecode';
-    warn('entry', harPath, '包内无 ' + declaredMain + '（byteCodeHAR 已剥离源码），以 ' + dEts + ' 作为对外声明；'
-      + '源清单 main 仍指源码入口，两种形态各自自洽');
+    // 官方形态，不是缺陷（#80）：字节码 HAR 默认剥离源码、由同名 .d.ets 承担对外声明；
+    // 源清单 main 的「必选」要求只作用于源码模块（ide-oh-package-json5 模块级字段说明），
+    // 包内清单由 hvigor 生成为 types: <entry>.d.ets（#73 实测），两者按官方口径各自自洽。
+    notes.push('包内无 ' + declaredMain + '（字节码 HAR 官方形态，源码已剥离），以 ' + dEts + ' 作为对外声明；'
+      + '源清单 main 指源码入口，两者自洽（#80 取证，见 kit/oh-package.json5 注释）');
     if (!pkg.has('ets/modules.abc')) fail('entry', harPath, 'byteCodeHAR 缺 ets/modules.abc：消费者没有可执行字节码');
   } else if (byteCode) {
     fail('entry', harPath, '包内既无 ' + declaredMain + ' 也无 ' + dEts + '：声明的入口在包里完全不存在');
@@ -318,7 +325,8 @@ if (pkg.size && (mode === 'bytecode' || mode === 'source')) {
       if (type !== 'har') fail('inner-manifest', harPath, 'module.json 的 module.type 应为 har，实际 ' + type);
       if (app.debug || app.buildMode === 'debug') {
         warn('publish', harPath, '演练产物是 debug 构建（module.json debug=' + Boolean(app.debug)
-          + ' buildMode=' + app.buildMode + '）：真发布要 -p buildMode=release，本门禁不判发布资格');
+          + ' buildMode=' + app.buildMode + '）：官方缺省构建 HAR 就是 debug（hvigorw -p buildMode 缺省值），'
+          + '真发布要 BUILD_MODE=release bash scripts/build.sh（等价 -p buildMode=release）；本门禁不判发布资格');
       }
     } catch (e) {
       fail('inner-manifest', harPath, 'package/src/main/module.json 不可解析：' + e.message);
@@ -346,7 +354,7 @@ const detail = {
   failures,
   warnings,
   hint: failures.length === 0 ? undefined :
-    '判据六条：产物存在（先 bash scripts/build.sh）、源清单 main/types 落地、files 覆盖 Index.ets 与 src/main/ets、'
+    '判据六条：产物存在（先 bash scripts/build.sh）、源清单 main/types 落地（main 必选、指源码入口）、'
     + '包内清单入口存在、入口形态自洽（源码 HAR / byteCodeHAR）、入口 import 与 token 文件都在包里。'
     + '红了先看包内到底缺哪个文件，别放宽判据，也别在脚本里绕过缺文件。'
 };
