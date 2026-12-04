@@ -1,31 +1,38 @@
 {
-  "note": "第 11 道门禁（scripts/check-a11y-contrast.mjs）的已知缺陷基线：只许缩小。每条都是实测不达标的 harmony-next 官方色语义对，逐条打印但不算失败；新增不达标仍然红。修好 token 后删除对应条目（脚本会提示 stale）。裁决见 issue #54。",
+  "note": "第 11 道门禁（scripts/check-a11y-contrast.mjs）的已知缺陷基线：只许缩小。每条都是实测不达标的官方色语义对，逐条打印但不算失败；新增不达标仍然红。加固项（issue #58）：每条绑定 consumers/issue/expiresAt/why，stale 与过期都转失败，比率按 max(0.05, 2%·ratio) 相对容差防漂移，条目数受 meta.entriesCeiling 单调不增约束。口径收窄见 docs/decisions/0007-a11y-contrast-gate-scope.md。",
+  "meta": {
+    "entriesCeiling": 5,
+    "lastReviewed": "2026-12-05",
+    "reviewCadence": "quarterly（每季度末复审：修 token 删条目，或续期并重写 why 与 expiresAt；节奏与 docs/ci.md §3 一致）",
+    "nextReviewBy": "2027-03-31",
+    "compositionAssumptions": [
+      "harmony-next outline=#66000000（40% 黑）/ #66FFFFFF（40% 白）是半透明前景，门禁按该 mode 的不透明 surface 底合成：light 按 #FFFFFF、dark 按 #000000。可见 outline/surface#control 的 2.85 只在纯色 surface 上成立；表面换成叠层、图片或模糊材质后结论失真，只能人测。"
+    ]
+  },
   "measuredAt": "2026-12-05",
   "wcag": "正文 >= 4.5（1.4.3 AA）/ 大字与图形 >= 3.0（1.4.3 大字、1.4.11 非文本对比）",
   "entries": [
     {
       "style": "harmony-next",
       "mode": "light",
-      "pair": "onTertiary/tertiary",
-      "ratio": 2.39,
-      "min": 4.5,
-      "why": "官方 tertiary #64BB5C 上放白色 onTertiary 只有 2.39：绿色填充+#FFFFFF 标签不达 AA（issue #54 裁决）"
-    },
-    {
-      "style": "harmony-next",
-      "mode": "dark",
-      "pair": "onTertiary/tertiary",
-      "ratio": 2.93,
-      "min": 4.5,
-      "why": "官方 dark tertiary #5BA854 上放白色 onTertiary 只有 2.93（issue #54 裁决）"
-    },
-    {
-      "style": "harmony-next",
-      "mode": "light",
       "pair": "onError/error",
       "ratio": 4.04,
       "min": 4.5,
-      "why": "官方 error #E84026 上放白色 onError 只有 4.04，差 AA 0.46（issue #54 裁决）"
+      "issue": "#58",
+      "expiresAt": "2027-03-31",
+      "why": "官方 error #E84026 上放白色 onError 只有 4.04，差 AA 0.46。消费点：Badge 错误调计数（LabelSmall 12sp）、KitText tone=error、FormField 错误文案（LabelSmall），都是正文口径，4.5 门槛正确；改色即偏离官方 facts 口径，故登记而非修值（issue #54 裁决、#58 续期）。",
+      "consumers": [
+        {
+          "path": "kit/src/main/ets/atoms/Badge.ets",
+          "line": 28,
+          "usage": "Badge 错误调容器底 error，标签走 onError（LabelSmall 12sp）"
+        },
+        {
+          "path": "kit/src/main/ets/molecules/FormField.ets",
+          "line": 49,
+          "usage": "FormField 错误文案 KitText tone=error（LabelSmall 12sp）"
+        }
+      ]
     },
     {
       "style": "harmony-next",
@@ -33,7 +40,21 @@
       "pair": "onError/error",
       "ratio": 4.26,
       "min": 4.5,
-      "why": "官方 dark error #D94838 上放白色 onError 只有 4.26（issue #54 裁决）"
+      "issue": "#58",
+      "expiresAt": "2027-03-31",
+      "why": "官方 dark error #D94838 上放白色 onError 只有 4.26。消费点同 light（Badge 错误调 / FormField 错误文案），正文口径不适用大字豁免。",
+      "consumers": [
+        {
+          "path": "kit/src/main/ets/atoms/Badge.ets",
+          "line": 28,
+          "usage": "Badge 错误调容器底 error，标签走 onError"
+        },
+        {
+          "path": "kit/src/main/ets/molecules/FormField.ets",
+          "line": 49,
+          "usage": "FormField 错误文案 KitText tone=error"
+        }
+      ]
     },
     {
       "style": "harmony-next",
@@ -41,7 +62,21 @@
       "pair": "error/surface",
       "ratio": 4.04,
       "min": 4.5,
-      "why": "错误文本色 #E84026 落在白色 surface 上只有 4.04（Text / Icon 的 error 色）"
+      "issue": "#58",
+      "expiresAt": "2027-03-31",
+      "why": "错误文本色 #E84026 落在白色 surface 上只有 4.04。消费点：KitText tone=error / KitIcon tone=error（12–14sp 正文口径），与 onError/error 同源同因，改色即偏离官方 facts 口径。",
+      "consumers": [
+        {
+          "path": "kit/src/main/ets/atoms/Text.ets",
+          "line": 64,
+          "usage": "KitText tone=error 前景色"
+        },
+        {
+          "path": "kit/src/main/ets/atoms/Icon.ets",
+          "line": 38,
+          "usage": "KitIcon tone=error 前景色"
+        }
+      ]
     },
     {
       "style": "harmony-next",
@@ -49,15 +84,49 @@
       "pair": "onPrimary/primary",
       "ratio": 3.99,
       "min": 4.5,
-      "why": "官方 dark primary #317AF7 上放白色 filled 按钮标签只有 3.99（Button filled 前景）"
+      "issue": "#58",
+      "expiresAt": "2027-03-31",
+      "why": "官方 dark primary #317AF7 上放白色 filled 按钮标签只有 3.99（独立重算 #FFFFFF on #317AF7 = 3.996，与门禁一致）。filled Button 标签与 Badge 计数是 12–14sp，不适用 WCAG 大字豁免（大字线 24px 或 18.66px bold），4.5 门槛正确。",
+      "consumers": [
+        {
+          "path": "kit/src/main/ets/atoms/Button.ets",
+          "line": 61,
+          "usage": "filled Button 标签 onPrimary（LabelLarge 14sp）"
+        },
+        {
+          "path": "kit/src/main/ets/atoms/Badge.ets",
+          "line": 28,
+          "usage": "Badge primary 调容器底 primary，标签走 onPrimary（LabelSmall 12sp）"
+        }
+      ]
     },
     {
       "style": "harmony-next",
       "mode": "light",
-      "pair": "outline/surface",
+      "pair": "outline/surface#control",
       "ratio": 2.85,
       "min": 3,
-      "why": "官方 outline #66000000（40% 黑）落在白色 surface 上只有 2.85，控件描边差 3.0 门槛 0.15"
+      "issue": "#58",
+      "expiresAt": "2027-03-31",
+      "why": "官方 outline #66000000（40% 黑）落在白色 surface 上只有 2.85，控件边界差 3.0 门槛 0.15。消费点是 Checkbox/Radio 未选中框与 Switch off track —— 唯一可达性线索，按 1.4.11 硬判、不豁免（outlined Button/Chip 的装饰描边已拆到 outline/surface#decorative 并 skipped）。修法见另单。",
+      "assumption": "outline=#66000000 按底 surface=#FFFFFF 合成（40% 黑叠白 = #999999 量级）；表面一旦变叠层/图片/模糊材质，2.85 即失真。",
+      "consumers": [
+        {
+          "path": "kit/src/main/ets/atoms/Checkbox.ets",
+          "line": 125,
+          "usage": "Checkbox 未选中边框"
+        },
+        {
+          "path": "kit/src/main/ets/atoms/Radio.ets",
+          "line": 110,
+          "usage": "Radio 未选中边框"
+        },
+        {
+          "path": "kit/src/main/ets/atoms/Switch.ets",
+          "line": 101,
+          "usage": "Switch off track"
+        }
+      ]
     }
   ]
 }
