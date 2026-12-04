@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- **第 11 道门禁：跨风格语义色对比度（#54，Closes #54）**：`scripts/check-a11y-contrast.mjs` 纯 node 读两套 token（按 `kit/src/main/ets/tokens/styles.index.json` 枚举），按 WCAG 2.x 相对亮度算 **28 组语义对 × 2 风格 × 明暗 = 112 项**：正文 ≥4.5、大字/图形 ≥3.0；输出 `pairs=112 fail=0 known=7 skipped=4`，`--json` 给结构化的 `{ok,pairs,failures:[{style,mode,pair,ratio,min}]}`，失败时 exit 1 并逐条列出。
+  - **半透明前景按 `#AARRGGBB`（ArkUI/HarmonyOS 的 alpha 前置）合成到底色再算，不是跳过**：harmony-next 的 `onSurface=#E5000000` / `onSurfaceVariant=#99000000` / `outline=#66000000` 都是半透明，跳过会得到假绿（本轮 20 项实际走了合成）。
+  - **实测结论（如实报红，未放宽阈值、未剔对）**：md3 明暗全绿；**harmony-next 官方色有 7 个槽位不达 AA** —— `onTertiary/tertiary`（light 2.39 / dark 2.93）、`onError/error`（4.04 / 4.26）、`error/surface`（4.04）、`onPrimary/primary`（dark 3.99）、`outline/surface`（light 2.85）。逐条登记在 `scripts/a11y-contrast-baseline.json`（只降不升的棘轮，每条带 ratio 与理由，运行时照样逐条打印），**新增不达标即红**；修好 token 后删对应条目，并可给门禁加 `--strict` 转回硬红。
+  - 装饰性色跳过且打印理由：`outlineVariant`（Divider 专用，WCAG 1.4.11 装饰豁免）、`scrim`、`shadow`、`transparent`。
+  - 接进 `scripts/build.sh` 与 `.github/workflows/ci.yml`（step 重排为 `gate N/11`）；`docs/ci.md` 门禁清单 10 → 11 道。
+  - **能力边界**：本门禁只判 token 层语义对，算不出「真实渲染时背后是什么」——叠加层、模糊材质后的背景、图片底、渐变上的文字，以及 TalkBack 朗读顺序、色弱可读性仍只能设备实测（`docs/ci.md` §3）。
+
 ### Changed
 
 - **Drawer / SideSheet 改官方侧边半模态，材质生效（#53，0.11.0 → 0.12.0，Closes #53）**：`KitDrawer` / `KitSideSheet` 的模态档从自绘 `scrim` + 滑入改为 `bindSheet` + `preferType: SheetType.SIDE`，材质在官方「半模态转场」生效位上自动生效。

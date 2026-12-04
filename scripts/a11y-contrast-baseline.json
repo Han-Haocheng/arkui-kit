@@ -1,0 +1,63 @@
+{
+  "note": "第 11 道门禁（scripts/check-a11y-contrast.mjs）的已知缺陷基线：只许缩小。每条都是实测不达标的 harmony-next 官方色语义对，逐条打印但不算失败；新增不达标仍然红。修好 token 后删除对应条目（脚本会提示 stale）。裁决见 issue #54。",
+  "measuredAt": "2026-12-05",
+  "wcag": "正文 >= 4.5（1.4.3 AA）/ 大字与图形 >= 3.0（1.4.3 大字、1.4.11 非文本对比）",
+  "entries": [
+    {
+      "style": "harmony-next",
+      "mode": "light",
+      "pair": "onTertiary/tertiary",
+      "ratio": 2.39,
+      "min": 4.5,
+      "why": "官方 tertiary #64BB5C 上放白色 onTertiary 只有 2.39：绿色填充+#FFFFFF 标签不达 AA（issue #54 裁决）"
+    },
+    {
+      "style": "harmony-next",
+      "mode": "dark",
+      "pair": "onTertiary/tertiary",
+      "ratio": 2.93,
+      "min": 4.5,
+      "why": "官方 dark tertiary #5BA854 上放白色 onTertiary 只有 2.93（issue #54 裁决）"
+    },
+    {
+      "style": "harmony-next",
+      "mode": "light",
+      "pair": "onError/error",
+      "ratio": 4.04,
+      "min": 4.5,
+      "why": "官方 error #E84026 上放白色 onError 只有 4.04，差 AA 0.46（issue #54 裁决）"
+    },
+    {
+      "style": "harmony-next",
+      "mode": "dark",
+      "pair": "onError/error",
+      "ratio": 4.26,
+      "min": 4.5,
+      "why": "官方 dark error #D94838 上放白色 onError 只有 4.26（issue #54 裁决）"
+    },
+    {
+      "style": "harmony-next",
+      "mode": "light",
+      "pair": "error/surface",
+      "ratio": 4.04,
+      "min": 4.5,
+      "why": "错误文本色 #E84026 落在白色 surface 上只有 4.04（Text / Icon 的 error 色）"
+    },
+    {
+      "style": "harmony-next",
+      "mode": "dark",
+      "pair": "onPrimary/primary",
+      "ratio": 3.99,
+      "min": 4.5,
+      "why": "官方 dark primary #317AF7 上放白色 filled 按钮标签只有 3.99（Button filled 前景）"
+    },
+    {
+      "style": "harmony-next",
+      "mode": "light",
+      "pair": "outline/surface",
+      "ratio": 2.85,
+      "min": 3,
+      "why": "官方 outline #66000000（40% 黑）落在白色 surface 上只有 2.85，控件描边差 3.0 门槛 0.15"
+    }
+  ]
+}

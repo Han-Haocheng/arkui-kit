@@ -1,7 +1,8 @@
 # 轻门禁 CI：runner 上没有 DevEco SDK / hvigor，所以这里 **不构建** HAR/HAP。
 # 只挡「可以不装工具链就判定」的问题：token 数值分叉、跨包导入越界、层级依赖方向、JSON 语法、文档路径漂移、
 # 色板生成块漂移、事实页上游版本过期、PR 卫生（issue 关联 / 分支名 / 提交信息）、布局稳定性（无确定尺寸的 Stack + 100% 子节点）、
-# 组件纯度（组件目录不得出现风格 id / style() / curves / uiMaterial / overlayMode 等风格判断）。
+# 组件纯度（组件目录不得出现风格 id / style() / curves / uiMaterial / overlayMode 等风格判断）、
+# 语义色对比度（两套风格 × 明暗的语义色对按 WCAG 2.x：正文 ≥4.5、大字/图形 ≥3.0）。
 # 能挡什么 / 挡不住什么 / 本地降级 / 接 self-hosted runner 的升级路径见 docs/ci.md。
 name: ci
 
@@ -34,9 +35,9 @@ jobs:
         with:
           node-version: "20"
 
-      # 门禁 1/10 —— token 数值源（md3.tokens.json）的 sha256 必须等于仓内 tokens.hash。
+      # 门禁 1/11 —— token 数值源（md3.tokens.json）的 sha256 必须等于仓内 tokens.hash。
       # 红 = 改了 token 数值却没 bump version / 没写 CHANGELOG / 没更新 tokens.hash。
-      - name: gate 1/10 token hash
+      - name: gate 1/11 token hash
         run: |
           set -euo pipefail
           if [ ! -f scripts/check-kit-tokens.mjs ]; then
@@ -45,9 +46,9 @@ jobs:
           fi
           node scripts/check-kit-tokens.mjs --json
 
-      # 门禁 2/10 —— kit 包内 import 不得越出模块根；消费方不得相对路径引用 kit 源码，也不得走深路径。
+      # 门禁 2/11 —— kit 包内 import 不得越出模块根；消费方不得相对路径引用 kit 源码，也不得走深路径。
       # 用 if 而不是让前面的红短路：十道门禁一轮全跑完，一次看到全部红点。
-      - name: gate 2/10 kit import boundaries
+      - name: gate 2/11 kit import boundaries
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -57,9 +58,9 @@ jobs:
           fi
           node scripts/check-kit-imports.mjs --json
 
-      # 门禁 3/10 —— 层级依赖方向：tokens < theme < atoms < molecules < organisms；
+      # 门禁 3/11 —— 层级依赖方向：tokens < theme < atoms < molecules < organisms；
       # 禁向上依赖、kit 引 demo、demo 绕桶（只许 from '@arkui-kit/md3'）与 export *。
-      - name: gate 3/10 layer dependencies
+      - name: gate 3/11 layer dependencies
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -69,8 +70,8 @@ jobs:
           fi
           node scripts/check-layer-deps.mjs --json
 
-      # 门禁 4/10 —— 仓内所有 *.json / *.json5 可解析（json5 为近似校验：去注释 + 去尾逗号）。
-      - name: gate 4/10 json and json5 parse
+      # 门禁 4/11 —— 仓内所有 *.json / *.json5 可解析（json5 为近似校验：去注释 + 去尾逗号）。
+      - name: gate 4/11 json and json5 parse
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -80,8 +81,8 @@ jobs:
           fi
           node .github/scripts/check-json-validity.mjs --json
 
-      # 门禁 5/10 —— README / docs/*.md / ATOMIC.md 里反引号包裹的仓内相对路径必须存在。
-      - name: gate 5/10 doc paths
+      # 门禁 5/11 —— README / docs/*.md / ATOMIC.md 里反引号包裹的仓内相对路径必须存在。
+      - name: gate 5/11 doc paths
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -91,8 +92,8 @@ jobs:
           fi
           node .github/scripts/check-doc-paths.mjs --json
 
-      # 门禁 6/10 —— 色板生成块漂移：tokens.schemes ↔ AppTheme 生成块必须逐字一致（离线，不装依赖）。
-      - name: gate 6/10 schemes drift
+      # 门禁 6/11 —— 色板生成块漂移：tokens.schemes ↔ AppTheme 生成块必须逐字一致（离线，不装依赖）。
+      - name: gate 6/11 schemes drift
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -102,8 +103,8 @@ jobs:
           fi
           node scripts/gen-schemes.mjs --check --json
 
-      # 门禁 7/10 —— 事实页上游版本：docs/facts/md3-upstream-*.md 的 upstream: 必须等于 token 的 upstreamVersion。
-      - name: gate 7/10 facts upstream version
+      # 门禁 7/11 —— 事实页上游版本：docs/facts/md3-upstream-*.md 的 upstream: 必须等于 token 的 upstreamVersion。
+      - name: gate 7/11 facts upstream version
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -113,9 +114,9 @@ jobs:
           fi
           node scripts/check-facts-version.mjs --json
 
-      # 门禁 8/10 —— PR 卫生：PR body 必须 Closes/Refs #N、分支名白名单前缀、提交信息 conventional commit。
+      # 门禁 8/11 —— PR 卫生：PR body 必须 Closes/Refs #N、分支名白名单前缀、提交信息 conventional commit。
       # GITHUB_EVENT_NAME / GITHUB_EVENT_PATH / GITHUB_REF 由 runner 自动注入；缺上下文时脚本自动降级。
-      - name: gate 8/10 pr hygiene
+      - name: gate 8/11 pr hygiene
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -125,10 +126,10 @@ jobs:
           fi
           node scripts/check-pr-hygiene.mjs --json
 
-      # 门禁 9/10 —— 布局稳定性：尺寸链缺宽/高的 Stack 里不得直接放 .width('100%') / .height('100%') 子节点。
+      # 门禁 9/11 —— 布局稳定性：尺寸链缺宽/高的 Stack 里不得直接放 .width('100%') / .height('100%') 子节点。
       # 百分比按「最近一个设置了确定尺寸的祖先」解析，而 Stack 自身尺寸取最大子节点 —— 父子互决，
       # 按压时新增的状态层就会把容器撑大、挤开邻居（#33）。状态层/遮罩请用 .overlay()，不进布局。
-      - name: gate 9/10 layout stability
+      - name: gate 9/11 layout stability
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -138,9 +139,9 @@ jobs:
           fi
           node scripts/check-layout-stability.mjs --json
 
-      # 门禁 10/10 —— 组件纯度：组件目录（atoms/molecules/organisms）不得出现风格 id、style()、AppTheme.styleId、
+      # 门禁 10/11 —— 组件纯度：组件目录（atoms/molecules/organisms）不得出现风格 id、style()、AppTheme.styleId、
       # curves.、fontFamily(、ImmersiveStyle.、uiMaterial、overlayMode —— 风格差异一律在 theme/ 分发，靠 AppTheme 的语义入口收口（#49）。
-      - name: gate 10/10 component purity
+      - name: gate 10/11 component purity
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -149,3 +150,16 @@ jobs:
             exit 1
           fi
           node scripts/check-component-purity.mjs --json
+
+      # 门禁 11/11 —— 语义色对比度：两套风格 × 明暗的语义对按 WCAG 2.x 算（正文 ≥4.5、大字/图形 ≥3.0）。
+      # 半透明前景（harmony-next 的 #AARRGGBB）先合成到底色再算；outlineVariant 等装饰色跳过并打印理由。
+      # harmony-next 官方色的已知缺口登记在 scripts/a11y-contrast-baseline.json（只许缩小的棘轮），新增不达标即红。
+      - name: gate 11/11 a11y contrast
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [ ! -f scripts/check-a11y-contrast.mjs ]; then
+            echo "::error file=scripts/check-a11y-contrast.mjs::门禁脚本缺失（被删除或改路径），按失败处理"
+            exit 1
+          fi
+          node scripts/check-a11y-contrast.mjs --json
