@@ -14,7 +14,7 @@
  *
  * 四态：normal / active / inactive / disabled（由调用方决定是否响应）。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
@@ -43,7 +43,7 @@ export struct KitTabs {
   emptyContent() {
   }
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

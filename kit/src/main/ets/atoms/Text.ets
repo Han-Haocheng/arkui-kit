@@ -7,7 +7,7 @@
  * 4.04（light）/ 4.26（dark），AA 差 0.46 / 0.24；官方色值不动，换的是「哪个角色配哪个底」。
  * 非文本图形（图标、圆点）仍用官方 error，按 1.4.11 的 3.0 门槛判，见 KitIcon。
  */
-import { AppTheme, Md3ColorScheme, Md3TypeScale } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme, KitTypeScale } from '../theme/AppTheme';
 
 export enum KitTextScale {
   LabelSmall = 0,
@@ -38,11 +38,11 @@ export struct KitText {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
-  private typeOf(): Md3TypeScale {
+  private typeOf(): KitTypeScale {
     if (this.textScale === KitTextScale.LabelSmall) {
       return AppTheme.typography.labelSmall;
     }

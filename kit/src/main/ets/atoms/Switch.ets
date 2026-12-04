@@ -8,7 +8,7 @@
  * 热区：外层容器宽高都取 size.touch.min（48vp），轨道视觉尺寸 48×28 可小于热区（spec §4.0 可访问性①）。
  * 几何：全部由 spacing（4vp 栅格）组合而成，本文件无字面色值、无裸 opacity、无像素字面量。
  */
-import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitSwitch {
@@ -40,7 +40,7 @@ export struct KitSwitch {
     });
   }
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

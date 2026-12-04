@@ -12,7 +12,7 @@
  *
  * 四态：hidden / visible / confirm / cancel（按钮各自回调）。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitButton, KitButtonVariant } from '../atoms/Button';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
@@ -36,7 +36,7 @@ struct KitDialogPanel {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
@@ -85,7 +85,7 @@ export struct KitDialog {
 
   private controller: CustomDialogController | undefined = undefined;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

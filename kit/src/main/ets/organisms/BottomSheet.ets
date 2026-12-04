@@ -12,7 +12,7 @@
  *
  * 四态：hidden / visible / dragging（系统拖拽条）/ disabled（由调用方决定不置 visible）。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
@@ -32,7 +32,7 @@ export struct KitBottomSheet {
   emptyContent() {
   }
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

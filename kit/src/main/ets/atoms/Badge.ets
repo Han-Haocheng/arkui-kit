@@ -9,7 +9,7 @@
  * dot 是非文本图形（1.4.11，3.0 门槛），保留官方 error —— errorContainer 落在 surface 上只有
  * 1.2 左右，圆点会看不见。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitText, KitTextScale, KitTextTone } from './Text';
 
 export enum KitBadgeTone {
@@ -26,7 +26,7 @@ export struct KitBadge {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

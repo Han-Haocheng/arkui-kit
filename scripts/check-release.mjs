@@ -21,14 +21,14 @@
  *   - 顶部标题是 ## [Unreleased] 时，段内必须有一行「当前版本：0.13.0」（门禁只认这一种锚点行）。
  *
  * 过期废弃项（overdue）与 CHANGELOG 结构缺陷（重复的 Unreleased 标题、发布标题逆序）默认只报 warning：
- * 本仓 10 个 Md3* 别名计划 v0.5.0 移除、已过期但按裁决不许擅自删除，所以不拿它卡主干；
+ * 0.15.0（#71）删完 10 个 Md3* 别名后本仓 deprecated=0 / registered=0 / overdue=0，不再有历史欠账；
  * --strict 下 warning 一律转 FAIL（与第 11 / 13 道同一套 --strict 口径）。
  *
  * 能力边界（本门禁不管）：版本号该取 minor 还是 patch、该不该发版、推不推 tag、上不上 ohpm
  * （TBD-7 仍待决策）、HAR/HAP 产物里的版本戳与内容是否一致、CHANGELOG 文案写得好不好。
  *
  * 用法：node scripts/check-release.mjs [--json] [--strict]
- * 输出：version=0.13.0 sources=4 fail=0 warn=10 deprecated=10 registered=10 overdue=10
+ * 输出：version=0.15.0 sources=4 fail=0 warn=2 deprecated=0 registered=0 overdue=0
  * 退出码：0 = PASS / 1 = FAIL。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';

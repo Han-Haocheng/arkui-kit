@@ -33,7 +33,7 @@
  * 热区：标准档本件不画可点控件；模态档系统遮罩与右滑承接关闭（≥48vp，spec §4.0 可访问性①）。
  * 无字面色值 / 无裸 opacity / 无裸像素：底色 surfaceContainerLow、圆角与间距全取 token。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
@@ -59,7 +59,7 @@ export struct KitDrawer {
   emptyContent() {
   }
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

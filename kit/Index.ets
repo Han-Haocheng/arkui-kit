@@ -8,7 +8,8 @@
 
 import { MaterialRole } from './src/main/ets/theme/AppMaterial';
 
-// v0.4.0（breaking）：契约组件 struct 与组件级枚举由 Md3* 改为 Kit*；Md3* 只剩 theme 类型别名（@deprecated，v0.5.0 起移除）。
+// v0.4.0（breaking）：契约组件 struct 与组件级枚举由 Md3* 改为 Kit*。
+// v0.15.0（breaking）：theme 层 10 个 `Md3*` 类型别名全部删除（#71），只剩 Md3SchemeId / Md3ThemeMode / Md3SchemeEntry 这三个真类型。
 // ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度 + #28 增补的 2 个抽屉与侧板 = 28 个）----
 export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
 export { KitBadge, KitBadgeTone } from './src/main/ets/atoms/Badge';
@@ -49,32 +50,22 @@ export { KitSideSheet } from './src/main/ets/organisms/SideSheet';
 export {
   AppTheme,
   Md3ThemeMode,
-  // 风格/色板 id：Kit* 为类型中性名，Md3* 保留为过渡别名（仅为兼容旧代码，v0.5.0 起移除）
+  // 风格/色板 id：Kit* 为类型中性名；Md3SchemeId / Md3SchemeEntry 是真类型定义（不是别名），0.15.0 起为唯一名字
   KitStyleId,
   KitSchemeId,
   Md3SchemeId,
   Md3SchemeEntry,
-  // token 表类型：Kit* 为准，Md3* 是 @deprecated 别名（仅为兼容旧代码，v0.5.0 起移除）
+  // token 表类型：Kit* 为唯一名字（0.15.0 起 Md3* 别名已删除，见 CHANGELOG Breaking）
   KitColorScheme,
-  Md3ColorScheme,
   KitRadius,
-  Md3Radius,
   KitSpacing,
-  Md3Spacing,
   KitTypography,
-  Md3Typography,
   KitTypeScale,
-  Md3TypeScale,
   KitElevation,
-  Md3Elevation,
   KitShadow,
-  Md3Shadow,
   KitMotion,
-  Md3Motion,
   KitCurves,
-  Md3Curves,
   KitMaterialTokens,
-  Md3MaterialTokens,
   KitState,
   // #47 能力字段：状态叠法 / 分割线 / spring easing（组件在 #48 / #49 消费）
   KitStateOverlayMode,

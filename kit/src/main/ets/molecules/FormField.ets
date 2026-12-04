@@ -3,7 +3,7 @@
  *
  * 四态：normal / focused / error（error 非空时显示错误文案）/ disabled。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
@@ -19,7 +19,7 @@ export struct KitFormField {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

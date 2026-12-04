@@ -70,7 +70,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 写入口只有五个（`setStyle` / `setMode` / `setScheme` / `setSystemDark` / `setReduceMotion`），getter 全部无副作用；组件里不要直接读 `AppStorage` 的 `md3.*`，用上面的只读面。
 
-**类型名**：v0.3.0 起对外类型统一为 `Kit*`（`KitColorScheme` / `KitRadius` / `KitElevation` / `KitState` …）；v0.4.0 起契约组件 struct 与组件级枚举也统一为 `Kit*`（`KitButton` / `KitTextTone` / `KitSection` …）。`Md3*` 只剩 theme 层类型别名（`@deprecated`，仅为兼容旧代码，**v0.5.0 起移除**）。
+**类型名**：v0.3.0 起对外类型统一为 `Kit*`（`KitColorScheme` / `KitRadius` / `KitElevation` / `KitState` …）；v0.4.0 起契约组件 struct 与组件级枚举也统一为 `Kit*`（`KitButton` / `KitTextTone` / `KitSection` …）。v0.15.0（breaking，#71）起 theme 层的 10 个 `Md3*` 类型别名已**全部删除**，只剩 `Md3SchemeId` / `Md3ThemeMode` / `Md3SchemeEntry` 这三个真类型；旧代码按 `Md3*` → `Kit*` 改名即可（对照见 `CHANGELOG.md` 的 `### Breaking` 与 `DEPRECATIONS.md` 的「已移除记录」）。
 
 **风格 vs 色板（两个维度）**：风格维度的入口是 `AppTheme.setStyle(id)`（v0.3.0 落地；v0.7.0 起有 `'md3'` 与 `'harmony-next'` 两套），**色板只在 `style='md3'` 下有效**（`harmony-next` 不声明色板子维度）；**鸿蒙 NEXT 风格**（`harmony-next`，v0.7.0 落地）是第二套设计语言：品牌色 `sys.color.brand` = `#0A59F7`（明）/ `#317AF7`（暗），圆角/字阶/间距/动效曲线按官方档换表，**组件零改动**——只做到「数值对齐」，五项 token 表达不了的差异见 §4.7 与 `docs/facts/harmony-next-upstream.md`。另：品牌色官方值出处 `design-guides/color-0000001776857164`《系统基础与语义 Token 全量表》；`#007DFF` 是 TextInput 光标/手柄的默认值，**不是**品牌色。MD3 内部可换色板（`default` 紫 / `green` / `blue` / `orange`）——换色板只换 tokens 的 `scheme` 段；换风格才换 token 表 + theme 映射表，组件契约不动。
 

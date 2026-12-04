@@ -4,14 +4,14 @@
  * route 名 pages/MinimalInstall；证明「一条 HAR 依赖 + 一次 AppTheme.setMode」即可渲染，
  * 不需要拷贝 tokens/theme/atoms 源码，也不需要第二套宿主工程。
  */
-import { AppTheme, KitButton, KitButtonVariant, Md3ColorScheme, KitText, KitTextScale, KitTextTone, Md3ThemeMode } from '@arkui-kit/md3';
+import { AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitText, KitTextScale, KitTextTone, Md3ThemeMode } from '@arkui-kit/md3';
 
 @Entry
 @Component
 struct MinimalInstall {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

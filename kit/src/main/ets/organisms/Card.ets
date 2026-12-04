@@ -4,7 +4,7 @@
  * 四态：normal / pressed（点击反馈，时长取 motion.duration.short4）/ disabled / selected。
  * 约定：颜色、圆角、阴影全部取自 AppTheme。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 
 export enum KitCardVariant {
   Filled = 0,
@@ -29,7 +29,7 @@ export struct KitCard {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
   @State pressed: boolean = false;

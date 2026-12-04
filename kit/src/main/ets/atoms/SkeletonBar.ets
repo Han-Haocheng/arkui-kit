@@ -3,7 +3,7 @@
  *
  * 用法：KitSkeletonBar({ width: '72%' })；宽度可以传百分比或数值。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitSkeletonBar {
@@ -15,7 +15,7 @@ export struct KitSkeletonBar {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

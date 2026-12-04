@@ -14,7 +14,7 @@
  * 事件：只上报 onSelect(index)，选中态由调用方回写（H3：组件不持跨页状态）。不实现路由。
  * 热区：每个 item 高 ≥ size.touch.min(48vp)；几何全部由 spacing 组合，无字面色值 / 无裸 opacity。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitIcon } from '../atoms/Icon';
 import { KitBadge } from '../atoms/Badge';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
@@ -38,7 +38,7 @@ export struct KitNavigationRail {
   @State pressedIndex: number = -1;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

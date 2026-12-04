@@ -3,7 +3,7 @@
  *
  * 四态：normal / focused（TextInput 原生光标）/ filled（有值显示清除）/ disabled。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitIcon } from '../atoms/Icon';
 import { KitTextTone } from '../atoms/Text';
 
@@ -19,7 +19,7 @@ export struct KitSearchField {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

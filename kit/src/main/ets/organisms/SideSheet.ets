@@ -32,7 +32,7 @@
  * 圆角：官方 specs 未给 side sheet 圆角（只有 max-width 与内边距），内边取 radius.lg 自行定档。
  * 热区：标准档模态遮罩整块由系统承接点击关闭；内容槽由宿主保证 ≥48vp。无字面色值 / 无裸 opacity / 无裸像素。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
@@ -60,7 +60,7 @@ export struct KitSideSheet {
   emptyContent() {
   }
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

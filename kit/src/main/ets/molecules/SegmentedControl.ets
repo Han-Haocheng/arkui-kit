@@ -3,7 +3,7 @@
  *
  * 四态：normal / selected / unselected / disabled。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
@@ -16,7 +16,7 @@ export struct KitSegmentedControl {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

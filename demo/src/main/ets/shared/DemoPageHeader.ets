@@ -23,7 +23,7 @@
  * 页面壳 pages/*.ets 允许 import 它，pages/ 之间互不 import。
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
-import { AppTheme, AppMaterial, KitButton, KitButtonVariant, Md3ColorScheme, Md3SchemeId, KitStyleId, KitIcon, KitText, KitTextScale, KitTextTone, Md3ThemeMode, KitTopBar } from '@arkui-kit/md3';
+import { AppTheme, AppMaterial, KitButton, KitButtonVariant, KitColorScheme, Md3SchemeId, KitStyleId, KitIcon, KitText, KitTextScale, KitTextTone, Md3ThemeMode, KitTopBar } from '@arkui-kit/md3';
 import { uiMaterial } from '@kit.ArkUI';
 
 /** 主题模式三选一（数组顺序即面板顺序）。 */
@@ -58,7 +58,7 @@ export struct DemoSettingsButton {
   @StorageLink('demo.style') demoStyle: KitStyleId = 'md3';
   @State showSettings: boolean = false;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

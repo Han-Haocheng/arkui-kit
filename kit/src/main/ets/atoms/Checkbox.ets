@@ -8,7 +8,7 @@
  * 热区 ≥ size.touch.min（48vp）：方框 20 是视觉尺寸，晕圈把热区撑到 48。
  * 几何：由 spacing 组合（16+4=20）；方框圆角取 radius.xs，与 MD3 的 2dp 圆角口径同档。
  */
-import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitCheckbox {
@@ -24,7 +24,7 @@ export struct KitCheckbox {
   @State pressed: boolean = false;
   @State hovered: boolean = false;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
