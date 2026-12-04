@@ -9,7 +9,7 @@
 import { MaterialRole } from './src/main/ets/theme/AppMaterial';
 
 // v0.4.0（breaking）：契约组件 struct 与组件级枚举由 Md3* 改为 Kit*；Md3* 只剩 theme 类型别名（@deprecated，v0.5.0 起移除）。
-// ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 = 19 个）----
+// ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 = 23 个）----
 export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
 export { KitBadge, KitBadgeTone } from './src/main/ets/atoms/Badge';
 export { KitSpinner, KitSpinnerSize } from './src/main/ets/atoms/Spinner';
@@ -24,6 +24,11 @@ export { KitEmptyState } from './src/main/ets/molecules/EmptyState';
 export { KitFormField } from './src/main/ets/molecules/FormField';
 export { KitSearchField } from './src/main/ets/molecules/SearchField';
 export { KitSegmentedControl } from './src/main/ets/molecules/SegmentedControl';
+// 反馈与菜单（#14）：状态层叠 AppTheme.state.*（禁裸 opacity）/ 禁用取 state.disabledContent / 热区 ≥ 48vp
+export { KitSnackbar } from './src/main/ets/molecules/Snackbar';
+export { KitTooltip, KitTooltipPosition } from './src/main/ets/molecules/Tooltip';
+export { KitMenu, KitMenuItem } from './src/main/ets/molecules/Menu';
+export { KitChip, KitChipVariant } from './src/main/ets/molecules/Chip';
 export { KitCard, KitCardVariant } from './src/main/ets/organisms/Card';
 export { KitSectionList, KitSection } from './src/main/ets/organisms/SectionList';
 export { KitTopBar } from './src/main/ets/organisms/TopBar';

@@ -18,6 +18,21 @@
 
 ### Added
 
+- **新增四个反馈与菜单分子（#14）**：`KitSnackbar` / `KitTooltip` / `KitMenu` / `KitChip`
+  （`kit/src/main/ets/molecules/{Snackbar,Tooltip,Menu,Chip}.ets`，`kit/Index.ets` 具名导出，契约组件 19 → 23）。
+  - `KitSnackbar`：M3 轻提示（`inverseSurface` 底 + `inverseOnSurface` 字、可选动作按钮、`duration` 毫秒后自动消失，
+    ≤0 常驻）；`show` 取 **@Prop 单向受控**而非 @Link——H3 禁组件持跨页状态，到点只上报 `onHide`；
+    自绘而不走系统 Toast（Toast 的时长 / 动作按钮 / 底部内缩三样都不可控）。
+  - `KitTooltip`：M3 plain tooltip，悬停进即显、触摸端长按后显、松手即收；`placement` 只 Above/Below 两档
+    （H4 不给任意像素定位），文案走 `ResourceStr`，不自带动画库。
+  - `KitMenu`：锚点定位（`anchorX/anchorY` 由调用方给）+ `KitMenuItem[]` 列表 + 选中态用状态层
+    （`onSurface`@`state.hover` + 前置 ✓），分隔线用 `KitDivider`；不实现路由 / 页面跳转 / 关闭策略，点选只上报 `onSelect`。
+  - `KitChip`：assist + filter 两型（`variant: KitChipVariant`），filter 支持受控 `selected`；assist 传 `selected` 不生效（不出假态）。
+  - 四者状态层一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，禁用取 `state.disabledContent`，
+    热区 ≥ `size.touch.min`(48vp)；四个文件无字面色值 / 无裸 opacity。demo `Molecules` 页加四个展示块
+    （含 disabled / selected / 分隔线 / 禁用项示例），分页计数 6 → 10。
+  - 文档：spec §4.17 新增逐组件表与共性口径，README §5.11–§5.14 与 §6 四态矩阵补 4 行。
+  - token 数值零变更，`kit/oh-package.json5` 版本不动（`check-kit-tokens` 的 sha256 不受影响）。
 - **`KitTabs` 支持沉浸光感（#11）**：内部由自绘 Tab 栏换成真 `Tabs`
   （`barPosition: BarPosition.End` / `vertical(false)` / `barOverlap(true)` + `barFloatingStyle.systemMaterial`，
   官方原文：应用级 metadata ENABLE 不会让底部页签默认出材质，必须显式设 `barFloatingStyle`）。
