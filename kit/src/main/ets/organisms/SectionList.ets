@@ -1,20 +1,20 @@
 /**
- * Md3SectionList —— 分组列表有机体：分组标题 + ListItem + 分割线归属。
+ * KitSectionList —— 分组列表有机体：分组标题 + ListItem + 分割线归属。
  *
  * 四态：normal / 有选中项 / 空分组 / disabled（沿用 ListItem 四态）。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
-import { Md3ListItem } from '../molecules/ListItem';
+import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
+import { KitListItem } from '../molecules/ListItem';
 
-export interface Md3Section {
+export interface KitSection {
   title: string;
   items: string[];
 }
 
 @Component
-export struct Md3SectionList {
-  @Prop sections: Md3Section[] = [];
+export struct KitSectionList {
+  @Prop sections: KitSection[] = [];
   @Prop selected: string = '';
 
   onItemTap: (title: string, sectionTitle: string) => void = () => {};
@@ -27,12 +27,12 @@ export struct Md3SectionList {
 
   build() {
     Column({ space: AppTheme.spacing.lg }) {
-      ForEach(this.sections, (section: Md3Section) => {
+      ForEach(this.sections, (section: KitSection) => {
         Column({ space: AppTheme.spacing.xs }) {
-          Md3Text({ content: section.title, textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+          KitText({ content: section.title, textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Column() {
             ForEach(section.items, (item: string, index: number) => {
-              Md3ListItem({
+              KitListItem({
                 title: item,
                 showDivider: index < section.items.length - 1,
                 selected: this.selected === item,
@@ -49,7 +49,7 @@ export struct Md3SectionList {
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
-      }, (section: Md3Section) => section.title)
+      }, (section: KitSection) => section.title)
     }
     .width('100%')
   }

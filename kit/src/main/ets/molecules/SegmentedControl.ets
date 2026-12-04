@@ -1,13 +1,13 @@
 /**
- * Md3SegmentedControl —— 单选分段分子：一排可点 chip，单选用 secondaryContainer。
+ * KitSegmentedControl —— 单选分段分子：一排可点 chip，单选用 secondaryContainer。
  *
  * 四态：normal / selected / unselected / disabled。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
+import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
-export struct Md3SegmentedControl {
+export struct KitSegmentedControl {
   @Prop items: string[] = [];
   @Prop selectedIndex: number = 0;
   @Prop isEnabled: boolean = true;
@@ -24,10 +24,10 @@ export struct Md3SegmentedControl {
     Row({ space: AppTheme.spacing.xs }) {
       ForEach(this.items, (item: string, index: number) => {
         Row() {
-          Md3Text({
+          KitText({
             content: item,
-            textScale: Md3TextScale.LabelSmall,
-            tone: index === this.selectedIndex ? Md3TextTone.OnSecondaryContainer : Md3TextTone.OnSurfaceVariant
+            textScale: KitTextScale.LabelSmall,
+            tone: index === this.selectedIndex ? KitTextTone.OnSecondaryContainer : KitTextTone.OnSurfaceVariant
           })
         }
         .padding({

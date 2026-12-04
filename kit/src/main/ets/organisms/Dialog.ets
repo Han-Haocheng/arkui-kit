@@ -1,14 +1,14 @@
 /**
- * Md3Dialog —— 对话框有机体：遮罩 + 面板 + 标题/正文 + 动作区。
+ * KitDialog —— 对话框有机体：遮罩 + 面板 + 标题/正文 + 动作区。
  *
  * 四态：hidden / visible / confirm / cancel（按钮各自回调）。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Button, Md3ButtonVariant } from '../atoms/Button';
-import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
+import { KitButton, KitButtonVariant } from '../atoms/Button';
+import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
-export struct Md3Dialog {
+export struct KitDialog {
   @Prop visible: boolean = false;
   @Prop title: string = '';
   @Prop message: string = '';
@@ -33,21 +33,21 @@ export struct Md3Dialog {
           .backgroundColor(this.colors().scrim)
           .opacity(AppTheme.state.scrimDialog)
         Column({ space: AppTheme.spacing.md }) {
-          Md3Text({ content: this.title, textScale: Md3TextScale.TitleLarge, tone: Md3TextTone.OnSurface })
+          KitText({ content: this.title, textScale: KitTextScale.TitleLarge, tone: KitTextTone.OnSurface })
           if (this.message !== '') {
-            Md3Text({ content: this.message, textScale: Md3TextScale.BodyMedium, tone: Md3TextTone.OnSurfaceVariant })
+            KitText({ content: this.message, textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
           }
           Row({ space: AppTheme.spacing.sm }) {
-            Md3Button({
+            KitButton({
               label: this.cancelLabel,
-              variant: Md3ButtonVariant.Text,
+              variant: KitButtonVariant.Text,
               onTap: () => {
                 this.onCancel();
               }
             })
-            Md3Button({
+            KitButton({
               label: this.confirmLabel,
-              variant: Md3ButtonVariant.Filled,
+              variant: KitButtonVariant.Filled,
               onTap: () => {
                 this.onConfirm();
               }

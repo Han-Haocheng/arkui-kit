@@ -34,7 +34,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 ## 2 接入步骤
 
 1. **加依赖（HAR，不拷源码）**：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（未发布阶段用本地路径，demo 即 `"file:../kit"`；发布 ohpm 后改版本号 `"0.1.0"`）；宿主与 kit 两侧构建配置都要开 `useNormalizedOHMUrl: true`。**不要再把 `tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/` 拷进宿主**——HAR 之外的深路径 import（如 `../kit/atoms/Button`）不受支持。
-2. **引用组件**：`import { Md3Button, Md3Text, AppTheme, Md3ThemeMode } from '@arkui-kit/md3';`——只经包名入口（桶 `kit/Index.ets` 显式具名导出，`export *` 禁用），颜色圆角字号一律取 `AppTheme.*`，不要写回字面量。
+2. **引用组件**：`import { KitButton, KitText, AppTheme, Md3ThemeMode } from '@arkui-kit/md3';`——只经包名入口（桶 `kit/Index.ets` 显式具名导出，`export *` 禁用），颜色圆角字号一律取 `AppTheme.*`，不要写回字面量。
 3. **切换主题**（只改一处）：
    ```ts
    AppTheme.setMode(Md3ThemeMode.Light);   // 或 Dark / System
@@ -67,7 +67,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 写入口只有五个（`setStyle` / `setMode` / `setScheme` / `setSystemDark` / `setReduceMotion`），getter 全部无副作用；组件里不要直接读 `AppStorage` 的 `md3.*`，用上面的只读面。
 
-**类型名**：v0.3.0 起对外类型统一为 `Kit*`（`KitColorScheme` / `KitRadius` / `KitElevation` / `KitState` …），`Md3*` 保留为 `@deprecated` 别名，组件 rename 完成后再删。
+**类型名**：v0.3.0 起对外类型统一为 `Kit*`（`KitColorScheme` / `KitRadius` / `KitElevation` / `KitState` …）；v0.4.0 起契约组件 struct 与组件级枚举也统一为 `Kit*`（`KitButton` / `KitTextTone` / `KitSection` …）。`Md3*` 只剩 theme 层类型别名（`@deprecated`，仅为兼容旧代码，**v0.5.0 起移除**）。
 
 **风格 vs 色板（两个维度）**：风格维度的入口是 `AppTheme.setStyle('md3')`（v0.3.0 落地，目前只有 `'md3'`），**色板只在 `style='md3'` 下有效**；本 kit 只实现 **MD3** 一种风格；**鸿蒙默认风格**（系统组件自带样式 + 品牌色 `#007DFF` / `sys.color.brand` + 系统圆角与动效曲线）是另一套设计语言，**未实现**（§9 TBD-8）。MD3 内部可换色板（`default` 紫 / `green` / `blue` / `orange`）——换色板只换 tokens 的 `scheme` 段；换风格才换 token 表 + theme 映射表，组件契约不动。
 
@@ -179,28 +179,28 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 所有组件：props 带默认值、事件用回调（`onTap/onItemTap/onBack/onAction`）、不出现字面量颜色/圆角/字号。
 
-### 5.1 Md3Button（`components/Button.ets`）
+### 5.1 KitButton（`components/Button.ets`）
 
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `label` | string | `''` | 按钮文字 |
-| `variant` | Md3ButtonVariant | Filled | Filled / Tonal / Outlined / Text |
+| `variant` | KitButtonVariant | Filled | Filled / Tonal / Outlined / Text |
 | `isEnabled` | boolean | true | 禁用态（半透明、不响应） |
 | `loading` | boolean | false | 加载态（左侧转圈、不响应点击） |
 | `fullWidth` | boolean | false | 撑满父宽（minWidth 100%） |
 | `onTap` | `() => void` | 空回调 | 点击回调（禁用/加载时不触发） |
 
-### 5.2 Md3Card（`components/Card.ets`）
+### 5.2 KitCard（`components/Card.ets`）
 
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
-| `variant` | Md3CardVariant | Filled | Filled / Elevated / Outlined |
+| `variant` | KitCardVariant | Filled | Filled / Elevated / Outlined |
 | `isEnabled` | boolean | true | 禁用态 |
 | `selected` | boolean | false | 选中态（secondaryContainer 底） |
 | `content` | `@BuilderParam` | 空 | 卡片内容 |
 | `onTap` | `() => void` | 空回调 | 点击回调 |
 
-### 5.3 Md3ListItem（`components/ListItem.ets`）
+### 5.3 KitListItem（`components/ListItem.ets`）
 
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
@@ -211,7 +211,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `isEnabled` / `selected` | boolean | true / false | 禁用态 / 选中态 |
 | `onItemTap` | `() => void` | 空回调 | 点击回调 |
 
-### 5.4 Md3TopBar（`components/TopBar.ets`）
+### 5.4 KitTopBar（`components/TopBar.ets`）
 
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
@@ -223,7 +223,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `onBack` | `() => void` | 空回调 | 返回回调 |
 | `actions` | `@BuilderParam` | 空 | 右侧动作位 |
 
-### 5.5 Md3EmptyState（`components/EmptyState.ets`）
+### 5.5 KitEmptyState（`components/EmptyState.ets`）
 
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
@@ -234,11 +234,11 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `isEnabled` | boolean | true | 禁用态（整体变淡） |
 | `onAction` | `() => void` | 空回调 | 动作按钮回调 |
 
-### 5.6 Md3Loading（`components/Loading.ets`）
+### 5.6 KitLoading（`components/Loading.ets`）
 
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
-| `mode` | Md3LoadingMode | Spinner | Spinner / Skeleton / Inline |
+| `mode` | KitLoadingMode | Spinner | Spinner / Skeleton / Inline |
 | `label` | string | `''` | 图下说明文字 |
 | `isEnabled` | boolean | true | 禁用态（变淡、不启动动画） |
 
@@ -246,12 +246,12 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 | 组件 | normal | pressed | disabled | 第四态 |
 |---|---|---|---|---|
-| Md3Button | 默认 | 按压缩放 0.98 + 透明度 | `isEnabled:false`（0.5） | `loading:true`（转圈、不响应） |
-| Md3Card | 默认 | 按压 0.99 缩放 | `isEnabled:false` | `selected:true`（secondaryContainer 底） |
-| Md3ListItem | 默认 | 底色 surfaceVariant | `isEnabled:false` | `selected:true`（与 pressed 同底但常驻） |
-| Md3TopBar | 默认 | 返回健按下 | `backEnabled:false`（返回变淡） | `elevated:true`（level2 阴影） |
-| Md3EmptyState | 默认 | —（无交互） | `isEnabled:false` | `compact:true` / `actionLabel` 非空 |
-| Md3Loading | spinner | — | `isEnabled:false` | skeleton / inline |
+| KitButton | 默认 | 按压缩放 0.98 + 透明度 | `isEnabled:false`（0.5） | `loading:true`（转圈、不响应） |
+| KitCard | 默认 | 按压 0.99 缩放 | `isEnabled:false` | `selected:true`（secondaryContainer 底） |
+| KitListItem | 默认 | 底色 surfaceVariant | `isEnabled:false` | `selected:true`（与 pressed 同底但常驻） |
+| KitTopBar | 默认 | 返回健按下 | `backEnabled:false`（返回变淡） | `elevated:true`（level2 阴影） |
+| KitEmptyState | 默认 | —（无交互） | `isEnabled:false` | `compact:true` / `actionLabel` 非空 |
+| KitLoading | spinner | — | `isEnabled:false` | skeleton / inline |
 
 ## 7 动效与「减少动效」
 
@@ -273,7 +273,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 ## 9 编译验证与剩余风险（DevEco SDK 26.0.0 实测）
 
-实测命令（宿主工程按 HAR 接入后：`oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`、两侧开 `useNormalizedOHMUrl`，页面 `import { AppTheme, Md3Button } from '@arkui-kit/md3'`；**不自建 `components/` 目录、不拷 `theme/`**。新增组件放进 kit 模块 `kit/src/main/ets/{atoms,molecules,organisms}/`，并在 `kit/Index.ets` 具名导出）：
+实测命令（宿主工程按 HAR 接入后：`oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`、两侧开 `useNormalizedOHMUrl`，页面 `import { AppTheme, KitButton } from '@arkui-kit/md3'`；**不自建 `components/` 目录、不拷 `theme/`**。新增组件放进 kit 模块 `kit/src/main/ets/{atoms,molecules,organisms}/`，并在 `kit/Index.ets` 具名导出）：
 
 ```bash
 hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
@@ -312,7 +312,7 @@ AppMaterial.resolve(role: MaterialRole, interactive: boolean): uiMaterial.Materi
 ```ts
 import { AppMaterial, MaterialRole } from '../kit/theme/AppMaterial';
 
-Md3Card({ material: MaterialRole.Thick, content: this.body });   // 组件内部 .systemMaterial(AppMaterial.resolve(...))
+KitCard({ material: MaterialRole.Thick, content: this.body });   // 组件内部 .systemMaterial(AppMaterial.resolve(...))
 Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
 ```
 
@@ -327,7 +327,7 @@ Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
 | subtle | ULTRA_THIN | 空状态等轻量容器 |
 | none | Material.empty | 组件级关闭材质 |
 
-`material.lightEffect.color` = `#66FFFFFF`：interactive 材质的光感反馈色（Md3Card / Md3ListItem 默认开）。
+`material.lightEffect.color` = `#66FFFFFF`：interactive 材质的光感反馈色（KitCard / KitListItem 默认开）。
 
 ### 10.2 降级规则
 
@@ -352,7 +352,7 @@ Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
 
 材质页已移除（原 Material 页已删除）：改为在 demo 控制面板里用系统材质开关切 REGULAR / THICK / ULTRA_THIN，并在标题下打印 `supported=<true|false> level=<0|1|2>`，不支持时也能看到降级后的 token 外观。
 
-复现方式（HAR 依赖，**拷贝源码的旧做法已废弃**）：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（发布后改 `"0.1.0"`），宿主与 kit 两侧构建配置都开 `useNormalizedOHMUrl: true`；页面按 `import { AppTheme, Md3Button } from '@arkui-kit/md3';` 引入，不再把 `theme/`、`atoms/`、`molecules/`、`organisms/` 拷到 `entry/src/main/ets/`；`demo/src/main/ets/pages/Home.ets` 等分页文件按 `main_pages.json` 的 `pages/*` 归档（`@Entry` 保留）。配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
+复现方式（HAR 依赖，**拷贝源码的旧做法已废弃**）：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（发布后改 `"0.1.0"`），宿主与 kit 两侧构建配置都开 `useNormalizedOHMUrl: true`；页面按 `import { AppTheme, KitButton } from '@arkui-kit/md3';` 引入，不再把 `theme/`、`atoms/`、`molecules/`、`organisms/` 拷到 `entry/src/main/ets/`；`demo/src/main/ets/pages/Home.ets` 等分页文件按 `main_pages.json` 的 `pages/*` 归档（`@Entry` 保留）。配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
 
 注意：`HVIGOR_USER_HOME` 要指到工作区内（如 `$PWD/.hvigor-home`），`JAVA_HOME` 用 JDK 17；`/usr/bin/hvigorw` 会联网自举 pnpm，离线环境不要用。
 

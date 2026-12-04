@@ -1,13 +1,13 @@
 /**
- * Md3Tabs —— 标签页有机体：Tab 栏 + 内容切换（内容用 @BuilderParam 注入）。
+ * KitTabs —— 标签页有机体：Tab 栏 + 内容切换（内容用 @BuilderParam 注入）。
  *
  * 四态：normal / active / inactive / disabled（由调用方决定是否响应）。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
+import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
-export struct Md3Tabs {
+export struct KitTabs {
   @Prop tabs: string[] = [];
   @Prop activeIndex: number = 0;
   onTabChange: (index: number) => void = () => {};
@@ -28,10 +28,10 @@ export struct Md3Tabs {
       Row({ space: AppTheme.spacing.xs }) {
         ForEach(this.tabs, (label: string, index: number) => {
           Column({ space: AppTheme.spacing.xs }) {
-            Md3Text({
+            KitText({
               content: label,
-              textScale: Md3TextScale.LabelSmall,
-              tone: index === this.activeIndex ? Md3TextTone.Primary : Md3TextTone.OnSurfaceVariant
+              textScale: KitTextScale.LabelSmall,
+              tone: index === this.activeIndex ? KitTextTone.Primary : KitTextTone.OnSurfaceVariant
             })
             Row()
               .width('100%')

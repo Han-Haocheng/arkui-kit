@@ -1,13 +1,13 @@
 /**
- * Md3FormField —— 表单项分子：Label + 输入框 + 帮助/错误文案。
+ * KitFormField —— 表单项分子：Label + 输入框 + 帮助/错误文案。
  *
  * 四态：normal / focused / error（error 非空时显示错误文案）/ disabled。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
+import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
-export struct Md3FormField {
+export struct KitFormField {
   @Prop label: string = '';
   @Prop value: string = '';
   @Prop placeholder: string = '';
@@ -26,7 +26,7 @@ export struct Md3FormField {
   build() {
     Column({ space: AppTheme.spacing.xs }) {
       if (this.label !== '') {
-        Md3Text({ content: this.label, textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+        KitText({ content: this.label, textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
       }
       TextInput({ text: this.value, placeholder: this.placeholder })
         .width('100%')
@@ -46,9 +46,9 @@ export struct Md3FormField {
           this.onChange(next);
         })
       if (this.error !== '') {
-        Md3Text({ content: this.error, textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.Error })
+        KitText({ content: this.error, textScale: KitTextScale.LabelSmall, tone: KitTextTone.Error })
       } else if (this.helper !== '') {
-        Md3Text({ content: this.helper, textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+        KitText({ content: this.helper, textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
       }
     }
     .width('100%')

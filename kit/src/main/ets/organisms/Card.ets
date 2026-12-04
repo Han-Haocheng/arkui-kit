@@ -1,5 +1,5 @@
 /**
- * Md3Card —— MD3 卡片（filled / elevated / outlined），内容用 @BuilderParam 注入。
+ * KitCard —— MD3 卡片（filled / elevated / outlined），内容用 @BuilderParam 注入。
  *
  * 四态：normal / pressed（点击反馈，时长取 motion.short）/ disabled / selected。
  * 约定：颜色、圆角、阴影全部取自 AppTheme。
@@ -7,15 +7,15 @@
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { MaterialRole } from '../theme/AppMaterial';
 
-export enum Md3CardVariant {
+export enum KitCardVariant {
   Filled = 0,
   Elevated = 1,
   Outlined = 2
 }
 
 @Component
-export struct Md3Card {
-  @Prop variant: Md3CardVariant = Md3CardVariant.Filled;
+export struct KitCard {
+  @Prop variant: KitCardVariant = KitCardVariant.Filled;
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
   /** 保留仅为 API 兼容：正文组件材质不生效（系统仅支持标题栏 / Tabs barFloatingStyle / 弹窗 / Slider·Toggle·Select），取值不影响外观。 */
@@ -40,7 +40,7 @@ export struct Md3Card {
     if (this.selected) {
       return this.colors().secondaryContainer;
     }
-    if (this.variant === Md3CardVariant.Outlined) {
+    if (this.variant === KitCardVariant.Outlined) {
       return this.colors().transparent;
     }
     return this.colors().surfaceContainer;
@@ -73,10 +73,10 @@ export struct Md3Card {
     .padding(AppTheme.spacing.lg)
     .borderRadius(AppTheme.radius.lg)
     .backgroundColor(this.container())
-    .border(this.variant === Md3CardVariant.Outlined
+    .border(this.variant === KitCardVariant.Outlined
       ? { width: 1, color: this.colors().outlineVariant }
       : { width: 0, color: this.colors().transparent })
-    .shadow(this.variant === Md3CardVariant.Elevated
+    .shadow(this.variant === KitCardVariant.Elevated
       ? {
         radius: AppTheme.elevation.level2.radius,
         color: AppTheme.elevation.level2.color,

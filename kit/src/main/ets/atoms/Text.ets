@@ -1,12 +1,12 @@
 /**
- * Md3Text —— 排版原子：五档 type scale（label/body/title/headline），颜色走语义 tone。
+ * KitText —— 排版原子：五档 type scale（label/body/title/headline），颜色走语义 tone。
  *
  * 四态：normal / tone 变体（onSurface / onSurfaceVariant / primary / error / onPrimary / onSecondaryContainer）。
  * 约定：字号/行高/字重/颜色全部来自 token；调用方不写字面量。
  */
 import { AppTheme, Md3ColorScheme, Md3TypeScale } from '../theme/AppTheme';
 
-export enum Md3TextScale {
+export enum KitTextScale {
   LabelSmall = 0,
   BodyMedium = 1,
   TitleMedium = 2,
@@ -14,7 +14,7 @@ export enum Md3TextScale {
   HeadlineSmall = 4
 }
 
-export enum Md3TextTone {
+export enum KitTextTone {
   OnSurface = 0,
   OnSurfaceVariant = 1,
   Primary = 2,
@@ -24,10 +24,10 @@ export enum Md3TextTone {
 }
 
 @Component
-export struct Md3Text {
+export struct KitText {
   @Prop content: string = '';
-  @Prop textScale: Md3TextScale = Md3TextScale.BodyMedium;
-  @Prop tone: Md3TextTone = Md3TextTone.OnSurface;
+  @Prop textScale: KitTextScale = KitTextScale.BodyMedium;
+  @Prop tone: KitTextTone = KitTextTone.OnSurface;
   @Prop horizontalAlign: TextAlign = TextAlign.Start;
   @Prop maxTextLines: number = 0;
 
@@ -38,35 +38,35 @@ export struct Md3Text {
   }
 
   private typeOf(): Md3TypeScale {
-    if (this.textScale === Md3TextScale.LabelSmall) {
+    if (this.textScale === KitTextScale.LabelSmall) {
       return AppTheme.typography.labelSmall;
     }
-    if (this.textScale === Md3TextScale.TitleMedium) {
+    if (this.textScale === KitTextScale.TitleMedium) {
       return AppTheme.typography.titleMedium;
     }
-    if (this.textScale === Md3TextScale.TitleLarge) {
+    if (this.textScale === KitTextScale.TitleLarge) {
       return AppTheme.typography.titleLarge;
     }
-    if (this.textScale === Md3TextScale.HeadlineSmall) {
+    if (this.textScale === KitTextScale.HeadlineSmall) {
       return AppTheme.typography.headlineSmall;
     }
     return AppTheme.typography.bodyMedium;
   }
 
   private colorOf(): string {
-    if (this.tone === Md3TextTone.OnSurfaceVariant) {
+    if (this.tone === KitTextTone.OnSurfaceVariant) {
       return this.colors().onSurfaceVariant;
     }
-    if (this.tone === Md3TextTone.Primary) {
+    if (this.tone === KitTextTone.Primary) {
       return this.colors().primary;
     }
-    if (this.tone === Md3TextTone.Error) {
+    if (this.tone === KitTextTone.Error) {
       return this.colors().error;
     }
-    if (this.tone === Md3TextTone.OnPrimary) {
+    if (this.tone === KitTextTone.OnPrimary) {
       return this.colors().onPrimary;
     }
-    if (this.tone === Md3TextTone.OnSecondaryContainer) {
+    if (this.tone === KitTextTone.OnSecondaryContainer) {
       return this.colors().onSecondaryContainer;
     }
     return this.colors().onSurface;

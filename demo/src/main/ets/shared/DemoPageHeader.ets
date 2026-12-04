@@ -10,7 +10,7 @@
  *
  * 面板本身不调 animateTo：主题过渡统一交给页面根的 KitTheme({ mode })。
  * 为什么齿轮与面板单独成一个子组件（DemoSettingsButton），而不是写在 DemoPageHeader 的 @Builder 里：
- * 页头的 actions 由 Md3TopBar 以 @BuilderParam 调用，生成代码是「this.actions()」（不 bind），
+ * 页头的 actions 由 KitTopBar 以 @BuilderParam 调用，生成代码是「this.actions()」（不 bind），
  * 于是 builder 里的 this 指向 TopBar 实例，再取 this.settingsPanel 会抛
  * TypeError: Cannot read property bind of undefined（本机实测两次崩溃）。子组件自持 builder 才安全。
  *
@@ -18,7 +18,7 @@
  * 页面壳 pages/*.ets 允许 import 它，pages/ 之间互不 import。
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
-import { AppTheme, AppMaterial, Md3Button, Md3ButtonVariant, Md3ColorScheme, Md3Icon, Md3Text, Md3TextScale, Md3TextTone, Md3ThemeMode, Md3TopBar } from '@arkui-kit/md3';
+import { AppTheme, AppMaterial, KitButton, KitButtonVariant, Md3ColorScheme, KitIcon, KitText, KitTextScale, KitTextTone, Md3ThemeMode, KitTopBar } from '@arkui-kit/md3';
 import { uiMaterial } from '@kit.ArkUI';
 
 /** 主题模式三选一（数组顺序即面板顺序）。 */
@@ -65,13 +65,13 @@ export struct DemoSettingsButton {
     Column({ space: AppTheme.spacing.lg }) {
       // 1 主题模式：三段
       Column({ space: AppTheme.spacing.sm }) {
-        Md3Text({ content: '主题模式', textScale: Md3TextScale.TitleMedium, tone: Md3TextTone.OnSurface })
-        Md3Text({ content: '默认 System（跟随系统深浅色）；过渡由页面根的 KitTheme 负责', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+        KitText({ content: '主题模式', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+        KitText({ content: '默认 System（跟随系统深浅色）；过渡由页面根的 KitTheme 负责', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
         Row({ space: AppTheme.spacing.sm }) {
           ForEach(THEME_OPTIONS, (item: ThemeOption) => {
-            Md3Button({
+            KitButton({
               label: item.label,
-              variant: this.themeMode === item.mode ? Md3ButtonVariant.Filled : Md3ButtonVariant.Outlined,
+              variant: this.themeMode === item.mode ? KitButtonVariant.Filled : KitButtonVariant.Outlined,
               onTap: () => {
                 this.themeMode = item.mode;
               }
@@ -86,8 +86,8 @@ export struct DemoSettingsButton {
       // 2 减少动效
       Row() {
         Column({ space: AppTheme.spacing.xs }) {
-          Md3Text({ content: '减少动效', textScale: Md3TextScale.TitleMedium, tone: Md3TextTone.OnSurface })
-          Md3Text({ content: '只把 KitTheme 的 duration 置 0，不改 motion token', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+          KitText({ content: '减少动效', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+          KitText({ content: '只把 KitTheme 的 duration 置 0，不改 motion token', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
@@ -104,15 +104,15 @@ export struct DemoSettingsButton {
       // 3 系统材质：只做状态记录 + 真实读数（正文材质不生效，无展示位）
       Row() {
         Column({ space: AppTheme.spacing.xs }) {
-          Md3Text({ content: '系统材质', textScale: Md3TextScale.TitleMedium, tone: Md3TextTone.OnSurface })
-          Md3Text({
+          KitText({ content: '系统材质', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+          KitText({
             content: AppMaterial.supported()
               ? '仅记录开关（正文材质不生效，删页后无材质展示位）'
               : '设备不支持沉浸材质，开关置灰',
-            textScale: Md3TextScale.LabelSmall,
-            tone: Md3TextTone.OnSurfaceVariant
+            textScale: KitTextScale.LabelSmall,
+            tone: KitTextTone.OnSurfaceVariant
           })
-          Md3Text({ content: this.materialStateText(), textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.Primary })
+          KitText({ content: this.materialStateText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
@@ -129,7 +129,7 @@ export struct DemoSettingsButton {
 
       // 4 色板：setScheme 未落地，置灰
       Column({ space: AppTheme.spacing.sm }) {
-        Md3Text({ content: '色板', textScale: Md3TextScale.TitleMedium, tone: Md3TextTone.OnSurface })
+        KitText({ content: '色板', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
         Select([{ value: 'default' }, { value: 'blue' }, { value: 'green' }, { value: 'orange' }, { value: 'purple' }])
           .selected(0)
           .value(this.palette)
@@ -137,14 +137,14 @@ export struct DemoSettingsButton {
           .onSelect((index: number, value: string) => {
             this.palette = value;
           })
-        Md3Text({ content: '待 v0.2：AppTheme.setScheme 尚未落地，当前置灰', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+        KitText({ content: '待 v0.2：AppTheme.setScheme 尚未落地，当前置灰', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
 
-      Md3Button({
+      KitButton({
         label: '完成',
-        variant: Md3ButtonVariant.Tonal,
+        variant: KitButtonVariant.Tonal,
         fullWidth: true,
         onTap: () => {
           this.showSettings = false;
@@ -158,7 +158,7 @@ export struct DemoSettingsButton {
 
   build() {
     Row() {
-      Md3Icon({ symbol: $r('sys.symbol.gearshape'), tone: Md3TextTone.OnSurfaceVariant })
+      KitIcon({ symbol: $r('sys.symbol.gearshape'), tone: KitTextTone.OnSurfaceVariant })
     }
     .padding(AppTheme.spacing.xs)
     .borderRadius(AppTheme.radius.full)
@@ -192,7 +192,7 @@ export struct DemoPageHeader {
   }
 
   build() {
-    Md3TopBar({
+    KitTopBar({
       title: this.title,
       showBack: this.showBack,
       elevated: false,

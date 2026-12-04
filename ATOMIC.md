@@ -31,35 +31,35 @@ theme/  ←  atoms  ←  molecules  ←  organisms
 
 | 组件 | 文件 | props 摘要 | 状态 |
 |---|---|---|---|
-| `Md3Text` | `kit/src/main/ets/atoms/Text.ets` | `content` / `textScale`(label/body/title/headline 五档) / `tone` / `horizontalAlign` / `maxTextLines` | normal / tone 变体 |
-| `Md3Icon` | `kit/src/main/ets/atoms/Icon.ets` | `symbol`(Resource) / `glyph`(文本字形兜底) / `iconSize` / `tone` | symbol / glyph |
-| `Md3Badge` | `kit/src/main/ets/atoms/Badge.ets` | `count` / `maxCount` / `dot` / `tone` | hidden / dot / count / overflow |
-| `Md3Divider` | `kit/src/main/ets/atoms/Divider.ets` | `vertical` / `insetStart` / `insetEnd` | horizontal / vertical |
-| `Md3Spinner` | `kit/src/main/ets/atoms/Spinner.ets` | `spinnerSize`(small/large) / `tone` | small / large |
-| `Md3SkeletonBar` | `kit/src/main/ets/atoms/SkeletonBar.ets` | `widthValue` / `barHeight` / `barRadius` | 单条占位 |
-| `Md3Button` | `kit/src/main/ets/atoms/Button.ets` | `label` / `variant`(filled/tonal/outlined/text) / `isEnabled` / `loading` / `fullWidth` / `onTap` | normal / pressed / disabled / loading |
+| `KitText` | `kit/src/main/ets/atoms/Text.ets` | `content` / `textScale`(label/body/title/headline 五档) / `tone` / `horizontalAlign` / `maxTextLines` | normal / tone 变体 |
+| `KitIcon` | `kit/src/main/ets/atoms/Icon.ets` | `symbol`(Resource) / `glyph`(文本字形兜底) / `iconSize` / `tone` | symbol / glyph |
+| `KitBadge` | `kit/src/main/ets/atoms/Badge.ets` | `count` / `maxCount` / `dot` / `tone` | hidden / dot / count / overflow |
+| `KitDivider` | `kit/src/main/ets/atoms/Divider.ets` | `vertical` / `insetStart` / `insetEnd` | horizontal / vertical |
+| `KitSpinner` | `kit/src/main/ets/atoms/Spinner.ets` | `spinnerSize`(small/large) / `tone` | small / large |
+| `KitSkeletonBar` | `kit/src/main/ets/atoms/SkeletonBar.ets` | `widthValue` / `barHeight` / `barRadius` | 单条占位 |
+| `KitButton` | `kit/src/main/ets/atoms/Button.ets` | `label` / `variant`(filled/tonal/outlined/text) / `isEnabled` / `loading` / `fullWidth` / `onTap` | normal / pressed / disabled / loading |
 
 ### 3.2 分子 molecules
 
 | 组件 | 文件 | props 摘要 | 状态 |
 |---|---|---|---|
-| `Md3ListItem` | `kit/src/main/ets/molecules/ListItem.ets` | `title` / `subtitle` / `trailing` / `showChevron` / `showDivider` / `isEnabled` / `selected` / `onItemTap` | normal / pressed / disabled / selected |
-| `Md3EmptyState` | `kit/src/main/ets/molecules/EmptyState.ets` | `title` / `description` / `iconText` / `actionLabel` / `compact` / `isEnabled` / `material` / `onAction` | normal / compact / withAction / disabled |
-| `Md3SearchField` | `kit/src/main/ets/molecules/SearchField.ets` | `placeholder` / `value` / `isEnabled` / `onChange` / `onSubmit` / `onClear` | normal / focused / filled / disabled |
-| `Md3CardHeader` | `kit/src/main/ets/molecules/CardHeader.ets` | `title` / `subtitle` / `badgeCount` / `actionLabel` / `isEnabled` / `onAction` | normal / withBadge / withAction / disabled |
-| `Md3FormField` | `kit/src/main/ets/molecules/FormField.ets` | `label` / `value` / `placeholder` / `helper` / `error` / `isEnabled` / `onChange` | normal / focused / error / disabled |
-| `Md3SegmentedControl` | `kit/src/main/ets/molecules/SegmentedControl.ets` | `items` / `selectedIndex` / `isEnabled` / `onSelect` | normal / selected / unselected / disabled |
+| `KitListItem` | `kit/src/main/ets/molecules/ListItem.ets` | `title` / `subtitle` / `trailing` / `showChevron` / `showDivider` / `isEnabled` / `selected` / `onItemTap` | normal / pressed / disabled / selected |
+| `KitEmptyState` | `kit/src/main/ets/molecules/EmptyState.ets` | `title` / `description` / `iconText` / `actionLabel` / `compact` / `isEnabled` / `material` / `onAction` | normal / compact / withAction / disabled |
+| `KitSearchField` | `kit/src/main/ets/molecules/SearchField.ets` | `placeholder` / `value` / `isEnabled` / `onChange` / `onSubmit` / `onClear` | normal / focused / filled / disabled |
+| `KitCardHeader` | `kit/src/main/ets/molecules/CardHeader.ets` | `title` / `subtitle` / `badgeCount` / `actionLabel` / `isEnabled` / `onAction` | normal / withBadge / withAction / disabled |
+| `KitFormField` | `kit/src/main/ets/molecules/FormField.ets` | `label` / `value` / `placeholder` / `helper` / `error` / `isEnabled` / `onChange` | normal / focused / error / disabled |
+| `KitSegmentedControl` | `kit/src/main/ets/molecules/SegmentedControl.ets` | `items` / `selectedIndex` / `isEnabled` / `onSelect` | normal / selected / unselected / disabled |
 
 ### 3.3 有机体 organisms
 
 | 组件 | 文件 | props 摘要 | 状态 |
 |---|---|---|---|
-| `Md3TopBar` | `kit/src/main/ets/organisms/TopBar.ets` | `title` / `showBack` / `backEnabled` / `elevated` / `busy` / `material` / `onBack` / `actions`(@BuilderParam) | normal / elevated / busy / disabled-back |
-| `Md3Card` | `kit/src/main/ets/organisms/Card.ets` | `variant`(filled/elevated/outlined) / `isEnabled` / `selected` / `material` / `content`(@BuilderParam) / `onTap` | normal / pressed / disabled / selected |
-| `Md3SectionList` | `kit/src/main/ets/organisms/SectionList.ets` | `sections`(`Md3Section[]`) / `selected` / `onItemTap` | normal / 有选中 / 空分组 |
-| `Md3Tabs` | `kit/src/main/ets/organisms/Tabs.ets` | `tabs` / `activeIndex` / `content`(@BuilderParam) / `onTabChange` | normal / active / inactive |
-| `Md3BottomSheet` | `kit/src/main/ets/organisms/BottomSheet.ets` | `visible` / `title` / `content`(@BuilderParam) / `onClose` | hidden / visible（面板挂 THICK 材质） |
-| `Md3Dialog` | `kit/src/main/ets/organisms/Dialog.ets` | `visible` / `title` / `message` / `confirmLabel` / `cancelLabel` / `onConfirm` / `onCancel` | hidden / visible / confirm / cancel |
+| `KitTopBar` | `kit/src/main/ets/organisms/TopBar.ets` | `title` / `showBack` / `backEnabled` / `elevated` / `busy` / `material` / `onBack` / `actions`(@BuilderParam) | normal / elevated / busy / disabled-back |
+| `KitCard` | `kit/src/main/ets/organisms/Card.ets` | `variant`(filled/elevated/outlined) / `isEnabled` / `selected` / `material` / `content`(@BuilderParam) / `onTap` | normal / pressed / disabled / selected |
+| `KitSectionList` | `kit/src/main/ets/organisms/SectionList.ets` | `sections`(`KitSection[]`) / `selected` / `onItemTap` | normal / 有选中 / 空分组 |
+| `KitTabs` | `kit/src/main/ets/organisms/Tabs.ets` | `tabs` / `activeIndex` / `content`(@BuilderParam) / `onTabChange` | normal / active / inactive |
+| `KitBottomSheet` | `kit/src/main/ets/organisms/BottomSheet.ets` | `visible` / `title` / `content`(@BuilderParam) / `onClose` | hidden / visible（面板挂 THICK 材质） |
+| `KitDialog` | `kit/src/main/ets/organisms/Dialog.ets` | `visible` / `title` / `message` / `confirmLabel` / `cancelLabel` / `onConfirm` / `onCancel` | hidden / visible / confirm / cancel |
 
 ## 4 波次计划
 
@@ -76,7 +76,7 @@ theme/  ←  atoms  ←  molecules  ←  organisms
 
 ```ts
 // atoms/Badge.ets
-import { Md3ListItem } from '../molecules/ListItem'; // ❌ atoms 反向 import molecules
+import { KitListItem } from '../molecules/ListItem'; // ❌ atoms 反向 import molecules
 ```
 
 ```

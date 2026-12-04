@@ -1,10 +1,10 @@
 /**
- * Md3Divider —— 分割线原子：水平/垂直，两端可留 token 间距内缩。
+ * KitDivider —— 分割线原子：水平/垂直，两端可留 token 间距内缩。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 
 @Component
-export struct Md3Divider {
+export struct KitDivider {
   @Prop vertical: boolean = false;
   @Prop insetStart: number = 0;
   @Prop insetEnd: number = 0;

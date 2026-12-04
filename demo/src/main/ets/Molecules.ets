@@ -4,7 +4,7 @@
  *
  * 页面壳在 entry/src/main/ets/pages/Molecules.ets；route 名 pages/Molecules。
  */
-import { AppTheme, Md3ColorScheme, Md3Text, Md3TextScale, Md3TextTone, Md3ListItem, Md3EmptyState, Md3SearchField, Md3CardHeader, Md3FormField, Md3SegmentedControl } from '@arkui-kit/md3';
+import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitEmptyState, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
@@ -32,9 +32,9 @@ export struct MoleculesPage {
       DemoPageHeader({ title: 'Molecules · 6 个' })
       Scroll() {
         Column({ space: AppTheme.spacing.lg }) {
-          Md3Text({ content: 'ListItem · 双行 + selected', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+          KitText({ content: 'ListItem · 双行 + selected', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Column() {
-            Md3ListItem({
+            KitListItem({
               title: this.items[0],
               subtitle: this.subtitles[0],
               trailing: '1 项',
@@ -43,7 +43,7 @@ export struct MoleculesPage {
                 this.selectedItem = 0;
               }
             })
-            Md3ListItem({
+            KitListItem({
               title: this.items[1],
               subtitle: this.subtitles[1],
               trailing: '1 项',
@@ -58,8 +58,8 @@ export struct MoleculesPage {
           .borderRadius(AppTheme.radius.lg)
           .clip(true)
 
-          Md3Text({ content: 'SearchField', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
-          Md3SearchField({
+          KitText({ content: 'SearchField', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitSearchField({
             placeholder: '搜索记录',
             value: this.query,
             onChange: (next: string) => {
@@ -71,8 +71,8 @@ export struct MoleculesPage {
             }
           })
 
-          Md3Text({ content: 'CardHeader', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
-          Md3CardHeader({
+          KitText({ content: 'CardHeader', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitCardHeader({
             title: '本周回顾',
             subtitle: '12 条语音 · 4 条合并',
             badgeCount: 4,
@@ -80,8 +80,8 @@ export struct MoleculesPage {
             onAction: () => {}
           })
 
-          Md3Text({ content: 'FormField', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
-          Md3FormField({
+          KitText({ content: 'FormField', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitFormField({
             label: '标题',
             value: this.formValue,
             placeholder: '给这条记录起个名字',
@@ -92,8 +92,8 @@ export struct MoleculesPage {
             }
           })
 
-          Md3Text({ content: 'SegmentedControl · 三段', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
-          Md3SegmentedControl({
+          KitText({ content: 'SegmentedControl · 三段', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitSegmentedControl({
             items: this.segments,
             selectedIndex: this.segment,
             onSelect: (index: number) => {
@@ -101,8 +101,8 @@ export struct MoleculesPage {
             }
           })
 
-          Md3Text({ content: 'EmptyState · compact', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
-          Md3EmptyState({
+          KitText({ content: 'EmptyState · compact', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitEmptyState({
             title: '还没有记录',
             description: '长按主界面的麦克风开始第一条语音记录。',
             actionLabel: '开始录制',

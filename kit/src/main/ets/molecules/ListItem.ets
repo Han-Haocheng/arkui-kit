@@ -1,5 +1,5 @@
 /**
- * Md3ListItem —— MD3 列表项：标题 / 副标题 / 尾部文字 / 可选分隔线 / 点击回调。
+ * KitListItem —— MD3 列表项：标题 / 副标题 / 尾部文字 / 可选分隔线 / 点击回调。
  *
  * 四态：normal / pressed / disabled / selected。
  * 约定：颜色、字号、间距全部取自 AppTheme。
@@ -8,7 +8,7 @@ import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
-export struct Md3ListItem {
+export struct KitListItem {
   @Prop title: string = '';
   @Prop subtitle: string = '';
   @Prop trailing: string = '';
