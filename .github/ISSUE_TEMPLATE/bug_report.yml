@@ -1,0 +1,97 @@
+name: Bug 报告
+description: 组件 / 主题 / token 的实际表现与规格（docs/arkui-kit-spec.md）不符
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先读 docs/arkui-kit-spec.md 与 docs/ci.md：**CI 只能挡形态问题，渲染与材质要真机复现**。
+        请把「期望 vs 实际」写清，并勾选影响的是风格、色板还是某个组件 —— 这决定派给哪个域。
+
+  - type: textarea
+    id: phenomenon
+    attributes:
+      label: 现象
+      description: 期望什么、实际什么；能截图就截图（浅色/深色各一张最佳）
+      placeholder: |
+        期望：Card 的 level1 elevation 在深色下是 0.5dp 阴影 + surfaceContainer 底色
+        实际：深色下阴影不可见，底色仍是 surface
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从打开哪个 demo 页开始，点到哪一步；能贴最小代码片段更好
+      placeholder: |
+        1. 打开 demo 的 pages/Organisms
+        2. 切到深色
+        3. 观察 Card 的 elevation 档位
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact-area
+    attributes:
+      label: 影响范围（风格 / 色板 / 组件）
+      description: 可多选；风格=圆角/间距/层级/排版，色板=color role/对比度，组件=atoms/molecules/organisms
+      multiple: true
+      options:
+        - 风格 style（圆角 / 间距 / 层级 / 排版）
+        - 色板 palette（color role / 对比度 / 深浅主题）
+        - 组件 components（atoms / molecules / organisms）
+        - demo 演示页
+        - 文档 docs（README / ATOMIC / spec）
+        - 构建脚本 / CI
+    validations:
+      required: true
+
+  - type: input
+    id: component-name
+    attributes:
+      label: 涉及组件 / 文件
+      description: 组件名或仓内路径，例如 Md3Button、kit/src/main/ets/organisms/Card.ets
+    validations:
+      required: false
+
+  - type: dropdown
+    id: ran-build-sh
+    attributes:
+      label: 是否已跑 scripts/build.sh
+      description: 先本地构建再报，能区分「代码错」与「渲染差」
+      options:
+        - 已跑，构建通过
+        - 已跑，构建失败（把失败段落贴到下面的日志里）
+        - 没跑（在下面的日志里写原因）
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: reproduce-env
+    attributes:
+      label: 复现环境
+      options:
+        - label: 真机
+        - label: DevEco 模拟器
+        - label: 预览器 Previewer
+        - label: 浅色/深色两种主题都复现
+
+  - type: input
+    id: toolchain
+    attributes:
+      label: 工具链版本
+      description: DevEco Studio / compileSdkVersion / 设备型号
+      placeholder: DevEco Studio 5.x, compileSdkVersion 26.0.0, HarmonyOS 真机 XXX
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 截图
+      description: 构建日志、hilog、截图链接；纯文本粘贴即可
+      render: shell
+    validations:
+      required: false

@@ -1,0 +1,12 @@
+# 关闭空白 issue：凡是要动代码 / 动文档的，走结构化模板，影响域能直接派工。
+blank_issues_enabled: false
+contact_links:
+  - name: 先读 CI 与门禁说明（CI 挡得住什么、挡不住什么）
+    url: https://github.com/Han-Haocheng/arkui-kit/blob/main/docs/ci.md
+    about: 四道轻门禁的口径、本地等价命令、后续接 self-hosted runner 的升级路径
+  - name: 组件与 token 规格
+    url: https://github.com/Han-Haocheng/arkui-kit/blob/main/docs/arkui-kit-spec.md
+    about: 组件契约、token 口径、视觉验收判据；新组件先补规格再实现
+  - name: 讨论区（设计取向与观感问题）
+    url: https://github.com/Han-Haocheng/arkui-kit/discussions
+    about: 说不清是 bug 还是需求时，先在这里讨论；确认后再开 issue

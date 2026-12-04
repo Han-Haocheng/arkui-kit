@@ -1,0 +1,75 @@
+name: 需求 / 新组件
+description: 新增组件、补 token、改主题能力或补文档
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本仓按 MD3 规格补组件；**新组件必须能在 docs/arkui-kit-spec.md 里找到对应契约**，
+        否则先补规格再写实现。涉及 token 的改动会触发 token hash 门禁，请一并想清楚版本与 CHANGELOG。
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 动机
+      description: 谁在什么页面需要它；缺了会怎样
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-shape
+    attributes:
+      label: 期望形态与接口
+      description: props 草案、状态（normal/hover/pressed/disabled）、深浅主题与大字模式下的预期
+    validations:
+      required: true
+
+  - type: dropdown
+    id: impact-area
+    attributes:
+      label: 影响范围（风格 / 色板 / 组件）
+      description: 可多选
+      multiple: true
+      options:
+        - 风格 style（圆角 / 间距 / 层级 / 排版）
+        - 色板 palette（需要新 color role 或新 token）
+        - 组件 components（atoms / molecules / organisms）
+        - demo 演示页
+        - 文档 docs（README / ATOMIC / spec）
+        - 构建脚本 / CI
+    validations:
+      required: true
+
+  - type: dropdown
+    id: md3-align
+    attributes:
+      label: 是否与 MD3 官方规格对得上
+      description: 对不上的地方请在上面的「期望形态」里写明偏差与理由
+      options:
+        - 完全对齐（有官方组件可参照）
+        - 部分对齐（ArkUI 能力受限，需要降级）
+        - 不对齐（本仓自研约定，需要写进 spec）
+        - 还不确定
+    validations:
+      required: true
+
+  - type: dropdown
+    id: ran-build-sh
+    attributes:
+      label: 是否已跑过 scripts/build.sh
+      description: 提 PR 前必须能本地构建通过；提 issue 阶段可以先不跑
+      options:
+        - 已跑，构建通过
+        - 已跑，构建失败（贴日志）
+        - 还没跑（只是提需求）
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案 / 不做什么
+      description: 明确不纳入本仓的部分，避免范围膨胀
+    validations:
+      required: false

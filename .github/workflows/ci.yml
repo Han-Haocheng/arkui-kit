@@ -1,0 +1,78 @@
+# 轻门禁 CI：runner 上没有 DevEco SDK / hvigor，所以这里 **不构建** HAR/HAP。
+# 只挡「可以不装工具链就判定」的问题：token 数值分叉、跨包导入越界、JSON 语法、文档路径漂移。
+# 能挡什么 / 挡不住什么 / 后续接 self-hosted runner 的升级路径见 docs/ci.md。
+name: ci
+
+on:
+  push:
+  pull_request:
+
+# 同一分支连推时取消上一轮，省额度也省等待
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# 只读：门禁不写仓库、不发评论
+permissions:
+  contents: read
+
+jobs:
+  light-gates:
+    name: light-gates (no build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: setup node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # 门禁 1/4 —— token 数值源（md3.tokens.json）的 sha256 必须等于仓内 tokens.hash。
+      # 红 = 改了 token 数值却没 bump version / 没写 CHANGELOG / 没更新 tokens.hash。
+      - name: gate 1/4 token hash
+        run: |
+          set -euo pipefail
+          if [ ! -f scripts/check-kit-tokens.mjs ]; then
+            echo "::error file=scripts/check-kit-tokens.mjs::门禁脚本缺失（被删除或改路径），按失败处理"
+            exit 1
+          fi
+          node scripts/check-kit-tokens.mjs --json
+
+      # 门禁 2/4 —— kit 包内 import 不得越出模块根；消费方不得相对路径引用 kit 源码，也不得走深路径。
+      # 用 if 而不是让前面的红短路：四个门禁一轮全跑完，一次看到全部红点。
+      - name: gate 2/4 kit import boundaries
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [ ! -f scripts/check-kit-imports.mjs ]; then
+            echo "::error file=scripts/check-kit-imports.mjs::门禁脚本缺失（被删除或改路径），按失败处理"
+            exit 1
+          fi
+          node scripts/check-kit-imports.mjs --json
+
+      # 门禁 3/4 —— 仓内所有 *.json / *.json5 可解析（json5 为近似校验：去注释 + 去尾逗号）。
+      - name: gate 3/4 json and json5 parse
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .github/scripts/check-json-validity.mjs ]; then
+            echo "::error file=.github/scripts/check-json-validity.mjs::门禁脚本缺失（被删除或改路径），按失败处理"
+            exit 1
+          fi
+          node .github/scripts/check-json-validity.mjs --json
+
+      # 门禁 4/4 —— README / docs/*.md / ATOMIC.md 里反引号包裹的仓内相对路径必须存在。
+      - name: gate 4/4 doc paths
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [ ! -f .github/scripts/check-doc-paths.mjs ]; then
+            echo "::error file=.github/scripts/check-doc-paths.mjs::门禁脚本缺失（被删除或改路径），按失败处理"
+            exit 1
+          fi
+          node .github/scripts/check-doc-paths.mjs --json

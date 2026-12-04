@@ -1,0 +1,29 @@
+# 统一标签表（数据文件；当前没有 workflow 自动同步，维护者用 gh label create 建，命令见 docs/ci.md）。
+# 格式：name / color（6 位十六进制，不带 #）/ description。
+- name: style/md3
+  color: "6750A4"
+  description: MD3 风格与视觉口径（圆角、间距、层级、排版）
+- name: area/tokens
+  color: "1E88E5"
+  description: tokens/md3.tokens.json 与 tokens.hash（改这里必须 bump version + CHANGELOG）
+- name: area/theme
+  color: "7B1FA2"
+  description: theme/ 下的 AppTheme / 色板 / 深浅主题 / 动效时长
+- name: area/components
+  color: "2E7D32"
+  description: atoms / molecules / organisms 三层组件实现与契约
+- name: area/demo
+  color: "EF6C00"
+  description: demo 演示页（pages/* 与 HARMONY 系统能力展示）
+- name: area/docs
+  color: "00838F"
+  description: README / ATOMIC / docs 文档与文档里的路径一致性
+- name: area/ci
+  color: "455A64"
+  description: .github 下的 workflow、门禁脚本、issue/PR 模板
+- name: breaking
+  color: "B00020"
+  description: 破坏性变更（对外 API / token 键名 / 版本语义）
+- name: needs-device-test
+  color: "FBC02D"
+  description: 必须真机或模拟器实测才能收口（CI 与预览器都判不了）
