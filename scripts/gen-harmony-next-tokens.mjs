@@ -161,30 +161,33 @@ function OPER(mode) {
 /** 非颜色段：全部为「官方档 + 映射口径」，逐项注释写清官方值 / 推断项。 */
 const RADIUS = { none: 0, xs: 4, sm: 8, md: 16, lg: 20, xl: 32, full: 9999 };
 const SPACING = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+/** 字阶：官方 15 档字号/字重；fontFamily 留空 = 走系统默认字体（鸿蒙默认即 HarmonyOS Sans，见 #47 裁决 C）。 */
 const TYPOGRAPHY = {
-  displayLarge: { size: 56, lineHeight: 64, tracking: 0, weight: 300 },
-  displayMedium: { size: 48, lineHeight: 56, tracking: 0, weight: 300 },
-  displaySmall: { size: 38, lineHeight: 46, tracking: 0, weight: 300 },
-  headlineLarge: { size: 30, lineHeight: 38, tracking: 0, weight: 700 },
-  headlineMedium: { size: 24, lineHeight: 32, tracking: 0, weight: 700 },
-  headlineSmall: { size: 20, lineHeight: 28, tracking: 0, weight: 700 },
-  titleLarge: { size: 18, lineHeight: 26, tracking: 0, weight: 500 },
-  titleMedium: { size: 16, lineHeight: 24, tracking: 0, weight: 500 },
-  titleSmall: { size: 14, lineHeight: 22, tracking: 0, weight: 500 },
-  bodyLarge: { size: 16, lineHeight: 24, tracking: 0, weight: 400 },
-  bodyMedium: { size: 14, lineHeight: 22, tracking: 0, weight: 400 },
-  bodySmall: { size: 12, lineHeight: 20, tracking: 0, weight: 400 },
-  labelLarge: { size: 12, lineHeight: 18, tracking: 0, weight: 500 },
-  labelMedium: { size: 10, lineHeight: 16, tracking: 0, weight: 500 },
-  labelSmall: { size: 10, lineHeight: 16, tracking: 0, weight: 500 }
+  displayLarge: { size: 56, lineHeight: 64, tracking: 0, weight: 300, fontFamily: '' },
+  displayMedium: { size: 48, lineHeight: 56, tracking: 0, weight: 300, fontFamily: '' },
+  displaySmall: { size: 38, lineHeight: 46, tracking: 0, weight: 300, fontFamily: '' },
+  headlineLarge: { size: 30, lineHeight: 38, tracking: 0, weight: 700, fontFamily: '' },
+  headlineMedium: { size: 24, lineHeight: 32, tracking: 0, weight: 700, fontFamily: '' },
+  headlineSmall: { size: 20, lineHeight: 28, tracking: 0, weight: 700, fontFamily: '' },
+  titleLarge: { size: 18, lineHeight: 26, tracking: 0, weight: 500, fontFamily: '' },
+  titleMedium: { size: 16, lineHeight: 24, tracking: 0, weight: 500, fontFamily: '' },
+  titleSmall: { size: 14, lineHeight: 22, tracking: 0, weight: 500, fontFamily: '' },
+  bodyLarge: { size: 16, lineHeight: 24, tracking: 0, weight: 400, fontFamily: '' },
+  bodyMedium: { size: 14, lineHeight: 22, tracking: 0, weight: 400, fontFamily: '' },
+  bodySmall: { size: 12, lineHeight: 20, tracking: 0, weight: 400, fontFamily: '' },
+  labelLarge: { size: 12, lineHeight: 18, tracking: 0, weight: 500, fontFamily: '' },
+  labelMedium: { size: 10, lineHeight: 16, tracking: 0, weight: 500, fontFamily: '' },
+  labelSmall: { size: 10, lineHeight: 16, tracking: 0, weight: 500, fontFamily: '' }
 };
+/** 阴影六档全 0（官方无数值档）；divider 是 #47 的能力字段：harmony-next 用 1vp 分割线表达 Z 轴。 */
+const DIVIDER = { width: 1, color: 'outlineVariant' };
 const ELEVATION = {
-  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level1: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level2: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level3: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level4: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level5: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' }
+  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: DIVIDER },
+  level1: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: DIVIDER },
+  level2: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: DIVIDER },
+  level3: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: DIVIDER },
+  level4: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: DIVIDER },
+  level5: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: DIVIDER }
 };
 const MOTION_DURATION = {
   short1: 100, short2: 100, short3: 150, short4: 200,
@@ -192,23 +195,30 @@ const MOTION_DURATION = {
   long1: 350, long2: 350, long3: 350, long4: 350,
   extraLong1: 350, extraLong2: 350, extraLong3: 350, extraLong4: 350
 };
+/**
+ * #47 能力字段：harmony-next 的 easing 用 spring 对象表达（md3 仍是 cubic-bezier 字符串）。
+ * 弹簧参数取官方动效属性表的 Elastic 档：Response 0.555 / DampingFraction 0.53
+ * （`animation-attributes-0000001797117229`，2026-12-04 取证；见 docs/facts/harmony-next-upstream.md §2）。
+ */
+const SPRING = { response: 0.555, dampingFraction: 0.53 };
 const MOTION_EASING = {
-  emphasized: 'cubic-bezier(0.4, 0, 0.2, 1)',
-  emphasizedAccelerate: 'cubic-bezier(0.4, 0, 1, 1)',
-  emphasizedDecelerate: 'cubic-bezier(0, 0, 0.4, 1)',
-  legacy: 'cubic-bezier(0.4, 0, 0.2, 1)',
-  legacyAccelerate: 'cubic-bezier(0.4, 0, 1, 1)',
-  legacyDecelerate: 'cubic-bezier(0, 0, 0.4, 1)',
-  linear: 'cubic-bezier(0, 0, 1, 1)',
-  standard: 'cubic-bezier(0.4, 0, 0.2, 1)',
-  standardAccelerate: 'cubic-bezier(0.4, 0, 1, 1)',
-  standardDecelerate: 'cubic-bezier(0, 0, 0.4, 1)'
+  emphasized: { spring: SPRING },
+  emphasizedAccelerate: { spring: SPRING },
+  emphasizedDecelerate: { spring: SPRING },
+  legacy: { spring: SPRING },
+  legacyAccelerate: { spring: SPRING },
+  legacyDecelerate: { spring: SPRING },
+  linear: { spring: SPRING },
+  standard: { spring: SPRING },
+  standardAccelerate: { spring: SPRING },
+  standardDecelerate: { spring: SPRING }
 };
 const MATERIAL = {
   roles: { surface: 'regular', raised: 'thick', overlay: 'thin', sheet: 'thick', subtle: 'ultraThin' },
   lightEffect: { color: '#66FFFFFF' },
   applyShadow: true
 };
+/** 状态层：官方 hover/pressed 的 alpha 档；#47 起补「叠色模式 + 四档叠色」，官方 interactive_* 色值直接落 token。 */
 const STATE = {
   hover: 0.047,
   focus: 0.098,
@@ -217,7 +227,12 @@ const STATE = {
   disabledContainer: 0.12,
   disabledContent: 0.38,
   scrimSheet: 0.32,
-  scrimDialog: 0.4
+  scrimDialog: 0.4,
+  overlayMode: 'alpha',
+  hoverColor: '#0C000000',
+  focusColor: '#0A59F7',
+  pressedColor: '#19000000',
+  draggedColor: '#19000000'
 };
 
 const FIXED_HEX = { black: '#000000', transparent: '#00000000' };
@@ -350,7 +365,7 @@ function renderBlock(tokens, roles) {
   const typeKeys = Object.keys(tokens.typography);
   typeKeys.forEach((key, i) => {
     const t = tokens.typography[key];
-    out.push('  ' + key + ': { size: ' + t.size + ', lineHeight: ' + t.lineHeight + ', tracking: ' + t.tracking + ', weight: ' + t.weight + ' }' + (i < typeKeys.length - 1 ? ',' : ''));
+    out.push('  ' + key + ': { size: ' + t.size + ', lineHeight: ' + t.lineHeight + ', tracking: ' + t.tracking + ', weight: ' + t.weight + ", fontFamily: '" + t.fontFamily + "' }" + (i < typeKeys.length - 1 ? ',' : ''));
   });
   out.push('};');
   out.push('');
@@ -359,7 +374,8 @@ function renderBlock(tokens, roles) {
   const elevKeys = Object.keys(tokens.elevation);
   elevKeys.forEach((key, i) => {
     const e = tokens.elevation[key];
-    out.push('  ' + key + ": { radius: " + e.radius + ', offsetY: ' + e.offsetY + ', opacity: ' + e.opacity + ", color: '" + e.color + "' }" + (i < elevKeys.length - 1 ? ',' : ''));
+    out.push('  ' + key + ": { radius: " + e.radius + ', offsetY: ' + e.offsetY + ', opacity: ' + e.opacity + ", color: '" + e.color
+      + "', divider: { width: " + e.divider.width + ", color: '" + e.divider.color + "' } }" + (i < elevKeys.length - 1 ? ',' : ''));
   });
   out.push('};');
   out.push('');
@@ -373,7 +389,8 @@ function renderBlock(tokens, roles) {
   out.push('const HARMONY_NEXT_STATE: KitState = {');
   const stateKeys = Object.keys(tokens.state);
   stateKeys.forEach((key, i) => {
-    out.push('  ' + key + ': ' + tokens.state[key] + (i < stateKeys.length - 1 ? ',' : ''));
+    const v = tokens.state[key];
+    out.push('  ' + key + ': ' + (typeof v === 'string' ? "'" + v + "'" : v) + (i < stateKeys.length - 1 ? ',' : ''));
   });
   out.push('};');
   out.push('');
@@ -389,10 +406,24 @@ function renderBlock(tokens, roles) {
   out.push('  easing: {');
   const easingKeys = Object.keys(tokens.motion.easing);
   easingKeys.forEach((key, i) => {
-    const nums = tokens.motion.easing[key].replace(/^cubic-bezier\(|\)$/g, '');
-    out.push('    ' + key + ': curves.cubicBezierCurve(' + nums + ')' + (i < easingKeys.length - 1 ? ',' : ''));
+    const v = tokens.motion.easing[key];
+    const expr = typeof v === 'string'
+      ? 'curves.cubicBezierCurve(' + v.replace(/^cubic-bezier\(|\)$/g, '') + ')'
+      : 'curves.springMotion(' + v.spring.response + ', ' + v.spring.dampingFraction + ')';
+    out.push('    ' + key + ': ' + expr + (i < easingKeys.length - 1 ? ',' : ''));
   });
   out.push('  }');
+  out.push('};');
+  out.push('');
+  out.push('/** motion.easing 的 token 原值（#47）：字符串 = cubic-bezier，对象 = spring 参数（组件动画仍取上面的 ICurve）。 */');
+  out.push('const HARMONY_NEXT_EASING_TOKENS: KitEasingTokens = {');
+  easingKeys.forEach((key, i) => {
+    const v = tokens.motion.easing[key];
+    const expr = typeof v === 'string'
+      ? "'" + v + "'"
+      : '{ spring: { response: ' + v.spring.response + ', dampingFraction: ' + v.spring.dampingFraction + ' } }';
+    out.push('  ' + key + ': ' + expr + (i < easingKeys.length - 1 ? ',' : ''));
+  });
   out.push('};');
   out.push(BLOCK_END);
   return out.join('\n');

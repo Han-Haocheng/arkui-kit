@@ -132,91 +132,106 @@
       "size": 56,
       "lineHeight": 64,
       "tracking": 0,
-      "weight": 300
+      "weight": 300,
+      "fontFamily": ""
     },
     "displayMedium": {
       "size": 48,
       "lineHeight": 56,
       "tracking": 0,
-      "weight": 300
+      "weight": 300,
+      "fontFamily": ""
     },
     "displaySmall": {
       "size": 38,
       "lineHeight": 46,
       "tracking": 0,
-      "weight": 300
+      "weight": 300,
+      "fontFamily": ""
     },
     "headlineLarge": {
       "size": 30,
       "lineHeight": 38,
       "tracking": 0,
-      "weight": 700
+      "weight": 700,
+      "fontFamily": ""
     },
     "headlineMedium": {
       "size": 24,
       "lineHeight": 32,
       "tracking": 0,
-      "weight": 700
+      "weight": 700,
+      "fontFamily": ""
     },
     "headlineSmall": {
       "size": 20,
       "lineHeight": 28,
       "tracking": 0,
-      "weight": 700
+      "weight": 700,
+      "fontFamily": ""
     },
     "titleLarge": {
       "size": 18,
       "lineHeight": 26,
       "tracking": 0,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "titleMedium": {
       "size": 16,
       "lineHeight": 24,
       "tracking": 0,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "titleSmall": {
       "size": 14,
       "lineHeight": 22,
       "tracking": 0,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "bodyLarge": {
       "size": 16,
       "lineHeight": 24,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "bodyMedium": {
       "size": 14,
       "lineHeight": 22,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "bodySmall": {
       "size": 12,
       "lineHeight": 20,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "labelLarge": {
       "size": 12,
       "lineHeight": 18,
       "tracking": 0,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "labelMedium": {
       "size": 10,
       "lineHeight": 16,
       "tracking": 0,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "labelSmall": {
       "size": 10,
       "lineHeight": 16,
       "tracking": 0,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     }
   },
   "elevation": {
@@ -224,37 +239,61 @@
       "radius": 0,
       "offsetY": 0,
       "opacity": 0,
-      "color": "#00000000"
+      "color": "#00000000",
+      "divider": {
+        "width": 1,
+        "color": "outlineVariant"
+      }
     },
     "level1": {
       "radius": 0,
       "offsetY": 0,
       "opacity": 0,
-      "color": "#00000000"
+      "color": "#00000000",
+      "divider": {
+        "width": 1,
+        "color": "outlineVariant"
+      }
     },
     "level2": {
       "radius": 0,
       "offsetY": 0,
       "opacity": 0,
-      "color": "#00000000"
+      "color": "#00000000",
+      "divider": {
+        "width": 1,
+        "color": "outlineVariant"
+      }
     },
     "level3": {
       "radius": 0,
       "offsetY": 0,
       "opacity": 0,
-      "color": "#00000000"
+      "color": "#00000000",
+      "divider": {
+        "width": 1,
+        "color": "outlineVariant"
+      }
     },
     "level4": {
       "radius": 0,
       "offsetY": 0,
       "opacity": 0,
-      "color": "#00000000"
+      "color": "#00000000",
+      "divider": {
+        "width": 1,
+        "color": "outlineVariant"
+      }
     },
     "level5": {
       "radius": 0,
       "offsetY": 0,
       "opacity": 0,
-      "color": "#00000000"
+      "color": "#00000000",
+      "divider": {
+        "width": 1,
+        "color": "outlineVariant"
+      }
     }
   },
   "motion": {
@@ -277,16 +316,66 @@
       "extraLong4": 350
     },
     "easing": {
-      "emphasized": "cubic-bezier(0.4, 0, 0.2, 1)",
-      "emphasizedAccelerate": "cubic-bezier(0.4, 0, 1, 1)",
-      "emphasizedDecelerate": "cubic-bezier(0, 0, 0.4, 1)",
-      "legacy": "cubic-bezier(0.4, 0, 0.2, 1)",
-      "legacyAccelerate": "cubic-bezier(0.4, 0, 1, 1)",
-      "legacyDecelerate": "cubic-bezier(0, 0, 0.4, 1)",
-      "linear": "cubic-bezier(0, 0, 1, 1)",
-      "standard": "cubic-bezier(0.4, 0, 0.2, 1)",
-      "standardAccelerate": "cubic-bezier(0.4, 0, 1, 1)",
-      "standardDecelerate": "cubic-bezier(0, 0, 0.4, 1)"
+      "emphasized": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "emphasizedAccelerate": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "emphasizedDecelerate": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "legacy": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "legacyAccelerate": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "legacyDecelerate": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "linear": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "standard": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "standardAccelerate": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      },
+      "standardDecelerate": {
+        "spring": {
+          "response": 0.555,
+          "dampingFraction": 0.53
+        }
+      }
     }
   },
   "material": {
@@ -310,6 +399,11 @@
     "disabledContainer": 0.12,
     "disabledContent": 0.38,
     "scrimSheet": 0.32,
-    "scrimDialog": 0.4
+    "scrimDialog": 0.4,
+    "overlayMode": "alpha",
+    "hoverColor": "#0C000000",
+    "focusColor": "#0A59F7",
+    "pressedColor": "#19000000",
+    "draggedColor": "#19000000"
   }
 }

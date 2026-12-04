@@ -80,16 +80,16 @@ fetched: 2026-12-04
   `comp_background_focus`(dark)=`#000000`、`comp_common_contrary`(dark)=`#000000` 矛盾。本仓暗色取 `#000000`，
   并在 `harmony-next.tokens.json` 里逐项可查；若上游后续修订，以新版全量表为准。
 - **行高 / 字距**：官方未定义，本仓按 1.15–1.4 档给出（非权威）。
-- **加速曲线 / 弹性数值**：官方只看得到标准与减速两条 cubic-bezier；spring 参数存在但装不进 cubic-bezier 字符串。
+- **加速曲线 / 弹性数值**：官方只看得到标准与减速两条 cubic-bezier；ElasticSpring（Response 0.555 / DampingFraction 0.53）装不进 cubic-bezier 字符串，`#47` 起 `motion.easing` 允许 `{ spring }` 对象承接（见 `docs/facts/token-capability-fields.md`）。
 - **聚焦态透明度**：官方 `interactive_focus` 是品牌色实色而非 alpha，本仓取 pressed 同档 0.098（非权威）。
 
-## 5 token 表达不了、需要组件级适配的五项
+## 5 「token 表达不了」的五项与 #47 之后的字段化现状
 
-1. 模糊材质（沉浸光感 5 档）：组件目录 blur 引用 0 处，换 token 不产生模糊；
-2. 弹性曲线：`easing` 是 cubic-bezier 字符串，装不下 spring；
-3. 字体族：`typography` 无 `family` 字段（组件 `fontFamily` 引用 0 处，实际靠 ArkUI 默认 HarmonyOS Sans）；
-4. 阴影 → 材质分层：`elevation` 六档全 0 只能表达「无阴影」，表不出「材质 + 1px 分割线」；
-5. 状态层 alpha 合成：鸿蒙用带 alpha 的色叠加（#0C/#19），MD3 `state` 是节点 opacity 乘色，合成结果不同。
+1. 模糊材质（沉浸光感 5 档）：**仍不进 token**，走全局 `AppMaterial`（组件目录 blur 引用 0 处，换 token 不产生模糊）；
+2. 弹性曲线：`#47` 起 `motion.easing.<name>` 允许 `{ spring: { response, dampingFraction } }`（官方 Elastic 0.555 / 0.53），取用走 `AppTheme.easing(name)`；
+3. 字体族：`#47` 起 `typography.<role>.fontFamily` 已进 schema（两套暂为空串，见 `docs/facts/token-capability-fields.md`）；
+4. 阴影 → 材质分层：`#47` 起 `elevation.levelN.divider` 承载 1vp 分割线，材质本身仍走 `AppMaterial`；
+5. 状态层 alpha 合成：`#47` 起 `state.overlayMode`（`opacity`/`alpha`）+ `state.<role>Color` 表达，叠色取 `interactive_hover #0C000000` / `interactive_pressed #19000000`。
 
 ## 6 怎么复核（命令 + 期望）
 

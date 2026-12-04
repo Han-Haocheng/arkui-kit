@@ -281,6 +281,11 @@ export interface KitTypeScale {
   /** 字距（vp，官方 md.sys.typescale.<tier>.tracking；1rem = 16vp）。 */
   tracking: number;
   weight: number;
+  /**
+   * 字体族（#47 能力字段）：md3 与 harmony-next 本笔均为 ''，组件不调用 fontFamily 即走系统默认字体。
+   * 鸿蒙系统默认字体已是 HarmonyOS Sans；换成非内置字体需 registerFont + 字体文件，不在本笔范围。
+   */
+  fontFamily: string;
 }
 
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitTypeScale`。 */
@@ -319,13 +324,26 @@ export interface KitShadow {
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitShadow`。 */
 export type Md3Shadow = KitShadow;
 
+/** 分割线（#47 能力字段）：elevation 段不分明暗，color 存颜色角色名，实际色由 AppTheme.dividerColor() 现算。 */
+export interface KitDividerToken {
+  /** 线宽（vp）；md3 恒 0 = 不画分割线。 */
+  width: number;
+  /** 颜色角色名（outlineVariant 等）或直接色值；角色名经 AppTheme.dividerColor() 解析。 */
+  color: string;
+}
+
+/** 一档高度：阴影几何 + 该档的分割线。 */
+export interface KitElevationLevel extends KitShadow {
+  divider: KitDividerToken;
+}
+
 export interface KitElevation {
-  level0: KitShadow;
-  level1: KitShadow;
-  level2: KitShadow;
-  level3: KitShadow;
-  level4: KitShadow;
-  level5: KitShadow;
+  level0: KitElevationLevel;
+  level1: KitElevationLevel;
+  level2: KitElevationLevel;
+  level3: KitElevationLevel;
+  level4: KitElevationLevel;
+  level5: KitElevationLevel;
 }
 
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitElevation`。 */
@@ -347,6 +365,38 @@ export interface KitCurves {
 
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitCurves`。 */
 export type Md3Curves = KitCurves;
+
+/** 弹簧参数（#47）：harmony-next 用 spring 表达 easing，喂 `curves.springMotion()`。 */
+export interface KitSpringSpec {
+  /** 响应时长（秒），springMotion 第一个参数。 */
+  response: number;
+  /** 阻尼系数，springMotion 第二个参数。 */
+  dampingFraction: number;
+  /** 可选：接续时长（秒）；本仓当前不消费。 */
+  overlapDuration?: number;
+}
+
+/** token 里 spring easing 的写法：`{ spring: { response, dampingFraction } }`。 */
+export interface KitSpringCurve {
+  spring: KitSpringSpec;
+}
+
+/** easing 的 token 原值：md3 = cubic-bezier 字符串，harmony-next = spring 对象。 */
+export type KitEasingToken = string | KitSpringCurve;
+
+/** motion.easing 的 token 原值表（10 条，键名与 KitCurves 相同）。 */
+export interface KitEasingTokens {
+  emphasized: KitEasingToken;
+  emphasizedAccelerate: KitEasingToken;
+  emphasizedDecelerate: KitEasingToken;
+  legacy: KitEasingToken;
+  legacyAccelerate: KitEasingToken;
+  legacyDecelerate: KitEasingToken;
+  linear: KitEasingToken;
+  standard: KitEasingToken;
+  standardAccelerate: KitEasingToken;
+  standardDecelerate: KitEasingToken;
+}
 
 export interface KitMaterialTokens {
   lightEffectColor: string;
@@ -383,6 +433,9 @@ export interface KitMotion {
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitMotion`。 */
 export type Md3Motion = KitMotion;
 
+/** 状态层叠法（#47）：'opacity' 只给透明度，'alpha' 用叠色自身的 alpha。 */
+export type KitStateOverlayMode = 'opacity' | 'alpha';
+
 /**
  * 交互透明度令牌（直接喂 `.opacity()`）：spec §8.3 K4 规定组件里不许出现 opacity 字面量，
  * 遮罩与禁用/按压态一律取 AppTheme.state.*。数值沿用 v0.2.0 组件内既有字面量，视觉零变更。
@@ -404,6 +457,19 @@ export interface KitState {
   scrimSheet: number;
   /** Dialog 遮罩不透明度（本地扩展，同上）。 */
   scrimDialog: number;
+  /**
+   * 状态层叠法（#47 能力字段）：'opacity' = 只读上面的透明度（md3 走 .opacity()）；
+   * 'alpha' = 用下方 <role>Color 的 alpha 色叠层（harmony-next 的 interactive_* 色值）。
+   */
+  overlayMode: KitStateOverlayMode;
+  /** hover 叠色；overlayMode='opacity' 时为空串（组件不读）。 */
+  hoverColor: string;
+  /** focus 叠色；同上。 */
+  focusColor: string;
+  /** pressed 叠色；同上。 */
+  pressedColor: string;
+  /** dragged 叠色；同上。 */
+  draggedColor: string;
 }
 
 /** 'md3.revision'：主题版本号。setMode / setScheme / setSystemDark / setReduceMotion 都会 +1。 */
@@ -468,31 +534,31 @@ const HARMONY_NEXT_SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24,
 
 /** 字阶：官方 15 档字号/字重；行高与字距官方未定义（按字号 1.15-1.4 档给出，非权威）。 */
 const HARMONY_NEXT_TYPOGRAPHY: KitTypography = {
-  displayLarge: { size: 56, lineHeight: 64, tracking: 0, weight: 300 },
-  displayMedium: { size: 48, lineHeight: 56, tracking: 0, weight: 300 },
-  displaySmall: { size: 38, lineHeight: 46, tracking: 0, weight: 300 },
-  headlineLarge: { size: 30, lineHeight: 38, tracking: 0, weight: 700 },
-  headlineMedium: { size: 24, lineHeight: 32, tracking: 0, weight: 700 },
-  headlineSmall: { size: 20, lineHeight: 28, tracking: 0, weight: 700 },
-  titleLarge: { size: 18, lineHeight: 26, tracking: 0, weight: 500 },
-  titleMedium: { size: 16, lineHeight: 24, tracking: 0, weight: 500 },
-  titleSmall: { size: 14, lineHeight: 22, tracking: 0, weight: 500 },
-  bodyLarge: { size: 16, lineHeight: 24, tracking: 0, weight: 400 },
-  bodyMedium: { size: 14, lineHeight: 22, tracking: 0, weight: 400 },
-  bodySmall: { size: 12, lineHeight: 20, tracking: 0, weight: 400 },
-  labelLarge: { size: 12, lineHeight: 18, tracking: 0, weight: 500 },
-  labelMedium: { size: 10, lineHeight: 16, tracking: 0, weight: 500 },
-  labelSmall: { size: 10, lineHeight: 16, tracking: 0, weight: 500 }
+  displayLarge: { size: 56, lineHeight: 64, tracking: 0, weight: 300, fontFamily: '' },
+  displayMedium: { size: 48, lineHeight: 56, tracking: 0, weight: 300, fontFamily: '' },
+  displaySmall: { size: 38, lineHeight: 46, tracking: 0, weight: 300, fontFamily: '' },
+  headlineLarge: { size: 30, lineHeight: 38, tracking: 0, weight: 700, fontFamily: '' },
+  headlineMedium: { size: 24, lineHeight: 32, tracking: 0, weight: 700, fontFamily: '' },
+  headlineSmall: { size: 20, lineHeight: 28, tracking: 0, weight: 700, fontFamily: '' },
+  titleLarge: { size: 18, lineHeight: 26, tracking: 0, weight: 500, fontFamily: '' },
+  titleMedium: { size: 16, lineHeight: 24, tracking: 0, weight: 500, fontFamily: '' },
+  titleSmall: { size: 14, lineHeight: 22, tracking: 0, weight: 500, fontFamily: '' },
+  bodyLarge: { size: 16, lineHeight: 24, tracking: 0, weight: 400, fontFamily: '' },
+  bodyMedium: { size: 14, lineHeight: 22, tracking: 0, weight: 400, fontFamily: '' },
+  bodySmall: { size: 12, lineHeight: 20, tracking: 0, weight: 400, fontFamily: '' },
+  labelLarge: { size: 12, lineHeight: 18, tracking: 0, weight: 500, fontFamily: '' },
+  labelMedium: { size: 10, lineHeight: 16, tracking: 0, weight: 500, fontFamily: '' },
+  labelSmall: { size: 10, lineHeight: 16, tracking: 0, weight: 500, fontFamily: '' }
 };
 
 /** 阴影：官方无数值档，六档全 0（Z 轴由材质与分割线表达）。 */
 const HARMONY_NEXT_ELEVATION: KitElevation = {
-  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level1: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level2: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level3: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level4: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level5: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' }
+  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: { width: 1, color: 'outlineVariant' } },
+  level1: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: { width: 1, color: 'outlineVariant' } },
+  level2: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: { width: 1, color: 'outlineVariant' } },
+  level3: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: { width: 1, color: 'outlineVariant' } },
+  level4: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: { width: 1, color: 'outlineVariant' } },
+  level5: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: { width: 1, color: 'outlineVariant' } }
 };
 
 /** 材质角色名：与 md3 同键集，五档光感由 AppMaterial 承载。 */
@@ -510,7 +576,12 @@ const HARMONY_NEXT_STATE: KitState = {
   disabledContainer: 0.12,
   disabledContent: 0.38,
   scrimSheet: 0.32,
-  scrimDialog: 0.4
+  scrimDialog: 0.4,
+  overlayMode: 'alpha',
+  hoverColor: '#0C000000',
+  focusColor: '#0A59F7',
+  pressedColor: '#19000000',
+  draggedColor: '#19000000'
 };
 
 /** 动效：官方时长 100/150/200/300/350 → 16 档按最近档归并；曲线取官方标准/减速两条。 */
@@ -522,46 +593,62 @@ const HARMONY_NEXT_MOTION: KitMotion = {
     extraLong1: 350, extraLong2: 350, extraLong3: 350, extraLong4: 350
   },
   easing: {
-    emphasized: curves.cubicBezierCurve(0.4, 0, 0.2, 1),
-    emphasizedAccelerate: curves.cubicBezierCurve(0.4, 0, 1, 1),
-    emphasizedDecelerate: curves.cubicBezierCurve(0, 0, 0.4, 1),
-    legacy: curves.cubicBezierCurve(0.4, 0, 0.2, 1),
-    legacyAccelerate: curves.cubicBezierCurve(0.4, 0, 1, 1),
-    legacyDecelerate: curves.cubicBezierCurve(0, 0, 0.4, 1),
-    linear: curves.cubicBezierCurve(0, 0, 1, 1),
-    standard: curves.cubicBezierCurve(0.4, 0, 0.2, 1),
-    standardAccelerate: curves.cubicBezierCurve(0.4, 0, 1, 1),
-    standardDecelerate: curves.cubicBezierCurve(0, 0, 0.4, 1)
+    emphasized: curves.springMotion(0.555, 0.53),
+    emphasizedAccelerate: curves.springMotion(0.555, 0.53),
+    emphasizedDecelerate: curves.springMotion(0.555, 0.53),
+    legacy: curves.springMotion(0.555, 0.53),
+    legacyAccelerate: curves.springMotion(0.555, 0.53),
+    legacyDecelerate: curves.springMotion(0.555, 0.53),
+    linear: curves.springMotion(0.555, 0.53),
+    standard: curves.springMotion(0.555, 0.53),
+    standardAccelerate: curves.springMotion(0.555, 0.53),
+    standardDecelerate: curves.springMotion(0.555, 0.53)
   }
+};
+
+/** motion.easing 的 token 原值（#47）：字符串 = cubic-bezier，对象 = spring 参数（组件动画仍取上面的 ICurve）。 */
+const HARMONY_NEXT_EASING_TOKENS: KitEasingTokens = {
+  emphasized: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  emphasizedAccelerate: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  emphasizedDecelerate: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  legacy: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  legacyAccelerate: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  legacyDecelerate: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  linear: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  standard: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  standardAccelerate: { spring: { response: 0.555, dampingFraction: 0.53 } },
+  standardDecelerate: { spring: { response: 0.555, dampingFraction: 0.53 } }
 };
 // ==== harmony-next:end ====
 
 const RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
 const SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 const TYPOGRAPHY: KitTypography = {
-  displayLarge: { size: 57, lineHeight: 64, tracking: -0.25, weight: 400 },
-  displayMedium: { size: 45, lineHeight: 52, tracking: 0, weight: 400 },
-  displaySmall: { size: 36, lineHeight: 44, tracking: 0, weight: 400 },
-  headlineLarge: { size: 32, lineHeight: 40, tracking: 0, weight: 400 },
-  headlineMedium: { size: 28, lineHeight: 36, tracking: 0, weight: 400 },
-  headlineSmall: { size: 24, lineHeight: 32, tracking: 0, weight: 400 },
-  titleLarge: { size: 22, lineHeight: 28, tracking: 0, weight: 400 },
-  titleMedium: { size: 16, lineHeight: 24, tracking: 0.15, weight: 500 },
-  titleSmall: { size: 14, lineHeight: 20, tracking: 0.1, weight: 500 },
-  bodyLarge: { size: 16, lineHeight: 24, tracking: 0.5, weight: 400 },
-  bodyMedium: { size: 14, lineHeight: 20, tracking: 0.25, weight: 400 },
-  bodySmall: { size: 12, lineHeight: 16, tracking: 0.4, weight: 400 },
-  labelLarge: { size: 14, lineHeight: 20, tracking: 0.1, weight: 500 },
-  labelMedium: { size: 12, lineHeight: 16, tracking: 0.5, weight: 500 },
-  labelSmall: { size: 11, lineHeight: 16, tracking: 0.5, weight: 500 }
+  displayLarge: { size: 57, lineHeight: 64, tracking: -0.25, weight: 400, fontFamily: '' },
+  displayMedium: { size: 45, lineHeight: 52, tracking: 0, weight: 400, fontFamily: '' },
+  displaySmall: { size: 36, lineHeight: 44, tracking: 0, weight: 400, fontFamily: '' },
+  headlineLarge: { size: 32, lineHeight: 40, tracking: 0, weight: 400, fontFamily: '' },
+  headlineMedium: { size: 28, lineHeight: 36, tracking: 0, weight: 400, fontFamily: '' },
+  headlineSmall: { size: 24, lineHeight: 32, tracking: 0, weight: 400, fontFamily: '' },
+  titleLarge: { size: 22, lineHeight: 28, tracking: 0, weight: 400, fontFamily: '' },
+  titleMedium: { size: 16, lineHeight: 24, tracking: 0.15, weight: 500, fontFamily: '' },
+  titleSmall: { size: 14, lineHeight: 20, tracking: 0.1, weight: 500, fontFamily: '' },
+  bodyLarge: { size: 16, lineHeight: 24, tracking: 0.5, weight: 400, fontFamily: '' },
+  bodyMedium: { size: 14, lineHeight: 20, tracking: 0.25, weight: 400, fontFamily: '' },
+  bodySmall: { size: 12, lineHeight: 16, tracking: 0.4, weight: 400, fontFamily: '' },
+  labelLarge: { size: 14, lineHeight: 20, tracking: 0.1, weight: 500, fontFamily: '' },
+  labelMedium: { size: 12, lineHeight: 16, tracking: 0.5, weight: 500, fontFamily: '' },
+  labelSmall: { size: 11, lineHeight: 16, tracking: 0.5, weight: 500, fontFamily: '' }
 };
+/** #47：md3 不画分割线（width 0）；颜色角色名与 harmony-next 同键，方便组件同一套读法。 */
+const DIVIDER_ZERO: KitDividerToken = { width: 0, color: 'outlineVariant' };
 const ELEVATION: KitElevation = {
-  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
-  level1: { radius: 2, offsetY: 1, opacity: 0.3, color: '#4D000000' },
-  level2: { radius: 2, offsetY: 1, opacity: 0.3, color: '#4D000000' },
-  level3: { radius: 3, offsetY: 1, opacity: 0.3, color: '#4D000000' },
-  level4: { radius: 3, offsetY: 2, opacity: 0.3, color: '#4D000000' },
-  level5: { radius: 4, offsetY: 4, opacity: 0.3, color: '#4D000000' }
+  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000', divider: DIVIDER_ZERO },
+  level1: { radius: 2, offsetY: 1, opacity: 0.3, color: '#4D000000', divider: DIVIDER_ZERO },
+  level2: { radius: 2, offsetY: 1, opacity: 0.3, color: '#4D000000', divider: DIVIDER_ZERO },
+  level3: { radius: 3, offsetY: 1, opacity: 0.3, color: '#4D000000', divider: DIVIDER_ZERO },
+  level4: { radius: 3, offsetY: 2, opacity: 0.3, color: '#4D000000', divider: DIVIDER_ZERO },
+  level5: { radius: 4, offsetY: 4, opacity: 0.3, color: '#4D000000', divider: DIVIDER_ZERO }
 };
 const MATERIAL: KitMaterialTokens = {
   lightEffectColor: '#66FFFFFF',
@@ -575,7 +662,12 @@ const STATE: KitState = {
   disabledContainer: 0.12,
   disabledContent: 0.38,
   scrimSheet: 0.32,
-  scrimDialog: 0.4
+  scrimDialog: 0.4,
+  overlayMode: 'opacity',
+  hoverColor: '',
+  focusColor: '',
+  pressedColor: '',
+  draggedColor: ''
 };
 /** 已实现的风格 id（顺序 = 面板展示顺序）；新增风格要同时加 tokens/styles/<id>.tokens.json 与索引。 */
 const STYLE_IDS: KitStyleId[] = ['md3', 'harmony-next'];
@@ -598,6 +690,23 @@ const MOTION: KitMotion = {
     standardAccelerate: curves.cubicBezierCurve(0.3, 0, 1, 1),
     standardDecelerate: curves.cubicBezierCurve(0, 0, 0, 1)
   }
+};
+
+/**
+ * motion.easing 的 token 原值（#47）：md3 与 token 文件逐字一致（cubic-bezier 字符串）。
+ * 解析后的 ICurve 仍在 MOTION.easing；本表供 AppTheme.easingTokens / AppTheme.easing(name) 使用。
+ */
+const MD3_EASING_TOKENS: KitEasingTokens = {
+  emphasized: 'cubic-bezier(0.2, 0, 0, 1)',
+  emphasizedAccelerate: 'cubic-bezier(0.3, 0, 0.8, 0.15)',
+  emphasizedDecelerate: 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+  legacy: 'cubic-bezier(0.4, 0, 0.2, 1)',
+  legacyAccelerate: 'cubic-bezier(0.4, 0, 1, 1)',
+  legacyDecelerate: 'cubic-bezier(0, 0, 0.2, 1)',
+  linear: 'cubic-bezier(0, 0, 1, 1)',
+  standard: 'cubic-bezier(0.2, 0, 0, 1)',
+  standardAccelerate: 'cubic-bezier(0.3, 0, 1, 1)',
+  standardDecelerate: 'cubic-bezier(0, 0, 0, 1)'
 };
 
 /**
@@ -810,6 +919,52 @@ export class AppTheme {
   /** 交互透明度（遮罩 / 禁用 / 按压）：组件里唯一允许喂 `.opacity()` 的来源（spec §8.3 K4）。 */
   static get state(): KitState {
     return AppTheme.style === 'md3' ? STATE : HARMONY_NEXT_STATE;
+  }
+
+  /** motion.easing 的 token 原值（#47）：md3 = cubic-bezier 字符串，harmony-next = spring 对象。 */
+  static get easingTokens(): KitEasingTokens {
+    return AppTheme.style === 'md3' ? MD3_EASING_TOKENS : HARMONY_NEXT_EASING_TOKENS;
+  }
+
+  /**
+   * #47 能力入口：按名字取 easing。md3 返回 token 原 cubic-bezier 字符串，harmony-next 返回
+   * curves.springMotion() 解析出的 ICurve —— 两者都能直接喂 AnimateParam.curve。
+   * 既有 `AppTheme.motion.easing.*`（已解析 ICurve）保持不动，组件在 #48 / #49 再切到本入口。
+   */
+  static easing(name: string): string | ICurve {
+    const table: KitEasingTokens = AppTheme.easingTokens;
+    if (name === 'emphasized') { return AppTheme.resolveEasing(table.emphasized); }
+    if (name === 'emphasizedAccelerate') { return AppTheme.resolveEasing(table.emphasizedAccelerate); }
+    if (name === 'emphasizedDecelerate') { return AppTheme.resolveEasing(table.emphasizedDecelerate); }
+    if (name === 'legacy') { return AppTheme.resolveEasing(table.legacy); }
+    if (name === 'legacyAccelerate') { return AppTheme.resolveEasing(table.legacyAccelerate); }
+    if (name === 'legacyDecelerate') { return AppTheme.resolveEasing(table.legacyDecelerate); }
+    if (name === 'linear') { return AppTheme.resolveEasing(table.linear); }
+    if (name === 'standardAccelerate') { return AppTheme.resolveEasing(table.standardAccelerate); }
+    if (name === 'standardDecelerate') { return AppTheme.resolveEasing(table.standardDecelerate); }
+    return AppTheme.resolveEasing(table.standard);
+  }
+
+  /**
+   * #47：把 elevation.levelN.divider 的颜色角色名解析成当前明暗下的色值。
+   * elevation 段不分明暗，所以 token 只存角色名；width=0 的档位即便取到色也不会画。
+   */
+  static dividerColor(divider: KitDividerToken): string {
+    if (divider.color === '' || divider.color.charAt(0) === '#') {
+      return divider.color;
+    }
+    if (divider.color === 'outlineVariant') { return AppTheme.color.outlineVariant; }
+    if (divider.color === 'outline') { return AppTheme.color.outline; }
+    if (divider.color === 'onSurface') { return AppTheme.color.onSurface; }
+    return divider.color;
+  }
+
+  /** string 原样返回（md3 路径），spring 对象按 curves.springMotion 解析（harmony-next 路径）。 */
+  private static resolveEasing(token: KitEasingToken): string | ICurve {
+    if (typeof token === 'string') {
+      return token;
+    }
+    return curves.springMotion(token.spring.response, token.spring.dampingFraction);
   }
 
   /** 动效时长：reduceMotion 时一律 0ms（组件仍走同一条代码路径，只是不播动画）。 */

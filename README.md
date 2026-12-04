@@ -56,15 +56,17 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `AppTheme.color` | `KitColorScheme` | 当前一套颜色（**48 项语义色 + shadow/transparent，共 50 键**，见 §4.1） |
 | `AppTheme.radius` | `KitRadius` | `none/xs/sm/md/lg/xl/full` |
 | `AppTheme.spacing` | `KitSpacing` | `xs/sm/md/lg/xl/xxl` = 4/8/12/16/24/32 |
-| `AppTheme.typography` | `KitTypography` | 官方 15 档字号，每档 `{size, lineHeight, tracking, weight}`（见 §4.4） |
-| `AppTheme.elevation` | `KitElevation` | **`level0..5`** = `{radius(blur), offsetY, opacity, color}`，官方 key shadow 几何（见 §4.5） |
-| `AppTheme.motion` | `KitMotion` | `duration`（官方 16 档 50–1000ms）+ `easing`（官方 10 条 cubic-bezier，见 §4.6） |
-| `AppTheme.state` | `KitState` | **透明度唯一来源**：官方 `hover`/`focus`/`pressed`/`dragged` + `disabledContainer`/`disabledContent` + 本地扩展 `scrimSheet`/`scrimDialog`（K4：组件里不许写 `opacity` 字面量） |
+| `AppTheme.typography` | `KitTypography` | 官方 15 档字号，每档 `{size, lineHeight, tracking, weight, fontFamily}`（见 §4.4；`fontFamily` 是 #47 能力字段） |
+| `AppTheme.elevation` | `KitElevation` | **`level0..5`** = `{radius(blur), offsetY, opacity, color, divider}`，官方 key shadow 几何 + 分割线字段（见 §4.5） |
+| `AppTheme.motion` | `KitMotion` | `duration`（官方 16 档 50–1000ms）+ `easing`（已解析 ICurve，官方 10 条 cubic-bezier，见 §4.6） |
+| `AppTheme.state` | `KitState` | **透明度唯一来源**：官方 `hover`/`focus`/`pressed`/`dragged` + `disabledContainer`/`disabledContent` + 本地扩展 `scrimSheet`/`scrimDialog` + `overlayMode`/`<role>Color`（#47 叠色）；K4：组件里不许写 `opacity` 字面量 |
 | `AppTheme.style` / `AppTheme.styleIds` | `KitStyleId` / `KitStyleId[]` | 当前风格（`'md3'` / `'harmony-next'`）与可选风格列表 |
 | `AppTheme.isDark` | `boolean` | 当前是否深色（System 模式看 `md3.systemDark`） |
 | `AppTheme.setStyle / setMode / setScheme / setSystemDark / setReduceMotion` | 方法 | 唯一的写入口：换风格、切主题、换色板、同步系统色、减少动效 |
 | `AppTheme.scheme(revision)` | `KitColorScheme` | **组件内必用**：传入 `@StorageProp('md3.revision')` 的值再取色（建立重建依赖） |
 | `AppTheme.motionDuration(ms)` | `number` | 动效时长包装：`reduceMotion` 时返回 0 |
+| `AppTheme.easingTokens` / `AppTheme.easing(name)` | `KitEasingTokens` / `string \| ICurve` | **token 原值**（md3 = cubic-bezier 字符串，harmony-next = spring 对象）与按名解析；两者都能直接喂 `AnimateParam.curve`（#47） |
+| `AppTheme.dividerColor(divider)` | `string` | 把 `elevation.levelN.divider.color` 的颜色角色名解析成当前明暗色（#47） |
 
 写入口只有五个（`setStyle` / `setMode` / `setScheme` / `setSystemDark` / `setReduceMotion`），getter 全部无副作用；组件里不要直接读 `AppStorage` 的 `md3.*`，用上面的只读面。
 
@@ -165,6 +167,9 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `labelSmall` | 11 | 16 | 0.5 | 500 | Badge、辅助说明、分组标题 |
 
 数值逐档取自官方 `_md-sys-typescale.scss`（v0_192，1rem = 16fp 换算）。
+
+每档另有 `fontFamily`（#47 能力字段）：本仓 `md3` 与 `harmony-next` **都是 `''`**，组件不调用 `fontFamily` 即走系统默认字体——
+鸿蒙系统默认字体已是 HarmonyOS Sans；换非内置字族要 `registerFont` + 字体文件（不在本笔范围，见 `docs/facts/token-capability-fields.md`）。
 ### 4.5 阴影 `elevation`
 
 ### 4.5 阴影 `elevation`
@@ -179,6 +184,10 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `level5` | 4 | 4 | 0.3 | #4D000000 | 模态弹层最高档 |
 
 几何逐档取自官方 `elevation/internal/_elevation.scss` 的 key shadow（`0 <offsetY>px <blur>px 0`）与 `opacity: 0.3`；`color` 已按 0.3 预乘 alpha（0x4D）。
+
+每档另有 `divider: { width, color }`（#47 能力字段）：`md3` 为 `{ width: 0, color: 'outlineVariant' }`（**不画**），
+`harmony-next` 为 `{ width: 1, color: 'outlineVariant' }`（官方无 shadow 档，Z 轴用 1vp 分割线表达）。
+`elevation` 段不分明暗，所以 `color` 存**颜色角色名**，实际色由 `AppTheme.dividerColor()` 现算（`outlineVariant` = 官方 `comp_divider`）。
 
 ### 4.6 动效 `motion`
 
@@ -199,9 +208,13 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 16 档时长与 10 条曲线逐条取自官方 `_md-sys-motion.scss`（v0_192），全部由 `curves.cubicBezierCurve(...)` 精确构造（不再用 `Curve.EaseInOut` 近似）。
 
+`motion.easing.<name>` 在 token 里是**联合类型**（#47）：`md3` 存原 cubic-bezier 字符串，`harmony-next` 存
+`{ spring: { response: 0.555, dampingFraction: 0.53 } }`（官方 Elastic 档）。取用入口 `AppTheme.easing(name)` 返回 `string | ICurve`，
+两边都能直接喂 `AnimateParam.curve`；`AppTheme.motion.easing.*` 仍是解析后的 `ICurve`，旧写法不动。
+
 ### 4.7 第二套风格 `harmony-next`（鸿蒙 NEXT，v0.7.0 落地）
 
-数值源：`kit/src/main/ets/tokens/styles/harmony-next.tokens.json`（键集与 `md3` 完全一致：50 色角色 / 圆角 7 / 间距 6 / 字阶 15 / elevation 6 / motion 16+10 / state 8；**不写 `schemes` 段**）。
+数值源：`kit/src/main/ets/tokens/styles/harmony-next.tokens.json`（键集与 `md3` 完全一致：50 色角色 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10（easing 可为 spring 对象）/ state 8 + `overlayMode` 与四档叠色；**不写 `schemes` 段**）。
 官方出处：HarmonyOS Design guides —— `color-0000001776857164`《系统基础与语义 Token 全量表》（50 项语义色全表，2026-12-04 取证）、`typography-0000002622688363`、`corner-radius-parameter-0000002556468705`、`interval-parameter-0000002562577161`、`animation-attributes-0000001797117229`、`immersivelight-0000002612101053`。逐项取证与「存疑」条目见 `docs/facts/harmony-next-upstream.md`。
 
 | 组 | md3 | `harmony-next` | 口径 |
@@ -214,21 +227,21 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | 圆角 | 0/4/8/12/16/28/9999 | **0/4/8/16/20/32/9999** | 官方档 4/8/16/20/32 → xs/sm/md/lg/xl |
 | 字阶 | M3 15 档（57/45/36…） | 15 档（56/48/38 · 30/24/20 · 18/16/14 · 16/14/12 · 12/10/10），字重 Light/Bold/Medium/Regular | 官方字号+字重；**行高与字距官方未定义**（按 1.15–1.4 给，非权威） |
 | 间距 | 4/8/12/16/24/32 | 同值 | 官方 4/8 网格、`Padding_levelN ≈ 2N vp` |
-| elevation | 6 档 key shadow | **6 档全 0** | 官方无 shadow 数值档，Z 轴由材质 + 1px 分割线表达 |
+| elevation | 6 档 key shadow + `divider.width 0` | **6 档全 0** + `divider.width 1`（`outlineVariant`） | 官方无 shadow 数值档，Z 轴由材质 + 1px 分割线表达 |
 | motion | 16 档 50–1000ms + 10 曲线 | 16 档归并到官方 100/150/200/300/350 + `standard (0.40,0,0.20,1.00)` / `standardDecelerate (0,0,0.40,1.00)` | 官方动效属性表 |
-| state | 0.08/0.12/0.12/0.16 | `hover 0.047`（0x0C/255）、`pressed 0.098`（0x19/255） | 官方 `interactive_hover`/`interactive_pressed` 的 alpha |
+| state | 0.08/0.12/0.12/0.16，`overlayMode: 'opacity'` | `hover 0.047`（0x0C/255）、`pressed 0.098`（0x19/255），`overlayMode: 'alpha'` + 叠色 `#0C000000`/`#19000000` | 官方 `interactive_hover`/`interactive_pressed` 的 alpha 与色值 |
 
-**token 表达不了、需组件级适配的五项**（本轮只登记，不在 token 里假装实现）：
+**「token 表达不了」的五项现状**（#47 起前四类已成 token 能力字段，组件消费在 #48 / #49）：
 
-1. **模糊材质**：官方沉浸光感 5 档（ULTRA_THIN…ULTRA_THICK）没有对应 token，`atoms|molecules|organisms` 里 blur 引用 0 处 → 换 token 不产生模糊；
-2. **弹性曲线**：官方 spring（Response 0.555 / DampingFraction 0.53）装不进 `easing` 的 cubic-bezier 字符串；
-3. **字体族**：`typography` 无 `family` 字段（组件 `fontFamily` 引用 0 处，靠 ArkUI 默认 HarmonyOS Sans——默认恰好对齐，但 token 声明不了）；
-4. **阴影 → 材质分层**：`elevation` 六档全 0 只能表达「无阴影」，表不出「材质 + 1px 分割线」；
-5. **状态层 alpha 合成**：鸿蒙是「带 alpha 的色叠加」（#0C/#19），MD3 是「节点 opacity 乘色」，合成结果不同。
+1. **模糊材质**：仍是全局能力，走 `AppMaterial`，不进 token（token 不承担 blur 参数）；
+2. **弹性曲线**：已字段化——`motion.easing.<name>` 可为 `{ spring: { response, dampingFraction } }`，取用走 `AppTheme.easing(name)`；
+3. **字体族**：已字段化——`typography.<role>.fontFamily`（两套风格暂为 `''`，换非内置字族仍需 `registerFont`）；
+4. **阴影 → 材质分层**：部分字段化——`elevation.levelN.divider` 承载 1vp 分割线，材质本身仍走 `AppMaterial`；
+5. **状态层 alpha 合成**：已字段化——`state.overlayMode: 'opacity'|'alpha'` + `state.<role>Color`。
 
 ### 4.8 新增一套风格怎么加
 
-1) 新建 `kit/src/main/ets/tokens/styles/<id>.tokens.json`，**键集与 md3 一致**（色角色 50 / 圆角 7 / 间距 6 / 字阶 15 / elevation 6 / motion 16+10 / state 8；`schemes` 段可选）；
+1) 新建 `kit/src/main/ets/tokens/styles/<id>.tokens.json`，**键集与 md3 一致**（色角色 50 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10 / state 8 + `overlayMode` 与四档叠色；`schemes` 段可选）——不一致由 `scripts/check-kit-tokens.mjs` 的键集断言直接拦；
 2) 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 数组；
 3) `tokens.hash` 加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`；
 4) `kit/src/main/ets/theme/AppTheme.ets` 加该风格的镜像常量块（`HARMONY_NEXT_*` 同款，可参照 `scripts/gen-harmony-next-tokens.mjs`），并让 `AppTheme.*` getter 按 `AppTheme.style` 分发——tokens 不随包发布，**只改 JSON 取不到新值**；

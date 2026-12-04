@@ -8,6 +8,19 @@
 
 ### Added
 
+- **五组能力字段 schema：字体族 / spring 曲线 / 状态叠色 / 分割线（#47，0.9.0 → 0.10.0）**：把 issue #32 裁决里「token 表达不了」的四类差异做成**通用 token 字段**，
+  两套风格同键集，组件在 #48 / #49 才消费（本笔 `kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动）。
+  - `typography.<role>.fontFamily`（15 档）：两套风格均 `""`——组件不调用 `fontFamily` 即走系统默认（鸿蒙默认已是 HarmonyOS Sans）；
+    换非内置字族需 `registerFont` + 字体文件，本笔不引入字体文件。
+  - `motion.easing.<name>`（10 条）：`md3` 保持 cubic-bezier 字符串，`harmony-next` 改 `{ spring: { response: 0.555, dampingFraction: 0.53 } }`（官方 Elastic 档）；
+    `AppTheme.easingTokens` / `AppTheme.easing(name)` 返回 `string | ICurve`（都能直接喂 `AnimateParam.curve`），`AppTheme.motion.easing.*`（已解析 ICurve）不动。
+  - `state.overlayMode: 'opacity' | 'alpha'` + `state.hoverColor/focusColor/pressedColor/draggedColor`：`md3` 取 `opacity` 且不读 Color；
+    `harmony-next` 取 `alpha`，叠色为官方 `interactive_hover #0C000000` / `interactive_pressed #19000000` / `interactive_focus #0A59F7`。
+  - `elevation.levelN.divider: { width, color }`：`md3` `width: 0`（不画），`harmony-next` `width: 1` + `outlineVariant`（= 官方 `comp_divider`；
+    `elevation` 段不分明暗，色由 `AppTheme.dividerColor()` 现算）。
+  - **门禁加固**：`scripts/check-kit-tokens.mjs` 增加跨风格**键集一致性断言**（除可选的 `schemes` 段外逐条比键路径 + `schemaVersion`；
+    `motion.easing` 下只比键名，兼容 string/spring 联合类型）——只比 hash 拦不住「某风格少一个键」。
+  - 文档：新增事实页 `docs/facts/token-capability-fields.md`，spec 新增 §2.10 并同步 §2.4/§2.6/§2.7/§2.8/§3.1/§3.2；`schemaVersion` 仍为 2。
 - **`KitButton` 补 `Elevated` 变体（#38，0.8.0 → 0.9.0）**：`KitButtonVariant` 末尾追加 `Elevated = 4`（既有四档数值不动，API 兼容新增）。
   容器 `surfaceContainerLow`、文字 `primary`、无描边；`.shadow()` 按**交互态**取档——rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0，
   阴影色取 `md-sys-color-shadow` 按官方 `opacity: .3` 预乘的 `AppTheme.elevation.levelN.color`，非 elevated 与 disabled 走 `level0` 零阴影档；

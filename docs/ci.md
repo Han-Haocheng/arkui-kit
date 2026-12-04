@@ -12,7 +12,7 @@
 
 | # | 门禁 | 命令 | 挡什么 | 红了怎么修 |
 |---|---|---|---|---|
-| 1 | token 数值源 hash | `node scripts/check-kit-tokens.mjs --json` | 改了 token 数值却没 bump 版本、没更新 hash、没写 CHANGELOG；新风格没登记进 `kit/src/main/ets/tokens/styles.index.json` 的静默分叉 | bump `kit/oh-package.json5` 的 version → 写 CHANGELOG → 确认后更新 `tokens.hash` |
+| 1 | token 数值源 hash + 跨风格键集 | `node scripts/check-kit-tokens.mjs --json` | 改了 token 数值却没 bump 版本、没更新 hash、没写 CHANGELOG；新风格没登记进 `kit/src/main/ets/tokens/styles.index.json` 的静默分叉；**某风格的键集与默认风格不一致**（少/多键、`schemaVersion` 不同——`#47` 起逐条比键路径，`schemes` 段豁免） | bump `kit/oh-package.json5` 的 version → 写 CHANGELOG → 确认后更新 `tokens.hash`；键集不一致就补齐两条 token 的同一组键，别放宽断言 |
 | 2 | 导入边界 | `node scripts/check-kit-imports.mjs --json` | kit 包内 import 越出模块根；消费方相对路径引 kit 源码；`@arkui-kit/md3/atoms/...` 深路径 | 改成 `from '@arkui-kit/md3'`，或把引用点收进 kit 内部 |
 | 3 | 层级依赖方向 | `node scripts/check-layer-deps.mjs --json` | 向上依赖（theme→atoms、atoms→molecules/organisms 等）、kit 引 demo、demo 绕过 `@arkui-kit/md3` 摸源码、`export *` | 把 import 换成同层或向下的目标；demo 一律 `from '@arkui-kit/md3'` |
 | 4 | JSON / JSON5 可解析 | `node .github/scripts/check-json-validity.mjs --json` | 资源 JSON、`build-profile.json5`、`main_pages.json` 等写坏（多一个尾逗号、少一个括号） | 报错行有 `文件:行:列`，照行修 |
