@@ -17,6 +17,10 @@ node "$REPO_ROOT/scripts/check-kit-imports.mjs"
 node "$REPO_ROOT/scripts/check-layer-deps.mjs"
 # 色板生成块漂移门禁：tokens.schemes ↔ AppTheme 生成块必须一致（不联网，只比对文本）。
 node "$REPO_ROOT/scripts/gen-schemes.mjs" --check
+# 事实页上游版本门禁：docs/facts/md3-upstream-*.md 的 upstream: 必须等于 token 的 upstreamVersion。
+node "$REPO_ROOT/scripts/check-facts-version.mjs"
+# PR 卫生门禁：分支名 + conventional commit；有 GITHUB_* 上下文时再加 PR body 的 issue 关联。
+node "$REPO_ROOT/scripts/check-pr-hygiene.mjs"
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。
 mkdir -p "$REPO_ROOT/node_modules/@ohos"

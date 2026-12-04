@@ -1,22 +1,25 @@
 # CI 与门禁
 
-> 一句话：CI 只跑「不装 DevEco 也能判定」的五道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
+> 一句话：CI 只跑「不装 DevEco 也能判定」的八道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
 
 ## 1. 这套 CI 是什么
 
 - 触发：`push` 与 `pull_request`；同一分支连推时取消上一轮（`concurrency.cancel-in-progress`）。
 - 运行环境：`ubuntu-latest` + Node 20（`actions/setup-node@v4`），`permissions: contents: read`（只读，不改仓、不发评论）。
-- 形状：一个 job `light-gates (no build)`，五个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
-- 耗时：本地五道全跑约 189 ms（含 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
-- 定义文件：`.github/workflows/ci.yml`。
+- 形状：一个 job `light-gates (no build)`，八个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
+- 耗时：本地八道全跑约 250 ms（含 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
+- 定义文件：`.github/workflows/ci.yml`；本地等价入口是 `scripts/build.sh` 的「1/4 门禁」段。
 
 | # | 门禁 | 命令 | 挡什么 | 红了怎么修 |
 |---|---|---|---|---|
-| 1 | 按风格索引逐条校验 token hash | `node scripts/check-kit-tokens.mjs --json` | 改了 token 数值却没 bump 版本、没更新 hash；新风格没登记进 `kit/src/main/ets/tokens/styles.index.json` 的静默分叉 | bump `kit/oh-package.json5` 的 version → 写 CHANGELOG → 确认后更新 `tokens.hash` |
+| 1 | token 数值源 hash | `node scripts/check-kit-tokens.mjs --json` | 改了 token 数值却没 bump 版本、没更新 hash、没写 CHANGELOG；新风格没登记进 `kit/src/main/ets/tokens/styles.index.json` 的静默分叉 | bump `kit/oh-package.json5` 的 version → 写 CHANGELOG → 确认后更新 `tokens.hash` |
 | 2 | 导入边界 | `node scripts/check-kit-imports.mjs --json` | kit 包内 import 越出模块根；消费方相对路径引 kit 源码；`@arkui-kit/md3/atoms/...` 深路径 | 改成 `from '@arkui-kit/md3'`，或把引用点收进 kit 内部 |
 | 3 | 层级依赖方向 | `node scripts/check-layer-deps.mjs --json` | 向上依赖（theme→atoms、atoms→molecules/organisms 等）、kit 引 demo、demo 绕过 `@arkui-kit/md3` 摸源码、`export *` | 把 import 换成同层或向下的目标；demo 一律 `from '@arkui-kit/md3'` |
 | 4 | JSON / JSON5 可解析 | `node .github/scripts/check-json-validity.mjs --json` | 资源 JSON、`build-profile.json5`、`main_pages.json` 等写坏（多一个尾逗号、少一个括号） | 报错行有 `文件:行:列`，照行修 |
 | 5 | 文档路径存在 | `node .github/scripts/check-doc-paths.mjs --json` | README / docs / ATOMIC 里反引号写的仓内路径指向已不存在的文件（文档漂移） | 改文档里的路径，**不放宽门禁** |
+| 6 | 色板生成块漂移 | `node scripts/gen-schemes.mjs --check --json` | `tokens.schemes` 与 `AppTheme.ets` 生成块不一致（改了 tokens 没重跑生成，或生成块被手改） | 跑 `node scripts/gen-schemes.mjs` 重新生成，别手改生成块 |
+| 7 | 事实页上游版本 | `node scripts/check-facts-version.mjs --json` | `docs/facts/md3-upstream-*.md` 的 `upstream:` 与 token 真源的 `upstreamVersion` 不一致（上游升级后旧事实页静默过期） | 两边一起改：事实页 front-matter + token 的 `upstreamVersion`，并同步 `tokens.hash` |
+| 8 | PR 卫生 | `node scripts/check-pr-hygiene.mjs --json` | PR body 缺 `Closes #N`/`Refs #N`；分支名不在 `^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$`；提交信息不是 conventional commit | 补 issue 关联 / 按规范重建分支名 / 改 PR 标题（squash 后它就是主干提交信息） |
 
 ## 2. 能挡住什么
 
@@ -25,6 +28,9 @@
 - **层级方向腐蚀**：theme 反向引 atoms、atoms 引 molecules/organisms（向上依赖），或 kit 反引 demo —— 分层一旦破口，组件复用顺序与包边界会一起烂。
 - **配置语法错**：任何 `*.json` / `*.json5` 解析失败。它挡的是语法，不是语义。
 - **文档路径漂移**：文档说「源文件在 X」，X 已经改名 / 挪目录。
+- **生成块与真源漂移**：色板生成块被手改，或改了 tokens 忘了重跑 `scripts/gen-schemes.mjs`。
+- **事实页过期**：上游版本升了、token 的 `upstreamVersion` 改了，但 `docs/facts/` 里的官方值页没跟上。
+- **PR 卫生**：没有 issue 关联的 PR、野分支名、`update` 这类无法回溯的提交信息。
 
 ## 3. 挡不住什么（重要）
 
@@ -32,7 +38,7 @@
 - **HAR / HAP 产物**：不打包、不签名、不校验产物结构与体积。
 - **真机与模拟器渲染**：布局溢出、沉浸式、折叠屏适配、系统字体 200% 下截断 —— 都要设备。
 - **材质与动效观感**：blur / elevation 实际投影、三档 MATERIAL 的视觉差、动效曲线手感。
-- **token 数值本身是否正确**：门禁 1 只校验「当前数值 == 记录的 sha256」，不校验它等不等于 MD3 官方 spec；数值对不对靠 spec 对拍与真机看。
+- **token 数值本身是否正确**：门禁 1 只校验「当前数值 == 记录的 sha256」，不校验它等不等于 MD3 官方 spec；门禁 7 只校验**版本锚**一致，不校验页内每个数字。数值对不对靠 `docs/facts/` 对拍与真机看。
 - **配置语义**：`module.json5` / `main_pages.json` 能解析 ≠ 页面注册正确、权限声明合法。
 - **无障碍与性能**：contrast、TalkBack 朗读、帧率与首帧 —— 需设备实测。
 
@@ -46,11 +52,28 @@ node scripts/check-kit-imports.mjs --json
 node scripts/check-layer-deps.mjs --json
 node .github/scripts/check-json-validity.mjs --json
 node .github/scripts/check-doc-paths.mjs --json
+node scripts/gen-schemes.mjs --check --json
+node scripts/check-facts-version.mjs --json
+node scripts/check-pr-hygiene.mjs --json
 ```
 
-五条都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` 里带 `file` / `line`），方便贴进 issue。
+八条都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
 
-## 5. 门禁 4 / 5 的口径与边界
+想看本仓现状（组件清单与数量、层序、token 档数、色角色数、风格列表、版本号）时跑 `node scripts/facts-report.mjs`（或 `--json`）——**现算，不落快照**。
+
+### 4.1 本地降级（门禁 8 的特例）
+
+`check-pr-hygiene.mjs` 按环境自动选模式，不需要参数：
+
+| 环境 | 模式 | 校验内容 |
+|---|---|---|
+| CI 的 `pull_request` | `pull_request` | PR body 的 `Closes/Refs #N` + 分支名 + **PR 标题**（squash 后主干提交信息就是它） |
+| CI 的 `push` | `push` | `event.commits` 每条首行 + 分支名；`refs/heads/main`、`refs/heads/master` 跳过；tag 推送跳过 |
+| 本地（无 `GITHUB_*`） | `local` | 当前分支名 + `git log origin/main..HEAD` 的提交首行；**在 main 上整体跳过** |
+
+本地降级的意义：分支上写 WIP 提交名会被拦下来，但 `main` 上直接跑 `scripts/build.sh` 不会因为「主干没有 issue 关联」而假红。
+
+## 5. 门禁口径与边界（4 / 5 / 6 / 7）
 
 **门禁 4（JSON / JSON5）**：零依赖实现，避免 CI 装包。
 
@@ -62,18 +85,30 @@ node .github/scripts/check-doc-paths.mjs --json
 **门禁 5（文档路径）**：
 
 - 只扫 `README.md`、`ATOMIC.md`、`docs/*.md`；只看**围栏代码块之外**的行内代码（代码块里的路径不算声明）。
+- 注意盲区：`docs/facts/*.md`、`docs/decisions/*.md` 目前**不在**扫描范围（只扫 docs 一层）。要覆盖就得改脚本，别在文档里写「已覆盖」。
 - 只认以仓库根目录真实条目开头的相对路径（如 `kit/`、`demo/`、`scripts/`、`docs/`、`.github/`）；`pages/Home`、`rules/xxx.md` 这类别仓或组件约定名直接跳过，不误报。
 - 含空白、`<`、`>`、`@`、`*`、花括号、圆括号、引号、竖线等明显非路径字符的一律跳过；URL 跳过；`..` 开头的越界路径跳过。
 - 路径末尾的 `:行` / `:行-行` 锚点先剥掉再判存在性。
 
-## 6. 当前状态（2026-12-04 实测）
+**门禁 6（色板生成块）**：纯文本比对，离线。`--check` 只读 tokens 与 `AppTheme.ets`，不装 `@material/material-color-utilities`、不联网；只有**重新生成**（不带 `--check`）才需要依赖。
 
-- 门禁 1：PASS（token hash 与 `tokens.hash` 一致）。
-- 门禁 2：PASS（kit / demo 导入无越界，实测 35 个文件）。
+**门禁 7（事实页版本）**：
+
+- 扫描 `docs/facts/md3-upstream-*.md`，每页 front-matter 必须有 `upstream:` / `source_url:` / `fetched:`，`fetched` 形如 `YYYY-MM-DD`。
+- `upstream:` 必须等于默认风格 token 表的 `upstreamVersion`（当前是 `material-web@v0_192`）。
+- 它只保证「锚一致」，不保证页内每个数值正确；数值正确靠取证时贴官方原文与年份日期。
+
+## 6. 当前状态（2026-12-04 实测，八道）
+
+- 门禁 1：PASS（token hash 与 `tokens.hash` 一致，version 0.6.0）。
+- 门禁 2：PASS（kit / demo 导入无越界）。
 - 门禁 3：PASS（层级单向 tokens < theme < atoms < molecules < organisms，0 向上依赖、0 `export *`）。
 - 门禁 4：PASS（仓内所有 `*.json` / `*.json5` 全部可解析）。
 - 门禁 5：PASS（文档里的仓内相对路径全部存在）。
-- 变异自测（本卡实测）：atoms 加一行 `../organisms/Card`、theme 加一行 `../atoms/Text`，门禁均 rc=1 并点名 `文件:行`；还原后 rc=0。
+- 门禁 6：PASS（四套色板的生成块与 tokens 逐字一致）。
+- 门禁 7：PASS（事实页 `upstream: material-web@v0_192` == token `upstreamVersion`）。
+- 门禁 8：PASS（本地模式：分支名 docs/conventions-facts 合规、提交首行合规）。
+- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。
 
 ## 7. 升级路径：接 self-hosted runner 做真构建
 
@@ -84,22 +119,23 @@ GitHub-hosted runner 上装 DevEco SDK 不现实（体积大、许可与网络�
 3. 门禁分档：`pull_request` 只跑 `light-gates` + 构建 + lint-arkts；`push` 到 main 追加完整用例与 HAR 打包。
 4. 缓存：把 `~/.hvigor` 与各模块的 `oh_modules` 做成持久目录（self-hosted runner 天然保留），避免每次重新拉依赖。
 5. 串行化：构建机会被并发抢占，给 build job 加 `concurrency` 或 runner 侧锁，避免同时跑 hvigor。
-6. 分支保护把新 job 加进必需检查；旧的五道轻门禁继续保留（便宜、快、失败定位准）。
+6. 分支保护把新 job 加进必需检查；旧的八道轻门禁继续保留（便宜、快、失败定位准）。
 
 真机构建之外还想跑视觉回归，就再往上一档：把 `apk2hap ui-check` 之类的截图比对挂到 self-hosted runner 上（需设备或模拟器 + 固定分辨率）。那一步才真正覆盖「材质 / 动效观感」，GitHub-hosted runner 永远做不到。
 
 ## 8. 分支保护建议（仓库设置，不由本文件生效）
 
-- main 保护：禁止直推，必须走 PR。
+- main 保护：禁止直推，必须走 PR（裁决见 `docs/decisions/0002-pr-only-flow.md`）。
 - 必需状态检查：`ci / light-gates (no build)`；接入 self-hosted 后追加 build job 的检查名。
-- 合并方式统一 squash，PR 头提交名按 conventional commit 写。
+- 合并方式统一 squash，PR 头提交名按 conventional commit 写；合并命令只用 `gh pr merge --auto --squash`，不用 `--admin`。
 
 ## 9. issue / PR / 标签
 
 - `.github/ISSUE_TEMPLATE/bug_report.yml`：现象 / 复现步骤 / **影响风格、色板还是组件** / 是否已跑 `scripts/build.sh` / 复现环境 / 工具链版本。
 - `.github/ISSUE_TEMPLATE/feature_request.yml`：动机 / 期望形态与接口 / 影响范围 / 是否与 MD3 官方规格对齐 / 是否已跑 build.sh。
 - `.github/ISSUE_TEMPLATE/config.yml`：关闭空白 issue，引导先读本文件与 spec。
-- `.github/pull_request_template.md`：token 三件套（bump version + `tokens.hash` + CHANGELOG）、只从 `@arkui-kit/md3` 导入、文档路径同步、已跑 build.sh、视觉截图、JSON 可解析。
+- `.github/pull_request_template.md`：token 三件套（bump version + `tokens.hash` + CHANGELOG）、只从 `@arkui-kit/md3` 导入、文档路径同步、已跑 build.sh、视觉截图、JSON 可解析、事实页/裁决同步、PR 卫生。
+- `CONTRIBUTING.md`：事实分层规则（能判定的写门禁 / 上游值写 facts 页带版本锚 / 本仓现状用 facts-report 现算 / 说明放 issue）与提交纪律（一 issue 一分支一 PR、squash、path-scoped add）。
 - `.github/labels.yml`：标签表（数据文件，当前没有自动同步 workflow）。首次初始化标签时手动跑一次：
 
 ```bash

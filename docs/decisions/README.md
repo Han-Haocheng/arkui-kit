@@ -1,0 +1,18 @@
+# 裁决记录（docs/decisions/）
+
+> **只增不改**。每条裁决记的是「某个时刻为什么这么定」，被推翻时新增一条新的、在正文里回链旧条；
+> 不修改历史条目——改了就失去可追溯性。
+
+| 编号 | 裁决 | 回链 issue |
+|---|---|---|
+| `docs/decisions/0001-style-vs-palette.md` | 风格与色板是两个正交维度 | #2、#16 |
+| `docs/decisions/0002-pr-only-flow.md` | PR-only 流程（禁直推 main、squash-only、auto-merge） | #10、#20 |
+| `docs/decisions/0003-immersive-material-support-matrix.md` | 沉浸光感只在官方生效位暴露，不可承载的组件不提供 prop | #11 |
+| `docs/decisions/0004-multi-style-template.md` | 本仓定位是多风格模板，不为单一消费方裁剪 | #12、#16 |
+
+## 什么时候该新建一条
+
+- 出现**二选一且会影响后续多条卡**的取舍，且结论不会因为实现细节变化而变；
+- 推翻或收窄已有裁决（新建一条并在正文回链旧条，**不改旧条**）。
+
+不属于裁决的（实现细节、任务分析、一次性取舍）写进 issue 或 PR body，不占编号。

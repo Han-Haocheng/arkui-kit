@@ -2,6 +2,7 @@
   "schemaVersion": 2,
   "name": "md3",
   "style": "md3",
+  "upstreamVersion": "material-web@v0_192",
   "source": "Material 3 baseline ColorScheme（androidx.compose.material3 ColorLightTokens/ColorDarkTokens 与 PaletteTokens，androidx-main，2026-12-04 核对）：48 个语义色 + shadow/transparent 扩展；radius/spacing/type/elevation/motion/material 为本地令牌。",
   "color": {
     "light": {
