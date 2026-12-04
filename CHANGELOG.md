@@ -8,6 +8,13 @@
 
 ### Added
 
+- **第 13 道门禁：无障碍触控热区与 accessibilityText 覆盖（#63，Closes #63）**：新增 `scripts/check-a11y-touch.mjs` + `scripts/a11y-touch-baseline.json`，纯 node 扫 kit 的 `atoms/molecules/organisms`，按两条判据判定：可点元素（链式修饰上出现 `onClick` / `onTouch` / `onChange` / `onSubmit` 的那个元素）的**源码声明**尺寸 >= 48vp（HarmonyOS 口径），且必须自带 `accessibilityText` / `accessibilityDescription`。
+  - **尺寸只认确定值，算不出的不猜**：表达式只收「数字字面量 + `AppTheme.spacing.<档>` + 本文件 `private x(): number { return <expr>; }` 的单表达式返回」的 + - * / 组合（`spacing.xxl + spacing.lg` = 48）；同一维度多处声明取最大值（`.height(32)` + `constraintSize.minHeight 48` 取 48）；`100%` / `layoutWeight` 记 `flex`、完全不写记 `unresolved`，属后者进 `known` 并绑 issue + expiresAt。
+  - **实测缺口如实报（未放宽阈值）**：`targets=18 fail=0 known=24 skipped=11 unjudged=8`；`known` = a11y 15 条（18 个可点目标里只有 3 个有 `accessibilityText`：Switch / NavigationBar / NavigationRail）+ size 9 条（**真不达标 1 条**：SearchField 输入框 `height=32vp < 48`；其余 8 条是源码声明层不可判）；`skipped` 11 条是同一元素上被合并的重复处理器，`unjudged` 8 条是一维已判 >= 48vp、另一维 flex/不可判。`--strict` 下 `fail=24` 并 exit 1。
+  - **复用第 11 道同一套基线纪律（不另造）**：每条 entry 绑 `consumers[{path,line,usage}]` + `issue` + `expiresAt` + `why`；stale（缺口补上了还挂着）与过期**都转失败**；`meta.entriesCeiling=24` 单调不增；元素或处理器删改即「基线腐烂」转红。
+  - 接进 `scripts/build.sh` 与 `.github/workflows/ci.yml`（**12 道 → 13 道**，`gate N/13` 全部重排）；`docs/ci.md` 门禁清单补第 13 行与「挡什么 / 红了怎么修」，`CONTRIBUTING.md` 本地清单补第 13 条。
+  - **能力边界**（只增不改地追加进 ADR 0007）：动态字号放大、TalkBack 语义与朗读顺序、色弱模拟、真实渲染热区（父级裁剪 / 叠层遮挡 / scale 变换）均不可算，只能人测。
+  - **变异自测真跑**：把 `KitSwitch` 的 `.height(this.touchMin())` 改成 `.height(AppTheme.spacing.xxl)`（32vp）→ rc=1 并点名 `Switch.ets:168 height=32vp < 48`；`git checkout --` 还原 → rc=0、`git diff` 干净。
 - **公开 API 文档生成 + 漂移门禁（#55，Closes #55）**：新增 `scripts/gen-api-docs.mjs`，扫 `kit/src/main/ets/{atoms,molecules,organisms}` 的 `export struct`，解析 `@Prop` / `@Link` / `@ObjectLink` / `@Param`、回调 props 与 `@BuilderParam`，生成 `docs/api/` 每组件一页（**三张表：props / slot（`@BuilderParam`）/ 事件** + 一段最小调用示例），`docs/api/README.md` 做索引（32 个组件按 atoms / molecules / organisms 三层分组）。
   - **纯 node 零依赖解析，注释先等长掩码再解析**：块注释 / 行注释（字符串里的 `//` 不误判）换成空格，行号与偏移不变；成员按括号深度切块，函数类型 `(v: string) => void` 里的 `=>` 不当作赋值号（取「最后一个非 `=>` 的顶层 `=`」），`() => {}` 这类箭头默认值不会把结构切坏；字符串里的 `{ } ;` 一并跳过。
   - **漂移检查 = 第 12 道门禁**：`node scripts/gen-api-docs.mjs --check` 在内存里重生成一遍与 `docs/api/` 逐字节比对，不一致即 FAIL 并指出文件；同时对磁盘文档断言「源码声明数 == 文档表行数、缺失 0」（`problems[]` 里给「源码 N 条，文档 M 行」与缺失/多余的名字）；组件删了但页面还在（多余文件）也红。

@@ -1,13 +1,13 @@
 # CI 与门禁
 
-> 一句话：CI 只跑「不装 DevEco 也能判定」的十二道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
+> 一句话：CI 只跑「不装 DevEco 也能判定」的十三道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
 
 ## 1. 这套 CI 是什么
 
 - 触发：`push` 与 `pull_request`；同一分支连推时取消上一轮（`concurrency.cancel-in-progress`）。
 - 运行环境：`ubuntu-latest` + Node 20（`actions/setup-node@v4`），`permissions: contents: read`（只读，不改仓、不发评论）。
-- 形状：一个 job `light-gates (no build)`，十二个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
-- 耗时：本地十二道全跑约 560 ms（含 12 次 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
+- 形状：一个 job `light-gates (no build)`，十三个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
+- 耗时：本地十三道全跑约 520 ms（含 13 次 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
 - 定义文件：`.github/workflows/ci.yml`；本地等价入口是 `scripts/build.sh` 的「1/4 门禁」段。
 
 | # | 门禁 | 命令 | 挡什么 | 红了怎么修 |
@@ -24,6 +24,7 @@
 | 10 | 组件纯度 | `node scripts/check-component-purity.mjs --json` | 组件目录（`atoms`/`molecules`/`organisms`）出现风格判断：`harmony-next` 风格 id、`style()`、`AppTheme.style` / `styleId`、`curves.`、`fontFamily(`、`ImmersiveStyle.`、`uiMaterial`、`overlayMode` | 改成读 `AppTheme` 的语义入口：状态层 `AppTheme.stateLayer*`、曲线 `AppTheme.easing(name)`、材质走 `AppMaterial`、层级线/阴影走 `AppTheme.levelDividerWidth` / `levelShadow` / `dividerColorIn`；`theme/` 与 `tokens/` 是白名单（分发与数值真源本来就该出现这些词） |
 | 11 | 语义色对比度 | `node scripts/check-a11y-contrast.mjs --json` | 两套风格 × 明暗的语义色对低于 WCAG 2.x 门槛：正文（onSurface/surface、onSurfaceVariant/…、onPrimary/primary、onSecondaryContainer/…、onErrorContainer/surface 等）< 4.5，大字与图形（`outline/surface#control`、`error/surface#graphic`、primary/surface、inversePrimary/inverseSurface）< 3.0；半透明前景按 `#AARRGGBB` 合成到底色再算。也挡：新增 pair 没登记 `consumers`、注册的消费者行已搬走、token 静默变化导致基线比率漂移超 `max(0.05, 2%·ratio)`、基线条目腐烂（stale/过期/指向已移出判定的对）、`meta.entriesCeiling` 被突破、季度复审日期过期 | 先确认是不是取错了角色；确实是官方色缺陷就登记进 `scripts/a11y-contrast-baseline.json`（只降不升；每条必须带 `consumers` + `issue` + `expiresAt` + `why`，合成后仍不达标还要 `assumption`）并在 issue 里裁决；没有消费点的对按 `skipped(no-consumer)` 处理、不许进基线；修好 token 后删对应条目（stale 现在**会红**），并可给门禁加 `--strict` 改回硬红 |
 | 12 | 公开 API 文档漂移 | `node scripts/gen-api-docs.mjs --check --json` | `docs/api/` 与组件源码不一致：源码改了没重跑生成、文档被手改、组件删了但页面还在、或某组件的 props / slot 事件声明数与文档表行数不等（`problems[]` 里给「源码 N 条，文档 M 行」）。也挡「解析器遇到不认识的成员静默跳过」——不可靠的组件整体标 `TODO` 并进 `skipped[]`，漂移照样红 | 跑 `node scripts/gen-api-docs.mjs` 重新生成；若该组件被标 `TODO`，把成员写法收敛到 `@Prop name: T = 默认值;`，或扩展 `scripts/gen-api-docs.mjs` 的解析规则 |
+| 13 | 无障碍触控热区 + 标签 | `node scripts/check-a11y-touch.mjs --json` | kit 组件里**可点元素**（链式修饰上出现 `onClick` / `onTouch` / `onChange` / `onSubmit` 的那个元素）的源码声明尺寸 < 48vp，或没有 `accessibilityText` / `accessibilityDescription`；也挡：处理器挂在 `hitTestBehavior(HitTestMode.None)` 上（点了不响应）、新增缺口没登记 `consumers`、基线条目 stale（缺口补上了还挂着）、`expiresAt` 过期、`meta.entriesCeiling` 被突破、元素或处理器删改导致基线腐烂 | 补 `.constraintSize({ minHeight: ... })` / 把行高调到 >= 48vp，或补 `.accessibilityText(...)`；历史缺口登记进 `scripts/a11y-touch-baseline.json`（`issue` + `expiresAt` + `why` + `consumers`，只许缩小）。**不要**把 48 改小：本仓按 HarmonyOS 口径取 48，WCAG 2.5.8 的 24 只是 AA 下限 |
 
 ## 2. 能挡住什么
 
@@ -39,6 +40,7 @@
 - **语义色对比度**：两套风格 × 明暗的语义色对（前景/底）低于 WCAG 2.x 门槛 —— 正文 4.5、大字与图形 3.0。它把「换风格不降级」里唯一能静态判定的那一半变成 red/green：harmony-next 用半透明前景（`#AARRGGBB`）表达层级，不合成直接算会得到假绿，脚本先合成再算。装饰性色（`outlineVariant` 分割线、`scrim`、`shadow`、`transparent`）跳过并打印理由。
 - **组件纯度**：组件目录里出现风格 id 判断 / `style()` / `curves.` 直连 / `uiMaterial` 直连 / `overlayMode` 判断。这类写法会让「换风格 = 换 token 表」的抽象在多套风格下失效：差异会散到 36 个文件里，再收口就得回滚组件。
 - **公开 API 文档漂移**：`docs/api/` 里写的 props / slot / 事件与组件源码对不上（源码改了没重生、文档被手改、组件删了页面还在）。它顺带守住「一个组件页的 props 行数 == 源码 `@Prop` 声明数」这条可机械判定的硬断言。
+- **无障碍触控热区与标签**：可点元素的源码声明尺寸低于 48vp，或没有 `accessibilityText`。它把「热区 >= 48vp」「可点元素要有读屏语义」从口头约定变成 red/green：门禁扫到 18 个可点目标，其中只有 3 个有 `accessibilityText`，其余 15 个缺口如实登记进基线，不为了绿而降门槛。
 
 ## 3. 挡不住什么（重要）
 
@@ -49,7 +51,7 @@
 - **token 数值本身是否正确**：门禁 1 只校验「当前数值 == 记录的 sha256」，不校验它等不等于 MD3 官方 spec；门禁 7 只校验**版本锚**一致，不校验页内每个数字。数值对不对靠 `docs/facts/` 对拍与真机看。
 - **配置语义**：`module.json5` / `main_pages.json` 能解析 ≠ 页面注册正确、权限声明合法。
 - **文档语义与写法**：门禁 12 只保证「文档 == 源码的形状」，不保证 prop 描述写得对、示例能编译、也没覆盖 `@Link`/`@ObjectLink` 的同步语义与联合类型细节；`@BuilderParam` 之外的匿名槽（尾随闭包）只作说明，不进断言。
-- **无障碍与性能**：TalkBack 朗读顺序、触控热区（≥48vp）、色弱与低视力下的实际可读性、帧率与首帧 —— 需设备实测。门禁 11 只算 **token 层的语义对**，算不出「真实渲染时后面是什么」；能力边界与七类不可算项的登记见 `docs/decisions/0007-a11y-contrast-gate-scope.md`：
+- **无障碍与性能**：TalkBack 朗读顺序、触控热区（≥48vp）、色弱与低视力下的实际可读性、帧率与首帧 —— 需设备实测。门禁 11 只算 **token 层的语义对**、门禁 13 只判**源码声明**的尺寸与标签，都算不出「真实渲染时后面是什么」；能力边界与七类不可算项的登记见 `docs/decisions/0007-a11y-contrast-gate-scope.md`：
 
   | 不可算项 | 为什么 token 层算不出 |
   |---|---|
@@ -59,7 +61,7 @@
   | 动态字号放大（系统字号 200%） | 门槛档位与换行/截断一起变，静态无解 |
   | TalkBack 语义与朗读顺序 | 与色值无关，属语义树 |
   | 色弱模拟（protan/deutan/tritan） | 亮度公式不建模色相混淆 |
-  | 2.5.8 触控热区（≥48vp） | 属尺寸而非颜色 |
+  | 2.5.8 触控热区（≥48vp）的真实热区 | 属尺寸且属渲染：门禁 13 只算源码声明，父级裁剪 / 叠层遮挡 / scale 变换后热区会变 |
 
   门禁的「半透明合成」本身是**假设**：`outline=#66000000` 只有按纯色 `surface`（light `#FFFFFF`）合成才是 2.85，表面一换叠层/图片/模糊材质即失真 —— 所以合成结果写进输出的 `compositionAssumptions` 与基线条目的 `assumption` 字段，不当观感结论用。**季度复审**：基线的 `meta.nextReviewBy`（当前 `2027-03-31`）到期未复审即红，复审动作固定两步——要么修 token 删条目，要么续期并重写 `why` 与 `expiresAt`。
 
@@ -80,9 +82,10 @@ node scripts/check-layout-stability.mjs --json
 node scripts/check-component-purity.mjs --json
 node scripts/check-a11y-contrast.mjs --json
 node scripts/gen-api-docs.mjs --check --json
+node scripts/check-a11y-touch.mjs --json
 ```
 
-十二道都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
+十三道都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
 
 想看本仓现状（组件清单与数量、层序、token 档数、色角色数、风格列表、版本号）时跑 `node scripts/facts-report.mjs`（或 `--json`）——**现算，不落快照**。
 
@@ -123,7 +126,7 @@ node scripts/gen-api-docs.mjs --check --json
 - `upstream:` 必须等于默认风格 token 表的 `upstreamVersion`（当前是 `material-web@v0_192`）。
 - 它只保证「锚一致」，不保证页内每个数值正确；数值正确靠取证时贴官方原文与年份日期。
 
-## 6. 当前状态（2026-12-05 实测，十二道）
+## 6. 当前状态（2026-12-05 实测，十三道）
 
 - 门禁 1：PASS（token hash 与 `tokens.hash` 一致，version 0.6.0）。
 - 门禁 2：PASS（kit / demo 导入无越界）。
@@ -137,7 +140,8 @@ node scripts/gen-api-docs.mjs --check --json
 - 门禁 10：PASS（33 个 `.ets`、9 条规则、`theme/` 与 `tokens/` 白名单，0 处风格判断）。
 - 门禁 11：PASS（2 风格 × 明暗 = 4 槽位 × 30 对 = 120 项，`fail=0 known=2 skipped=3 excluded=4 composition=22`；md3 全绿，harmony-next 的 2 条官方色缺口登记在 `scripts/a11y-contrast-baseline.json`（每条带 consumers/issue/expiresAt，`meta.entriesCeiling=2` 只许缩小），`--strict` 下 `fail=2` 并 exit 1）。判定对象按消费点定：30 对里 13 对当前无 consumer（达标照常计数，不达标降级 `skipped(no-consumer)`），`outline/surface` 与 `error/surface` 分别按「装饰边界 / 控件边界」「非文本图形 / 错误文本」拆成两条——见 `docs/decisions/0007-a11y-contrast-gate-scope.md`；错误语义的消费角色见 issue #59。
 - 门禁 12：PASS（32 个组件、33 个文件、`props=131 slots=7 events=30 internal=59`，`drifted=0 problems=0 skipped=0`；解析器对 0 个组件降级为 `TODO`）。
-- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。#54 实测——把 md3 `light.onSurface` 改成 `#FFFFFF` → 门禁 11 rc=1 并逐条打印 `md3/light onSurface/surface ratio=1.05 < 4.5` 等 6 对；`git checkout --` 还原 → rc=0、`fail=0 known=7`（token 文件 `git diff` 干净）。#58 实测——① 往 `PAIRS` 加一条不达标 pair（`outlineVariant/surface`，3.0 档）→ rc=1、`fail=4` 逐条点名 md3/harmony-next 明暗四槽；② 把基线里 `onError/error` light 的 `ratio` 4.04 改成 4.30 → rc=1、漂移 0.26 > 相对容差 0.0908；③ 把某条 `expiresAt` 设为 `2026-01-01` → rc=1「已过期」；④ 把一条已达标对（md3/light `onSurface/surface`）塞进基线 → rc=1「stale：已达标必须删除」（stale 转失败）；全部 `git checkout --` 还原 → rc=0、`fail=0 known=5 skipped=2`、`git diff` 干净。#59 实测——① 把 `KitText` tone=error 改回官方 `error` → rc=1「consumers 没有任何一行引用 onErrorContainer」；② 把 `onError/error` light 塞回基线（临时上调 ceiling）→ rc=1「基线条目指向无 consumer 的对」；还原后 rc=0、`fail=0 known=2 skipped=3`、`git diff` 干净。
+- 门禁 13：PASS（33 个 `.ets`、`targets=18`（可点元素）、`fail=0 known=24 skipped=11 unjudged=8`；`known` 24 条 = a11y 15 条（18 个可点目标里只有 3 个有 `accessibilityText`）+ size 9 条（其中真不达标 1 条：SearchField 输入框 32vp；其余 8 条是源码声明层不可判）；`skipped` 11 条是同一元素上被合并的重复处理器（onTouch + onClick 只算一个目标）；`unjudged` 8 条是一维已判 >= 48vp、另一维 flex/不可判；`--strict` 下 `fail=24` 并 exit 1；基线 `meta.entriesCeiling=24` 只许缩小，`nextReviewBy=2027-03-31`）。
+- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。#54 实测——把 md3 `light.onSurface` 改成 `#FFFFFF` → 门禁 11 rc=1 并逐条打印 `md3/light onSurface/surface ratio=1.05 < 4.5` 等 6 对；`git checkout --` 还原 → rc=0、`fail=0 known=7`（token 文件 `git diff` 干净）。#58 实测——① 往 `PAIRS` 加一条不达标 pair（`outlineVariant/surface`，3.0 档）→ rc=1、`fail=4` 逐条点名 md3/harmony-next 明暗四槽；② 把基线里 `onError/error` light 的 `ratio` 4.04 改成 4.30 → rc=1、漂移 0.26 > 相对容差 0.0908；③ 把某条 `expiresAt` 设为 `2026-01-01` → rc=1「已过期」；④ 把一条已达标对（md3/light `onSurface/surface`）塞进基线 → rc=1「stale：已达标必须删除」（stale 转失败）；全部 `git checkout --` 还原 → rc=0、`fail=0 known=5 skipped=2`、`git diff` 干净。#59 实测——① 把 `KitText` tone=error 改回官方 `error` → rc=1「consumers 没有任何一行引用 onErrorContainer」；② 把 `onError/error` light 塞回基线（临时上调 ceiling）→ rc=1「基线条目指向无 consumer 的对」；还原后 rc=0、`fail=0 known=2 skipped=3`、`git diff` 干净。#63 实测——① 把 `KitSwitch` 的 `.height(this.touchMin())` 改成 `.height(AppTheme.spacing.xxl)`（32vp）→ 门禁 13 rc=1 并点名 `kit/src/main/ets/atoms/Switch.ets:168 height=32vp < 48`；`git checkout --` 还原 → rc=0、`fail=0 known=24`、`git diff` 干净。② 把基线里一条 `expiresAt` 改成 `2026-01-01` → rc=1「已过期」。③ 给一条 a11y 缺口对应的元素补上 `.accessibilityText(...)` → rc=1「stale：该缺口已补上」。三项都 `git checkout --` 还原。
 
 ## 7. 升级路径：接 self-hosted runner 做真构建
 
@@ -148,7 +152,7 @@ GitHub-hosted runner 上装 DevEco SDK 不现实（体积大、许可与网络�
 3. 门禁分档：`pull_request` 只跑 `light-gates` + 构建 + lint-arkts；`push` 到 main 追加完整用例与 HAR 打包。
 4. 缓存：把 `~/.hvigor` 与各模块的 `oh_modules` 做成持久目录（self-hosted runner 天然保留），避免每次重新拉依赖。
 5. 串行化：构建机会被并发抢占，给 build job 加 `concurrency` 或 runner 侧锁，避免同时跑 hvigor。
-6. 分支保护把新 job 加进必需检查；旧的十二道轻门禁继续保留（便宜、快、失败定位准）。
+6. 分支保护把新 job 加进必需检查；旧的十三道轻门禁继续保留（便宜、快、失败定位准）。
 
 真机构建之外还想跑视觉回归，就再往上一档：把 `apk2hap ui-check` 之类的截图比对挂到 self-hosted runner 上（需设备或模拟器 + 固定分辨率）。那一步才真正覆盖「材质 / 动效观感」，GitHub-hosted runner 永远做不到。
 
