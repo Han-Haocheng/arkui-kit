@@ -1,14 +1,14 @@
 # CI 与门禁
 
-> 一句话：CI 只跑「不装 DevEco 也能判定」的十五道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
+> 一句话：CI 只跑「不装 DevEco 也能判定」的十六道轻门禁（第 16 道要构建产物，CI 里显式 SKIP）；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
 
 ## 1. 这套 CI 是什么
 
 - 触发：`push` 与 `pull_request`；同一分支连推时取消上一轮（`concurrency.cancel-in-progress`）。
 - 运行环境：`ubuntu-latest` + Node 20（`actions/setup-node@v4`），`permissions: contents: read`（只读，不改仓、不发评论）。
-- 形状：一个 job `light-gates (no build)`，十五个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
-- 耗时：本地十五道全跑约 650 ms（含 15 次 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
-- 定义文件：`.github/workflows/ci.yml`；本地等价入口是 `scripts/build.sh` 的「1/4 门禁」段。
+- 形状：一个 job `light-gates (no build)`，十六个独立 step（第 16 道只做脚本存在守卫并打印 SKIP，判据不在这里跑）；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
+- 耗时：本地十五道纯静态门禁全跑约 650 ms（含 15 次 node 启动；第 16 道要构建产物，在 `scripts/build.sh` 的 3/5 步跑，不计入），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
+- 定义文件：`.github/workflows/ci.yml`；本地等价入口是 `scripts/build.sh` 的「1/5 门禁」段（另加构建后自动跑的第 16 道，见 §5）。
 
 | # | 门禁 | 命令 | 挡什么 | 红了怎么修 |
 |---|---|---|---|---|
@@ -27,6 +27,7 @@
 | 13 | 无障碍触控热区 + 标签 | `node scripts/check-a11y-touch.mjs --json` | kit 组件里**可点元素**（链式修饰上出现 `onClick` / `onTouch` / `onChange` / `onSubmit` 的那个元素）的源码声明尺寸 < 48vp，或没有 `accessibilityText` / `accessibilityDescription`；也挡：处理器挂在 `hitTestBehavior(HitTestMode.None)` 上（点了不响应）、新增缺口没登记 `consumers`、基线条目 stale（缺口补上了还挂着）、`expiresAt` 过期、`meta.entriesCeiling` 被突破、元素或处理器删改导致基线腐烂；一维已判 >= 48vp、另一维只有 `100%` / `.layoutWeight` 时记 `parentDetermined`（由父级/兄弟决定，是明确判定，**不**算 `unjudged`） | 宽和高都要写下界：`.constraintSize({ minWidth: touchMin(), minHeight: touchMin() })`——用 `constraintSize` 最小值、不把 `width` 写死（`.layoutWeight` 的元素仍自适应伸展，不锁死布局）；或补 `.accessibilityText(...)`；历史缺口登记进 `scripts/a11y-touch-baseline.json`（`issue` + `expiresAt` + `why` + `consumers`，只许缩小）。**不要**把 48 改小：本仓按 HarmonyOS 口径取 48，WCAG 2.5.8 的 24 只是 AA 下限 |
 | 14 | 发布治理一致性 | `node scripts/check-release.mjs --json` | 版本串分叉：`kit/BuildProfile.ets` 的 `HAR_VERSION` / `kit/oh-package.json5` 的 `version` / `CHANGELOG.md` 顶部版本锚（同源面再加 `demo/oh-package-lock.json5` 里 md3 的 `version` 与 `docs/api` 的版本标注）不等；版本**降级**（当前版本低于 CHANGELOG 已记录的发布版本或 bump 声明的目标）；`@deprecated` 与 `DEPRECATIONS.md` 不对应（新增未登记 / 已移除仍挂 stale / 符号或文件对不上 / 状态与计划版本矛盾）；也挡 CHANGELOG 顶部 `[Unreleased]` 段没有版本锚 | 把版本串一起改齐（四处同一次提交），降级就改回不低于历史最大值；废弃项在源码与 `DEPRECATIONS.md` 里同步增删；顶部补一行 `> 当前版本：x.y.z`。过期废弃项（`overdue`）与 CHANGELOG 结构缺陷默认只 warn，`--strict` 转红——**不要**为绿删条目或放宽判据 |
 | 15 | 变体映射表 | `node scripts/check-variant-map.mjs --json` | `docs/variants.md` 与组件源码脱节：表里的组件行与 `kit/src/main/ets/{atoms,molecules,organisms}` 的 `export struct` 枚举不一致（多一行 / 少一行 / 改名）、同一组件写两遍、「MD3 对应 / harmony-next 差异 / 限制或只能人测项」三列留空（只写 `-` / `—` 也算空）、表头缺列 | 按源码枚举逐行补齐或删行；三列写实义内容（不确定就写「未验证」）；改名时「组件」列一起改 |
+| 16 | 包元数据 × HAR 产物对账 | `node scripts/check-package.mjs --json`（需先有 `out/har/*.har`，即先跑 `bash scripts/build.sh`） | `kit/oh-package.json5` 的 `main` / `types` 指向的文件不存在；`files` 没覆盖 `Index.ets` 或 `src/main/ets`；HAR 里没有包内清单、或包内清单的 `main` / `types` 在包里找不到；源清单声明的入口在包里既非源码、也没有同名 `.d.ets`（byteCodeHAR 还缺 `ets/modules.abc`）；入口文件里某个相对 import、或 `styles.index.json` 列的某个 token 文件没被打进包 | 先 `bash scripts/build.sh` 产出 HAR 再看红在哪：缺文件就修产物来源（**别在脚本里绕过**），入口形态变了就确认是不是切成 byteCodeHAR；**CI 不跑判定**（判据输入是构建产物），step 16 只守脚本存在并打印 SKIP |
 
 **门禁 13 的两维口径（#72）**：
 
@@ -78,6 +79,7 @@
 
   门禁的「半透明合成」本身是**假设**：`outline=#66000000` 只有按纯色 `surface`（light `#FFFFFF`）合成才是 2.85，表面一换叠层/图片/模糊材质即失真 —— 所以合成结果写进输出的 `compositionAssumptions` 与基线条目的 `assumption` 字段，不当观感结论用。**季度复审**：基线的 `meta.nextReviewBy`（当前 `2027-03-31`）到期未复审即红，复审动作固定两步——要么修 token 删条目，要么续期并重写 `why` 与 `expiresAt`。
 
+- **包能不能装、装进去能不能编译**：门禁 16 只对账「声明的入口在不在包里」，不跑 `ohpm install`、不编译消费方；真消费验证仍要本地起 demo 或另开真机/模拟器实测。
 - **发布动作本身**：门禁 14 只判「版本串一致 / semver 不降 / 废弃项登记齐」，不判版本号**该**取 minor 还是 patch、不推 tag、不上 ohpm（TBD-7 仍待决策）、也不读 HAR / HAP 产物里的版本戳——产物自称什么版本只能解包看，属发布流程与人测。
 
 结论：**CI 绿只代表「形态没烂」，不代表「能跑、好看、对」**。构建与观感仍然必须本地 `scripts/build.sh` + 真机/模拟器过一遍（PR 模板里是硬勾选项）。
@@ -100,9 +102,11 @@ node scripts/gen-api-docs.mjs --check --json
 node scripts/check-a11y-touch.mjs --json
 node scripts/check-release.mjs --json
 node scripts/check-variant-map.mjs --json
+# 第 16 道要构建产物：它在 `bash scripts/build.sh` 的 3/5 步自动跑，也可单跑（需先有 HAR）
+node scripts/check-package.mjs
 ```
 
-十五道都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
+十五道静态门禁 + 第 16 道（要先有 HAR）都 exit 0 才推；16 道里只有第 16 道依赖构建产物。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
 
 想看本仓现状（组件清单与数量、层序、token 档数、色角色数、风格列表、版本号）时跑 `node scripts/facts-report.mjs`（或 `--json`）——**现算，不落快照**。
 
@@ -158,7 +162,13 @@ node scripts/check-variant-map.mjs --json
 - 四条判据：表头四列齐全；行数 == 枚举数；集合相等（缺的 / 多的 / 疑似改名逐条点名）；三列非空（只写 `-` / `—` / `/` 或空白算空）。
 - 它**不判内容对不对**：差异列的准确性归 `docs/facts/` 的事实页与 `docs/api` 的口径，靠人审与对拍守；这是本门禁的能力边界。
 
-## 6. 当前状态（2026-12-05 实测，十五道）
+**门禁 16（包元数据 × HAR 产物对账）**：纯 node、离线，但**输入是构建产物**，所以只在 `scripts/build.sh` 的 3/5 步跑（HAR 刚复制到 `out/har/` 之后）；CI 的 step 16 只守「脚本存在」并打印 `SKIP`，不伪造通过——GitHub-hosted runner 没有 hvigor，硬跑必然永久红。
+
+- 判据六条：产物恰好一个且可解（gzip + tar，根目录 `package/`）；源清单的 `main` / `types` 落地；`files` 覆盖 `Index.ets` 与 `src/main/ets`（未声明 `files` 按 ohpm 默认全包含判定）；包内清单存在且它的 `main` / `types` 在包里；入口形态自洽（源码 HAR，或 byteCodeHAR 的 `.d.ets` + `ets/modules.abc`）；入口的相对 import 与 `styles.index.json` 的 token 文件都在包里。
+- 当前产物形态是 **byteCodeHAR**：包内清单由 hvigor 生成为 `"types": "Index.d.ets"`（`artifactType: obfuscation`、无 `main`），源码 `.ets` 被剥离，所以包里没有源清单 `main` 声明的 `Index.ets`——门禁按形态分别判定并记一条 `warn`，既不把它当断链放过，也不假装包里有源码。
+- 能力边界：**不判包能不能被真消费**（那要真跑 `ohpm install` + 编译）、不判 byteCodeHAR 的 ABI 兼容、不判版本号（第 14 道）、不判能否发 ohpm（不真发布，TBD-7 仍未决策）、不判包体大小与混淆效果；`module.json` 仍是 debug 构建只记 `warn`（真发布要 `-p buildMode=release`）。
+
+## 6. 当前状态（2026-12-05 实测，十六道）
 
 - 门禁 1：PASS（token hash 与 `tokens.hash` 一致，version 0.6.0）。
 - 门禁 2：PASS（kit / demo 导入无越界）。
@@ -175,7 +185,8 @@ node scripts/check-variant-map.mjs --json
 - 门禁 13：PASS（33 个 `.ets`、`targets=18`（可点元素）、`fail=0 known=0 skipped=11 unjudged=0 parentDetermined=1`；`known` 从 24 条清零（#69）——15 个可点元素补齐 `accessibilityText`（Button / Checkbox / Radio / Slider / Chip / FormField / ListItem / Menu / SearchField 输入框与清除键 / SegmentedControl / Snackbar / Card / Tabs / TopBar），9 条 size 缺口全部改成门禁可解析且平台强制执行的 `.constraintSize({ minWidth / minHeight: touchMin() })`（真不达标的 SearchField 输入框 32vp 与 8 条 `unresolved` 一并收口）；`skipped` 11 条是同一元素上被合并的重复处理器（onTouch + onClick 只算一个目标）；`unjudged` 14 → 0（#72）——14 处补 `.constraintSize({ minWidth: touchMin(), minHeight: touchMin() })`（宽 + 高都写，一律 `constraintSize` 最小值、不锁死 flex），只剩 `KitButton` 1 条 `parentDetermined`（`minWidth` 是 `fullWidth ? '100%' : touchMin()`，条件分支含 `100%`，静态只能判到「跟随父级」）；`--strict` 下同样 `fail=0`；基线条目清零、`meta.entriesCeiling` 24 → 0，`nextReviewBy=2027-03-31`）。
 - 门禁 14：PASS（`version=0.15.0 sources=4 fail=0 warn=2 deprecated=0 registered=0 overdue=0 docsApi=unversioned`；四处版本源齐——`HAR_VERSION` / `oh-package.version` / CHANGELOG 顶部锚 / demo lock 全为 0.15.0，0 条降级；`deprecated=0 registered=0 overdue=0` 是 #71 删除 10 个 `Md3*` 类型别名后的收敛读数（删除前 `deprecated=10 registered=10 overdue=10 warn=12`）；`warn=2` 只剩 CHANGELOG 历史结构缺陷 2 条（重复的 `## [Unreleased]`、`0.5.0` 排在 `0.4.0` 之后），与废弃项无关；`--strict` 下 `fail=2`，同样只剩这 2 条历史结构缺陷，**无 overdue**）。
 - 门禁 15：PASS（`docs/variants.md` 32 行 == 源码 32 个 `export struct`（atoms 11 + molecules 10 + organisms 11），`missing=0 extra=0 problems=0`，表头四列齐全、三列非空）。
-- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。#54 实测——把 md3 `light.onSurface` 改成 `#FFFFFF` → 门禁 11 rc=1 并逐条打印 `md3/light onSurface/surface ratio=1.05 < 4.5` 等 6 对；`git checkout --` 还原 → rc=0、`fail=0 known=7`（token 文件 `git diff` 干净）。#58 实测——① 往 `PAIRS` 加一条不达标 pair（`outlineVariant/surface`，3.0 档）→ rc=1、`fail=4` 逐条点名 md3/harmony-next 明暗四槽；② 把基线里 `onError/error` light 的 `ratio` 4.04 改成 4.30 → rc=1、漂移 0.26 > 相对容差 0.0908；③ 把某条 `expiresAt` 设为 `2026-01-01` → rc=1「已过期」；④ 把一条已达标对（md3/light `onSurface/surface`）塞进基线 → rc=1「stale：已达标必须删除」（stale 转失败）；全部 `git checkout --` 还原 → rc=0、`fail=0 known=5 skipped=2`、`git diff` 干净。#59 实测——① 把 `KitText` tone=error 改回官方 `error` → rc=1「consumers 没有任何一行引用 onErrorContainer」；② 把 `onError/error` light 塞回基线（临时上调 ceiling）→ rc=1「基线条目指向无 consumer 的对」；还原后 rc=0、`fail=0 known=2 skipped=3`、`git diff` 干净。#63 实测——① 把 `KitSwitch` 的 `.height(this.touchMin())` 改成 `.height(AppTheme.spacing.xxl)`（32vp）→ 门禁 13 rc=1 并点名 `kit/src/main/ets/atoms/Switch.ets:168 height=32vp < 48`；`git checkout --` 还原 → rc=0、`fail=0 known=24`、`git diff` 干净。② 把基线里一条 `expiresAt` 改成 `2026-01-01` → rc=1「已过期」。③ 给一条 a11y 缺口对应的元素补上 `.accessibilityText(...)` → rc=1「stale：该缺口已补上」。三项都 `git checkout --` 还原。#64 实测——① 只把 `kit/oh-package.json5` 的 version 改成 0.13.1 → rc=1，一行里点名三处分歧（`oh-package.version = 0.13.1 与 HAR_VERSION = 0.13.0、demo-lock.md3 = 0.13.0、changelog.top = 0.13.0 不一致（3 处）`）；② 把 CHANGELOG 顶部锚改成 0.12.0 → rc=1 并点名 `changelog.top = 0.12.0 与 HAR_VERSION = 0.13.0 不一致`；③ 从 `DEPRECATIONS.md` 删掉 `Md3Motion` 那一行 → rc=1 并点名 `新增 @deprecated 未在 DEPRECATIONS.md 登记：Md3Motion`（该例随 0.15.0 / #71 删除全部别名后已无适用样本，仅存历史）。三项都 `git checkout --` 还原 → rc=0、`fail=0 warn=12`、`git diff` 干净。#65 实测——① 删掉 `KitBadge` 那一行 → rc=1「映射表缺 1 行：KitBadge」并点名 `kit/src/main/ets/atoms/Badge.ets`；② 把行内 `KitBadge` 改成 `KitBadeg` → rc=1「缺 1 行 KitBadge / 多 1 行 KitBadeg / 疑似改名」；③ 把 `KitButton` 行第三列清空 → rc=1「第 61 行（KitButton）的「限制或只能人测项」列为空」；三项还原后（sha256 逐一核对）rc=0、`missing=0 extra=0`、`git diff` 干净。#69 实测——① 删掉 `KitMenu` 的 `.accessibilityText(this.a11yText(item))` → 门禁 13 rc=1 并点名 `kit/src/main/ets/molecules/Menu.ets:157 Stack/onTouch [a11y/missing]`「可点元素没有 .accessibilityText」；② 把 `KitSearchField` 输入框的 `.constraintSize({ minHeight: this.touchMin() })` 改回 `.height(AppTheme.spacing.xxl)` → rc=1 点名 `kit/src/main/ets/molecules/SearchField.ets:54 TextInput/onChange [size/below] height=32vp < 48`；两项还原后 rc=0、`fail=0 known=0`、`git diff` 只剩正式改动。#72 实测——① 把 `KitCard` 的 `minWidth` 从 48 改成 32vp → rc=1 并点名 `kit/src/main/ets/organisms/Card.ets:157 Column/onTouch [size/below] width=32vp < 48`；② 删掉 `KitSnackbar` 动作键的 `minWidth` → `unjudged` 0 → 1（unresolved 仍如实进 `unjudged`，没被挪进 `parentDetermined`）；③ 把 `KitButton` 的 `'100%'` 分支去掉（`minWidth` 固定成 `touchMin()`）→ `parentDetermined` 1 → 0（该维变成 `value 48`，证明这个计数器是从 flex 派生的真计数，不是写死的常数）；三项还原后 rc=0、`fail=0 known=0 unjudged=0 parentDetermined=1`、`git diff` 只剩正式改动。
+- 门禁 16：PASS（`mode=bytecode entries=44 files=default deps=36 styles=2 fail=0 warn=2`——包内 44 个文件条目、入口 `Index.d.ets` 的 36 个相对 import 全部落在包里、`styles.index.json` 的 2 个风格 token 文件都在；`warn=2` = 「包内无 `Index.ets`（byteCodeHAR 剥离源码，以 `Index.d.ets` 为对外声明）」+「演练产物是 debug 构建」，两条都如实报、不在脚本里绕过；CI 里 SKIP，见 §5）。
+- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。#54 实测——把 md3 `light.onSurface` 改成 `#FFFFFF` → 门禁 11 rc=1 并逐条打印 `md3/light onSurface/surface ratio=1.05 < 4.5` 等 6 对；`git checkout --` 还原 → rc=0、`fail=0 known=7`（token 文件 `git diff` 干净）。#58 实测——① 往 `PAIRS` 加一条不达标 pair（`outlineVariant/surface`，3.0 档）→ rc=1、`fail=4` 逐条点名 md3/harmony-next 明暗四槽；② 把基线里 `onError/error` light 的 `ratio` 4.04 改成 4.30 → rc=1、漂移 0.26 > 相对容差 0.0908；③ 把某条 `expiresAt` 设为 `2026-01-01` → rc=1「已过期」；④ 把一条已达标对（md3/light `onSurface/surface`）塞进基线 → rc=1「stale：已达标必须删除」（stale 转失败）；全部 `git checkout --` 还原 → rc=0、`fail=0 known=5 skipped=2`、`git diff` 干净。#59 实测——① 把 `KitText` tone=error 改回官方 `error` → rc=1「consumers 没有任何一行引用 onErrorContainer」；② 把 `onError/error` light 塞回基线（临时上调 ceiling）→ rc=1「基线条目指向无 consumer 的对」；还原后 rc=0、`fail=0 known=2 skipped=3`、`git diff` 干净。#63 实测——① 把 `KitSwitch` 的 `.height(this.touchMin())` 改成 `.height(AppTheme.spacing.xxl)`（32vp）→ 门禁 13 rc=1 并点名 `kit/src/main/ets/atoms/Switch.ets:168 height=32vp < 48`；`git checkout --` 还原 → rc=0、`fail=0 known=24`、`git diff` 干净。② 把基线里一条 `expiresAt` 改成 `2026-01-01` → rc=1「已过期」。③ 给一条 a11y 缺口对应的元素补上 `.accessibilityText(...)` → rc=1「stale：该缺口已补上」。三项都 `git checkout --` 还原。#64 实测——① 只把 `kit/oh-package.json5` 的 version 改成 0.13.1 → rc=1，一行里点名三处分歧（`oh-package.version = 0.13.1 与 HAR_VERSION = 0.13.0、demo-lock.md3 = 0.13.0、changelog.top = 0.13.0 不一致（3 处）`）；② 把 CHANGELOG 顶部锚改成 0.12.0 → rc=1 并点名 `changelog.top = 0.12.0 与 HAR_VERSION = 0.13.0 不一致`；③ 从 `DEPRECATIONS.md` 删掉 `Md3Motion` 那一行 → rc=1 并点名 `新增 @deprecated 未在 DEPRECATIONS.md 登记：Md3Motion`（该例随 0.15.0 / #71 删除全部别名后已无适用样本，仅存历史）。三项都 `git checkout --` 还原 → rc=0、`fail=0 warn=12`、`git diff` 干净。#65 实测——① 删掉 `KitBadge` 那一行 → rc=1「映射表缺 1 行：KitBadge」并点名 `kit/src/main/ets/atoms/Badge.ets`；② 把行内 `KitBadge` 改成 `KitBadeg` → rc=1「缺 1 行 KitBadge / 多 1 行 KitBadeg / 疑似改名」；③ 把 `KitButton` 行第三列清空 → rc=1「第 61 行（KitButton）的「限制或只能人测项」列为空」；三项还原后（sha256 逐一核对）rc=0、`missing=0 extra=0`、`git diff` 干净。#69 实测——① 删掉 `KitMenu` 的 `.accessibilityText(this.a11yText(item))` → 门禁 13 rc=1 并点名 `kit/src/main/ets/molecules/Menu.ets:157 Stack/onTouch [a11y/missing]`「可点元素没有 .accessibilityText」；② 把 `KitSearchField` 输入框的 `.constraintSize({ minHeight: this.touchMin() })` 改回 `.height(AppTheme.spacing.xxl)` → rc=1 点名 `kit/src/main/ets/molecules/SearchField.ets:54 TextInput/onChange [size/below] height=32vp < 48`；两项还原后 rc=0、`fail=0 known=0`、`git diff` 只剩正式改动。#72 实测——① 把 `KitCard` 的 `minWidth` 从 48 改成 32vp → rc=1 并点名 `kit/src/main/ets/organisms/Card.ets:157 Column/onTouch [size/below] width=32vp < 48`；② 删掉 `KitSnackbar` 动作键的 `minWidth` → `unjudged` 0 → 1（unresolved 仍如实进 `unjudged`，没被挪进 `parentDetermined`）；③ 把 `KitButton` 的 `'100%'` 分支去掉（`minWidth` 固定成 `touchMin()`）→ `parentDetermined` 1 → 0（该维变成 `value 48`，证明这个计数器是从 flex 派生的真计数，不是写死的常数）；三项还原后 rc=0、`fail=0 known=0 unjudged=0 parentDetermined=1`、`git diff` 只剩正式改动。#73 实测——① 把 `kit/oh-package.json5` 的 `main` 改成 `IndexMissing.ets` → rc=1 并两处点名：`kit/oh-package.json5`「main = "IndexMissing.ets" 指向的文件不存在」+ `out/har/md3.har`「包内既无 IndexMissing.ets 也无 IndexMissing.d.ets」；② 解包后删 `ets/modules.abc` 与 `harmony-next.tokens.json` 再重打包、`--har` 指向它 → rc=1 逐条点名「byteCodeHAR 缺 ets/modules.abc」与「styles.index.json 列出的风格 harmony-next 缺 …/harmony-next.tokens.json」；两项还原后 rc=0、`fail=0 warn=2`、`git diff` 只剩正式改动。
 
 ## 7. 升级路径：接 self-hosted runner 做真构建
 
@@ -186,7 +197,7 @@ GitHub-hosted runner 上装 DevEco SDK 不现实（体积大、许可与网络�
 3. 门禁分档：`pull_request` 只跑 `light-gates` + 构建 + lint-arkts；`push` 到 main 追加完整用例与 HAR 打包。
 4. 缓存：把 `~/.hvigor` 与各模块的 `oh_modules` 做成持久目录（self-hosted runner 天然保留），避免每次重新拉依赖。
 5. 串行化：构建机会被并发抢占，给 build job 加 `concurrency` 或 runner 侧锁，避免同时跑 hvigor。
-6. 分支保护把新 job 加进必需检查；旧的十五道轻门禁继续保留（便宜、快、失败定位准）。
+6. 分支保护把新 job 加进必需检查；旧的十五道纯静态轻门禁继续保留（便宜、快、失败定位准）；接上构建 job 后第 16 道就能从 SKIP 转成真跑（构建 job 已产出 HAR，把 step 16 的 SKIP 换成 `node scripts/check-package.mjs` 即可）。
 
 真机构建之外还想跑视觉回归，就再往上一档：把 `apk2hap ui-check` 之类的截图比对挂到 self-hosted runner 上（需设备或模拟器 + 固定分辨率）。那一步才真正覆盖「材质 / 动效观感」，GitHub-hosted runner 永远做不到。
 

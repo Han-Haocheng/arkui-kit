@@ -31,6 +31,12 @@
 
 ### Added
 
+- **包元数据 × HAR 产物对账门禁（#73，Closes #73）**：新增 `scripts/check-package.mjs`（第 16 道），把「`kit/oh-package.json5` 声明了什么」与「`md3.har` 里实际有什么」逐项对上——此前 demo 走 `file:../kit` 直接消费源码，HAR 从未被验证过，破版（0.15.0）前补上这条最便宜。
+  - **六条判据**：产物恰好一个且可解（gzip + tar，根目录 `package/`）；源清单 `main` / `types` 指向的文件真实存在；`files` 覆盖 `Index.ets` 与 `src/main/ets`（未声明按 ohpm 默认全包含判定）；包内清单的 `main` / `types` 在包里落地；入口形态自洽（源码 HAR，或 byteCodeHAR 的 `.d.ets` + `ets/modules.abc`）；入口的每个相对 import 与 `styles.index.json` 的每个 token 文件都在包里。
+  - **实测产物形态 = byteCodeHAR**：hvigor 生成的包内清单是 `"types": "Index.d.ets"`（`artifactType: obfuscation`、无 `main`），源码 `.ets` 被剥离——**包里没有源清单 `main` 声明的 `Index.ets`**。这条如实报成 `warn` 并写进 `docs/ci.md` §5，不在脚本里绕过；`module.json` 仍是 debug 构建（真发布要 `-p buildMode=release`）同样只记 `warn`。
+  - **接线**：`scripts/build.sh` 由 4 段改 5 段（`== 3/5 包元数据 × HAR 产物对账 ==`，紧跟 HAR 复制到 `out/har/` 之后）；`.github/workflows/ci.yml` **15 道 → 16 道**（`gate N/16` 全部重排）。第 16 道的判据输入是构建产物，GitHub-hosted runner 没有 hvigor，所以 CI 的 step 16 **显式 SKIP**（只守「脚本没被删」），唯一执行点是本地 `build.sh`——不让 CI 因缺产物永久红。
+  - **判据与自测**：`mode=bytecode entries=44 files=default deps=36 styles=2 fail=0 warn=2`；变异自测真跑——① `main` 改 `IndexMissing.ets` → rc=1，同时点名「指向的文件不存在」与「包内既无 IndexMissing.ets 也无 IndexMissing.d.ets」；② 解包删 `ets/modules.abc` 与 `harmony-next.tokens.json` 重打包 → rc=1 逐条点名；还原后 rc=0、`git diff` 干净。
+  - 不真发布、不打 tag、不改依赖、不改构建步骤（只新增一道核对）。
 - **变体映射表 + 一致性门禁（#65，Closes #65）**：新增 `docs/variants.md`（32 行，一组件一行；四列：组件 / MD3 对应 / harmony-next 差异 / 限制或只能人测项）+ `scripts/check-variant-map.mjs`，把「md3 与 harmony-next 该选哪个、差在哪」这份成文答案钉在源码枚举上：
   - **文档内容**：表上方写取舍原则（两条硬约束 + 五条场景表：何时选 md3、何时选 harmony-next、什么时候两套都不该用），以及五项已知不可表达项（模糊材质 / 弹性曲线 / 字体族 / 物理 1px / 状态层 disabled 近似）逐项指向 `docs/facts/` 的事实页；差异列只写「由 token 表与系统决定」的差异（组件里没有风格分支，不可能有「组件改写法」的差异），限制列登记只能人测项（材质观感、手势几何、读屏顺序、系统字号放大）。
   - **门禁判据**：组件枚举取自 `kit/src/main/ets/{atoms,molecules,organisms}` 的 `export struct`（当前 32 个：atoms 11 + molecules 10 + organisms 11）；行数 == 枚举数、集合相等（缺的 / 多的 / 疑似改名逐条点名并给出源码文件）、表头四列齐全、三列非空（只写 `-` / `—` / `/` 或空白算空）。

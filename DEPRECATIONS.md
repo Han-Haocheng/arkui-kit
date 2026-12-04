@@ -51,6 +51,6 @@
 
 ## 4. 与门禁的关系
 
-`scripts/check-release.mjs` 是第 14 道门禁（本地入口：`bash scripts/build.sh` 的「1/4 门禁」段；CI：`.github/workflows/ci.yml` 的 `gate 14/15`）。它的另外三条判据（版本串对齐 / semver 单调不降 / docs/api 版本标注）与这份清单无关但同属发布治理，口径见 `docs/ci.md`。
+`scripts/check-release.mjs` 是第 14 道门禁（本地入口：`bash scripts/build.sh` 的「1/5 门禁」段；CI：`.github/workflows/ci.yml` 的 `gate 14/15`）。它的另外三条判据（版本串对齐 / semver 单调不降 / docs/api 版本标注）与这份清单无关但同属发布治理，口径见 `docs/ci.md`。
 
 `overdue` / `deferred` 条目、CHANGELOG 里重复的 `## [Unreleased]` 标题与发布标题逆序默认只记 `warn`（`--strict` 转 FAIL）。0.15.0 之后已无 `overdue` 条目，`--strict` 能红的只剩 CHANGELOG 的历史结构缺陷这一项。

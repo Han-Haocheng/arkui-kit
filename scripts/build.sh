@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# build.sh —— 唯一构建入口：门禁 → kit 出 HAR → demo（消费 HAR）出 HAP。
+# build.sh —— 唯一构建入口：门禁 → kit 出 HAR → 包元数据×HAR 产物对账 → demo（消费 HAR）出 HAP。
 #
 # 产物：out/har/*.har、out/demo/*-unsigned.hap（签名装机走 scripts/sign-and-install.sh）。
 # 不再有 kit 目录拷贝：demo 只经 oh-package.json5 的 "file:../kit" 依赖消费 HAR。
@@ -10,7 +10,7 @@ HVIGOR_HOME="${HVIGOR_HOME:-/opt/deveco-sdk/cmdline-tools/hvigor}"
 OHPM_HOME="${OHPM_HOME:-/opt/deveco-sdk/cmdline-tools/ohpm}"
 NODE_HOME="${NODE_HOME:-/usr/bin}"
 
-echo '== 1/4 门禁 =='
+echo '== 1/5 门禁（1–15 道：纯 node、离线，先于构建）=='
 node "$REPO_ROOT/scripts/check-kit-tokens.mjs"
 node "$REPO_ROOT/scripts/check-kit-imports.mjs"
 # 层级依赖门禁：tokens < theme < atoms < molecules < organisms，禁向上依赖 / kit→demo / demo 绕桶 / export *。
@@ -51,15 +51,20 @@ run_hvigor() {
       node "$HVIGOR_HOME/hvigor/bin/hvigor.js" --no-daemon "$@" )
 }
 
-echo '== 2/4 kit → HAR（-p module=md3@default assembleHar）=='
+echo '== 2/5 kit → HAR（-p module=md3@default assembleHar）=='
 run_hvigor --mode module -p product=default -p module=md3@default assembleHar
 mkdir -p "$REPO_ROOT/out/har"
 cp -f "$REPO_ROOT/kit/build/default/outputs/default/"*.har "$REPO_ROOT/out/har/"
 
-echo '== 3/4 demo 依赖解析（ohpm install，file:../kit）=='
+# 第 16 道（唯一执行点）：包元数据 × HAR 产物对账。判定对象是上一步刚产出的 .har，只能构建之后跑；
+# CI 没有构建产物，那里 step 16 显式 SKIP（口径见 docs/ci.md）。
+echo '== 3/5 包元数据 × HAR 产物对账（第 16 道）=='
+node "$REPO_ROOT/scripts/check-package.mjs"
+
+echo '== 4/5 demo 依赖解析（ohpm install，file:../kit）=='
 ( cd "$REPO_ROOT/demo" && "$OHPM_HOME/bin/ohpm" install --all )
 
-echo '== 4/4 demo → HAP（消费 @arkui-kit/md3）=='
+echo '== 5/5 demo → HAP（消费 @arkui-kit/md3）=='
 run_hvigor --mode module -p product=default -p module=demo@default assembleHap
 mkdir -p "$REPO_ROOT/out/demo"
 cp -f "$REPO_ROOT/demo/build/default/outputs/default/"*.hap "$REPO_ROOT/out/demo/"
