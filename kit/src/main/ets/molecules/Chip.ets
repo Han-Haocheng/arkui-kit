@@ -104,41 +104,41 @@ export struct KitChip {
     });
   }
 
+  /** MD3 状态层：恒挂的 overlay，不进布局（spec §2.8；#33 就是把状态层当进了布局的子节点）。 */
+  @Builder
+  pressLayer() {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.layerColor())
+      .opacity(this.layerOpacity())
+      .borderRadius(AppTheme.radius.sm)
+      .hitTestBehavior(HitTestMode.None)
+  }
+
   build() {
     Row() {
-      Stack({ alignContent: Alignment.Center }) {
-        Row({ space: AppTheme.spacing.xs }) {
-          if (this.isOn()) {
-            Text('✓')
-              .fontSize(AppTheme.typography.labelLarge.size)
-              .lineHeight(AppTheme.typography.labelLarge.lineHeight)
-              .fontColor(this.foreground())
-          }
-          Text(this.label)
+      Row({ space: AppTheme.spacing.xs }) {
+        if (this.isOn()) {
+          Text('✓')
             .fontSize(AppTheme.typography.labelLarge.size)
             .lineHeight(AppTheme.typography.labelLarge.lineHeight)
-            .fontWeight(AppTheme.typography.labelLarge.weight)
             .fontColor(this.foreground())
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
-        .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md, top: 0, bottom: 0 })
-        .height(this.chipHeight())
-        .borderRadius(AppTheme.radius.sm)
-        .backgroundColor(this.container())
-        .border({ width: this.isOn() ? 0 : 1, color: this.chipOutline() })
-
-        // MD3 状态层：叠一层状态层，不做整节点透明度（spec §2.8）
-        if (this.layerOpacity() > 0) {
-          Column()
-            .width('100%')
-            .height('100%')
-            .backgroundColor(this.layerColor())
-            .opacity(this.layerOpacity())
-            .borderRadius(AppTheme.radius.sm)
-            .hitTestBehavior(HitTestMode.None)
-        }
+        Text(this.label)
+          .fontSize(AppTheme.typography.labelLarge.size)
+          .lineHeight(AppTheme.typography.labelLarge.lineHeight)
+          .fontWeight(AppTheme.typography.labelLarge.weight)
+          .fontColor(this.foreground())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
+      .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md, top: 0, bottom: 0 })
+      .height(this.chipHeight())
+      .borderRadius(AppTheme.radius.sm)
+      .backgroundColor(this.container())
+      .border({ width: this.isOn() ? 0 : 1, color: this.chipOutline() })
+      .overlay(this.pressLayer())
     }
     .constraintSize({ minHeight: this.touchMin() })
     .alignItems(VerticalAlign.Center)

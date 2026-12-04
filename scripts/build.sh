@@ -21,6 +21,8 @@ node "$REPO_ROOT/scripts/gen-schemes.mjs" --check
 node "$REPO_ROOT/scripts/check-facts-version.mjs"
 # PR 卫生门禁：分支名 + conventional commit；有 GITHUB_* 上下文时再加 PR body 的 issue 关联。
 node "$REPO_ROOT/scripts/check-pr-hygiene.mjs"
+# 布局稳定性门禁：禁「尺寸链缺宽/高的 Stack 里直接放 100% 子节点」——#33 按压撑开按钮的回归面。
+node "$REPO_ROOT/scripts/check-layout-stability.mjs"
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。
 mkdir -p "$REPO_ROOT/node_modules/@ohos"

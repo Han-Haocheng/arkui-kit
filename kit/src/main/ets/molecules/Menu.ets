@@ -75,6 +75,23 @@ export struct KitMenu {
     return item !== undefined && item.selected === true ? AppTheme.state.hover : 0;
   }
 
+  /**
+   * MD3 状态层（hover / pressed / 选中）= 恒挂的 overlay，不进布局。
+   *
+   * 旧写法把它当 Stack 的第二个子节点、用 100% 撑满：Stack 无确定高度（取最大子节点）、
+   * 子节点又按父尺寸解析百分比，父子互相决定，按压时菜单行被撑高（#33，与 KitButton 同缺陷）。
+   * overlay 不参与父级测量，只按宿主盒子绘制，行高恒定。
+   */
+  @Builder
+  itemLayer(index: number) {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.colors().onSurface)
+      .opacity(this.layerOpacity(index))
+      .hitTestBehavior(HitTestMode.None)
+  }
+
   build() {
     Stack() {
       if (this.show) {
@@ -104,18 +121,9 @@ export struct KitMenu {
               .constraintSize({ minHeight: this.touchMin() })
               .alignItems(VerticalAlign.Center)
               .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.xl, top: 0, bottom: 0 })
-
-              // MD3 状态层：hover / pressed / selected 一律叠一层 onSurface@state.*，不做整节点透明度
-              if (this.layerOpacity(index) > 0) {
-                Column()
-                  .width('100%')
-                  .height('100%')
-                  .backgroundColor(this.colors().onSurface)
-                  .opacity(this.layerOpacity(index))
-                  .hitTestBehavior(HitTestMode.None)
-              }
             }
             .width('100%')
+            .overlay(this.itemLayer(index))
             .opacity(item.disabled === true ? AppTheme.state.disabledContent : 1)
             .onHover((isHover: boolean) => {
               this.hoverIndex = isHover ? index : -1;

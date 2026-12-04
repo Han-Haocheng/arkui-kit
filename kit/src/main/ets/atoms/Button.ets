@@ -82,48 +82,55 @@ export struct KitButton {
     });
   }
 
-  build() {
-    Stack() {
-      Row({ space: AppTheme.spacing.sm }) {
-        if (this.loading) {
-          LoadingProgress()
-            .width(AppTheme.spacing.lg)
-            .height(AppTheme.spacing.lg)
-            .color(this.foreground())
-        }
-        Text(this.label)
-          .fontSize(AppTheme.typography.labelSmall.size)
-          .lineHeight(AppTheme.typography.labelSmall.lineHeight)
-          .fontWeight(AppTheme.typography.labelSmall.weight)
-          .fontColor(this.foreground())
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-      }
-      .justifyContent(FlexAlign.Center)
-      .padding({
-        left: AppTheme.spacing.xl,
-        right: AppTheme.spacing.xl,
-        top: AppTheme.spacing.md,
-        bottom: AppTheme.spacing.md
-      })
-      .height(AppTheme.spacing.xxl + AppTheme.spacing.lg)
-      .constraintSize({ minWidth: this.fullWidth ? '100%' : 0 })
+  /**
+   * MD3 状态层：恒挂的 overlay，不进布局。
+   *
+   * 旧写法把状态层当 Stack 的第二个子节点：Stack 自己没有确定尺寸、尺寸取最大子节点，
+   * 而那个子节点又用 100% 去解析父尺寸——父子互相决定，按压时按钮被撑大、把邻居挤开(#33)。
+   * overlay 的内容按宿主盒子布局、不参与父级测量，按压只改透明度，按钮尺寸恒定。
+   */
+  @Builder
+  pressLayer() {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.colors().onSurface)
+      .opacity(this.pressed && this.interactive() ? AppTheme.state.pressed : 0)
       .borderRadius(AppTheme.radius.full)
-      .backgroundColor(this.container())
-      .border(this.showBorder()
-        ? { width: 1, color: this.colors().outline }
-        : { width: 0, color: this.colors().transparent })
-      // MD3 状态层：pressed 时叠一层 onSurface@state.pressed，不再拿整节点透明度当按压态（旧值 0.88 语义错）
-      if (this.pressed && this.interactive()) {
-        Column()
-          .width('100%')
-          .height('100%')
-          .backgroundColor(this.colors().onSurface)
-          .opacity(AppTheme.state.pressed)
-          .borderRadius(AppTheme.radius.full)
-          .hitTestBehavior(HitTestMode.None)
+      .hitTestBehavior(HitTestMode.None)
+  }
+
+  build() {
+    Row({ space: AppTheme.spacing.sm }) {
+      if (this.loading) {
+        LoadingProgress()
+          .width(AppTheme.spacing.lg)
+          .height(AppTheme.spacing.lg)
+          .color(this.foreground())
       }
+      Text(this.label)
+        .fontSize(AppTheme.typography.labelSmall.size)
+        .lineHeight(AppTheme.typography.labelSmall.lineHeight)
+        .fontWeight(AppTheme.typography.labelSmall.weight)
+        .fontColor(this.foreground())
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
+    .justifyContent(FlexAlign.Center)
+    .padding({
+      left: AppTheme.spacing.xl,
+      right: AppTheme.spacing.xl,
+      top: AppTheme.spacing.md,
+      bottom: AppTheme.spacing.md
+    })
+    .height(AppTheme.spacing.xxl + AppTheme.spacing.lg)
+    .constraintSize({ minWidth: this.fullWidth ? '100%' : 0 })
+    .borderRadius(AppTheme.radius.full)
+    .backgroundColor(this.container())
+    .border(this.showBorder()
+      ? { width: 1, color: this.colors().outline }
+      : { width: 0, color: this.colors().transparent })
+    .overlay(this.pressLayer())
     .scale(this.pressed && this.interactive() ? { x: 0.98, y: 0.98 } : { x: 1, y: 1 })
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .onTouch((event: TouchEvent) => {
