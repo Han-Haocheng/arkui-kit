@@ -69,7 +69,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 **类型名**：v0.3.0 起对外类型统一为 `Kit*`（`KitColorScheme` / `KitRadius` / `KitElevation` / `KitState` …）；v0.4.0 起契约组件 struct 与组件级枚举也统一为 `Kit*`（`KitButton` / `KitTextTone` / `KitSection` …）。`Md3*` 只剩 theme 层类型别名（`@deprecated`，仅为兼容旧代码，**v0.5.0 起移除**）。
 
-**风格 vs 色板（两个维度）**：风格维度的入口是 `AppTheme.setStyle('md3')`（v0.3.0 落地，目前只有 `'md3'`），**色板只在 `style='md3'` 下有效**；本 kit 只实现 **MD3** 一种风格；**鸿蒙默认风格**（系统组件自带样式 + 品牌色 `#007DFF` / `sys.color.brand` + 系统圆角与动效曲线）是另一套设计语言，**未实现**（§9 TBD-8）。MD3 内部可换色板（`default` 紫 / `green` / `blue` / `orange`）——换色板只换 tokens 的 `scheme` 段；换风格才换 token 表 + theme 映射表，组件契约不动。
+**风格 vs 色板（两个维度）**：风格维度的入口是 `AppTheme.setStyle('md3')`（v0.3.0 落地，目前只有 `'md3'`），**色板只在 `style='md3'` 下有效**；本 kit 只实现 **MD3** 一种风格；**鸿蒙默认风格**（系统组件自带样式 + 品牌色 `sys.color.brand` = `#0A59F7`（明）/ `#317AF7`（暗） + 系统圆角与动效曲线）是另一套设计语言，**未实现**（§9 TBD-8）。另：品牌色官方值出处 `design-guides/color-0000001776857164`《系统基础与语义 Token 全量表》；`#007DFF` 是 TextInput 光标/手柄的默认值，**不是**品牌色。MD3 内部可换色板（`default` 紫 / `green` / `blue` / `orange`）——换色板只换 tokens 的 `scheme` 段；换风格才换 token 表 + theme 映射表，组件契约不动。
 
 ## 4 Token 表
 

@@ -200,7 +200,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值。两套，不多不少。
 
-**风格（style）与色板（palette）是两个维度**：风格是设计语言，彼此独立——`MD3`（本 kit 唯一实现的风格）与**鸿蒙默认风格**（HarmonyOS Design，由系统组件承载：Button/Toggle/Tabs 自带样式、品牌色 `#007DFF` / `sys.color.brand`、系统圆角与动效曲线）是**两套不同风格**，不是同一风格的两种配色。色板是同一风格内部的配色变体：MD3 支持换 source color，故本 kit 在 MD3 风格下提供 `default`（紫）/ `green` / `blue` / `orange` 四套色板，它们**不是**风格。**换风格 = 换 token 表 + theme 映射表**（组件契约不动）；**换色板 = 换 token 的 `scheme` 段**（同样不动组件）。鸿蒙默认风格当前未实现（见 §9 TBD-8）。
+**风格（style）与色板（palette）是两个维度**：风格是设计语言，彼此独立——`MD3`（本 kit 唯一实现的风格）与**鸿蒙默认风格**（HarmonyOS Design，由系统组件承载：Button/Toggle/Tabs 自带样式、品牌色 `sys.color.brand` = `#0A59F7`（明）/ `#317AF7`（暗）、系统圆角与动效曲线）是**两套不同风格**，不是同一风格的两种配色。色板是同一风格内部的配色变体：MD3 支持换 source color，故本 kit 在 MD3 风格下提供 `default`（紫）/ `green` / `blue` / `orange` 四套色板，它们**不是**风格。**换风格 = 换 token 表 + theme 映射表**（组件契约不动）；**换色板 = 换 token 的 `scheme` 段**（同样不动组件）。鸿蒙默认风格当前未实现（见 §9 TBD-8）。品牌色官方值出处：`design-guides/color-0000001776857164`《系统基础与语义 Token 全量表》（2026-12-04 取证）。另：`#007DFF` 是 TextInput 光标/手柄的默认值，**不是**品牌色。
 
 | 项 | 规定 |
 |---|---|
@@ -646,7 +646,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | TBD-5 | kit 落地进度 | **kit 已 HAR 化，demo 为消费方**（`demo/oh-package.json5` → `"@arkui-kit/md3": "file:../kit"`）；`scripts/check-kit-tokens.mjs` 与 §8.3 token 检查、§8.2 ui-check 用例仍缺 | 补检查脚本与 ui-check 用例；设备侧自动验收已停（用户接管点击与样式测试） |
 | TBD-7 | HAR 化 | 包形态已建（`@arkui-kit/md3` 0.1.0），尚未发布 ohpm；`check-kit-imports` 已建，`check-kit-tokens` 未建（见 TBD-5） | 发布前确认 `kit/Index.ets` 具名导出完整、两侧 `useNormalizedOHMUrl` 均开启；发布后改按版本号依赖 |
 | TBD-6 | 组件与 Top50 的对齐关系 | 本文 15 个基础件 ≠ Top50 全量 | 每落一个 Top50 组件就在 `ui-component-contracts.md` 的「ArkUI 目标组件」格回填 `kit/<Name>`，形成单向映射 |
-| TBD-8 | 鸿蒙默认风格（HarmonyOS Design） | **未实现**：本 kit 只实现 MD3 风格；鸿蒙风格由系统组件承载（Button/Toggle/Tabs 自带样式、品牌色 `#007DFF` / `sys.color.brand`、系统圆角与动效曲线），属另一套设计语言，**不是** MD3 换色板 | 要原味鸿蒙风格应直接用系统组件；或用 kit 做第二套「包装系统组件」的实现（如 `KitButton` 内部用系统 `Button` + `ThemeControl`），属独立工作量，本轮不做 |
+| TBD-8 | 鸿蒙默认风格（HarmonyOS Design） | **未实现**：本 kit 只实现 MD3 风格；鸿蒙风格由系统组件承载（Button/Toggle/Tabs 自带样式、品牌色 `sys.color.brand` = `#0A59F7`（明）/ `#317AF7`（暗）、系统圆角与动效曲线），属另一套设计语言，**不是** MD3 换色板 | 要原味鸿蒙风格应直接用系统组件；或用 kit 做第二套「包装系统组件」的实现（如 `KitButton` 内部用系统 `Button` + `ThemeControl`），属独立工作量，本轮不做 |
 
 > **实测注记**：2026-12-04 模拟器实测（OpenHarmony-7.0.0.105 / API 26，hdc 127.0.0.1:5555）：`AppTheme.elevation` 六档 `{radius,offsetY,color}` 在页面打印值与 tokens 逐档相等；同页 light/dark 切换即时生效。**CLI 侧签名不可复用 DevEco 的 keyPassword/storePassword（私有加密串），装包走 SDK 公开调试链（`OpenHarmony.p12`）现签 profile 并重绑 bundle。**
 
