@@ -6,7 +6,7 @@
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { Md3Button, Md3ButtonVariant } from '../atoms/Button';
-import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
+import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
 export struct Md3EmptyState {
@@ -16,7 +16,7 @@ export struct Md3EmptyState {
   @Prop actionLabel: string = '';
   @Prop compact: boolean = false;
   @Prop isEnabled: boolean = true;
-  /** 系统材质角色：默认 subtle→ULTRA_THIN。 */
+  /** 保留仅为 API 兼容：正文组件材质不生效，取值不影响外观。 */
   @Prop material: MaterialRole = MaterialRole.UltraThin;
 
   onAction: () => void = () => {};
@@ -26,10 +26,6 @@ export struct Md3EmptyState {
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
   private colors(): Md3ColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
-  }
-
-  private materialOn(): boolean {
-    return AppMaterial.resolve(this.material, false) !== undefined;
   }
 
   build() {
@@ -76,8 +72,6 @@ export struct Md3EmptyState {
     })
     .alignItems(HorizontalAlign.Center)
     .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.materialOn() ? this.colors().transparent : this.colors().transparent)
-    .systemMaterial(AppMaterial.resolve(this.material, false))
     .opacity(this.isEnabled ? 1 : 0.6)
   }
 }

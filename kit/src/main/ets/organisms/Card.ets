@@ -5,7 +5,7 @@
  * 约定：颜色、圆角、阴影全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
+import { MaterialRole } from '../theme/AppMaterial';
 
 export enum Md3CardVariant {
   Filled = 0,
@@ -18,7 +18,7 @@ export struct Md3Card {
   @Prop variant: Md3CardVariant = Md3CardVariant.Filled;
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
-  /** 系统材质角色：默认 surface→REGULAR；none 关闭材质。 */
+  /** 保留仅为 API 兼容：正文组件材质不生效（系统仅支持标题栏 / Tabs barFloatingStyle / 弹窗 / Slider·Toggle·Select），取值不影响外观。 */
   @Prop material: MaterialRole = MaterialRole.Regular;
   @BuilderParam content: () => void = this.emptyContent;
 
@@ -44,10 +44,6 @@ export struct Md3Card {
       return this.colors().transparent;
     }
     return this.colors().surfaceContainer;
-  }
-
-  private materialOn(): boolean {
-    return AppMaterial.resolve(this.material, true) !== undefined;
   }
 
   private pressIn(): void {
@@ -76,13 +72,10 @@ export struct Md3Card {
     .alignItems(HorizontalAlign.Start)
     .padding(AppTheme.spacing.lg)
     .borderRadius(AppTheme.radius.lg)
-    .backgroundColor(this.materialOn() ? this.colors().transparent : this.container())
-    .systemMaterial(AppMaterial.resolve(this.material, true))
-    .border(this.materialOn()
-      ? { width: 0, color: this.colors().transparent }
-      : (this.variant === Md3CardVariant.Outlined
-        ? { width: 1, color: this.colors().outlineVariant }
-        : { width: 0, color: this.colors().transparent }))
+    .backgroundColor(this.container())
+    .border(this.variant === Md3CardVariant.Outlined
+      ? { width: 1, color: this.colors().outlineVariant }
+      : { width: 0, color: this.colors().transparent })
     .shadow(this.variant === Md3CardVariant.Elevated
       ? {
         radius: AppTheme.elevation.level2.radius,

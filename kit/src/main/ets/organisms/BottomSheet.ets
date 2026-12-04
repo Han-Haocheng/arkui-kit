@@ -1,10 +1,9 @@
 /**
- * Md3BottomSheet —— 底部弹层有机体：遮罩 + 拖拽把手 + 面板 + 材质。
+ * Md3BottomSheet —— 底部弹层有机体：遮罩 + 拖拽把手 + 面板（自绘 Stack，非 bindSheet，故不挂系统材质）。
  *
  * 四态：hidden / visible / dragging（把手示意）/ disabled（不响应，由调用方不渲染）。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
 
 @Component
@@ -53,7 +52,6 @@ export struct Md3BottomSheet {
         })
         .backgroundColor(this.colors().surfaceContainerHigh)
         .borderRadius({ topLeft: AppTheme.radius.xl, topRight: AppTheme.radius.xl })
-        .systemMaterial(AppMaterial.resolve(MaterialRole.Thick, false))
       }
       .width('100%')
       .height('100%')

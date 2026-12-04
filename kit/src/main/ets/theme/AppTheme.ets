@@ -1,0 +1,542 @@
+/**
+ * AppTheme —— MD3 主题入口（tokens/md3.tokens.json 的 ArkTS 只读映射）。
+ *
+ * 约定：
+ *   - 颜色/圆角/间距/字号/阴影/动效全部来自 token，组件里不许再写字面量；
+ *   - 对外只暴露只读访问：AppTheme.color.primary / AppTheme.radius.lg / AppTheme.typography.titleMedium …
+ *   - 切明暗只改一处：AppTheme.setMode(Md3ThemeMode.Dark)。切换会 bump 'md3.revision'，
+ *     组件用 @StorageProp('md3.revision') 订阅后自动重建并重取颜色。
+ *   - 色板与明暗正交：setScheme('green') 只换「哪套色板」，setMode(...) 只换「light/dark」，
+ *     二者各自 bump 'md3.revision'；AppTheme.color = SCHEMES[schemeId][isDark ? dark : light]。
+ *   - 四套色板（default / green / blue / orange）是 tokens.schemes 的静态预生成表，构建期编译进
+ *     常量（见下方 gen-schemes 生成块），不做运行时 seed 派生，tokens 不随包发布。
+ *   - 要过渡动画用 AppTheme.setModeAnimated(uiContext, mode) 或 KitTheme provider：平台没有
+ *     「主题切换专用动画」，animateTo 只对闭包内的状态变化插值，所以 setMode 必须包进闭包。
+ *   - tokens 改动后本文件的常量要同步（1:1 对应，README 的 token 表是校验口径）；
+ *     生成块由 scripts/gen-schemes.mjs 重写，其 --check 模式在 build.sh 里拦漂移。
+ */
+import { UIContext } from '@kit.ArkUI';
+
+export enum Md3ThemeMode {
+  Light = 0,
+  Dark = 1,
+  System = 2
+}
+
+export interface Md3ColorScheme {
+  primary: string;
+  onPrimary: string;
+  primaryContainer: string;
+  onPrimaryContainer: string;
+  inversePrimary: string;
+  secondary: string;
+  onSecondary: string;
+  secondaryContainer: string;
+  onSecondaryContainer: string;
+  tertiary: string;
+  onTertiary: string;
+  tertiaryContainer: string;
+  onTertiaryContainer: string;
+  error: string;
+  onError: string;
+  errorContainer: string;
+  onErrorContainer: string;
+  background: string;
+  onBackground: string;
+  surface: string;
+  onSurface: string;
+  surfaceVariant: string;
+  onSurfaceVariant: string;
+  surfaceTint: string;
+  surfaceDim: string;
+  surfaceBright: string;
+  surfaceContainerLowest: string;
+  surfaceContainerLow: string;
+  surfaceContainer: string;
+  surfaceContainerHigh: string;
+  surfaceContainerHighest: string;
+  inverseSurface: string;
+  inverseOnSurface: string;
+  outline: string;
+  outlineVariant: string;
+  primaryFixed: string;
+  primaryFixedDim: string;
+  onPrimaryFixed: string;
+  onPrimaryFixedVariant: string;
+  secondaryFixed: string;
+  secondaryFixedDim: string;
+  onSecondaryFixed: string;
+  onSecondaryFixedVariant: string;
+  tertiaryFixed: string;
+  tertiaryFixedDim: string;
+  onTertiaryFixed: string;
+  onTertiaryFixedVariant: string;
+  scrim: string;
+  shadow: string;
+  transparent: string;
+}
+
+/**
+ * 色板 id。风格（style）与色板（palette）是两件事：MD3 是唯一实现的风格，四套色板都是 MD3 风格
+ * 自带的颜色；不要在这里加「另一种风格」的 id。
+ */
+export type Md3SchemeId = 'default' | 'green' | 'blue' | 'orange';
+
+// ==== gen-schemes:begin（由 scripts/gen-schemes.mjs 生成，勿手改）====
+/** 一套色板：id + light/dark 两张 48 语义色表（+ scrim/shadow/transparent 扩展）。 */
+export interface Md3SchemeEntry {
+  id: Md3SchemeId;
+  light: Md3ColorScheme;
+  dark: Md3ColorScheme;
+}
+
+/** 色板 id 顺序（面板展示、校验都按这个顺序）。 */
+export const SCHEME_IDS: Md3SchemeId[] = ['default', 'green', 'blue', 'orange'];
+
+/** 查表真源：AppTheme.color = SCHEMES[schemeId][isDark ? dark : light]。 */
+export const SCHEMES: Md3SchemeEntry[] = [
+  {
+    id: 'default',
+    light: {
+      primary: '#6750A4', onPrimary: '#FFFFFF', primaryContainer: '#EADDFF', onPrimaryContainer: '#21005D',
+      inversePrimary: '#D0BCFF', secondary: '#625B71', onSecondary: '#FFFFFF', secondaryContainer: '#E8DEF8',
+      onSecondaryContainer: '#1D192B', tertiary: '#7D5260', onTertiary: '#FFFFFF', tertiaryContainer: '#FFD8E4',
+      onTertiaryContainer: '#31111D', error: '#B3261E', onError: '#FFFFFF', errorContainer: '#F9DEDC',
+      onErrorContainer: '#410E0B', background: '#FEF7FF', onBackground: '#1D1B20', surface: '#FEF7FF',
+      onSurface: '#1D1B20', surfaceVariant: '#E7E0EC', onSurfaceVariant: '#49454F', surfaceTint: '#6750A4',
+      surfaceDim: '#DED8E1', surfaceBright: '#FEF7FF', surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F7F2FA',
+      surfaceContainer: '#F3EDF7', surfaceContainerHigh: '#ECE6F0', surfaceContainerHighest: '#E6E0E9', inverseSurface: '#322F35',
+      inverseOnSurface: '#F5EFF7', outline: '#79747E', outlineVariant: '#CAC4D0', primaryFixed: '#EADDFF',
+      primaryFixedDim: '#D0BCFF', onPrimaryFixed: '#21005D', onPrimaryFixedVariant: '#4F378B', secondaryFixed: '#E8DEF8',
+      secondaryFixedDim: '#CCC2DC', onSecondaryFixed: '#1D192B', onSecondaryFixedVariant: '#4A4458', tertiaryFixed: '#FFD8E4',
+      tertiaryFixedDim: '#EFB8C8', onTertiaryFixed: '#31111D', onTertiaryFixedVariant: '#633B48', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    },
+    dark: {
+      primary: '#D0BCFF', onPrimary: '#381E72', primaryContainer: '#4F378B', onPrimaryContainer: '#EADDFF',
+      inversePrimary: '#6750A4', secondary: '#CCC2DC', onSecondary: '#332D41', secondaryContainer: '#4A4458',
+      onSecondaryContainer: '#E8DEF8', tertiary: '#EFB8C8', onTertiary: '#492532', tertiaryContainer: '#633B48',
+      onTertiaryContainer: '#FFD8E4', error: '#F2B8B5', onError: '#601410', errorContainer: '#8C1D18',
+      onErrorContainer: '#F9DEDC', background: '#141218', onBackground: '#E6E0E9', surface: '#141218',
+      onSurface: '#E6E0E9', surfaceVariant: '#49454F', onSurfaceVariant: '#CAC4D0', surfaceTint: '#D0BCFF',
+      surfaceDim: '#141218', surfaceBright: '#3B383E', surfaceContainerLowest: '#0F0D13', surfaceContainerLow: '#1D1B20',
+      surfaceContainer: '#211F26', surfaceContainerHigh: '#2B2930', surfaceContainerHighest: '#36343B', inverseSurface: '#E6E0E9',
+      inverseOnSurface: '#322F35', outline: '#938F99', outlineVariant: '#49454F', primaryFixed: '#EADDFF',
+      primaryFixedDim: '#D0BCFF', onPrimaryFixed: '#21005D', onPrimaryFixedVariant: '#4F378B', secondaryFixed: '#E8DEF8',
+      secondaryFixedDim: '#CCC2DC', onSecondaryFixed: '#1D192B', onSecondaryFixedVariant: '#4A4458', tertiaryFixed: '#FFD8E4',
+      tertiaryFixedDim: '#EFB8C8', onTertiaryFixed: '#31111D', onTertiaryFixedVariant: '#633B48', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    }
+  },
+  {
+    id: 'green',
+    light: {
+      primary: '#276C2B', onPrimary: '#FFFFFF', primaryContainer: '#ABF5A3', onPrimaryContainer: '#002204',
+      inversePrimary: '#8FD889', secondary: '#52634F', onSecondary: '#FFFFFF', secondaryContainer: '#D5E8CE',
+      onSecondaryContainer: '#111F0F', tertiary: '#38656A', onTertiary: '#FFFFFF', tertiaryContainer: '#BCEBF0',
+      onTertiaryContainer: '#002023', error: '#B3261E', onError: '#FFFFFF', errorContainer: '#F9DEDC',
+      onErrorContainer: '#410E0B', background: '#F7FBF1', onBackground: '#191D17', surface: '#F7FBF1',
+      onSurface: '#191D17', surfaceVariant: '#DEE5D8', onSurfaceVariant: '#424940', surfaceTint: '#276C2B',
+      surfaceDim: '#D8DBD2', surfaceBright: '#F7FBF1', surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F1F5EB',
+      surfaceContainer: '#ECEFE6', surfaceContainerHigh: '#E6E9E0', surfaceContainerHighest: '#E0E4DB', inverseSurface: '#2D322C',
+      inverseOnSurface: '#EFF2E9', outline: '#8C9388', outlineVariant: '#C2C9BD', primaryFixed: '#ABF5A3',
+      primaryFixedDim: '#8FD889', onPrimaryFixed: '#002204', onPrimaryFixedVariant: '#075315', secondaryFixed: '#D5E8CE',
+      secondaryFixedDim: '#BACCB3', onSecondaryFixed: '#111F0F', onSecondaryFixedVariant: '#3B4B38', tertiaryFixed: '#BCEBF0',
+      tertiaryFixedDim: '#A0CFD4', onTertiaryFixed: '#002023', onTertiaryFixedVariant: '#1F4D52', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    },
+    dark: {
+      primary: '#8FD889', onPrimary: '#00390A', primaryContainer: '#075315', onPrimaryContainer: '#ABF5A3',
+      inversePrimary: '#276C2B', secondary: '#BACCB3', onSecondary: '#253423', secondaryContainer: '#3B4B38',
+      onSecondaryContainer: '#D5E8CE', tertiary: '#A0CFD4', onTertiary: '#00363B', tertiaryContainer: '#1F4D52',
+      onTertiaryContainer: '#BCEBF0', error: '#F2B8B5', onError: '#601410', errorContainer: '#8C1D18',
+      onErrorContainer: '#F9DEDC', background: '#10140F', onBackground: '#E0E4DB', surface: '#10140F',
+      onSurface: '#E0E4DB', surfaceVariant: '#424940', onSurfaceVariant: '#C2C9BD', surfaceTint: '#8FD889',
+      surfaceDim: '#10140F', surfaceBright: '#363A34', surfaceContainerLowest: '#0B0F0A', surfaceContainerLow: '#191D17',
+      surfaceContainer: '#1D211B', surfaceContainerHigh: '#272B25', surfaceContainerHighest: '#323630', inverseSurface: '#E0E4DB',
+      inverseOnSurface: '#2D322C', outline: '#8C9388', outlineVariant: '#424940', primaryFixed: '#ABF5A3',
+      primaryFixedDim: '#8FD889', onPrimaryFixed: '#002204', onPrimaryFixedVariant: '#075315', secondaryFixed: '#D5E8CE',
+      secondaryFixedDim: '#BACCB3', onSecondaryFixed: '#111F0F', onSecondaryFixedVariant: '#3B4B38', tertiaryFixed: '#BCEBF0',
+      tertiaryFixedDim: '#A0CFD4', onTertiaryFixed: '#002023', onTertiaryFixedVariant: '#1F4D52', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    }
+  },
+  {
+    id: 'blue',
+    light: {
+      primary: '#1F5FA6', onPrimary: '#FFFFFF', primaryContainer: '#D4E3FF', onPrimaryContainer: '#001C3A',
+      inversePrimary: '#A5C8FF', secondary: '#545F71', onSecondary: '#FFFFFF', secondaryContainer: '#D8E3F8',
+      onSecondaryContainer: '#111C2B', tertiary: '#6E5676', onTertiary: '#FFFFFF', tertiaryContainer: '#F7D8FF',
+      onTertiaryContainer: '#271430', error: '#B3261E', onError: '#FFFFFF', errorContainer: '#F9DEDC',
+      onErrorContainer: '#410E0B', background: '#F9F9FF', onBackground: '#191C20', surface: '#F9F9FF',
+      onSurface: '#191C20', surfaceVariant: '#E0E2EC', onSurfaceVariant: '#43474E', surfaceTint: '#1F5FA6',
+      surfaceDim: '#D9DAE0', surfaceBright: '#F9F9FF', surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F3F3FA',
+      surfaceContainer: '#EDEDF4', surfaceContainerHigh: '#E7E8EE', surfaceContainerHighest: '#E1E2E9', inverseSurface: '#2E3035',
+      inverseOnSurface: '#F0F0F7', outline: '#8D9199', outlineVariant: '#C3C6CF', primaryFixed: '#D4E3FF',
+      primaryFixedDim: '#A5C8FF', onPrimaryFixed: '#001C3A', onPrimaryFixedVariant: '#004786', secondaryFixed: '#D8E3F8',
+      secondaryFixedDim: '#BCC7DC', onSecondaryFixed: '#111C2B', onSecondaryFixedVariant: '#3D4758', tertiaryFixed: '#F7D8FF',
+      tertiaryFixedDim: '#DABDE2', onTertiaryFixed: '#271430', onTertiaryFixedVariant: '#553F5D', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    },
+    dark: {
+      primary: '#A5C8FF', onPrimary: '#00315F', primaryContainer: '#004786', onPrimaryContainer: '#D4E3FF',
+      inversePrimary: '#1F5FA6', secondary: '#BCC7DC', onSecondary: '#273141', secondaryContainer: '#3D4758',
+      onSecondaryContainer: '#D8E3F8', tertiary: '#DABDE2', onTertiary: '#3D2846', tertiaryContainer: '#553F5D',
+      onTertiaryContainer: '#F7D8FF', error: '#F2B8B5', onError: '#601410', errorContainer: '#8C1D18',
+      onErrorContainer: '#F9DEDC', background: '#111318', onBackground: '#E1E2E9', surface: '#111318',
+      onSurface: '#E1E2E9', surfaceVariant: '#43474E', onSurfaceVariant: '#C3C6CF', surfaceTint: '#A5C8FF',
+      surfaceDim: '#111318', surfaceBright: '#37393E', surfaceContainerLowest: '#0C0E13', surfaceContainerLow: '#191C20',
+      surfaceContainer: '#1D2024', surfaceContainerHigh: '#282A2F', surfaceContainerHighest: '#32353A', inverseSurface: '#E1E2E9',
+      inverseOnSurface: '#2E3035', outline: '#8D9199', outlineVariant: '#43474E', primaryFixed: '#D4E3FF',
+      primaryFixedDim: '#A5C8FF', onPrimaryFixed: '#001C3A', onPrimaryFixedVariant: '#004786', secondaryFixed: '#D8E3F8',
+      secondaryFixedDim: '#BCC7DC', onSecondaryFixed: '#111C2B', onSecondaryFixedVariant: '#3D4758', tertiaryFixed: '#F7D8FF',
+      tertiaryFixedDim: '#DABDE2', onTertiaryFixed: '#271430', onTertiaryFixedVariant: '#553F5D', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    }
+  },
+  {
+    id: 'orange',
+    light: {
+      primary: '#954A03', onPrimary: '#FFFFFF', primaryContainer: '#FFDCC6', onPrimaryContainer: '#311300',
+      inversePrimary: '#FFB786', secondary: '#755846', onSecondary: '#FFFFFF', secondaryContainer: '#FFDCC6',
+      onSecondaryContainer: '#2B1708', tertiary: '#606134', onTertiary: '#FFFFFF', tertiaryContainer: '#E5E6AD',
+      onTertiaryContainer: '#1C1D00', error: '#B3261E', onError: '#FFFFFF', errorContainer: '#F9DEDC',
+      onErrorContainer: '#410E0B', background: '#FFF8F5', onBackground: '#221A15', surface: '#FFF8F5',
+      onSurface: '#221A15', surfaceVariant: '#F4DED3', onSurfaceVariant: '#52443C', surfaceTint: '#954A03',
+      surfaceDim: '#E7D7CE', surfaceBright: '#FFF8F5', surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#FFF1EA',
+      surfaceContainer: '#FCEBE2', surfaceContainerHigh: '#F6E5DC', surfaceContainerHighest: '#F0DFD7', inverseSurface: '#382E29',
+      inverseOnSurface: '#FEEDE5', outline: '#9F8D83', outlineVariant: '#D7C3B7', primaryFixed: '#FFDCC6',
+      primaryFixedDim: '#FFB786', onPrimaryFixed: '#311300', onPrimaryFixedVariant: '#723600', secondaryFixed: '#FFDCC6',
+      secondaryFixedDim: '#E5BFA8', onSecondaryFixed: '#2B1708', onSecondaryFixedVariant: '#5B4130', tertiaryFixed: '#E5E6AD',
+      tertiaryFixedDim: '#C9CA93', onTertiaryFixed: '#1C1D00', onTertiaryFixedVariant: '#48491F', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    },
+    dark: {
+      primary: '#FFB786', onPrimary: '#502400', primaryContainer: '#723600', onPrimaryContainer: '#FFDCC6',
+      inversePrimary: '#954A03', secondary: '#E5BFA8', onSecondary: '#422B1B', secondaryContainer: '#5B4130',
+      onSecondaryContainer: '#FFDCC6', tertiary: '#C9CA93', onTertiary: '#31320A', tertiaryContainer: '#48491F',
+      onTertiaryContainer: '#E5E6AD', error: '#F2B8B5', onError: '#601410', errorContainer: '#8C1D18',
+      onErrorContainer: '#F9DEDC', background: '#19120D', onBackground: '#F0DFD7', surface: '#19120D',
+      onSurface: '#F0DFD7', surfaceVariant: '#52443C', onSurfaceVariant: '#D7C3B7', surfaceTint: '#FFB786',
+      surfaceDim: '#19120D', surfaceBright: '#413731', surfaceContainerLowest: '#140D08', surfaceContainerLow: '#221A15',
+      surfaceContainer: '#261E19', surfaceContainerHigh: '#312823', surfaceContainerHighest: '#3D332D', inverseSurface: '#F0DFD7',
+      inverseOnSurface: '#382E29', outline: '#9F8D83', outlineVariant: '#52443C', primaryFixed: '#FFDCC6',
+      primaryFixedDim: '#FFB786', onPrimaryFixed: '#311300', onPrimaryFixedVariant: '#723600', secondaryFixed: '#FFDCC6',
+      secondaryFixedDim: '#E5BFA8', onSecondaryFixed: '#2B1708', onSecondaryFixedVariant: '#5B4130', tertiaryFixed: '#E5E6AD',
+      tertiaryFixedDim: '#C9CA93', onTertiaryFixed: '#1C1D00', onTertiaryFixedVariant: '#48491F', scrim: '#000000',
+      shadow: '#000000', transparent: '#00000000'
+    }
+  }
+];
+// ==== gen-schemes:end ====
+
+export interface Md3Radius {
+  none: number;
+  xs: number;
+  sm: number;
+  md: number;
+  lg: number;
+  xl: number;
+  full: number;
+}
+
+export interface Md3Spacing {
+  xs: number;
+  sm: number;
+  md: number;
+  lg: number;
+  xl: number;
+  xxl: number;
+}
+
+export interface Md3TypeScale {
+  size: number;
+  lineHeight: number;
+  weight: number;
+}
+
+export interface Md3Typography {
+  labelSmall: Md3TypeScale;
+  bodyMedium: Md3TypeScale;
+  titleMedium: Md3TypeScale;
+  titleLarge: Md3TypeScale;
+  headlineSmall: Md3TypeScale;
+}
+
+export interface Md3Shadow {
+  radius: number;
+  offsetY: number;
+  color: string;
+}
+
+export interface Md3Elevation {
+  level0: Md3Shadow;
+  level1: Md3Shadow;
+  level2: Md3Shadow;
+  level3: Md3Shadow;
+  level4: Md3Shadow;
+  level5: Md3Shadow;
+}
+
+export interface Md3Curves {
+  standard: Curve;
+  decelerate: Curve;
+  accelerate: Curve;
+}
+
+export interface Md3MaterialTokens {
+  lightEffectColor: string;
+  applyShadow: boolean;
+}
+
+export interface Md3Motion {
+  instant: number;
+  short: number;
+  medium: number;
+  curves: Md3Curves;
+}
+
+/** 'md3.revision'：主题版本号。setMode / setScheme / setSystemDark / setReduceMotion 都会 +1。 */
+const KEY_REVISION: string = 'md3.revision';
+/** 'md3.themeMode'：AppStorage 里存 Md3ThemeMode 的数值。 */
+const KEY_MODE: string = 'md3.themeMode';
+/** 'md3.scheme'：AppStorage 里存 Md3SchemeId 字符串（'default' 起手）。 */
+const KEY_SCHEME: string = 'md3.scheme';
+/** 'md3.systemDark'：宿主把系统深色开关写进来（System 模式下用它）。 */
+const KEY_SYSTEM_DARK: string = 'md3.systemDark';
+/** 'md3.reduceMotion'：宿主把「减少动效」写进来，动效时长降级为 0。 */
+const KEY_REDUCE_MOTION: string = 'md3.reduceMotion';
+
+const RADIUS: Md3Radius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
+const SPACING: Md3Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+const TYPOGRAPHY: Md3Typography = {
+  labelSmall: { size: 11, lineHeight: 16, weight: 500 },
+  bodyMedium: { size: 14, lineHeight: 20, weight: 400 },
+  titleMedium: { size: 16, lineHeight: 24, weight: 500 },
+  titleLarge: { size: 22, lineHeight: 28, weight: 400 },
+  headlineSmall: { size: 24, lineHeight: 32, weight: 400 }
+};
+const ELEVATION: Md3Elevation = {
+  level0: { radius: 0, offsetY: 0, color: '#00000000' },
+  level1: { radius: 1, offsetY: 1, color: '#0A000000' },
+  level2: { radius: 3, offsetY: 2, color: '#1F000000' },
+  level3: { radius: 6, offsetY: 3, color: '#24000000' },
+  level4: { radius: 8, offsetY: 4, color: '#29000000' },
+  level5: { radius: 12, offsetY: 6, color: '#33000000' }
+};
+const MATERIAL: Md3MaterialTokens = {
+  lightEffectColor: '#66FFFFFF',
+  applyShadow: true
+};
+const MOTION: Md3Motion = {
+  instant: 120,
+  short: 180,
+  medium: 240,
+  curves: { standard: Curve.EaseInOut, decelerate: Curve.EaseOut, accelerate: Curve.EaseIn }
+};
+
+/**
+ * 主题只读入口。所有 getter 都是纯读数，不做副作用；写状态只走 setMode / setScheme /
+ * setSystemDark / setReduceMotion。
+ * 组件里统一这样接：
+ *   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+ *   ... AppTheme.color.primary ... AppTheme.radius.lg ...
+ */
+export class AppTheme {
+  /** 组件订阅用的版本号 key（@StorageProp 只接受字符串字面量，这里给文档与宿主用）。 */
+  static readonly revisionKey: string = KEY_REVISION;
+  static readonly modeKey: string = KEY_MODE;
+  static readonly schemeKey: string = KEY_SCHEME;
+  static readonly systemDarkKey: string = KEY_SYSTEM_DARK;
+  static readonly reduceMotionKey: string = KEY_REDUCE_MOTION;
+
+  /** 唯一明暗切换点：Light / Dark / System。 */
+  static setMode(mode: Md3ThemeMode): void {
+    AppStorage.setOrCreate<number>(KEY_MODE, mode);
+    AppTheme.bump();
+  }
+
+  /**
+   * 唯一色板切换点：default / green / blue / orange（与明暗正交，不改 'md3.themeMode'）。
+   * 写 'md3.scheme' 后 bump 'md3.revision'，订阅者重建并重取 AppTheme.color。
+   */
+  static setScheme(id: Md3SchemeId): void {
+    AppStorage.setOrCreate<string>(KEY_SCHEME, AppTheme.normalizeScheme(id));
+    AppTheme.bump();
+  }
+
+  /**
+   * 带过渡的主题切换（给不想用 KitTheme provider 的调用方）。
+   *
+   * 为什么必须这么写：ArkUI 的 animateTo 只对**闭包内**的状态变化做插值过渡，平台没有
+   * 「主题切换专用动画」——WithTheme({colorMode}) 只切配色域、ThemeControl.setDefaultTheme 只设
+   * 默认主题且须在 build / loadContent 完成前调，二者都不产生过渡。所以唯一做法是把
+   * AppTheme.setMode（内部写 'md3.themeMode' 并 bump 'md3.revision'）放进闭包：
+   * 闭包内 revision+1 → 订阅者 @StorageProp 更新 → 组件 build 重跑、颜色属性取到新值 →
+   * 属性赋值落在本次 animateTo 的动画窗口内，于是旧值到新值被插值。
+   *
+   * V1 / V2：animateTo 与状态管理 V2 有已知不兼容（V2 下闭包内改动前的额外修改不生效）。
+   * kit 现在是 V1（@StorageProp + 常量），按 V1 落地；V2 消费方改用 animateToImmediately，
+   * 或让 KitTheme 自持 @State 只动画自身状态。
+   *
+   * @param uiContext 组件上下文（组件内传 this.getUIContext()）
+   * @param mode 目标主题
+   * @param param 可选动画参数：只透传 duration/curve/delay/iterations/playMode/onFinish
+   *              （finishCallbackType / expectedFrameRateRange 保持平台默认）；
+   *              duration 缺省取 motion.short，「减少动效」开启时一律降为 0
+   */
+  static setModeAnimated(uiContext: UIContext, mode: Md3ThemeMode, param?: AnimateParam): void {
+    uiContext.animateTo(AppTheme.animateParamOf(param), () => {
+      AppTheme.setMode(mode);
+    });
+  }
+
+  /** 由调用方参数 + motion token 组装生效参数；减少动效时 duration 归 0。 */
+  private static animateParamOf(param?: AnimateParam): AnimateParam {
+    const source: AnimateParam = param !== undefined ? param : {
+      duration: MOTION.short,
+      curve: MOTION.curves.standard
+    };
+    const result: AnimateParam = {
+      duration: AppTheme.motionDuration(source.duration !== undefined ? source.duration : MOTION.short),
+      curve: source.curve !== undefined ? source.curve : MOTION.curves.standard
+    };
+    if (source.delay !== undefined) {
+      result.delay = source.delay;
+    }
+    if (source.iterations !== undefined) {
+      result.iterations = source.iterations;
+    }
+    if (source.playMode !== undefined) {
+      result.playMode = source.playMode;
+    }
+    if (source.onFinish !== undefined) {
+      result.onFinish = source.onFinish;
+    }
+    return result;
+  }
+
+  static get mode(): Md3ThemeMode {
+    const raw = AppStorage.get<number>(KEY_MODE);
+    if (raw === undefined) {
+      return Md3ThemeMode.System;
+    }
+    return raw === Md3ThemeMode.Dark ? Md3ThemeMode.Dark
+      : raw === Md3ThemeMode.Light ? Md3ThemeMode.Light : Md3ThemeMode.System;
+  }
+
+  /** 当前色板 id（AppStorage 里没有或值非法时回 default）。 */
+  static get schemeId(): Md3SchemeId {
+    const raw = AppStorage.get<string>(KEY_SCHEME);
+    if (raw === undefined) {
+      return SCHEME_IDS[0];
+    }
+    return AppTheme.normalizeScheme(raw);
+  }
+
+  /** 可选色板 id 列表（面板下拉按这个顺序渲染）。 */
+  static get schemeIds(): Md3SchemeId[] {
+    return SCHEME_IDS;
+  }
+
+  /** 宿主在系统深浅色变化时调用（API 12 用 resourceManager.getConfigurationSync().colorMode 判断后传入）。 */
+  static setSystemDark(dark: boolean): void {
+    AppStorage.setOrCreate<boolean>(KEY_SYSTEM_DARK, dark);
+    AppTheme.bump();
+  }
+
+  /** 「减少动效」开关：宿主可接系统无障碍设置；拿不到时保持 false（动效照常）。 */
+  static setReduceMotion(reduce: boolean): void {
+    AppStorage.setOrCreate<boolean>(KEY_REDUCE_MOTION, reduce);
+    AppTheme.bump();
+  }
+
+  static get reduceMotion(): boolean {
+    return AppStorage.get<boolean>(KEY_REDUCE_MOTION) ?? false;
+  }
+
+  static get isDark(): boolean {
+    const mode = AppTheme.mode;
+    if (mode === Md3ThemeMode.Dark) {
+      return true;
+    }
+    if (mode === Md3ThemeMode.Light) {
+      return false;
+    }
+    return AppStorage.get<boolean>(KEY_SYSTEM_DARK) ?? false;
+  }
+
+  /** 当前颜色 = (色板 × 明暗) 查表；色板与明暗各自独立。 */
+  static get color(): Md3ColorScheme {
+    const table = AppTheme.tableOf(AppTheme.schemeId);
+    return AppTheme.isDark ? table.dark : table.light;
+  }
+
+  /**
+   * 组件内取色：必须把 @StorageProp('md3.revision') 的值传进来。
+   * 组件 build 里用 this.colors() 而不是 AppTheme.color，否则状态变量没被读取，切主题不会重建。
+   */
+  static scheme(revision: number): Md3ColorScheme {
+    return revision < 0 ? AppTheme.tableOf(AppTheme.schemeId).dark : AppTheme.color;
+  }
+
+  static get radius(): Md3Radius {
+    return RADIUS;
+  }
+
+  static get spacing(): Md3Spacing {
+    return SPACING;
+  }
+
+  static get typography(): Md3Typography {
+    return TYPOGRAPHY;
+  }
+
+  static get elevation(): Md3Elevation {
+    return ELEVATION;
+  }
+
+  static get motion(): Md3Motion {
+    return MOTION;
+  }
+
+  static get material(): Md3MaterialTokens {
+    return MATERIAL;
+  }
+
+  /** 动效时长：reduceMotion 时一律 0ms（组件仍走同一条代码路径，只是不播动画）。 */
+  static motionDuration(base: number): number {
+    return AppTheme.reduceMotion ? 0 : base;
+  }
+
+  /** 色板 id 归一：非法值一律回 default，避免 AppStorage 里被写进脏值后查不到表。 */
+  private static normalizeScheme(raw: string): Md3SchemeId {
+    for (let i = 0; i < SCHEME_IDS.length; i++) {
+      if (SCHEME_IDS[i] === raw) {
+        return SCHEME_IDS[i];
+      }
+    }
+    return SCHEME_IDS[0];
+  }
+
+  /** (色板 id) → 色板表；查不到回 default（SCHEMES[0]）。 */
+  private static tableOf(id: Md3SchemeId): Md3SchemeEntry {
+    for (let i = 0; i < SCHEMES.length; i++) {
+      if (SCHEMES[i].id === id) {
+        return SCHEMES[i];
+      }
+    }
+    return SCHEMES[0];
+  }
+
+  private static bump(): void {
+    const current = AppStorage.get<number>(KEY_REVISION) ?? 0;
+    AppStorage.setOrCreate<number>(KEY_REVISION, current + 1);
+  }
+}
+
+// 模块加载即预建 AppStorage 键：@StorageProp 只有在 key 已存在时才建立订阅，
+// 否则会出现「切主题后个别组件重取颜色、页面整体不重建」的假更新（真机实测）。
+AppStorage.setOrCreate<number>(KEY_MODE, Md3ThemeMode.System);
+AppStorage.setOrCreate<string>(KEY_SCHEME, 'default');
+AppStorage.setOrCreate<number>(KEY_REVISION, 0);

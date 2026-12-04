@@ -5,7 +5,7 @@
  * 约定：颜色、字号、间距全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
+import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
 export struct Md3ListItem {
@@ -16,7 +16,7 @@ export struct Md3ListItem {
   @Prop showDivider: boolean = true;
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
-  /** 系统材质角色：默认 surface→REGULAR；interactive 打开触摸光感。 */
+  /** 保留仅为 API 兼容：正文组件材质不生效，取值不影响外观。 */
   @Prop material: MaterialRole = MaterialRole.Regular;
 
   onItemTap: () => void = () => {};
@@ -28,10 +28,6 @@ export struct Md3ListItem {
     return AppTheme.scheme(this.kitThemeRevision);
   }
   @State pressed: boolean = false;
-
-  private materialOn(): boolean {
-    return AppMaterial.resolve(this.material, true) !== undefined;
-  }
 
   private titleColor(): string {
     return this.isEnabled ? this.colors().onSurface : this.colors().onSurfaceVariant;
@@ -99,11 +95,9 @@ export struct Md3ListItem {
         top: AppTheme.spacing.md,
         bottom: AppTheme.spacing.md
       })
-      .backgroundColor(this.materialOn()
-        ? (this.selected ? this.colors().secondaryContainer : this.colors().transparent)
-        : (this.selected
-          ? this.colors().secondaryContainer
-          : (this.pressed ? this.colors().surfaceVariant : this.colors().transparent)))
+      .backgroundColor(this.selected
+        ? this.colors().secondaryContainer
+        : (this.pressed ? this.colors().surfaceVariant : this.colors().transparent))
       .borderRadius(AppTheme.radius.lg)
       .onTouch((event: TouchEvent) => {
         if (!this.isEnabled) {
@@ -130,6 +124,5 @@ export struct Md3ListItem {
     }
     .width('100%')
     .opacity(this.isEnabled ? 1 : 0.5)
-    .systemMaterial(AppMaterial.resolve(this.material, true))
   }
 }

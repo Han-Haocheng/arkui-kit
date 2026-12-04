@@ -1,0 +1,7 @@
+{
+  "module": {
+    "name": "md3",
+    "type": "har",
+    "deviceTypes": ["default", "tablet"]
+  }
+}

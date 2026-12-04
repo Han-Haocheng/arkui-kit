@@ -1,4 +1,8 @@
 out/
 .hvigor/
 node_modules/
+oh_modules/
+build/
 *.hap
+*.har
+docs/snapshots/

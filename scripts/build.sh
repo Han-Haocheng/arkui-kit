@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# build.sh —— 唯一构建入口：门禁 → kit 出 HAR → demo（消费 HAR）出 HAP。
+#
+# 产物：out/har/*.har、out/demo/*-unsigned.hap（签名装机走 scripts/sign-and-install.sh）。
+# 不再有 kit 目录拷贝：demo 只经 oh-package.json5 的 "file:../kit" 依赖消费 HAR。
+set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SDK_HOME="${OHOS_BASE_SDK_HOME:-/opt/deveco-sdk/openharmony-sdk}"
+HVIGOR_HOME="${HVIGOR_HOME:-/opt/deveco-sdk/cmdline-tools/hvigor}"
+OHPM_HOME="${OHPM_HOME:-/opt/deveco-sdk/cmdline-tools/ohpm}"
+NODE_HOME="${NODE_HOME:-/usr/bin}"
+
+echo '== 1/4 门禁 =='
+node "$REPO_ROOT/scripts/check-kit-tokens.mjs"
+node "$REPO_ROOT/scripts/check-kit-imports.mjs"
+# 色板生成块漂移门禁：tokens.schemes ↔ AppTheme 生成块必须一致（不联网，只比对文本）。
+node "$REPO_ROOT/scripts/gen-schemes.mjs" --check
+
+# cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。
+mkdir -p "$REPO_ROOT/node_modules/@ohos"
+ln -sfn "$HVIGOR_HOME/hvigor" "$REPO_ROOT/node_modules/@ohos/hvigor"
+ln -sfn "$HVIGOR_HOME/hvigor-ohos-plugin" "$REPO_ROOT/node_modules/@ohos/hvigor-ohos-plugin"
+
+run_hvigor() {
+  ( cd "$REPO_ROOT" && OHOS_BASE_SDK_HOME="$SDK_HOME" NODE_HOME="$NODE_HOME" NODE_PATH="$REPO_ROOT/node_modules" \
+      node "$HVIGOR_HOME/hvigor/bin/hvigor.js" --no-daemon "$@" )
+}
+
+echo '== 2/4 kit → HAR（-p module=md3@default assembleHar）=='
+run_hvigor --mode module -p product=default -p module=md3@default assembleHar
+mkdir -p "$REPO_ROOT/out/har"
+cp -f "$REPO_ROOT/kit/build/default/outputs/default/"*.har "$REPO_ROOT/out/har/"
+
+echo '== 3/4 demo 依赖解析（ohpm install，file:../kit）=='
+( cd "$REPO_ROOT/demo" && "$OHPM_HOME/bin/ohpm" install --all )
+
+echo '== 4/4 demo → HAP（消费 @arkui-kit/md3）=='
+run_hvigor --mode module -p product=default -p module=demo@default assembleHap
+mkdir -p "$REPO_ROOT/out/demo"
+cp -f "$REPO_ROOT/demo/build/default/outputs/default/"*.hap "$REPO_ROOT/out/demo/"
+
+echo '== 产物 =='
+ls -l "$REPO_ROOT/out/har" "$REPO_ROOT/out/demo"

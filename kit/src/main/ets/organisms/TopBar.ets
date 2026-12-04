@@ -5,7 +5,7 @@
  * 约定：高度、字号、颜色、阴影全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
+import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
 export struct Md3TopBar {
@@ -14,7 +14,7 @@ export struct Md3TopBar {
   @Prop backEnabled: boolean = true;
   @Prop elevated: boolean = false;
   @Prop busy: boolean = false;
-  /** 系统材质角色：默认 surface→REGULAR（顶栏建议 REGULAR/THIN）。 */
+  /** 保留仅为 API 兼容：本组件是正文自绘栏而非 Navigation 标题栏，材质不生效；取值不影响外观。 */
   @Prop material: MaterialRole = MaterialRole.Regular;
 
   onBack: () => void = () => {};
@@ -29,10 +29,6 @@ export struct Md3TopBar {
 
   @Builder
   emptyActions() {
-  }
-
-  private materialOn(): boolean {
-    return AppMaterial.resolve(this.material, false) !== undefined;
   }
 
   build() {
@@ -77,8 +73,7 @@ export struct Md3TopBar {
       .height(AppTheme.spacing.xxl + AppTheme.spacing.xl)
       .alignItems(VerticalAlign.Center)
       .padding({ left: AppTheme.spacing.xs, right: AppTheme.spacing.lg })
-      .backgroundColor(this.materialOn() ? this.colors().transparent : this.colors().surface)
-      .systemMaterial(AppMaterial.resolve(this.material, false))
+      .backgroundColor(this.colors().surface)
       .shadow(this.elevated
         ? {
           radius: AppTheme.elevation.level2.radius,
