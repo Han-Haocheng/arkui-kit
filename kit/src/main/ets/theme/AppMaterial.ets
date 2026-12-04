@@ -1,14 +1,20 @@
 /**
  * AppMaterial —— HarmonyOS 7（API 26，Stage 模型）系统材质与光感封装。
  *
- * 三行对外 API：
+ * 定位：沉浸光感是**全局能力**，与风格无关——md3 与 harmony-next 两套风格下都能开；
+ * 风格只决定底色 / 圆角 / 字阶，材质由系统在生效位上渲染，本仓不按风格分支（#34）。
+ *
+ * 对外 API：
  *   AppMaterial.supported(): boolean                      // 设备是否支持沉浸材质（false 时挂材质无效果）
  *   AppMaterial.level(): uiMaterial.MaterialLevel         // EXQUISITE(0) / GENTLE(1) / SMOOTH(2)
- *   AppMaterial.resolve(role, interactive): Material | undefined  // 不支持返回 undefined；None 返回 Material.empty
+ *   AppMaterial.state(): uiMaterial.MaterialState         // 系统应用级开关读数（DEFAULT / ENABLE / DISABLE）
  *   AppMaterial.setEnabled(on) / isEnabled(): boolean      // 应用级材质总开关（宿主可为省电/用户偏好整体关闭；默认开）
+ *   AppMaterial.allows(role): boolean                      // 唯一生效判定：开 && 支持 && role !== None
+ *   AppMaterial.resolve(role, interactive): Material | undefined  // 不生效返回 undefined；None 返回 Material.empty
  *
- * 组件用法（不要直接在 build 里 new）：
+ * 组件用法（不要直接在 build 里 new，也不要自己拼三条件判定）：
  *   .systemMaterial(AppMaterial.resolve(this.material, true))
+ *   组件侧一律 `AppMaterial.allows(this.material)` 判生效位，不出现风格判断。
  *
  * 降级：resolve 返回 undefined 时组件必须回到 token 外观（背景/描边/阴影），见各组件 materialOn()。
  */
@@ -61,6 +67,23 @@ export class AppMaterial {
     return AppMaterial.enabled;
   }
 
+  /**
+   * 全局策略的唯一生效判定：「总开关开 && 设备支持 && 组件把角色设成了非 None」。
+   * 所有承载材质的组件都必须走这一个方法，不要各自拼三条件——否则改动会漏。
+   * 注意：这里**不出现任何风格判断**；材质与风格无关，风格只决定底色/圆角/字阶。
+   */
+  static allows(role: MaterialRole): boolean {
+    if (role === MaterialRole.None) {
+      return false;
+    }
+    return AppMaterial.isEnabled() && AppMaterial.supported();
+  }
+
+  /** 系统应用级开关读数（getMaterialInfo().state）：DISABLE 时连组件级设置也一律无效。 */
+  static state(): uiMaterial.MaterialState {
+    return uiMaterial.getMaterialInfo().state;
+  }
+
   /** 设备算力档位；供 demo/调试显示，UI 可据此隐藏高算力效果。 */
   static level(): uiMaterial.MaterialLevel {
     const cached = AppMaterial.levelCache;
@@ -102,7 +125,7 @@ export class AppMaterial {
     if (role === MaterialRole.None) {
       return uiMaterial.Material.empty;
     }
-    if (!AppMaterial.supported() || !AppMaterial.isEnabled()) {
+    if (!AppMaterial.allows(role)) {
       return undefined;
     }
     const key = String(role) + (interactive ? ':i' : ':s');

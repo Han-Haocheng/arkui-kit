@@ -6,6 +6,25 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **沉浸光感改为全局能力并补齐生效位（#34）**：材质与风格**正交**——`md3` 与 `harmony-next` 下都能开，风格只决定底色 / 圆角 / 字阶；
+  组件侧不再自己拼条件，统一走 `AppMaterial.allows(role)`（= `isEnabled() && supported() && role !== None`）。
+  - **全局策略**：`kit/src/main/ets/theme/AppMaterial.ets` 新增 `allows(role)` 与 `state()`（`getMaterialInfo().state` 读数），
+    `resolve()` 改用 `allows()` 判定；`kit/src/main/ets/{atoms,molecules,organisms}` 下无任何风格判断（`grep -rn 'harmony-next\|style()'` 0 命中）。
+  - **行为变更 · `KitBottomSheet`**：内部载体从自绘 `Stack` 换成真 `bindSheet`（材质设 `SheetOptions.systemMaterial`），新增可选
+    `material: MaterialRole = MaterialRole.None`。对外 props 契约不变（`visible` 仍单向驱动、`content` 仍由 `@BuilderParam` 注入、`onClose` 语义不变），
+    遮罩点击与下拉关闭统一经 `onDisappear` 回写 `onClose`；宿主节点 0 尺寸，浮层不进布局（#33 教训）。
+  - **行为变更 · `KitDialog`**：内部载体换成官方 `@CustomDialog`（材质设 `CustomDialogControllerOptions.systemMaterial`），新增可选
+    `material: MaterialRole = MaterialRole.None`。对外 props 契约与回调语义不变，调用方无需改代码；背景 / 圆角改由控制器选项承载 token。
+  - `kit/Index.ets` 的 `MATERIAL_SUPPORT`：`KitBottomSheet` / `KitDialog` 由空数组改为五档全支持；
+    `KitTopBar` / `KitCard` / `KitNavigationBar` 仍不提供 material prop（正文位设置官方不生效）。
+  - **demo**：恢复可见的材质演示 `demo/src/main/ets/pages/Material.ets`（Home 导航「Material · 6 生效位」），只摆官方生效位
+    （Tabs 底栏 / `bindSheet` / 弹窗 / Slider·Toggle·Select），同屏打印 `state` / `level` / `supported` / `isEnabled` 真值；两套风格下都能开。
+  - **文档**：新增 `docs/decisions/0005-immersive-material-is-global.md`（回链 #34）；`docs/arkui-kit-spec.md` 新增 §3.3
+    「材质生效范围与全局策略」并在 §4.4/§4.5/§4.6 标注载体；`docs/facts/harmony-immersive-constraints.md` §6 与 README §10 同步为全局口径。
+  - **未做（拆单）**：`KitDrawer` / `KitSideSheet` 仍是自绘侧滑面板，改官方载体（`bindSheet(SheetType.SIDE)`）不在本期范围。
+
 ### Fixed
 
 - **状态层改用 `overlay`，修按下撑开布局（#33）**：`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail` 的 MD3 状态层

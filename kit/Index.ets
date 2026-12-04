@@ -115,10 +115,20 @@ export const MATERIAL_SUPPORT: MaterialSupport[] = [
     MaterialRole.Thick,
     MaterialRole.UltraThick
   ], '真 Tabs + barFloatingStyle.systemMaterial；BarPosition.End / vertical(false) / barOverlap(true) 三条件同时满足才生效'),
-  // 本批不承载：壳组件自绘面板挂材质无效，需先改真 bindSheet。
-  new MaterialSupport('KitBottomSheet', [], '待分批：改真 bindSheet 后才生效'),
-  // 本批不承载：自绘面板挂材质无效，需走 AlertDialog / @CustomDialog / promptAction。
-  new MaterialSupport('KitDialog', [], '待分批：走系统弹窗能力后才生效'),
+  new MaterialSupport('KitBottomSheet', [
+    MaterialRole.UltraThin,
+    MaterialRole.Thin,
+    MaterialRole.Regular,
+    MaterialRole.Thick,
+    MaterialRole.UltraThick
+  ], '真 bindSheet 载体（半模态转场）+ SheetOptions.systemMaterial；全页面生效（#34）'),
+  new MaterialSupport('KitDialog', [
+    MaterialRole.UltraThin,
+    MaterialRole.Thin,
+    MaterialRole.Regular,
+    MaterialRole.Thick,
+    MaterialRole.UltraThick
+  ], '官方 @CustomDialog 载体 + CustomDialogControllerOptions.systemMaterial；全页面生效（#34）'),
   // 本批不承载：自绘面板挂材质无效，需先改真 bindSheet / 系统侧板。
   new MaterialSupport('KitDrawer', [], '待分批：自绘面板，改真 bindSheet 后才生效'),
   new MaterialSupport('KitSideSheet', [], '待分批：自绘面板，改真 bindSheet(SheetType.SIDE) 后才生效')

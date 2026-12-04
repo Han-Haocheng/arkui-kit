@@ -47,7 +47,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
    AppTheme.setSystemDark(cfg.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
    ```
    拿不到该 API 时保持默认（浅色），并在 README 里登记降级。
-5. **演示页**：按种类分页——`pages/Home`（导航入口）、`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Elevation`；源码在 `demo/src/main/ets/pages/`（`Home.ets`、`Atoms.ets`、`Molecules.ets`、`Organisms.ets`、`Elevation.ets`），公共页头在 `demo/src/main/ets/shared/DemoPageHeader.ets`；材质页已移除，材质由 demo 控制面板的系统材质开关控制。先在真机/模拟器上过一眼视觉，再谈业务接入。
+5. **演示页**：按种类分页——`pages/Home`（导航入口）、`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Material`、`pages/Elevation`；源码在 `demo/src/main/ets/pages/`（`Home.ets`、`Atoms.ets`、`Molecules.ets`、`Organisms.ets`、`Material.ets`、`Elevation.ets`），公共页头在 `demo/src/main/ets/shared/DemoPageHeader.ets`；材质演示集中在 Material 页（官方生效位 + `AppMaterial` 读数），全局开关在页头齿轮面板。先在真机/模拟器上过一眼视觉，再谈业务接入。
 
 ## 3 主题 API（对外只读）
 
@@ -551,35 +551,54 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 
 ## 10 系统材质与光感（HarmonyOS 7 / API 26）
 
-`kit/src/main/ets/theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成三行对外 API：
+**材质是全局能力，与风格无关**：`md3` 与 `harmony-next` 下都能开，风格只决定底色 / 圆角 / 字阶（裁决见 `docs/decisions/0005-immersive-material-is-global.md`）。
+`kit/src/main/ets/theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成**全局策略 + 解析器**：
 
 ```ts
-AppMaterial.supported(): boolean                          // 设备是否支持沉浸材质
+AppMaterial.setEnabled(on) / isEnabled(): boolean         // 应用级总开关，默认开；宿主可整体关掉
+AppMaterial.supported(): boolean                          // 设备是否支持（false 时挂材质无效果）
 AppMaterial.level(): uiMaterial.MaterialLevel             // EXQUISITE(0) / GENTLE(1) / SMOOTH(2)
+AppMaterial.state(): uiMaterial.MaterialState             // 系统开关读数：DEFAULT / ENABLE / DISABLE
+AppMaterial.allows(role): boolean                         // 唯一生效判定 = 开 && 支持 && role !== None
 AppMaterial.resolve(role: MaterialRole, interactive: boolean): uiMaterial.Material | undefined
 ```
 
-用法：
+用法（组件侧只用 `allows()` 判生效位，不写风格分支）：
 
 ```ts
-import { AppMaterial, MaterialRole } from '../kit/theme/AppMaterial';
+import { AppMaterial, MaterialRole } from '@arkui-kit/md3';
 
-KitCard({ material: MaterialRole.Thick, content: this.body });   // 组件内部 .systemMaterial(AppMaterial.resolve(...))
-Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
+KitTabs({ material: MaterialRole.Regular });        // barFloatingStyle.systemMaterial
+KitBottomSheet({ material: MaterialRole.Regular }); // bindSheet + SheetOptions.systemMaterial
+KitDialog({ material: MaterialRole.Regular });      // @CustomDialog + DialogOptions.systemMaterial
+Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 ```
 
-### 10.1 角色映射（tokens/styles/md3.tokens.json → material.roles）
+生效位（官方口径，取证见 `docs/facts/harmony-immersive-constraints.md`）：
 
-| 角色 | ImmersiveStyle | 典型用途 |
+| 官方生效位 | 本仓组件 | 材质挂在 |
 |---|---|---|
-| surface | REGULAR | 常规卡片、顶栏 |
-| raised | THICK | 抬升卡片、浮层容器 |
-| overlay | THIN | 覆盖层、菜单 |
-| sheet | THICK | 半模态/抽屉 |
-| subtle | ULTRA_THIN | 空状态等轻量容器 |
-| none | Material.empty | 组件级关闭材质 |
+| 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `barFloatingStyle.systemMaterial` |
+| 半模态转场 | `KitBottomSheet` | `SheetOptions.systemMaterial` |
+| 弹窗类（CustomDialog） | `KitDialog` | `CustomDialogControllerOptions.systemMaterial` |
+| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 应用级开启后系统自动出材质，组件侧无 prop |
+| Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | 不提供 prop |
 
-`material.lightEffect.color` = `#66FFFFFF`：interactive 材质的光感反馈色（KitCard / KitListItem 默认开）。
+**不提供 material prop**：`KitTopBar` / `KitCard` / `KitNavigationBar`——存在却 no-op 的假 prop 比没有更糟（`docs/decisions/0003-immersive-material-support-matrix.md`）。
+
+### 10.1 角色映射（`MaterialRole` → `uiMaterial.ImmersiveStyle`）
+
+| `MaterialRole` | ImmersiveStyle | 典型用途 |
+|---|---|---|
+| `UltraThin = 1` | `ULTRA_THIN` | 悬浮按钮、轻量提示 |
+| `Thin = 2` | `THIN` | 覆盖层、菜单 |
+| `Regular = 3` | `REGULAR` | 常规内容区、页签背板、弹窗 |
+| `Thick = 4` | `THICK` | 需要强调层次的浮层 |
+| `UltraThick = 5` | `ULTRA_THICK` | 强遮挡背景的浮层 |
+| `None = 0` | `uiMaterial.Material.empty` | 组件级关闭材质（默认值） |
+
+档位语义取自官方 `arkts-apis-uimaterial` 的 `ImmersiveStyle` 与 `arkts-immersive-light-sense-constraints` 的选档建议；
+`material.lightEffect.color` = `#66FFFFFF`：interactive 材质的光感反馈色（作为 `ImmersiveOptions.lightEffect.color` 传入）。
 
 ### 10.2 降级规则
 
@@ -602,7 +621,9 @@ Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
 
 ### 10.4 demo 对照
 
-材质页已移除（原 Material 页已删除）：改为在 demo 控制面板里用系统材质开关切 REGULAR / THICK / ULTRA_THIN，并在标题下打印 `supported=<true|false> level=<0|1|2>`，不支持时也能看到降级后的 token 外观。
+`demo/src/main/ets/pages/Material.ets`（Home 导航里的「Material · 6 生效位」）只摆官方生效位：Tabs 底栏、`bindSheet`、弹窗、Slider / Toggle / Select，
+同屏打印 `state` / `level` / `supported` / `isEnabled` 四个真值。开关与页头齿轮里的「系统材质」共用 `demo.systemMaterial`（落到 `AppMaterial.setEnabled()`）；
+风格切到 `harmony-next` 后本页同样能开——这就是「材质与风格正交」的证据。设备不支持时看到的是降级后的 token 外观。
 
 复现方式（HAR 依赖，**拷贝源码的旧做法已废弃**）：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（发布后改 `"0.1.0"`），宿主与 kit 两侧构建配置都开 `useNormalizedOHMUrl: true`；页面按 `import { AppTheme, KitButton } from '@arkui-kit/md3';` 引入，不再把 `theme/`、`atoms/`、`molecules/`、`organisms/` 拷到 `entry/src/main/ets/`；`demo/src/main/ets/pages/Home.ets` 等分页文件按 `main_pages.json` 的 `pages/*` 归档（`@Entry` 保留）。配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
 
