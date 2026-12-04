@@ -1,0 +1,20 @@
+# 事实页索引（docs/facts/）
+
+> 事实页只装**上游规定的值**：页首锚定版本后，值不会自己变。本仓现状（组件清单、依赖层序、token 档数）**不入库**，
+> 一律用 `node scripts/facts-report.mjs --json` 现算；判定标准见 `CONTRIBUTING.md` 的「事实分层」。
+
+每页页首必须有三个字段：`upstream:`（版本锚）、`source_url:`（官方取证件）、`fetched:`（取证日期）。
+`docs/facts/md3-upstream-*.md` 的 `upstream:` 与 token 真源 `kit/src/main/ets/tokens/styles/md3.tokens.json`
+的 `upstreamVersion` 由 `scripts/check-facts-version.mjs` 比对，不一致即红（防止上游升级后旧页静默过期）。
+
+| 页面 | upstream | 取证日期 | 一句话 |
+|---|---|---|---|
+| `docs/facts/md3-upstream-v0_192.md` | material-web@v0_192 | 2026-12-04 | MD3 官方 token 值：49 色角色 / 15 typescale（含 tracking 与 weight）/ 12 shape / 6 elevation 与阴影几何 / 16 duration + 10 easing / 4 state layer + disabled 两档 |
+| `docs/facts/harmony-immersive-constraints.md` | harmonyos-next@api26 | 2026-12-04 | 沉浸光感：生效区域三类、Tabs 三条件、metadata 仅 entry、Button 仅组件级、level 与低算力退化 |
+
+## 怎么加一页
+
+1. 只写**上游值**，不写「本仓当前有几个组件」这类会随提交漂移的内容；
+2. 页首写 `upstream:` / `source_url:` / `fetched:`，正文每个数值带出处文件名；
+3. 在本表补一行；
+4. 如果这页锚的是 MD3 上游版本，同一次提交里把 token 真源的 `upstreamVersion` 与 `tokens.hash` 一起改（门禁会查）。

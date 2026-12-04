@@ -4,6 +4,16 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
+## [0.6.0] - 2026-12-04
+
+### Changed
+
+- **token 真源新增上游版本锚 `upstreamVersion: "material-web@v0_192"`（#20）**：`kit/oh-package.json5` 0.5.0 → 0.6.0，
+  `kit/BuildProfile.ets` 的 `HAR_VERSION` 同版本；`tokens.hash` 随文件内容更新。
+  - token **数值零变更**：`color` / `schemes` / `radius` / `spacing` / `typography` / `elevation` / `motion` / `material` / `state` 一个字都没动，
+    只是新增一个顶层元数据字段，用来给 `docs/facts/md3-upstream-v0_192.md` 提供可机器比对的版本锚。
+  - 配套新增门禁 `scripts/check-facts-version.mjs`：事实页的 `upstream:` 必须等于该字段；上游升级后旧事实页会因此变红，而不是静默过期。
+  - 同批新增 `scripts/facts-report.mjs`（现算本仓现状，不落快照）与 `scripts/check-pr-hygiene.mjs`（PR 卫生），两道都进 `scripts/build.sh` 与 CI。
 ## [Unreleased]
 
 ### Added

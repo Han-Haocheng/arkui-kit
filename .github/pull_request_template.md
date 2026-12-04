@@ -10,6 +10,10 @@
 - [ ] **构建**：已跑过 `scripts/build.sh`，构建通过且 ArkTS:ERROR 为 0（CI 不构建，这一步只能自己跑）
 - [ ] **视觉**：涉及材质 / 动效 / 色板观感的，已附真机或模拟器的浅色 + 深色截图（CI 挡不住观感）
 - [ ] **JSON**：新增或改动的 `*.json` / `*.json5` 能被解析；`node .github/scripts/check-json-validity.mjs --json` 本地为绿
+- [ ] **事实分层**：没有把「本仓现状」（组件数 / token 档数 / 依赖边）写进长期文档；需要数字时用 `node scripts/facts-report.mjs --json` 现算并贴进 PR / issue；改了上游版本锚的，`docs/facts/` 事实页与 token 的 `upstreamVersion` 已同提交改动（门禁 7 会查）
+- [ ] **裁决**：新增裁决写在 `docs/decisions/NNNN-*.md` 且含「决定 / 背景 / 后果 / 回链 issue」，**只增不改**（推翻旧条就新增一条并回链）
+- [ ] **PR 卫生**：body 含 `Closes #N` 或 `Refs #N`；分支名匹配 `^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$`；**PR 标题就是 conventional commit**（squash 后即主干提交信息）；`node scripts/check-pr-hygiene.mjs --json` 本地为绿
+- [ ] **提交范围**：只 `git add` 自己改的路径（未用 `-A` / `-u`）；没有把 `.dsh-ops/`、`out/`、`docs/snapshots/` 带进来
 
 ## 未验证 / 风险
 
