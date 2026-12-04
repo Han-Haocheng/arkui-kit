@@ -4,9 +4,9 @@
  * route 名 pages/Home，是 main_pages.json 的第 0 项（启动页）。
  * 只 import kit 与 demo/shared/ 公共页头，不 import 其他 pages/*（硬约束 1）。
  * 跳转一律走 this.getUIContext().getRouter().pushUrl({ url: 'pages/Xxx' })，返回由页头负责。
- * 根用 KitTheme 包住：mode 取全局设置 demo.themeMode，过渡由 KitTheme 负责，本页不调 animateTo。
+ * 根用 KitTheme 包住：mode / scheme 取全局设置 demo.themeMode / demo.scheme，过渡由 KitTheme 负责，本页不调 animateTo。
  */
-import { AppTheme, KitTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, Md3ThemeMode } from '@arkui-kit/md3';
+import { AppTheme, KitTheme, Md3ColorScheme, Md3SchemeId, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, Md3ThemeMode } from '@arkui-kit/md3';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 
@@ -24,6 +24,8 @@ struct Home {
   @StorageLink('demo.themeMode') themeMode: Md3ThemeMode = Md3ThemeMode.System;
   /** 全局设置：减少动效 —— 只把 KitTheme.duration 置 0，不改 motion token。 */
   @StorageLink('demo.reduceMotion') reduceMotion: boolean = false;
+  /** 全局设置：色板（页头齿轮面板写入），根节点 KitTheme({ scheme }) 消费并负责过渡。 */
+  @StorageLink('demo.scheme') scheme: Md3SchemeId = 'default';
 
   private routes: DemoRoute[] = [
     { label: 'Atoms · 7 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 骨架', url: 'pages/Atoms' },
@@ -59,7 +61,7 @@ struct Home {
     // @Entry 的 build() 根节点必须是容器组件（ArkTS 编译期约束），故外层多包一层 Column；
     // KitTheme 作为唯一子节点负责主题过渡与内容布局。
     Column() {
-      KitTheme({ mode: this.themeMode, duration: this.reduceMotion ? 0 : AppTheme.motion.short }) {
+      KitTheme({ mode: this.themeMode, scheme: this.scheme, duration: this.reduceMotion ? 0 : AppTheme.motion.short }) {
         Column() {
         DemoPageHeader({ title: 'ArkUI Kit · MD3', showBack: false })
         Scroll() {
