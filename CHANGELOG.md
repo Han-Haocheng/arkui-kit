@@ -6,8 +6,18 @@
 
 ## [Unreleased]
 
+> 当前版本：0.13.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+
 ### Added
 
+- **第 14 道门禁：发布治理一致性（#64，Closes #64）**：新增 `scripts/check-release.mjs` + `DEPRECATIONS.md`，纯 node、不联网、不读 git tag，把「版本号散落四处 + 废弃项只写在注释里」变成 red/green：
+  - **四条判据**：① 版本串对齐——`kit/BuildProfile.ets` 的 `HAR_VERSION` == `kit/oh-package.json5` 的 `version` == `CHANGELOG.md` 顶部版本锚；同一口径再覆盖 `demo/oh-package-lock.json5` 里 md3 的 `version` 与 `docs/api` 的版本标注（当前生成器不写版本 → `unversioned` 通过，不硬塞）；② semver **单调不降**——当前版本必须 >= CHANGELOG 里每一个 `## [x.y.z]` 发布标题与每一次 bump 声明（`版本 'a' → 'b'` 必须 `b > a`），不依赖最近一次 tag；③ `docs/api` 顶部若标版本必须一致；④ 源码 `@deprecated` 条数 == `DEPRECATIONS.md` 登记条数，且逐条对应符号 / 文件 / 计划移除 / 状态 / issue。
+  - **CHANGELOG 顶部版本锚**：顶部是 `## [Unreleased]` 时，段内必须有 `> 当前版本：0.13.0` 这一行（门禁只认这种锚点行）；发版时改成实际版本并把标题换成 `## [x.y.z] - YYYY-MM-DD`。本笔顺手补上这根锚——此前 0.8.0～0.13.0 只靠正文里的「版本 `0.12.0` → `0.13.0`」口述，没有可机械比对的锚点。
+  - **`DEPRECATIONS.md` 骨架 + 实测欠账**：登记 10 个 `Md3*` 类型别名（均在 `kit/src/main/ets/theme/AppTheme.ets`，全部是 `export type Md3* = Kit*;` 纯别名）。它们的 JSDoc 写着「v0.5.0 起移除」而当前版本已是 0.13.0 —— **10 条全部超期**，如实登记为 `overdue` + `#64` 待决策项，**不擅自删除**（删别名是破坏性变更，属裁决项，不是顺手清理）。
+  - **默认不拿历史欠账卡主干**：`overdue` 条目、CHANGELOG 里重复的 `## [Unreleased]` 标题与发布标题逆序只报 `warn`（当前 `warn=10`，其中 10 条是 overdue）；`--strict` 下全部转 FAIL，与第 11 / 13 道同一套口径。历史欠账要么裁决后删条目，要么写进 issue，不靠放宽判据。
+  - 接进 `scripts/build.sh` 与 `.github/workflows/ci.yml`（**13 道 → 14 道**，`gate N/14` 全部重排）；`docs/ci.md` 门禁清单补第 14 行并加「挡什么 / 红了怎么修」，`CONTRIBUTING.md` 本地清单补第 14 条。
+  - **变异自测真跑三条**：① 只把 `kit/oh-package.json5` 的 version 改成 0.13.1 → rc=1，一行里点名三处分歧（`HAR_VERSION` / `demo-lock.md3` / `changelog.top` 都还是 0.13.0，而它已是 0.13.1）；② 把 CHANGELOG 顶部锚改成 0.12.0 → rc=1；③ 从 `DEPRECATIONS.md` 删掉 `Md3Motion` 那一行 → rc=1 并点名「新增 @deprecated 未登记：Md3Motion」。三条都 `git checkout --` 还原 → rc=0、`git diff` 干净。
+  - **不上 ohpm**、不改包名 / 依赖 / 产物、不打 tag、不动构建步骤——本条只加门禁与登记表。
 - **第 13 道门禁：无障碍触控热区与 accessibilityText 覆盖（#63，Closes #63）**：新增 `scripts/check-a11y-touch.mjs` + `scripts/a11y-touch-baseline.json`，纯 node 扫 kit 的 `atoms/molecules/organisms`，按两条判据判定：可点元素（链式修饰上出现 `onClick` / `onTouch` / `onChange` / `onSubmit` 的那个元素）的**源码声明**尺寸 >= 48vp（HarmonyOS 口径），且必须自带 `accessibilityText` / `accessibilityDescription`。
   - **尺寸只认确定值，算不出的不猜**：表达式只收「数字字面量 + `AppTheme.spacing.<档>` + 本文件 `private x(): number { return <expr>; }` 的单表达式返回」的 + - * / 组合（`spacing.xxl + spacing.lg` = 48）；同一维度多处声明取最大值（`.height(32)` + `constraintSize.minHeight 48` 取 48）；`100%` / `layoutWeight` 记 `flex`、完全不写记 `unresolved`，属后者进 `known` 并绑 issue + expiresAt。
   - **实测缺口如实报（未放宽阈值）**：`targets=18 fail=0 known=24 skipped=11 unjudged=8`；`known` = a11y 15 条（18 个可点目标里只有 3 个有 `accessibilityText`：Switch / NavigationBar / NavigationRail）+ size 9 条（**真不达标 1 条**：SearchField 输入框 `height=32vp < 48`；其余 8 条是源码声明层不可判）；`skipped` 11 条是同一元素上被合并的重复处理器，`unjudged` 8 条是一维已判 >= 48vp、另一维 flex/不可判。`--strict` 下 `fail=24` 并 exit 1。
