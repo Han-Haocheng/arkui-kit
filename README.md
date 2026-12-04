@@ -245,7 +245,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 2) 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 数组；
 3) `tokens.hash` 加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`；
 4) `kit/src/main/ets/theme/AppTheme.ets` 加该风格的镜像常量块（`HARMONY_NEXT_*` 同款，可参照 `scripts/gen-harmony-next-tokens.mjs`），并让 `AppTheme.*` getter 按 `AppTheme.style` 分发——tokens 不随包发布，**只改 JSON 取不到新值**；
-5) bump `kit/oh-package.json5` + `kit/BuildProfile.ets` 的版本、写 CHANGELOG、跑十二道门禁与 `bash scripts/build.sh`；
+5) bump `kit/oh-package.json5` + `kit/BuildProfile.ets` 的版本、写 CHANGELOG、跑十三道门禁与 `bash scripts/build.sh`；
 6) **atoms|molecules|organisms 必须 0 行改动**——若必须改组件才能换风格，说明组件里漏了 token。
 
 ## 5 组件 API
