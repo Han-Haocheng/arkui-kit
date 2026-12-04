@@ -1,6 +1,6 @@
 {
   "name": "@arkui-kit/md3",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "arkui-kit Material 3 组件库（HAR）：tokens / theme / atoms / molecules / organisms",
   "main": "Index.ets",
   "author": "arkui-kit",

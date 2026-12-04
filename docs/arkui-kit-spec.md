@@ -72,7 +72,8 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 - 色值只在 `kit/src/main/ets/tokens/styles/md3.tokens.json`（`color.light` / `color.dark` 两段）出现；组件经 `AppTheme` 常量消费（如 `AppTheme.color.primary`），组件内不出现色值字面量、也不出现 `$r('app.color.…')`。
 - 对比度按 WCAG 2.1 AA：正文 ≥4.5:1，大字（≥18.66fp 粗体 / ≥24fp）与非文本 UI ≥3:1；两套主题各自成立，不靠「暗色下差不多」放过。
-  - 其中 **token 层**由第 11 道门禁 `scripts/check-a11y-contrast.mjs` 机械判定（28 组语义对 × 2 风格 × 明暗）：md3 明暗全绿；harmony-next 官方色有 7 个槽位不达 AA，逐条登记在 `scripts/a11y-contrast-baseline.json`（只降不升的棘轮），裁决见 issue #54。真实渲染背景（叠加层 / 模糊材质 / 图片底）与 TalkBack 仍只能人测。
+  - 其中 **token 层**由第 11 道门禁 `scripts/check-a11y-contrast.mjs` 机械判定（30 组语义对 × 2 风格 × 明暗）：md3 明暗全绿；harmony-next 官方色尚有 2 个槽位不达 AA（`onPrimary/primary` dark 3.99、`outline/surface#control` light 2.85），逐条登记在 `scripts/a11y-contrast-baseline.json`（只降不升的棘轮），裁决见 issue #58 / #59。真实渲染背景（叠加层 / 模糊材质 / 图片底）与 TalkBack 仍只能人测。
+  - **错误语义的消费配对（#59）**：官方 `error` / `onError` 色值不动，改的是「哪个角色配哪个底」——错误**文本**（`KitText` tone=error、`FormField` 错误文案）取 `onErrorContainer`（落在 surface 上 17.15:1 / 16.24:1）；`Badge` 计数胶囊取 `errorContainer` 底 + `onErrorContainer` 字（13.25:1 / 7.25:1）；官方 `error` 只给非文本**图形**（图标、Badge 圆点），按 1.4.11 的 3.0 门槛判（4.04:1 / 4.26:1）。
 - 不新增「品牌色」「渐变」类 token：需要渐变时由调用方在容器上叠加，组件不内置。
 
 ### 2.2 圆角（shape）

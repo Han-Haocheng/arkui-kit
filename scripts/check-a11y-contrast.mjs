@@ -88,7 +88,7 @@ const PAIRS = [
   // ---- 正文（>= 4.5）----
   {
     fg: 'onSurface', bg: 'surface', min: TEXT, level: 'text', why: '正文/标题默认前景（Text 默认色落在 surface）',
-    consumers: [{ path: 'kit/src/main/ets/atoms/Text.ets', line: 72, usage: 'KitText 默认前景 onSurface' }]
+    consumers: [{ path: 'kit/src/main/ets/atoms/Text.ets', line: 77, usage: 'KitText 默认前景 onSurface' }]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerLowest', min: TEXT, level: 'text', why: '正文落在最低层容器底',
@@ -126,7 +126,7 @@ const PAIRS = [
     fg: 'onPrimary', bg: 'primary', min: TEXT, level: 'text', why: 'filled 按钮标签（Button.ets foreground()）',
     consumers: [
       { path: 'kit/src/main/ets/atoms/Button.ets', line: 61, usage: 'filled Button 标签 onPrimary' },
-      { path: 'kit/src/main/ets/atoms/Badge.ets', line: 28, usage: 'Badge primary 调前景' }
+      { path: 'kit/src/main/ets/atoms/Badge.ets', line: 33, usage: 'Badge primary 调容器底 primary' }
     ]
   },
   {
@@ -152,17 +152,25 @@ const PAIRS = [
     consumers: []
   },
   {
-    fg: 'onError', bg: 'error', min: TEXT, level: 'text', why: '错误填充上的文本（Badge error 调）',
-    consumers: [{ path: 'kit/src/main/ets/atoms/Badge.ets', line: 28, usage: 'Badge error 调前景 onError' }]
-  },
-  {
-    fg: 'onErrorContainer', bg: 'errorContainer', min: TEXT, level: 'text', why: '错误容器上的文本',
+    // #59：Badge 错误调已改 errorContainer/onErrorContainer（见下一对），这一对在 kit 内不再有消费点。
+    // 保留在表里继续算比率（4.04 / 4.26）给裁决留证据；官方 error 值不动，改的是「哪个角色配哪个底」。
+    fg: 'onError', bg: 'error', min: TEXT, level: 'text', why: '错误填充上的文本（#59 起无 consumer：Badge 改 errorContainer/onErrorContainer）',
     consumers: []
   },
   {
-    fg: 'error', bg: 'surface', min: TEXT, level: 'text', why: '错误文本色落在 surface（Text/Icon error 色）',
+    fg: 'onErrorContainer', bg: 'errorContainer', min: TEXT, level: 'text', why: '错误容器底上的文本（Badge 错误调计数，LabelSmall）',
     consumers: [
-      { path: 'kit/src/main/ets/atoms/Text.ets', line: 64, usage: 'KitText tone=error' },
+      { path: 'kit/src/main/ets/atoms/Badge.ets', line: 33, usage: 'Badge 错误调计数胶囊底 errorContainer' },
+      { path: 'kit/src/main/ets/atoms/Badge.ets', line: 43, usage: 'Badge 错误调计数文本 tone=OnErrorContainer' }
+    ]
+  },
+  {
+    // #59：错误文本改用深层错误文本角色 onErrorContainer（官方 error 当正文 4.04 < 4.5）。
+    // 官方 error 只留给非文本图形，见「大字与图形」段的 error/surface#graphic。
+    fg: 'onErrorContainer', bg: 'surface', min: TEXT, level: 'text',
+    why: '错误文本色落在 surface（KitText tone=error / FormField 错误文案）：#59 起取 onErrorContainer',
+    consumers: [
+      { path: 'kit/src/main/ets/atoms/Text.ets', line: 69, usage: 'KitText tone=error 前景色' },
       { path: 'kit/src/main/ets/molecules/FormField.ets', line: 49, usage: 'FormField 错误文案 LabelSmall' }
     ]
   },
@@ -214,6 +222,16 @@ const PAIRS = [
       { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 125, usage: 'Checkbox 未选中边框' },
       { path: 'kit/src/main/ets/atoms/Radio.ets', line: 110, usage: 'Radio 未选中边框' },
       { path: 'kit/src/main/ets/atoms/Switch.ets', line: 101, usage: 'Switch off track' }
+    ]
+  },
+  {
+    // #59：错误语义按「文本 / 图形」拆对（同 #58 的 outline 拆法）：图形（图标、Badge 圆点）保留官方 error，
+    // 3.0 门槛下 4.04 / 4.26 均达标；文本已在正文段改走 onErrorContainer/surface。
+    id: 'error/surface#graphic', fg: 'error', bg: 'surface', min: GRAPHIC, level: 'graphic',
+    why: '错误语义的非文本图形（KitIcon tone=error、Badge dot 落在 surface）：WCAG 1.4.11 按 3.0 硬判',
+    consumers: [
+      { path: 'kit/src/main/ets/atoms/Icon.ets', line: 41, usage: 'KitIcon tone=error 图标色' },
+      { path: 'kit/src/main/ets/atoms/Badge.ets', line: 38, usage: 'Badge 错误调圆点色' }
     ]
   },
   {

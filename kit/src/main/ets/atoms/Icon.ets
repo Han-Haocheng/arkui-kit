@@ -3,6 +3,9 @@
  *
  * 用法：KitIcon({ symbol: $r('sys.symbol.open_sidebar') })
  *       KitIcon({ glyph: '›' })  —— 不需要系统符号表时用文本字形
+ *
+ * 角色配对（#59）：图标是非文本图形（WCAG 1.4.11，3.0 门槛），tone=Error 保留官方 error
+ * （4.04 / 4.26 已过 3.0）；正文文本走 KitText，那里 Error 取 onErrorContainer。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { KitTextTone } from './Text';
@@ -36,6 +39,9 @@ export struct KitIcon {
     }
     if (this.tone === KitTextTone.Error) {
       return this.colors().error;
+    }
+    if (this.tone === KitTextTone.OnErrorContainer) {
+      return this.colors().onErrorContainer;
     }
     return this.colors().onSurfaceVariant;
   }

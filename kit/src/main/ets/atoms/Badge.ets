@@ -2,6 +2,12 @@
  * KitBadge —— 徽标原子：圆点（未读数提示）或数字计数。
  *
  * 四态：hidden（0 且非 dot）/ dot / count / overflow（> maxCount 显示 “99+”）。
+ *
+ * 角色配对（#59）：count 是 LabelSmall 正文，底改 errorContainer、字走 onErrorContainer。
+ * 原实现是 error 底 + 硬绑 KitTextTone.OnPrimary 字（白色，与 onError 同值），量得 4.04 / 4.26 < 4.5，
+ * 且语义上正文就不该用 onPrimary；改后 13.25 / 7.25。
+ * dot 是非文本图形（1.4.11，3.0 门槛），保留官方 error —— errorContainer 落在 surface 上只有
+ * 1.2 左右，圆点会看不见。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { KitText, KitTextScale, KitTextTone } from './Text';
@@ -24,8 +30,19 @@ export struct KitBadge {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
-  private bg(): string {
+  /** 计数胶囊的底：错误调取 errorContainer（#59；官方 error 底 + onError 字 4.04/4.26 不达 AA）。 */
+  private containerColor(): string {
+    return this.tone === KitBadgeTone.Primary ? this.colors().primary : this.colors().errorContainer;
+  }
+
+  /** 圆点是非文本图形（1.4.11，3.0）：保留官方 error，四槽 4.04~4.93 全过。 */
+  private dotColor(): string {
     return this.tone === KitBadgeTone.Primary ? this.colors().primary : this.colors().error;
+  }
+
+  /** 计数文本的 tone：与容器底成对（primary/onPrimary、errorContainer/onErrorContainer）。 */
+  private labelTone(): KitTextTone {
+    return this.tone === KitBadgeTone.Primary ? KitTextTone.OnPrimary : KitTextTone.OnErrorContainer;
   }
 
   private text(): string {
@@ -37,17 +54,17 @@ export struct KitBadge {
       Circle()
         .width(AppTheme.spacing.sm)
         .height(AppTheme.spacing.sm)
-        .fill(this.bg())
+        .fill(this.dotColor())
     } else if (this.count > 0) {
       Row() {
-        KitText({ content: this.text(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnPrimary })
+        KitText({ content: this.text(), textScale: KitTextScale.LabelSmall, tone: this.labelTone() })
       }
       .constraintSize({ minWidth: AppTheme.spacing.lg })
       .padding({ left: AppTheme.spacing.xs, right: AppTheme.spacing.xs, top: 0, bottom: 0 })
       .height(AppTheme.spacing.lg)
       .justifyContent(FlexAlign.Center)
       .borderRadius(AppTheme.radius.full)
-      .backgroundColor(this.bg())
+      .backgroundColor(this.containerColor())
     }
   }
 }

@@ -1,7 +1,7 @@
 {
-  "note": "第 11 道门禁（scripts/check-a11y-contrast.mjs）的已知缺陷基线：只许缩小。每条都是实测不达标的官方色语义对，逐条打印但不算失败；新增不达标仍然红。加固项（issue #58）：每条绑定 consumers/issue/expiresAt/why，stale 与过期都转失败，比率按 max(0.05, 2%·ratio) 相对容差防漂移，条目数受 meta.entriesCeiling 单调不增约束。口径收窄见 docs/decisions/0007-a11y-contrast-gate-scope.md。",
+  "note": "第 11 道门禁（scripts/check-a11y-contrast.mjs）的已知缺陷基线：只许缩小。每条都是实测不达标的官方色语义对，逐条打印但不算失败；新增不达标仍然红。加固项（issue #58）：每条绑定 consumers/issue/expiresAt/why，stale 与过期都转失败，比率按 max(0.05, 2%·ratio) 相对容差防漂移，条目数受 meta.entriesCeiling 单调不增约束。口径收窄见 docs/decisions/0007-a11y-contrast-gate-scope.md。#59 换错误语义的消费角色（error 官方值不动、改的是「哪个角色配哪个底」）后条目 5 → 2：onError/error 与 error/surface 两组已无正文消费点、按 no-consumer 移出判定，只剩 onPrimary/primary dark（filled 按钮自身语义）与 outline/surface#control。",
   "meta": {
-    "entriesCeiling": 5,
+    "entriesCeiling": 2,
     "lastReviewed": "2026-12-05",
     "reviewCadence": "quarterly（每季度末复审：修 token 删条目，或续期并重写 why 与 expiresAt；节奏与 docs/ci.md §3 一致）",
     "nextReviewBy": "2027-03-31",
@@ -12,72 +12,6 @@
   "measuredAt": "2026-12-05",
   "wcag": "正文 >= 4.5（1.4.3 AA）/ 大字与图形 >= 3.0（1.4.3 大字、1.4.11 非文本对比）",
   "entries": [
-    {
-      "style": "harmony-next",
-      "mode": "light",
-      "pair": "onError/error",
-      "ratio": 4.04,
-      "min": 4.5,
-      "issue": "#58",
-      "expiresAt": "2027-03-31",
-      "why": "官方 error #E84026 上放白色 onError 只有 4.04，差 AA 0.46。消费点：Badge 错误调计数（LabelSmall 12sp）、KitText tone=error、FormField 错误文案（LabelSmall），都是正文口径，4.5 门槛正确；改色即偏离官方 facts 口径，故登记而非修值（issue #54 裁决、#58 续期）。",
-      "consumers": [
-        {
-          "path": "kit/src/main/ets/atoms/Badge.ets",
-          "line": 28,
-          "usage": "Badge 错误调容器底 error，标签走 onError（LabelSmall 12sp）"
-        },
-        {
-          "path": "kit/src/main/ets/molecules/FormField.ets",
-          "line": 49,
-          "usage": "FormField 错误文案 KitText tone=error（LabelSmall 12sp）"
-        }
-      ]
-    },
-    {
-      "style": "harmony-next",
-      "mode": "dark",
-      "pair": "onError/error",
-      "ratio": 4.26,
-      "min": 4.5,
-      "issue": "#58",
-      "expiresAt": "2027-03-31",
-      "why": "官方 dark error #D94838 上放白色 onError 只有 4.26。消费点同 light（Badge 错误调 / FormField 错误文案），正文口径不适用大字豁免。",
-      "consumers": [
-        {
-          "path": "kit/src/main/ets/atoms/Badge.ets",
-          "line": 28,
-          "usage": "Badge 错误调容器底 error，标签走 onError"
-        },
-        {
-          "path": "kit/src/main/ets/molecules/FormField.ets",
-          "line": 49,
-          "usage": "FormField 错误文案 KitText tone=error"
-        }
-      ]
-    },
-    {
-      "style": "harmony-next",
-      "mode": "light",
-      "pair": "error/surface",
-      "ratio": 4.04,
-      "min": 4.5,
-      "issue": "#58",
-      "expiresAt": "2027-03-31",
-      "why": "错误文本色 #E84026 落在白色 surface 上只有 4.04。消费点：KitText tone=error / KitIcon tone=error（12–14sp 正文口径），与 onError/error 同源同因，改色即偏离官方 facts 口径。",
-      "consumers": [
-        {
-          "path": "kit/src/main/ets/atoms/Text.ets",
-          "line": 64,
-          "usage": "KitText tone=error 前景色"
-        },
-        {
-          "path": "kit/src/main/ets/atoms/Icon.ets",
-          "line": 38,
-          "usage": "KitIcon tone=error 前景色"
-        }
-      ]
-    },
     {
       "style": "harmony-next",
       "mode": "dark",
@@ -95,7 +29,7 @@
         },
         {
           "path": "kit/src/main/ets/atoms/Badge.ets",
-          "line": 28,
+          "line": 33,
           "usage": "Badge primary 调容器底 primary，标签走 onPrimary（LabelSmall 12sp）"
         }
       ]
