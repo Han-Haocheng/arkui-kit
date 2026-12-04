@@ -20,7 +20,7 @@
  * kit 目前是 V1（@StorageProp + 模块级常量），这里按 V1 落地；V2 消费方请改用 animateToImmediately，
  * 或在 provider 内自持 @State 只动画自己的状态。
  */
-import { AppTheme, KitStyleId, Md3SchemeId, Md3ThemeMode } from './AppTheme';
+import { AppTheme, KitColorScheme, KitStyleId, Md3SchemeId, Md3ThemeMode } from './AppTheme';
 
 @Component
 export struct KitTheme {
@@ -48,6 +48,13 @@ export struct KitTheme {
 
   /** crossfade 兜底用：默认 1，不启用时恒为 1，不产生额外动画。 */
   @State fadeAlpha: number = 1;
+  /** 主题版本号：切明暗 / 色板 / 风格都会 +1；下面的页面底画布靠它重取 surface。 */
+  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+
+  /** 页面底画布用色：与页内组件同源（AppTheme），保证 light / dark 下页面底不会露白。 */
+  private colors(): KitColorScheme {
+    return AppTheme.scheme(this.kitThemeRevision);
+  }
 
   aboutToAppear(): void {
     // 首帧对齐：AppStorage 里的当前风格/模式/色板与 prop 不一致时先无动画地对齐，避免首屏播一次过渡。
@@ -133,6 +140,8 @@ export struct KitTheme {
     }
     .width('100%')
     .height('100%')
+    // 页面根画布：KitTheme 包住所有页内容，这一层上底色等于一次性覆盖全部页根（此前页面根无底色）。
+    .backgroundColor(this.colors().surface)
     .opacity(this.fadeAlpha)
   }
 }
