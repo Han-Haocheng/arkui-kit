@@ -4,6 +4,8 @@
  * 四态：normal / selected / unselected / disabled。
  */
 import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
@@ -15,6 +17,8 @@ export struct KitSegmentedControl {
   onSelect: (index: number) => void = () => {};
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** 键盘焦点落在哪一段（-1 = 不在本控件上）：焦点环读它。 */
+  @State focusedIndex: number = -1;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -31,6 +35,23 @@ export struct KitSegmentedControl {
       return item + '，已禁用';
     }
     return index === this.selectedIndex ? item + '，已选中' : item;
+  }
+
+  /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onSelect(index)。 */
+  private handleKey(event: KeyEvent, index: number): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (this.isEnabled) {
+        this.onSelect(index);
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
   }
 
   build() {
@@ -54,6 +75,24 @@ export struct KitSegmentedControl {
         .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
         .justifyContent(FlexAlign.Center)
         .accessibilityText(this.a11yText(item, index))
+        // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focusedIndex。
+        .focusable(this.isEnabled)
+        .onFocus(() => {
+          this.focusedIndex = index;
+        })
+        .onBlur(() => {
+          if (this.focusedIndex === index) {
+            this.focusedIndex = -1;
+          }
+        })
+        .onKeyEvent((event: KeyEvent) => {
+          return this.handleKey(event, index);
+        })
+        // 焦点环（#92）：内侧 1vp primary 描边（胶囊段）；未聚焦宽度 0，不占位。
+        .border({
+          width: focusRingWidth(this.focusedIndex === index && this.isEnabled, 0),
+          color: focusRingColor(this.focusedIndex === index && this.isEnabled, this.colors(), this.colors().transparent)
+        })
         .onClick(() => {
           if (this.isEnabled) {
             this.onSelect(index);

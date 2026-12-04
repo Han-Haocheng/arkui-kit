@@ -49,4 +49,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `dragging` / `dragValue` / `hovered` / `trackWidth`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitThemeRevision` / `dragging` / `dragValue` / `hovered` / `focused` / `trackWidth`）属实现细节，不是对外 API，故不列入上表。

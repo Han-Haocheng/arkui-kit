@@ -9,6 +9,8 @@
  * 几何：全部由 spacing 组合（轨道 4 / 滑块 24 / 热区 48），本文件无字面色值、无裸 opacity。
  */
 import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 @Component
 export struct KitSlider {
@@ -25,6 +27,8 @@ export struct KitSlider {
   @State dragging: boolean = false;
   @State dragValue: number = 0;
   @State hovered: boolean = false;
+  /** 键盘焦点（#92）：焦点环与 focus 状态层读它。 */
+  @State focused: boolean = false;
   /** 轨道实测宽（vp）：由 onAreaChange 写入，用于触摸点 → 值的换算与滑块定位。 */
   @State trackWidth: number = 0;
 
@@ -77,9 +81,12 @@ export struct KitSlider {
     return (this.ratio() * 100) + '%';
   }
 
-  /** 叠哪一档：拖拽 = pressed，hover = hover（#48 起叠法由 theme 由 theme 分发）。 */
+  /** 叠哪一档：拖拽 = pressed，键盘焦点 = focus，其余 hover（#92 与 Menu 同优先级）。 */
   private layerRole(): KitStateRole {
-    return this.dragging ? 'pressed' : 'hover';
+    if (this.dragging) {
+      return 'pressed';
+    }
+    return this.focused ? 'focus' : 'hover';
   }
 
   private layerColor(): string {
@@ -90,9 +97,60 @@ export struct KitSlider {
     if (this.disabled) {
       return 0;
     }
-    return this.dragging
-      ? AppTheme.stateLayerOpacity('pressed', true)
-      : AppTheme.stateLayerOpacity('hover', this.hovered);
+    if (this.dragging) {
+      return AppTheme.stateLayerOpacity('pressed', true);
+    }
+    if (this.focused) {
+      return AppTheme.stateLayerOpacity('focus', true);
+    }
+    return AppTheme.stateLayerOpacity('hover', this.hovered);
+  }
+
+  /** 键盘改值：夹在 [min, max] 并按 step 吸附（复用触摸路径的 snap，不另造一套取整）。 */
+  private keyValue(raw: number): number {
+    const range: number = this.max - this.min;
+    if (range <= 0) {
+      return this.min;
+    }
+    const v: number = this.snap(raw);
+    if (v < this.min) {
+      return this.min;
+    }
+    return v > this.max ? this.max : v;
+  }
+
+  /**
+   * 键盘基线（#92，MD3 slider 键位）：← / ↓ 减一档、→ / ↑ 加一档、Home / End 跳两端；
+   * 只走既有 onChange（过程值）+ onChangeEnd（落定值），不改回调契约。
+   */
+  private handleKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down || this.disabled) {
+      return false;
+    }
+    const range: number = this.max - this.min;
+    if (range <= 0) {
+      return false;
+    }
+    const step: number = this.step > 0 ? this.step : range;
+    const key: number = event.keyCode;
+    let next: number = this.value;
+    if (key === KeyCode.KEYCODE_DPAD_LEFT || key === KeyCode.KEYCODE_DPAD_DOWN) {
+      next = this.keyValue(this.value - step);
+    } else if (key === KeyCode.KEYCODE_DPAD_RIGHT || key === KeyCode.KEYCODE_DPAD_UP) {
+      next = this.keyValue(this.value + step);
+    } else if (key === KeyCode.KEYCODE_MOVE_HOME) {
+      next = this.min;
+    } else if (key === KeyCode.KEYCODE_MOVE_END) {
+      next = this.max;
+    } else {
+      return false;
+    }
+    if (next !== this.value) {
+      this.onChange(next);
+      this.onChangeEnd(next);
+    }
+    event.stopPropagation();
+    return true;
   }
 
   private clampX(x: number, size: number): number {
@@ -185,6 +243,23 @@ export struct KitSlider {
     .height(this.touchMin())
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())
+    // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
+    .focusable(!this.disabled)
+    .onFocus(() => {
+      this.focused = true;
+    })
+    .onBlur(() => {
+      this.focused = false;
+    })
+    .onKeyEvent((event: KeyEvent) => {
+      return this.handleKey(event);
+    })
+    // 焦点环（#92）：整条内侧 1vp primary 描边；未聚焦宽度 0，不占位、不改行高。
+    .border({
+      width: focusRingWidth(this.focused && !this.disabled, 0),
+      color: focusRingColor(this.focused && !this.disabled, this.colors(), this.colors().transparent)
+    })
+    .borderRadius(AppTheme.radius.full)
     .onAreaChange((oldValue: Area, newValue: Area) => {
       this.trackWidth = Number.parseFloat(newValue.width.toString());
     })

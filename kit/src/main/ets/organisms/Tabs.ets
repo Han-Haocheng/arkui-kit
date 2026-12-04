@@ -142,6 +142,9 @@ export struct KitTabs {
     .barBackgroundColor(this.materialOn() ? Color.Transparent : this.colors().surfaceContainer)
     .barFloatingStyle(this.floatingStyle())
     .accessibilityText(this.a11yText())
+    // 键盘基线（#92）：Tabs 是容器，真正的焦点目标是原生页签项——官方口径「TabContent 与 TabBar 之间
+    // 的走焦只支持方向键」（ts-container-tabcontent），故这里只显式声明容器可获焦，不另造键位、不抢页签的箭头键。
+    .focusable(true)
     .onChange((index: number) => {
       this.onTabChange(index);
     })

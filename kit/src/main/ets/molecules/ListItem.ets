@@ -5,6 +5,8 @@
  * 约定：颜色、字号、间距全部取自 AppTheme。
  */
 import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 @Component
 export struct KitListItem {
@@ -25,9 +27,28 @@ export struct KitListItem {
     return AppTheme.scheme(this.kitThemeRevision);
   }
   @State pressed: boolean = false;
+  /** 键盘焦点（#92）：焦点环读它（列表项没有独立状态层，用描边表达焦点）。 */
+  @State focused: boolean = false;
 
   private titleColor(): string {
     return this.isEnabled ? this.colors().onSurface : this.colors().onSurfaceVariant;
+  }
+
+  /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onItemTap。 */
+  private handleKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (this.isEnabled) {
+        this.onItemTap();
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
   }
 
   private pressIn(): void {
@@ -121,6 +142,22 @@ export struct KitListItem {
       .borderRadius(AppTheme.radius.lg)
       .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
       .accessibilityText(this.a11yText())
+      // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
+      .focusable(this.isEnabled)
+      .onFocus(() => {
+        this.focused = true;
+      })
+      .onBlur(() => {
+        this.focused = false;
+      })
+      .onKeyEvent((event: KeyEvent) => {
+        return this.handleKey(event);
+      })
+      // 焦点环（#92）：内侧 1vp primary 描边（圆角与宿主一致）；未聚焦宽度 0，不占位、不改行高。
+      .border({
+        width: focusRingWidth(this.focused && this.isEnabled, 0),
+        color: focusRingColor(this.focused && this.isEnabled, this.colors(), this.colors().transparent)
+      })
       .onTouch((event: TouchEvent) => {
         if (!this.isEnabled) {
           return;

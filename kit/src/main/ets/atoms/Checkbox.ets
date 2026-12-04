@@ -9,6 +9,8 @@
  * 几何：由 spacing 组合（16+4=20）；方框圆角取 radius.xs，与 MD3 的 2dp 圆角口径同档。
  */
 import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 @Component
 export struct KitCheckbox {
@@ -23,6 +25,8 @@ export struct KitCheckbox {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
   @State pressed: boolean = false;
   @State hovered: boolean = false;
+  /** 键盘焦点（#92）：焦点环与 focus 状态层读它。 */
+  @State focused: boolean = false;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -51,9 +55,12 @@ export struct KitCheckbox {
     return this.checked || this.indeterminate;
   }
 
-  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 由 theme 分发）。 */
+  /** 叠哪一档：按压 > 键盘焦点 > hover（#92 把焦点并入同一档，与 Menu 同优先级）。 */
   private layerRole(): KitStateRole {
-    return this.pressed ? 'pressed' : 'hover';
+    if (this.pressed) {
+      return 'pressed';
+    }
+    return this.focused ? 'focus' : 'hover';
   }
 
   private layerColor(): string {
@@ -64,9 +71,13 @@ export struct KitCheckbox {
     if (!this.interactive()) {
       return 0;
     }
-    return this.pressed
-      ? AppTheme.stateLayerOpacity('pressed', true)
-      : AppTheme.stateLayerOpacity('hover', this.hovered);
+    if (this.pressed) {
+      return AppTheme.stateLayerOpacity('pressed', true);
+    }
+    if (this.focused) {
+      return AppTheme.stateLayerOpacity('focus', true);
+    }
+    return AppTheme.stateLayerOpacity('hover', this.hovered);
   }
 
   private boxFill(): string {
@@ -89,6 +100,23 @@ export struct KitCheckbox {
     }, () => {
       this.pressed = false;
     });
+  }
+
+  /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onChange（语义与触摸一致）。 */
+  private handleKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (this.interactive()) {
+        this.onChange(this.indeterminate ? true : !this.checked);
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
   }
 
   /** 读屏语义：可见标签 + 复选状态；标签是 ResourceStr 时取字符串形态（$r 资源标签由系统聚合兜底）。 */
@@ -150,6 +178,22 @@ export struct KitCheckbox {
     .justifyContent(FlexAlign.Start)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())
+    // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
+    .focusable(this.interactive())
+    .onFocus(() => {
+      this.focused = true;
+    })
+    .onBlur(() => {
+      this.focused = false;
+    })
+    .onKeyEvent((event: KeyEvent) => {
+      return this.handleKey(event);
+    })
+    // 焦点环（#92）：内侧 1vp primary 描边；未聚焦宽度 0，不占位、不改行高。
+    .border({
+      width: focusRingWidth(this.focused && this.interactive(), 0),
+      color: focusRingColor(this.focused && this.interactive(), this.colors(), this.colors().transparent)
+    })
     .onHover((isHover: boolean) => {
       if (this.interactive()) {
         this.hovered = isHover;

@@ -4,7 +4,9 @@
  * 四态：normal / pressed（点击反馈，时长取 motion.duration.short4）/ disabled / selected。
  * 约定：颜色、圆角、阴影全部取自 AppTheme。
  */
-import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 export enum KitCardVariant {
   Filled = 0,
@@ -33,6 +35,8 @@ export struct KitCard {
     return AppTheme.scheme(this.kitThemeRevision);
   }
   @State pressed: boolean = false;
+  /** 键盘焦点（#92）：焦点环与 focus 状态层读它。 */
+  @State focused: boolean = false;
 
   @Builder
   emptyContent() {
@@ -73,14 +77,31 @@ export struct KitCard {
    * 不参与父级测量，按压只改透明度，卡片尺寸恒定（#33 的教训：不写成进布局的叠层子节点）。
    * 圆角与宿主一致（`.borderRadius(AppTheme.radius.lg)`），颜色与透明度全取 token。
    */
+  /** 状态层档位（#92）：按压 > 键盘焦点 > 无（与 Menu 同优先级）。 */
+  private layerRole(): KitStateRole {
+    if (this.pressed) {
+      return 'pressed';
+    }
+    return this.focused ? 'focus' : 'hover';
+  }
+
+  private layerActive(): boolean {
+    return this.isEnabled && (this.pressed || this.focused);
+  }
+
   @Builder
   pressLayer() {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))
-      .opacity(AppTheme.stateLayerOpacity('pressed', this.pressed && this.isEnabled))
+      .backgroundColor(AppTheme.stateLayerColor(this.layerRole(), this.colors().onSurface))
+      .opacity(AppTheme.stateLayerOpacity(this.layerRole(), this.layerActive()))
       .borderRadius(AppTheme.radius.lg)
+      // 焦点环（#92）：内侧 1vp primary 描边；未聚焦宽度 0，不占位、不改行高。
+      .border({
+        width: focusRingWidth(this.focused && this.isEnabled, 0),
+        color: focusRingColor(this.focused && this.isEnabled, this.colors(), this.colors().transparent)
+      })
       .hitTestBehavior(HitTestMode.None)
   }
 
@@ -126,6 +147,23 @@ export struct KitCard {
     return AppTheme.spacing.xxl + AppTheme.spacing.lg;
   }
 
+  /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onTap；可点卡片本身就是焦点目标。 */
+  private handleKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (this.isEnabled) {
+        this.onTap();
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
+  }
+
   /** 读屏语义：调用方给的名字（缺省「卡片」）+ 选中 / 禁用状态。 */
   private a11yText(): string {
     let text: string = this.accessibilityLabel !== '' ? this.accessibilityLabel : '卡片';
@@ -154,6 +192,17 @@ export struct KitCard {
     .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })
     .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
     .accessibilityText(this.a11yText())
+    // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
+    .focusable(this.isEnabled)
+    .onFocus(() => {
+      this.focused = true;
+    })
+    .onBlur(() => {
+      this.focused = false;
+    })
+    .onKeyEvent((event: KeyEvent) => {
+      return this.handleKey(event);
+    })
     .onTouch((event: TouchEvent) => {
       if (!this.isEnabled) {
         return;

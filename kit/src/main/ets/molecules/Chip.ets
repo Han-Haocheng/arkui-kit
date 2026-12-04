@@ -10,6 +10,8 @@
  * 几何：全部由 spacing / radius 组合，本文件无字面色值、无裸 opacity、无像素字面量。
  */
 import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 /** 芯片变体。数值枚举为了清单/快照稳定，与 KitButtonVariant 同口径（spec §4.0）。 */
 export enum KitChipVariant {
@@ -33,6 +35,8 @@ export struct KitChip {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
   @State pressed: boolean = false;
   @State hovered: boolean = false;
+  /** 键盘焦点（#92）：焦点环与 focus 状态层读它。 */
+  @State focused: boolean = false;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
   private colors(): KitColorScheme {
@@ -71,9 +75,12 @@ export struct KitChip {
     return this.isOn() ? this.colors().onSecondaryContainer : this.colors().onSurface;
   }
 
-  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 由 theme 分发）。 */
+  /** 叠哪一档：按压 > 键盘焦点 > hover（#92 把焦点并入同一档，与 Menu 同优先级）。 */
   private layerRole(): KitStateRole {
-    return this.pressed ? 'pressed' : 'hover';
+    if (this.pressed) {
+      return 'pressed';
+    }
+    return this.focused ? 'focus' : 'hover';
   }
 
   /** 状态层基色：选中芯片叠在容器色上，未选中叠在透明底上；alpha 叠法下基色不参与（取 token 叠色）。 */
@@ -86,9 +93,34 @@ export struct KitChip {
     if (!this.isEnabled) {
       return 0;
     }
-    return this.pressed
-      ? AppTheme.stateLayerOpacity('pressed', true)
-      : AppTheme.stateLayerOpacity('hover', this.hovered);
+    if (this.pressed) {
+      return AppTheme.stateLayerOpacity('pressed', true);
+    }
+    if (this.focused) {
+      return AppTheme.stateLayerOpacity('focus', true);
+    }
+    return AppTheme.stateLayerOpacity('hover', this.hovered);
+  }
+
+  /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onTap / onToggle。 */
+  private handleKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (this.isEnabled) {
+        if (this.isFilter()) {
+          this.onToggle(!this.selected);
+        } else {
+          this.onTap();
+        }
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
   }
 
   private pressIn(): void {
@@ -118,6 +150,11 @@ export struct KitChip {
       .backgroundColor(this.layerColor())
       .opacity(this.layerOpacity())
       .borderRadius(AppTheme.radius.sm)
+      // 焦点环（#92）：内侧 1vp primary 描边；未聚焦宽度 0，不占位、不改行高。
+      .border({
+        width: focusRingWidth(this.focused && this.isEnabled, 0),
+        color: focusRingColor(this.focused && this.isEnabled, this.colors(), this.colors().transparent)
+      })
       .hitTestBehavior(HitTestMode.None)
   }
 
@@ -162,6 +199,17 @@ export struct KitChip {
     .alignItems(VerticalAlign.Center)
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .accessibilityText(this.a11yText())
+    // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
+    .focusable(this.isEnabled)
+    .onFocus(() => {
+      this.focused = true;
+    })
+    .onBlur(() => {
+      this.focused = false;
+    })
+    .onKeyEvent((event: KeyEvent) => {
+      return this.handleKey(event);
+    })
     .onHover((isHover: boolean) => {
       if (this.isEnabled) {
         this.hovered = isHover;
