@@ -25,6 +25,7 @@
 ## 2. 提交与 PR 纪律
 
 - **一 issue 一分支一 PR**：分支名 `^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$`（如 `docs/conventions-facts`），一个 PR 只解决一个 issue（`Closes #N`）。
+- **分支前缀只标改动类型，不承载 breaking**：破坏性（对外 API / token 键名 / 版本语义）一律用提交信息的 `type(scope)!: …` + `CHANGELOG.md` 的 `### Breaking` 表达，分支名只取 `feat|fix|refactor|docs|ci`（`#71` 的 `refactor/remove-md3-aliases` + `refactor(kit)!:` 是正确形态，不是妥协）。这两侧由第 8 道门禁的 `breaking-bang` **双向对账**守住（只偏一边即红），不靠人自觉。
 - **分支内可以高频小提交**，但每笔必须**同域**且**门禁可跑**；不能把「跑到一半会红」的提交推上去当检查点。
 - **合并一律 squash**：`gh pr merge --auto --squash`；**明确不用 `--admin`**（不用管理员权限绕过检查）。`main` 的历史保持「一 issue 一条 squash 提交」，可 bisect、可单独 revert。
 - **提交信息用 conventional commit**：`^(feat|fix|refactor|docs|ci|chore|perf|test)((.+))?!?: .+`；squash 后主干提交信息来自 **PR 标题**，所以 PR 标题自己就必须合规。
