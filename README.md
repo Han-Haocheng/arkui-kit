@@ -1,31 +1,39 @@
 # ArkUI Kit · Material 3（第一版，可运行最小闭环）
 
-本目录是 **UI 模板包**：把 Material 3 的 token、主题与六个基础组件做成可直接复制进鸿蒙工程的 ArkTS 源。
+本仓库是 **HAR 库 + demo 双包结构**：`kit/` 打成 `@arkui-kit/md3`（HAR），`demo/` 是唯一消费方，经 `oh-package.json5` 依赖引入、页面只 `import … from '@arkui-kit/md3'`，**不再拷源码**。`demo` 本身就是 HAR 依赖的活样例——装起来跑通即证明依赖成立；构建产物不入仓。
 目标不是做完整组件库，而是给出「token → 主题 → 组件 → 演示页」一条能跑通、能对拍、能按同一套纪律扩件的闭环。
 
 - 只读知识目录：不会被 `apk2hap` 的任何命令改写。
 - 零第三方依赖：只用 ArkUI 内置能力与 `.ets` 源码，不新增 npm 依赖。
-- 目标 API：HarmonyOS NEXT（API 12+）Stage 模型；`targetSdkVersion` 建议 5.0.0(12) 及以上。
+- 实测 API：API 26 / compileSdk 26.0.0（SDK `/opt/deveco-sdk/openharmony-sdk/26.0.0`），Stage 模型。
 
 ## 1 目录结构
 
 ```text
-templates/arkui-kit/
-  tokens/md3.tokens.json      # 唯一数值源：颜色/圆角/间距/字号/阴影/动效/材质
-  theme/AppTheme.ets          # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
-  theme/AppMaterial.ets       # HarmonyOS 7 系统材质与光感封装
-  atoms/                      # 原子（7）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar
-  molecules/                  # 分子（6）：ListItem/EmptyState/SearchField/CardHeader/FormField/SegmentedControl
-  organisms/                  # 有机体（6）：TopBar/Card/SectionList/Tabs/BottomSheet/Dialog
-  demo/KitDemo.ets            # 三节展示页：ATOMS / MOLECULES / ORGANISMS（快照基准）
-  ATOMIC.md                   # 分层定义、依赖方向、组件表与波次计划
-  README.md                   # 本文件
+# ① 仓根（kit 模块 + 文档 + 宿主 + 脚本）
+kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
+  Index.ets                 # 桶：对外 API 显式具名导出（export * 禁用）
+  module.json5  oh-package.json5  hvigorfile.ts  build-profile.json5
+  src/main/ets/
+    tokens/md3.tokens.json   # 唯一数值源：颜色/圆角/间距/字号/阴影/动效/材质
+    theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
+    theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
+    atoms/                   # 原子（7）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar
+    molecules/               # 分子（6）：ListItem/EmptyState/SearchField/CardHeader/FormField/SegmentedControl
+    organisms/               # 有机体（6）：TopBar/Card/SectionList/Tabs/BottomSheet/Dialog
+docs/                       # 规格、快照与证据页
+demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../kit"
+  entry/  AppScope/  build-profile.json5  hvigorfile.ts  oh-package.json5
+  Home.ets（导航）+ Atoms/Molecules/Organisms/Material.ets + ElevationLadder.ets + shared/DemoPageHeader.ets
+scripts/                    # 构建/签名/门禁脚本
+ATOMIC.md  README.md  HARMONY.md
+hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 ```
 
 ## 2 接入步骤
 
-1. **复制**：把 `tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/` 五个目录整体拷到工程的 `entry/src/main/ets/kit/`（保持相对层级，组件里的 `../theme/AppTheme` 才不会断）。
-2. **依赖主题**：页面/组件里 `import { AppTheme, Md3ThemeMode } from '../kit/theme/AppTheme';`，颜色圆角字号一律取 `AppTheme.*`，不要写回字面量。组件按层 import：`../kit/atoms/Button`、`../kit/molecules/ListItem`、`../kit/organisms/Card`；反向 import 会被守卫测试判红。
+1. **加依赖（HAR，不拷源码）**：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（未发布阶段用本地路径，demo 即 `"file:../kit"`；发布 ohpm 后改版本号 `"0.1.0"`）；宿主与 kit 两侧构建配置都要开 `useNormalizedOHMUrl: true`。**不要再把 `tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/` 拷进宿主**——HAR 之外的深路径 import（如 `../kit/atoms/Button`）不受支持。
+2. **引用组件**：`import { Md3Button, Md3Text, AppTheme, Md3ThemeMode } from '@arkui-kit/md3';`——只经包名入口（桶 `kit/Index.ets` 显式具名导出，`export *` 禁用），颜色圆角字号一律取 `AppTheme.*`，不要写回字面量。
 3. **切换主题**（只改一处）：
    ```ts
    AppTheme.setMode(Md3ThemeMode.Light);   // 或 Dark / System
@@ -37,17 +45,17 @@ templates/arkui-kit/
    AppTheme.setSystemDark(cfg.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
    ```
    拿不到该 API 时保持默认（浅色），并在 README 里登记降级。
-5. **演示页**：把 `demo/KitDemo.ets` 放到 `pages/`（或改它的 `@Entry` 位置），先在真机/模拟器上过一眼视觉，再谈业务接入。
+5. **演示页**：按种类分页——`pages/Home`（导航入口）、`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Elevation`；源码在 `demo/src/main/ets/pages/`（`Home.ets`、`Atoms.ets`、`Molecules.ets`、`Organisms.ets`、`Elevation.ets`），公共页头在 `demo/src/main/ets/shared/DemoPageHeader.ets`；材质页已移除，材质由 demo 控制面板的系统材质开关控制。先在真机/模拟器上过一眼视觉，再谈业务接入。
 
 ## 3 主题 API（对外只读）
 
 | 访问 | 类型 | 说明 |
 |---|---|---|
-| `AppTheme.color` | `Md3ColorScheme` | 当前一套颜色（49 项语义色，见 §4.1） |
+| `AppTheme.color` | `Md3ColorScheme` | 当前一套颜色（**48 项语义色 + shadow/transparent，共 50 键**，见 §4.1） |
 | `AppTheme.radius` | `Md3Radius` | `none/xs/sm/md/lg/xl/full` |
 | `AppTheme.spacing` | `Md3Spacing` | `xs/sm/md/lg/xl/xxl` = 4/8/12/16/24/32 |
 | `AppTheme.typography` | `Md3Typography` | 五档字号，每档 `{size, lineHeight, weight}` |
-| `AppTheme.elevation` | `Md3Elevation` | `level1/2/3` = `{radius, offsetY, color}` |
+| `AppTheme.elevation` | `Md3Elevation` | **`level0..5`** = `{radius, offsetY, color}` |
 | `AppTheme.motion` | `Md3Motion` | `instant/short/medium`（120/180/240ms）+ 三条 `curves` |
 | `AppTheme.isDark` | `boolean` | 当前是否深色（System 模式看 `md3.systemDark`） |
 | `AppTheme.setMode / setSystemDark / setReduceMotion` | 方法 | 唯一的写入口：切主题、同步系统色、减少动效 |
@@ -56,11 +64,13 @@ templates/arkui-kit/
 
 写入口只有三个，getter 全部无副作用；组件里不要直接读 `AppStorage` 的 `md3.*`，用上面的只读面。
 
+**风格 vs 色板（两个维度）**：本 kit 只实现 **MD3** 一种风格；**鸿蒙默认风格**（系统组件自带样式 + 品牌色 `#007DFF` / `sys.color.brand` + 系统圆角与动效曲线）是另一套设计语言，**未实现**（§9 TBD-8）。MD3 内部可换色板（`default` 紫 / `green` / `blue` / `orange`）——换色板只换 tokens 的 `scheme` 段；换风格才换 token 表 + theme 映射表，组件契约不动。
+
 ## 4 Token 表
 
-### 4.1 颜色（`color.light` / `color.dark` 两套同构，49 项）
+### 4.1 颜色（`color.light` / `color.dark` 两套同构，48 项语义色 + shadow/transparent = 50 键）
 
-数值来源：`androidx.compose.material3` 的 `ColorLightTokens/ColorDarkTokens + PaletteTokens`（androidx-main，2026-12-04 核对），即 M3 baseline ColorScheme 的 47 个语义色；`shadow` / `transparent` 是本模板的本地扩展。2026-12-04 之前的旧表是 M3 2021 基线的 25 色，已按新基线整体替换（例如 `surface` 由 #FFFBFE 变为 #FEF7FF、dark `surface` 由 #1C1B1F 变为 #141218）。
+数值来源：`androidx.compose.material3` 的 `ColorLightTokens/ColorDarkTokens + PaletteTokens`（androidx-main，2026-12-04 核对），即 M3 baseline ColorScheme 的 48 个语义色（含 fixed 12 项、surfaceContainer 五级、surfaceTint 1 项）；`shadow` / `transparent` 是本模板的本地扩展。2026-12-04 之前的旧表是 M3 2021 基线的 25 色，已按新基线整体替换（例如 `surface` 由 #FFFBFE 变为 #FEF7FF、dark `surface` 由 #1C1B1F 变为 #141218）。
 
 注意：`surfaceVariant` 在新基线里仍然存在但已被 `surfaceContainer*` 取代，组件里的骨架块/次级底应优先用 `surfaceContainerHigh` 等层级色。
 
@@ -142,9 +152,12 @@ templates/arkui-kit/
 
 | token | radius | offsetY | color | 用途 |
 |---|---|---|---|---|
-| `level1` | 3 | 1 | #1F000000 | 静置卡片（几乎不可见，只做层次） |
-| `level2` | 6 | 2 | #24000000 | elevated 卡片、滚动后的顶栏 |
-| `level3` | 12 | 4 | #33000000 | 浮层/对话框（本批未用，留给下一批） |
+| `level0` | 0 | 0 | #00000000 | 无层次（贴底内容、分割线容器） |
+| `level1` | 1 | 1 | #0A000000 | 静置卡片（几乎不可见，只做层次） |
+| `level2` | 3 | 2 | #1F000000 | elevated 卡片、滚动后的顶栏 |
+| `level3` | 6 | 3 | #24000000 | 浮层/对话框 |
+| `level4` | 8 | 4 | #29000000 | 悬浮操作、置顶卡片 |
+| `level5` | 12 | 6 | #33000000 | 模态弹层最高档 |
 
 ### 4.6 动效 `motion`
 
@@ -255,7 +268,7 @@ templates/arkui-kit/
 
 ## 9 编译验证与剩余风险（DevEco SDK 26.0.0 实测）
 
-实测命令（在骨架工程的 `entry/src/main/ets/` 放入 `theme/`、`components/`、`pages/Index.ets` 后）：
+实测命令（宿主工程按 HAR 接入后：`oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`、两侧开 `useNormalizedOHMUrl`，页面 `import { AppTheme, Md3Button } from '@arkui-kit/md3'`；**不自建 `components/` 目录、不拷 `theme/`**。新增组件放进 kit 模块 `kit/src/main/ets/{atoms,molecules,organisms}/`，并在 `kit/Index.ets` 具名导出）：
 
 ```bash
 hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
@@ -277,11 +290,11 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 | `ConfigurationConstant` 与 `getConfigurationSync` | README 片段（宿主侧） | 需要 API 12；低版本用 `resourceManager.getConfiguration()`（异步）替代 |
 | 文本字形 `←` / `›` / `◌` | TopBar/ListItem/EmptyState | 为避免系统资源名跨版本差异，先用文本字形；生产建议换 `SymbolGlyph($r('sys.symbol.*'))`，换的时候只改这三个文件 |
 
-本地验证口径：本目录是只读模板，不含构建脚本；把三目录拷进真实工程后跑 `hvigor assembleHap`（或 `apk2hap lint-arkts`）才算编译验证。
+本地验证口径：本目录是只读模板包，不含构建脚本；按 §2 以 HAR 依赖（`"@arkui-kit/md3": "file:<kit 路径>"`）接入真实工程后跑 `hvigor assembleHap`（或 `apk2hap lint-arkts`）才算编译验证。
 
 ## 10 系统材质与光感（HarmonyOS 7 / API 26）
 
-`theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成三行对外 API：
+`kit/src/main/ets/theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成三行对外 API：
 
 ```ts
 AppMaterial.supported(): boolean                          // 设备是否支持沉浸材质
@@ -332,15 +345,15 @@ Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
 
 ### 10.4 demo 对照
 
-`demo/KitDemo.ets` 的 `MATERIAL` 一节：同一张卡片分别用 REGULAR / THICK / ULTRA_THIN，并在标题下打印 `supported=<true|false> level=<0|1|2>`，不支持时也能看到降级后的 token 外观。
+材质页已移除（原 Material 页已删除）：改为在 demo 控制面板里用系统材质开关切 REGULAR / THICK / ULTRA_THIN，并在标题下打印 `supported=<true|false> level=<0|1|2>`，不支持时也能看到降级后的 token 外观。
 
-复现方式：把 `theme/`、`components/` 拷到 `entry/src/main/ets/`，`demo/KitDemo.ets` 改名放到 `pages/Index.ets`（`@Entry` 保留），配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
+复现方式（HAR 依赖，**拷贝源码的旧做法已废弃**）：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（发布后改 `"0.1.0"`），宿主与 kit 两侧构建配置都开 `useNormalizedOHMUrl: true`；页面按 `import { AppTheme, Md3Button } from '@arkui-kit/md3';` 引入，不再把 `theme/`、`atoms/`、`molecules/`、`organisms/` 拷到 `entry/src/main/ets/`；`demo/src/main/ets/pages/Home.ets` 等分页文件按 `main_pages.json` 的 `pages/*` 归档（`@Entry` 保留）。配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
 
 注意：`HVIGOR_USER_HOME` 要指到工作区内（如 `$PWD/.hvigor-home`），`JAVA_HOME` 用 JDK 17；`/usr/bin/hvigorw` 会联网自举 pnpm，离线环境不要用。
 
 ## 12 鸿蒙系统能力示例（HARMONY 节）
 
-demo 页第 4 节 HARMONY 展示 8 项系统能力（SymbolGlyph、bindSheet、bindContentCover、bindMenu、Navigation+NavDestination、SegmentButtonV2、Refresh、LazyForEach），源码在 `demo/HarmonyShowcase.ets`。
+demo 页第 4 节 HARMONY 展示 8 项系统能力（SymbolGlyph、bindSheet、bindContentCover、bindMenu、Navigation+NavDestination、SegmentButtonV2、Refresh、LazyForEach），源码随 demo 分页提供（原独立 HarmonyShowcase 页已删除，能力分散在 `demo/src/main/ets/pages/` 的各分页里）。
 它们**不属于**原子/分子/有机体三层，也不参与依赖方向守卫；能力清单与「何时用系统、何时用自研」的取舍见 [HARMONY.md](./HARMONY.md)。
 
 ---
@@ -349,8 +362,8 @@ demo 页第 4 节 HARMONY 展示 8 项系统能力（SymbolGlyph、bindSheet、b
 
 本仓库由 `apk2hap-cli` 的设计资产拆分而来（2026-12-04），用 `git subtree split` 导出，保留了设计文件的提交历史。
 
-- 导出源分支：`apk2hap-cli` 的 `feat/arkui-kit-md3`（前缀 `templates/arkui-kit/`）
-- 已迁入：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`、`demo/`、`README.md`、`ATOMIC.md`、`HARMONY.md`
+- 导出源分支：`apk2hap-cli` 的 `feat/arkui-kit-md3`（当时以 `templates/` 下的宿主前缀导出；迁入本仓后该宿主目录已删除，kit 真源落在 `kit/`）
+- 已迁入：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`、`demo/`、`README.md`、`ATOMIC.md`、`HARMONY.md`（历史记录，现行接入见 §2 HAR 依赖）
 - 另迁入规格文档：`docs/arkui-kit-spec.md`（原 `apk2hap-cli` 的 `skills/apk2hap/references/arkui-kit-spec.md`）
 
 ### 待处理

@@ -1,8 +1,8 @@
 # ArkUI 组件库规格（arkui-kit-spec）
 
-对象：`templates/arkui-kit/`（**尚未落地**，本文件是设计与契约，不含 ArkTS 实现代码）。
+对象：`kit/` HAR 包（源码在 `kit/src/main/ets/`：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`；对外仅经 `kit/Index.ets` 具名导出，包名 `@arkui-kit/md3`；截至 2026-12-04 为**部分落地**）；`demo/` 是唯一消费方（`demo/oh-package.json5` 写 `"@arkui-kit/md3": "file:../kit"`，页面只 `import … from '@arkui-kit/md3'`）。本文件是设计与契约，不含 ArkTS 实现代码。
 口径：**风格 = token 表 + theme 映射表**，不是组件里的分支。第一套 token 值按 Material 3 取（M3 是默认值，不是硬编码），换风格只换 token 表，组件源码不动。
-前提：决策 `D-20261203-01`（是否确认 Material 3）尚未答复，因此本文**不把任何 M3 专有视觉写进组件契约**，只写进 tokens；换肤成本 = 一张 token 映射表。
+前提：决策 `D-20261203-01`（是否确认 Material 3 为第一套风格）已于 2026-12-04 由用户确认「Material 3 为第一套风格」；本文仍**不把任何 M3 专有视觉写进组件契约**，只写进 tokens，换肤成本 = 一张 token 映射表。
 
 关系与优先级（冲突时左侧赢）：
 
@@ -15,16 +15,22 @@
 
 ---
 
+## 0 实现现状与规格差异（登记项，不改本文设计目标）
+| 项 | 规格（本文） | 现实现（根目录，2026-12-04） | 处置 |
+|---|---|---|---|
+| 对外 API 形态 | 对外只有 `AppTheme.color.primary` 这类常量与类型（包外无 `kit.*` 字面量可指） | `AppTheme.color.primary` 等常量 + 具名导出类型（`kit/src/main/ets/theme/AppTheme.ets`，17 个组件引用） | 口径统一为 HAR 对外 API，契约用词不改 |
+| 颜色角色集 | §2.1 20 角色，组件消费最小集 | `kit/src/main/ets/tokens/md3.tokens.json` **48** 语义色 + shadow/transparent（每段 50 键） | 包内 tokens 为超集，对外只经 `AppTheme.color.*` 暴露 §2.1 的 20 个角色 |
+
 ## 1 分层与依赖方向
 
-| 层 | 内容 | 建议路径（templates/arkui-kit/ 下） | 允许依赖 | 禁止依赖 |
-|---|---|---|---|---|
-| L0 tokens | 颜色/圆角/间距/字号/字重/阴影/动效时长与曲线/状态层 | `tokens/kit.tokens.json` + `resources/{base,dark}/element/{color,float,string}.json` | 无 | 禁止依赖 theme / components / patterns |
-| L1 theme | light / dark 两套 token 取值映射；一组语义角色 → token 键 | `theme/light.json`、`theme/dark.json`、`theme/KitTheme.ets`（只是映射与 provider） | L0 | 禁止出现组件名、业务名 |
-| L2 components | 15 个基础组件（§4） | `components/<Name>.ets` + `components/index.ets` | L0、L1 | 禁止引用 patterns；禁止反向引用宿主工程 |
-| L3 patterns | 页面级组合（与 rules/ui-arkui-patterns.md 的 9 模式对齐，本文只给承载关系） | `patterns/*.ets` | L0、L1、L2 | 禁止被 L2 引用 |
+| 组成 | 内容 | 位置 | 依赖 |
+|---|---|---|---|
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 15 个基础组件（§4）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
-依赖方向单一：`patterns → components → theme → tokens`，反向导入即违规。组件只认 token 语义键（`kit.color.primary`），不认具体色值、不认 M3 角色名之外的风格名词。
+包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
+
+对外 API 只经 `kit/Index.ets` 显式具名导出，`export *` 禁用。
 
 四条硬规则（对 L2/L3 全部生效，验收见 §8.3）：
 
@@ -39,29 +45,31 @@
 
 ## 2 Tokens 草案（L0）
 
-命名与资源键规则：token 逻辑名 `kit.<族>.<名>`，落到资源为 `$r('app.color.kit_<族>_<名>')` / `$r('app.float.kit_<族>_<名>')`；逻辑名与资源名一一对应，禁止一个 token 有多个资源别名。
+命名与资源键规则：token 逻辑名 `kit.<族>.<名>`；**色值真源 = `kit/src/main/ets/tokens/md3.tokens.json`**，代码侧以 `AppTheme.color.<角色>` 常量消费（如 `AppTheme.color.primary`）；`$r(...)` 资源方案不使用（全仓无 `resources/`），禁止一个 token 有多个别名。
 
 ### 2.1 颜色（语义角色，20 个）
 
 角色表按 M3 角色集合裁剪（M3 颜色角色见 <https://m3.material.io/styles/color/roles>；本表只固定**角色名**，不固定色值）：
 
-| 角色 | 用途 | light / dark |
+| 角色 | 用途 | light / dark 取值 |
 |---|---|---|
-| `primary` / `onPrimary` | 主行动、选中态 | 待生成 |
-| `primaryContainer` / `onPrimaryContainer` | 弱主行动（tonal 按钮、选中卡片） | 待生成 |
-| `secondary` / `onSecondary` | 次行动 | 待生成 |
-| `tertiary` / `onTertiary` | 强调（Badge 等） | 待生成 |
-| `error` / `onError` | 破坏性行动、错误 | 待生成 |
-| `surface` / `onSurface` | 页面底、正文 | 待生成 |
-| `surfaceVariant` / `onSurfaceVariant` | 次级容器、辅助文案 | 待生成 |
-| `surfaceContainer` | 卡片、Sheet、Dialog 底 | 待生成 |
-| `outline` / `outlineVariant` | 边框、分割线 | 待生成 |
-| `inverseSurface` / `onInverseSurface` | Toast、反色提示 | 待生成 |
-| `scrim` | 遮罩（Dialog/Sheet 背板） | 待生成 |
+| `primary` / `onPrimary` | 主行动、选中态 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `primaryContainer` / `onPrimaryContainer` | 弱主行动（tonal 按钮、选中卡片） | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `secondary` / `onSecondary` | 次行动 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `tertiary` / `onTertiary` | 强调（Badge 等） | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `error` / `onError` | 破坏性行动、错误 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `surface` / `onSurface` | 页面底、正文 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `surfaceVariant` / `onSurfaceVariant` | 次级容器、辅助文案 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `surfaceContainer` | 卡片、Sheet、Dialog 底 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `outline` / `outlineVariant` | 边框、分割线 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `inverseSurface` / `inverseOnSurface` | Toast、反色提示 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `scrim` | 遮罩（Dialog/Sheet 背板） | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+
+tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、surfaceTint 1 项），组件消费最小集为本表；surfaceTint 已入 tokens 但**当前 0 个组件消费点，不进本表最小集**；§0 中「tokens 为超集」的登记项据此成立。
 
 规则：
 
-- 色值只在 `resources/base/element/color.json`（light）与 `resources/dark/element/color.json`（dark）出现，组件里只出现 `$r('app.color.kit_…')`。
+- 色值只在 `kit/src/main/ets/tokens/md3.tokens.json`（`color.light` / `color.dark` 两段）出现；组件经 `AppTheme` 常量消费（如 `AppTheme.color.primary`），组件内不出现色值字面量、也不出现 `$r('app.color.…')`。
 - 对比度按 WCAG 2.1 AA：正文 ≥4.5:1，大字（≥18.66fp 粗体 / ≥24fp）与非文本 UI ≥3:1；两套主题各自成立，不靠「暗色下差不多」放过。
 - 不新增「品牌色」「渐变」类 token：需要渐变时由调用方在容器上叠加，组件不内置。
 
@@ -75,7 +83,7 @@
 | `shape.md` | 12 | 卡片、列表项容器 |
 | `shape.lg` | 16 | Dialog、BottomSheet 顶部 |
 | `shape.xl` | 28 | 大号 Sheet、悬浮面板 |
-| `shape.full` | 999 | 按钮、Switch、Badge 胶囊 |
+| `shape.full` | 9999 | 按钮、Switch、Badge 胶囊 |
 
 ### 2.3 间距（4vp 栅格）
 
@@ -107,7 +115,7 @@
 | `type.body.md` | 14 / 20 | 次要正文、描述 |
 | `type.body.sm` | 12 / 16 | 辅助说明、时间戳 |
 | `type.label.lg` | 14 / 20 | 按钮、页签 |
-| `type.label.sm` | 12 / 16 | Badge、角标 |
+| `type.label.sm` | 11 / 16 | Badge、角标 |
 
 只保留上表 10 档；`display.md/sm`、`headline.md/lg` 暂不开放，需要时再加 token 并同步本表。字号必须走 fp 以跟随系统字体缩放（对应 `ui-props-mapping` 的 `sp→fp`，[ui-props-mapping.md:17](../../../rules/ui-props-mapping.md)），禁止 vp 写字号。
 
@@ -179,19 +187,24 @@
 
 ## 3 Theme（light / dark，一处切换）
 
+> 定稿注记：本设计已定稿（2026-12-04，用户接受）：light/dark 两套，唯一切换点为 `AppTheme.setMode`（`AppStorage('md3.revision')`）。
+
 theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值。两套，不多不少。
+
+**风格（style）与色板（palette）是两个维度**：风格是设计语言，彼此独立——`MD3`（本 kit 唯一实现的风格）与**鸿蒙默认风格**（HarmonyOS Design，由系统组件承载：Button/Toggle/Tabs 自带样式、品牌色 `#007DFF` / `sys.color.brand`、系统圆角与动效曲线）是**两套不同风格**，不是同一风格的两种配色。色板是同一风格内部的配色变体：MD3 支持换 source color，故本 kit 在 MD3 风格下提供 `default`（紫）/ `green` / `blue` / `orange` 四套色板，它们**不是**风格。**换风格 = 换 token 表 + theme 映射表**（组件契约不动）；**换色板 = 换 token 的 `scheme` 段**（同样不动组件）。鸿蒙默认风格当前未实现（见 §9 TBD-8）。
 
 | 项 | 规定 |
 |---|---|
-| 组织 | `theme/light.json`、`theme/dark.json`，键集合必须完全相同（缺键 = 构建失败，不许回落到 light） |
-| 切换点 | **唯一入口**：应用根节点包一次 `KitTheme`（provider），内部按当前 mode 选 light/dark；组件永远只读 token，不读系统色、不读 `colorMode` |
-| mode 来源 | 两种：跟随系统（默认）/ 应用内显式选择（设置项写入 preferences 后由根节点传入）。组件层零分支 |
-| 资源落地 | token → `resources/base/element/{color,float}.json`（light）与 `resources/dark/element/{color,float}.json`（dark）；文件名固定，便于同一套构建脚本处理 |
-| 换风格（第二种风格） | 新增一套 token 映射文件 + 换 provider 的默认表；**不改 components/**。若必须改组件才能换风格，说明组件里漏了 token，按 H1 违规处理 |
+| 组织 | 单一文件 `kit/src/main/ets/tokens/md3.tokens.json` 内 `color.light` / `color.dark` 两段，键集合必须完全相同（缺键 = 构建失败，不许回落到 light） |
+| 切换点 | **唯一入口**：`AppTheme.setMode`（`kit/src/main/ets/theme/AppTheme.ets`）写入 `AppStorage('md3.revision')`，组件经 `@StorageProp('md3.revision')` 感知并只读 `AppTheme` 常量；不读系统色、不读 `colorMode` |
+| mode 来源 | 两种：跟随系统（默认）/ 应用内显式选择（设置项写入 preferences 后由根节点调用 `AppTheme.setMode`）。组件层零分支 |
+| 资源落地 | token 值落在 `kit/src/main/ets/tokens/md3.tokens.json` 的 light/dark 两段；不使用 `resources/` 下的颜色/尺寸资源文件（仓库中不存在） |
+| 换风格（第二种风格） | 新增一套 token 表 + theme 映射表，换 `AppTheme` 默认表；**不改 atoms/molecules/organisms**。若必须改组件才能换风格，说明组件里漏了 token，按 H1 违规处理（鸿蒙默认风格见 §9 TBD-8，未实现） |
+| 换色板（同风格内） | 只换 `kit/src/main/ets/tokens/md3.tokens.json` 的 `scheme` 段（`default` 紫 / `green` / `blue` / `orange` 四套，即 MD3 换 source color 的变体）；组件、契约与 theme 映射均不动 |
 
-实现注记（本文件不写实现，只记录核验要求）：provider 的具体 API（`WithTheme`、`AppStorage`/`@StorageLink`、`ColorMode` 枚举）以目标 API 版本的 SDK 实测为准，落地前先做一个「两主题切换」最小页验证；**未实测前不得在文档或注释里断言某 API 可用**（§9 TBD-2）。
+实现注记（本文件不写实现，只记录核验要求）：现实现不用 `WithTheme` / `ColorMode` 枚举，实际用 `AppStorage` + `@StorageProp('md3.revision')`；落地前做一个「两主题切换」最小页验证，**未实测前不得在文档或注释里断言某 API 可用**；**真机双主题实测仍未做（见 TBD-2）**。
 
-gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来源。
+分页 demo（home 导航 + atoms / molecules / organisms / material / elevation 五页）必须能一键切 light/dark，用作 §8.1 快照的两套主题来源。
 
 ---
 
@@ -312,7 +325,7 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 | props | `controller`（必填）：`KitToastController.show(options)`，options = `{ text: string; duration?: 'short' \| 'long' = 'short'; actionText?: string }`；**组件本体是覆盖层宿主**，不持有业务消息 |
 | 事件 | `onAction(): void`（仅 `actionText` 非空）；`onDismiss(): void` |
 | 状态 | normal / pressed（action）/ disabled（无）/ loading（不适用） |
-| 尺寸档 | 底边距 `space.xl`；左右 `space.lg`；圆角 `shape.sm`；底色 `inverseSurface`、文字 `onInverseSurface`；字号 `type.body.md`；进出 180ms |
+| 尺寸档 | 底边距 `space.xl`；左右 `space.lg`；圆角 `shape.sm`；底色 `inverseSurface`、文字 `inverseOnSurface`；字号 `type.body.md`；进出 180ms |
 | 可访问性 | 出现时以 `accessibilityText` 播报一次（不打断读屏焦点）；带 action 时可聚焦；`long` 时长建议 ≥4s 以便读屏 |
 | 禁业务耦合 | 不做排队/去重策略（由 controller 决定，且本文件不定义策略）；不内置错误码文案映射 |
 
@@ -417,7 +430,7 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 
 | 既有文件 | 本文怎么用 | 不做什么 |
 |---|---|---|
-| `rules/ui-component-contracts.md` | 组件级重写仍按它的**八字段骨架**逐行填；本文 §4 提供「ArkUI 目标组件」这一格的目标形态（如 `kit/Button`） | 不替代、不改写它的字段顺序与验收点规则；不复制它的 Top50 表 |
+| `rules/ui-component-contracts.md` | 组件级重写仍按它的**八字段骨架**逐行填；本文 §4 提供「ArkUI 目标组件」这一格的目标形态（如 `kit/src/main/ets/atoms/Button.ets`） | 不替代、不改写它的字段顺序与验收点规则；不复制它的 Top50 表 |
 | `rules/ui-arkui-patterns.md` | 页面级仍按 9 模式选骨架；本文 §6.2 只声明「哪个模式由哪些 kit 组件承载」 | 不复制骨架代码、不改它的页数/覆盖率数字、不新造第 10 个模式 |
 | `rules/ui-props-mapping.md` | 属性级改写仍只查它的 `compose → arkui` 列；本文 token 的单位规则与它一致（`dp→vp`、`sp→fp`） | 不在本文重抄属性表；不发明新的 ArkUI 属性名 |
 
@@ -469,13 +482,13 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 
 ## 8 验收
 
-> 本节定义的是**目标验收**：`templates/arkui-kit/` 尚未落地，条目现在不可执行；落到仓库时按本文建 gallery 页与检查脚本，逐条转成可跑用例。**现状**：仓库里只有 `rules/ui-component-contracts.md`（Compose→ArkUI 组件契约）与 `rules/ui-arkui-patterns.md`（9 模式页面模板），kit 一行代码都没有——不要以为这些检查已经在跑。
+> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 7 / molecules 6 / organisms 6；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、19 个组件与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
 
 ### 8.1 视觉快照点
 
 快照由 `apk2hap ui-check --snapshots <dir>` 产出（默认 `out/ui-check/<bundle>`）；`--snapshots` **只写不做基线比对**，所以「快照点」= 一组命名固定的必拍画面，比对靠人工或后续工具（TBD-3）。
 
-命名：`<route>/<component>-<variant|size>-<state>-<theme>.png`，由 gallery 的 route 划分目录，文件名里的四段必须齐。
+命名：`<route>/<component>-<variant|size>-<state>-<theme>.png`，由分页 route 划分目录（`atoms` / `molecules` / `organisms` / `material` / `elevation`；旧的 `kitdemo` 作废），文件名里的四段必须齐。
 
 最小必拍集（每组件每主题都拍；全量 = 变体 × 状态全交叉，暂不作为门槛）：
 
@@ -499,11 +512,15 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 
 判据（每张）：① 两种主题都拍；② 组件边界在快照里的位置与 gallery 固定布局一致（同 route 同坐标，便于肉眼 diff）；③ 大字模式下（系统字体 200%）至少重新拍一次 Button / ListItem / TopBar 三张，确认不截断。
 
+> **elevation 档位覆盖现状（2026-12-04 登记）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但全仓调用点仅覆盖 `level1`（`organisms/Card.ets:93`、`organisms/TopBar.ets:89`）与 `level2`（`organisms/Card.ets:88`、`organisms/TopBar.ets:84`）；`level0/3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
+
+> **未验收项登记（2026-12-04）**：Spinner、Badge error 色阶、Dialog、Material 三档、HarmonyShowcase 系统组件 5 类未纳入本批实测矩阵，**不记为已验收**，留待下一批。
+
 ### 8.2 可达性用例（ui-check 能定位并点达）
 
 **硬事实（决定验收怎么写）**：`ui-check` 的 `enter` 只支持 `{"type":"start"}` 与 `{"type":"tap","x":<number>,"y":<number>}`，**没有按 id/文本定位的点击**（[src/device/ui-check.ts:1006-1022](../../../src/device/ui-check.ts)）。因此「能定位并点达」只能这样实现：
 
-1. 建一个 **gallery 页**（route 名 `kit-gallery`），每个组件放在**固定坐标的格子**里；坐标来源是同一台设备的 `hdc dump` 输出（`bounds` 字段），不是手算。
+1. 建**固定坐标的组件用例页**（route 名 `atoms` / `molecules` / `organisms` / `material`，与 demo 分页同名；旧的 `kit-gallery` / `kitdemo` 作废），每个组件放在**固定坐标的格子**里；坐标来源是同一台设备的 `hdc dump` 输出（`bounds` 字段），不是手算。
 2. 每个组件一条 route，`enter` 用上一步校准出的 `tap` 坐标；`expectKey` 指向 expect.json 里该组件的一组阈值。
 3. 判定靠 expect.json 的字段：`minNodes`、`minTextNodes`、`litPct`、`mustContainTypes`、`forbidLog`，以及动作前后 dump 的归一化 diff（字段含 `type/bounds/text/originalText/checked/selected/childCount`，[src/device/ui-check.ts:544](../../../src/device/ui-check.ts)）——**开关/分段/页签的选中变化用 `checked`/`selected` 落到 diff 里**，不要只截图看看。
 
@@ -511,15 +528,15 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 
 ```json
 [
-  { "route": "kit-gallery", "enter": null, "expectKey": "gallery-first-screen" },
-  { "route": "kit-gallery/switch", "enter": { "type": "tap", "x": 540, "y": 812 }, "expectKey": "switch-toggle" },
-  { "route": "kit-gallery/button", "enter": { "type": "tap", "x": 360, "y": 420 }, "expectKey": "button-open-dialog" }
+  { "route": "atoms", "enter": null, "expectKey": "atoms-first-screen" },
+  { "route": "atoms/switch", "enter": { "type": "tap", "x": 540, "y": 812 }, "expectKey": "switch-toggle" },
+  { "route": "atoms/button", "enter": { "type": "tap", "x": 360, "y": 420 }, "expectKey": "button-open-dialog" }
 ]
 ```
 
 ```json
 {
-  "gallery-first-screen": { "minNodes": 40, "minTextNodes": 15, "litPct": 0.98, "mustContainTypes": ["Text"], "forbidLog": [] },
+  "atoms-first-screen": { "minNodes": 40, "minTextNodes": 15, "litPct": 0.98, "mustContainTypes": ["Text"], "forbidLog": [] },
   "switch-toggle": { "minNodes": 40, "minTextNodes": 15, "litPct": 0.98, "mustContainTypes": ["Toggle"], "forbidLog": [] },
   "button-open-dialog": { "minNodes": 40, "minTextNodes": 18, "litPct": 0.98, "mustContainTypes": ["Dialog"], "forbidLog": [] }
 }
@@ -543,18 +560,18 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 
 ### 8.3 「token 里不许出现字面量」静态检查
 
-检查对象：`templates/arkui-kit/components/**/*.ets`、`templates/arkui-kit/patterns/**/*.ets`。
-白名单（唯一允许字面量的地方）：`tokens/**`、`theme/**`、`resources/**`。
+检查对象：`kit/src/main/ets/atoms/**/*.ets`、`kit/src/main/ets/molecules/**/*.ets`、`kit/src/main/ets/organisms/**/*.ets`。
+白名单（唯一允许字面量的地方）：`kit/src/main/ets/tokens/**`、`kit/src/main/ets/theme/**`。
 
 | 规则 | 正则（命中即违规） | 说明 |
 |---|---|---|
-| K1 颜色 | `#[0-9a-fA-F]{3,8}\b`、`0x[0-9a-fA-F]{6,8}\b`、`Color\.[A-Z][A-Za-z]+` | 只许 `$r('app.color.kit_…')`；`Color.Transparent` 也不许（改用 `kit.color.surface` 加透明度 token） |
+| K1 颜色 | `#[0-9a-fA-F]{3,8}\b`、`0x[0-9a-fA-F]{6,8}\b`、`Color\.[A-Z][A-Za-z]+` | 只许引用 `AppTheme.color.<角色>` 常量；不得出现色值字面量，也不得出现 `$r('app.color.…')`（`Color.Transparent` 也不许，改用 `surface` 加透明度 token） |
 | K2 尺寸/字号 | `(?<![A-Za-z0-9_$])(width|height|size|padding|margin|space|fontSize|fontWeight|borderRadius|gap)\s*[(:]\s*-?\d+(\.\d+)?` | 只许 token 或档位；`width('100%')` 走白名单 |
 | K3 动效 | `cubic-bezier\(`、`\d+\s*ms\b`、`duration\s*[(:]\s*\d+` | 只许 `motion.duration.*` 与 `motion.curve.standard` |
 | K4 透明度 | `opacity\s*[(:]\s*0?\.\d+` | 只许 `state.*` token |
-| K5 业务词 | 组件目录内的中文业务词（书、章节、收藏、播放、书架、目录、阅读、下载、缓存） | 词表维护在 `templates/arkui-kit/forbid-words.txt`，命中需在注释里写明「这是示例文案」才放行 |
+| K5 业务词 | 组件目录内的中文业务词（书、章节、收藏、播放、书架、目录、阅读、下载、缓存） | 词表维护在 kit 根 `forbid-words.txt`（随 `scripts/` 一起建，见 TBD-5），命中需在注释里写明「这是示例文案」才放行 |
 
-白名单字面量（K1-K4 都不判）：`0`、`1`、`-1`、`'100%'`、`100%`；整行含 `$r(` 的行不判 K3（token 值由资源系统给）。
+白名单字面量（K1-K4 都不判）：`0`、`1`、`-1`、`'100%'`、`100%`；纯注释行与纯类型声明行不判 K3（其中不含实际动效取值）。
 
 判据与退出码：命中 0 处 → `exit 0`；命中 ≥1 → `exit 1`，逐条输出 `file:line:rule:命中片段`；缺目录/参数错 → `exit 2`。建议落点为 `scripts/check-kit-tokens.mjs`，并配 `tests/check-kit-tokens.test.ts` 的正例/反例夹具（反例必须能红，否则是空转）。
 
@@ -575,15 +592,19 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 
 | 编号 | 事项 | 现状 | 处置 |
 |---|---|---|---|
-| D-20261203-01 | 是否确认 Material 3 为第一套风格 | **未答复** | 本文只用 M3 作默认 token 值，组件契约不含 M3 专有分支；换风格只换 token 表 + theme 映射（§3） |
+| D-20261203-01 | 是否确认 Material 3 为第一套风格 | **已确认 2026-12-04**：Material 3 为第一套风格 | 本文只用 M3 作默认 token 值，组件契约不含 M3 专有分支；换风格只换 token 表 + theme 映射（§3） |
 | TBD-1 | 系统「减少动效」开关的读取 API | 未实测 | 只经 `motionPolicy()` 适配层；适配层内部取值是实现阶段核验任务，不许在组件里直连系统接口 |
-| TBD-2 | theme provider 的具体 API（`WithTheme` / `AppStorage` / `ColorMode`） | 未实测 | 落地前做「两主题切换」最小页验证，成功后才写进实现；本文不指定 |
+| TBD-2 | theme 切换 API 的真机实测 | 未实测（现实现不用 `WithTheme` / `ColorMode`，实际用 `AppStorage` + `@StorageProp('md3.revision')`） | 阻塞点：真机两主题切换实测证据不足；补齐实测证据后才把该口径写成已证结论 |
 | TBD-3 | 视觉基线 diff | `ui-check` 只写快照不做基线比对 | 先人工比对；要自动化需另做基线比对工具，不在本文件承诺 |
 | TBD-4 | gallery 坐标与设备绑定 | `enter.tap` 用设备像素 | 换设备/换缩放必须重算坐标（§8.2 坐标纪律）；坐标与 expectKey 一起 review |
-| TBD-5 | `templates/arkui-kit/` 尚未落地 | 目录、脚本、gallery 都不存在 | 本文 §1 的路径是**建议布局**；落地时先建 tokens+theme+Button 一个纵切，再按 §6.3 顺序铺开 |
+| TBD-5 | kit 落地进度 | **kit 已 HAR 化，demo 为消费方**（`demo/oh-package.json5` → `"@arkui-kit/md3": "file:../kit"`）；`scripts/check-kit-tokens.mjs` 与 §8.3 token 检查、§8.2 ui-check 用例仍缺 | 补检查脚本与 ui-check 用例；设备侧自动验收已停（用户接管点击与样式测试） |
+| TBD-7 | HAR 化 | 包形态已建（`@arkui-kit/md3` 0.1.0），尚未发布 ohpm；`check-kit-imports` 已建，`check-kit-tokens` 未建（见 TBD-5） | 发布前确认 `kit/Index.ets` 具名导出完整、两侧 `useNormalizedOHMUrl` 均开启；发布后改按版本号依赖 |
 | TBD-6 | 组件与 Top50 的对齐关系 | 本文 15 个基础件 ≠ Top50 全量 | 每落一个 Top50 组件就在 `ui-component-contracts.md` 的「ArkUI 目标组件」格回填 `kit/<Name>`，形成单向映射 |
+| TBD-8 | 鸿蒙默认风格（HarmonyOS Design） | **未实现**：本 kit 只实现 MD3 风格；鸿蒙风格由系统组件承载（Button/Toggle/Tabs 自带样式、品牌色 `#007DFF` / `sys.color.brand`、系统圆角与动效曲线），属另一套设计语言，**不是** MD3 换色板 | 要原味鸿蒙风格应直接用系统组件；或用 kit 做第二套「包装系统组件」的实现（如 `KitButton` 内部用系统 `Button` + `ThemeControl`），属独立工作量，本轮不做 |
 
-风险提示：本文件的多处验收（§8）目前**没有被测物**——它们是落地时的门槛，不是已通过的证据。任何引用本文的交付说明都必须写明「kit 未落地，验收条目为设计目标」。
+> **实测注记**：2026-12-04 模拟器实测（OpenHarmony-7.0.0.105 / API 26，hdc 127.0.0.1:5555）：`AppTheme.elevation` 六档 `{radius,offsetY,color}` 在页面打印值与 tokens 逐档相等；同页 light/dark 切换即时生效。**CLI 侧签名不可复用 DevEco 的 keyPassword/storePassword（私有加密串），装包走 SDK 公开调试链（`OpenHarmony.p12`）现签 profile 并重绑 bundle。**
+
+风险提示：本文件的多处验收（§8）目前**没有被测物**——它们是落地时的门槛，不是已通过的证据。任何引用本文的交付说明都必须写明「kit 部分落地，验收条目为设计目标」。
 
 ---
 
@@ -600,7 +621,7 @@ gallery 页必须能一键切 light/dark，用作 §8.1 快照的两套主题来
 | M3 颜色角色（角色名，不取色值） | <https://m3.material.io/styles/color/roles>（写本文时实测 HTTP 200） |
 | M3 动效 token（standard easing `cubic-bezier(0.2, 0, 0, 1)`） | <https://m3.material.io/styles/motion/easing-and-duration/tokens-specs>（实测 HTTP 200） |
 
-关于 M3 色值与 type scale：本文件的数值取自 M3 公开规范的 role/scale 结构；**具体色值不在本文件锁定**，由 §3 的 theme 映射在落地时生成并用对比度检查（§2.1）验一遍。
+关于 M3 色值与 type scale：**色值真源 = `tokens/md3.tokens.json`**（`color.light` / `color.dark` 两段，共 **48** 个语义色，含 fixed 12 项、surfaceContainer 五级、surfaceTint），本文只固定角色名与语义、不抄色值；type scale 数值取自 M3 公开规范，对比度按 §2.1 的 WCAG 规则在 tokens 上验。
 
 
 
