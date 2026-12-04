@@ -342,3 +342,18 @@ Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
 
 demo 页第 4 节 HARMONY 展示 8 项系统能力（SymbolGlyph、bindSheet、bindContentCover、bindMenu、Navigation+NavDestination、SegmentButtonV2、Refresh、LazyForEach），源码在 `demo/HarmonyShowcase.ets`。
 它们**不属于**原子/分子/有机体三层，也不参与依赖方向守卫；能力清单与「何时用系统、何时用自研」的取舍见 [HARMONY.md](./HARMONY.md)。
+
+---
+
+## 项目来源
+
+本仓库由 `apk2hap-cli` 的设计资产拆分而来（2026-12-04），用 `git subtree split` 导出，保留了设计文件的提交历史。
+
+- 导出源分支：`apk2hap-cli` 的 `feat/arkui-kit-md3`（前缀 `templates/arkui-kit/`）
+- 已迁入：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`、`demo/`、`README.md`、`ATOMIC.md`、`HARMONY.md`
+- 另迁入规格文档：`docs/arkui-kit-spec.md`（原 `apk2hap-cli` 的 `skills/apk2hap/references/arkui-kit-spec.md`）
+
+### 待处理
+
+- 原文档指向 CLI 仓的引用（如 `../../../rules/ui-component-contracts.md`、`../../../src/device/ui-check.ts`）在新仓不再有效，需改成本仓路径或移除。
+- 原子分层守卫测试原在 CLI 的 `tests/arkui-kit-layers.test.ts`，需在本仓重建（本仓尚无测试脚手架）。

@@ -1,0 +1,4 @@
+out/
+.hvigor/
+node_modules/
+*.hap
