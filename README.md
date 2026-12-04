@@ -19,7 +19,7 @@ kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
     tokens/styles/md3.tokens.json # 唯一数值源（每个风格一张表）：颜色/圆角/间距/字号/阴影/动效/材质/透明度
     theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
     theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
-    atoms/                   # 原子（7）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar
+    atoms/                   # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
     molecules/               # 分子（6）：ListItem/EmptyState/SearchField/CardHeader/FormField/SegmentedControl
     organisms/               # 有机体（6）：TopBar/Card/SectionList/Tabs/BottomSheet/Dialog
 docs/                       # 规格、快照与证据页
@@ -265,6 +265,47 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `label` | string | `''` | 图下说明文字 |
 | `isEnabled` | boolean | true | 禁用态（变淡、不启动动画） |
 
+### 5.7 KitSwitch（`atoms/Switch.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `checked` | boolean | false | 受控开 / 关 |
+| `onLabel` / `offLabel` | string | `''` | 读屏文案：选中取 onLabel、未选中取 offLabel（不渲染） |
+| `disabled` | boolean | false | 禁用态（`state.disabledContent`） |
+| `onChange` | `(v: boolean) => void` | 空回调 | 只上报意图，回写由调用方完成 |
+
+### 5.8 KitCheckbox（`atoms/Checkbox.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `checked` | boolean | false | 受控勾选 |
+| `indeterminate` | boolean | false | 三态中间态（压过 checked，画横杠） |
+| `label` | ResourceStr | `''` | 可见标签，空串不占位 |
+| `disabled` | boolean | false | 禁用态 |
+| `onChange` | `(v: boolean) => void` | 空回调 | 中间态点击上报 `true` |
+
+### 5.9 KitRadio（`atoms/Radio.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `value` | string | `''` | 本项标识 |
+| `selectedValue` | string | `''` | 组内当前选中值（受控；同一 `selectedValue` 即为一组） |
+| `label` | ResourceStr | `''` | 可见标签，空串不占位 |
+| `disabled` | boolean | false | 禁用态 |
+| `onChange` | `(v: string) => void` | 空回调 | 上报被点中的 `value` |
+
+### 5.10 KitSlider（`atoms/Slider.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `value` | number | 0 | 受控当前值 |
+| `min` / `max` / `step` | number | 0 / 100 / 1 | 范围与步进（按 step 吸附） |
+| `disabled` | boolean | false | 禁用态 |
+| `onChange` | `(v: number) => void` | 空回调 | 拖动中连续上报 |
+| `onChangeEnd` | `(v: number) => void` | 空回调 | 松手 / 点击一次上报（持久化只认这个） |
+
+> 5.7–5.10 是 #13 增补的四个输入控件（spec §4.16）。共性：状态层叠 `onSurface`@`AppTheme.state.*`（不给整节点改透明度）、热区 ≥ 48vp、事件只上报意图。
+
 ## 6 四态矩阵
 
 | 组件 | normal | pressed | disabled | 第四态 |
@@ -275,6 +316,10 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | KitTopBar | 默认 | 返回健按下 | `backEnabled:false`（返回变淡） | `elevated:true`（level2 阴影） |
 | KitEmptyState | 默认 | —（无交互） | `isEnabled:false` | `compact:true` / `actionLabel` 非空 |
 | KitLoading | spinner | — | `isEnabled:false` | skeleton / inline |
+| KitSwitch | 关 | 轨道叠 state layer | `disabled:true`（0.38） | `checked:true`（primary 轨道） |
+| KitCheckbox | 未勾 | 晕圈叠 state layer | `disabled:true`（0.38） | `indeterminate:true`（横杠） |
+| KitRadio | 未选 | 晕圈叠 state layer | `disabled:true`（0.38） | 选中（primary 内点） |
+| KitSlider | 默认位置 | 拖动（handle state layer） | `disabled:true`（0.38） | hover（handle 状态层） |
 
 ## 7 动效与「减少动效」
 

@@ -9,10 +9,15 @@
 import { MaterialRole } from './src/main/ets/theme/AppMaterial';
 
 // v0.4.0（breaking）：契约组件 struct 与组件级枚举由 Md3* 改为 Kit*；Md3* 只剩 theme 类型别名（@deprecated，v0.5.0 起移除）。
-// ---- L2 契约组件（spec §4 的 15 个）----
+// ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 = 19 个）----
 export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
 export { KitBadge, KitBadgeTone } from './src/main/ets/atoms/Badge';
 export { KitSpinner, KitSpinnerSize } from './src/main/ets/atoms/Spinner';
+// 输入控件（#13）：状态层/禁用/动效全部取 token，热区 ≥ size.touch.min(48vp)
+export { KitSwitch } from './src/main/ets/atoms/Switch';
+export { KitCheckbox } from './src/main/ets/atoms/Checkbox';
+export { KitRadio } from './src/main/ets/atoms/Radio';
+export { KitSlider } from './src/main/ets/atoms/Slider';
 export { KitListItem } from './src/main/ets/molecules/ListItem';
 export { KitCardHeader } from './src/main/ets/molecules/CardHeader';
 export { KitEmptyState } from './src/main/ets/molecules/EmptyState';

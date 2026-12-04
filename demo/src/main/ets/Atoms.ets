@@ -1,15 +1,22 @@
 /**
- * AtomsPage —— demo 的 ATOMS 页正文（7 个原子：Text / Button / Icon / Badge / Spinner / Divider / SkeletonBar）。
+ * AtomsPage —— demo 的 ATOMS 页正文（11 个原子：Text / Button / Icon / Badge / Spinner / Divider / SkeletonBar
+ * + #13 的输入控件 Switch / Checkbox / Radio / Slider）。
  *
  * 页面壳在 entry/src/main/ets/pages/Atoms.ets（只有 @Entry），route 名 pages/Atoms。
  * 本文件属 demo 层，import kit 组件用 ../atoms/...（宿主 ets/ 下 kit 目录层级不变）。
  */
-import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitIcon, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitSkeletonBar, KitButton, KitButtonVariant } from '@arkui-kit/md3';
+import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitIcon, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitSkeletonBar, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
 export struct AtomsPage {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** #13 输入控件的受控状态（组件只上报意图，状态在这里回写）。 */
+  @State switchOn: boolean = true;
+  @State checkA: boolean = true;
+  @State checkB: boolean = false;
+  @State radioValue: string = 'a';
+  @State sliderValue: number = 40;
 
   private colors(): Md3ColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -21,7 +28,7 @@ export struct AtomsPage {
 
   build() {
     Column() {
-      DemoPageHeader({ title: 'Atoms · 7 个' })
+      DemoPageHeader({ title: 'Atoms · 11 个' })
       Scroll() {
         Column({ space: AppTheme.spacing.lg }) {
           KitText({ content: 'Text · 五档字号', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -64,6 +71,113 @@ export struct AtomsPage {
             KitSkeletonBar({ widthValue: '30%' })
           }
           .width('100%')
+
+          KitText({ content: 'Switch / Checkbox / Radio / Slider · 输入控件（#13）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          Row({ space: AppTheme.spacing.lg }) {
+            KitSwitch({
+              checked: this.switchOn,
+              onLabel: '已开启',
+              offLabel: '已关闭',
+              onChange: (v: boolean) => {
+                this.switchOn = v;
+              }
+            })
+            KitSwitch({
+              checked: true,
+              disabled: true,
+              onChange: (v: boolean) => {
+              }
+            })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          Column({ space: AppTheme.spacing.sm }) {
+            KitCheckbox({
+              checked: this.checkA,
+              label: '已选中',
+              onChange: (v: boolean) => {
+                this.checkA = v;
+              }
+            })
+            KitCheckbox({
+              checked: this.checkB,
+              label: '未选中',
+              onChange: (v: boolean) => {
+                this.checkB = v;
+              }
+            })
+            KitCheckbox({
+              checked: false,
+              indeterminate: true,
+              label: '中间态 indeterminate',
+              onChange: (v: boolean) => {
+              }
+            })
+            KitCheckbox({
+              checked: true,
+              disabled: true,
+              label: '禁用',
+              onChange: (v: boolean) => {
+              }
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+
+          Column({ space: AppTheme.spacing.sm }) {
+            KitRadio({
+              value: 'a',
+              selectedValue: this.radioValue,
+              label: '选项 A',
+              onChange: (v: string) => {
+                this.radioValue = v;
+              }
+            })
+            KitRadio({
+              value: 'b',
+              selectedValue: this.radioValue,
+              label: '选项 B',
+              onChange: (v: string) => {
+                this.radioValue = v;
+              }
+            })
+            KitRadio({
+              value: 'c',
+              selectedValue: this.radioValue,
+              label: '选项 C（禁用）',
+              disabled: true,
+              onChange: (v: string) => {
+              }
+            })
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+
+          KitText({ content: 'Slider · ' + this.sliderValue + '（min 0 / max 100 / step 1）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitSlider({
+            value: this.sliderValue,
+            min: 0,
+            max: 100,
+            step: 1,
+            onChange: (v: number) => {
+              this.sliderValue = v;
+            },
+            onChangeEnd: (v: number) => {
+              console.info('DEMO_SLIDER ' + v);
+            }
+          })
+          KitSlider({
+            value: 30,
+            min: 0,
+            max: 100,
+            step: 1,
+            disabled: true,
+            onChange: (v: number) => {
+            },
+            onChangeEnd: (v: number) => {
+            }
+          })
         }
         .width('100%')
         .padding(AppTheme.spacing.lg)
