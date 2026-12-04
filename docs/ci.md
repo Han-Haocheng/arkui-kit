@@ -1,13 +1,13 @@
 # CI 与门禁
 
-> 一句话：CI 只跑「不装 DevEco 也能判定」的十道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
+> 一句话：CI 只跑「不装 DevEco 也能判定」的十一道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
 
 ## 1. 这套 CI 是什么
 
 - 触发：`push` 与 `pull_request`；同一分支连推时取消上一轮（`concurrency.cancel-in-progress`）。
 - 运行环境：`ubuntu-latest` + Node 20（`actions/setup-node@v4`），`permissions: contents: read`（只读，不改仓、不发评论）。
-- 形状：一个 job `light-gates (no build)`，十个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
-- 耗时：本地十道全跑约 420 ms（含 10 次 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
+- 形状：一个 job `light-gates (no build)`，十一个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
+- 耗时：本地十一道全跑约 460 ms（含 11 次 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
 - 定义文件：`.github/workflows/ci.yml`；本地等价入口是 `scripts/build.sh` 的「1/4 门禁」段。
 
 | # | 门禁 | 命令 | 挡什么 | 红了怎么修 |
@@ -20,8 +20,9 @@
 | 6 | 色板生成块漂移 | `node scripts/gen-schemes.mjs --check --json` | `tokens.schemes` 与 `AppTheme.ets` 生成块不一致（改了 tokens 没重跑生成，或生成块被手改） | 跑 `node scripts/gen-schemes.mjs` 重新生成，别手改生成块 |
 | 7 | 事实页上游版本 | `node scripts/check-facts-version.mjs --json` | `docs/facts/md3-upstream-*.md` 的 `upstream:` 与 token 真源的 `upstreamVersion` 不一致（上游升级后旧事实页静默过期） | 两边一起改：事实页 front-matter + token 的 `upstreamVersion`，并同步 `tokens.hash` |
 | 8 | PR 卫生 | `node scripts/check-pr-hygiene.mjs --json` | PR body 缺 `Closes #N`/`Refs #N`；分支名不在 `^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$`；提交信息不是 conventional commit | 补 issue 关联 / 按规范重建分支名 / 改 PR 标题（squash 后它就是主干提交信息） |
-| 10 | 组件纯度 | `node scripts/check-component-purity.mjs --json` | 组件目录（`atoms`/`molecules`/`organisms`）出现风格判断：`harmony-next` 风格 id、`style()`、`AppTheme.style` / `styleId`、`curves.`、`fontFamily(`、`ImmersiveStyle.`、`uiMaterial`、`overlayMode` | 改成读 `AppTheme` 的语义入口：状态层 `AppTheme.stateLayer*`、曲线 `AppTheme.easing(name)`、材质走 `AppMaterial`、层级线/阴影走 `AppTheme.levelDividerWidth` / `levelShadow` / `dividerColorIn`；`theme/` 与 `tokens/` 是白名单（分发与数值真源本来就该出现这些词） |
 | 9 | 布局稳定性 | `node scripts/check-layout-stability.mjs --json` | 尺寸链缺宽 / 缺高的 `Stack` 里直接放 `.width('100%')` / `.height('100%')` 子节点：百分比按父尺寸解析、`Stack` 尺寸又取最大子节点，父子互决，按压多挂一层状态层就把按钮 / 菜单行 / 导航项撑大挤开邻居（#33） | 状态层 / 遮罩改 `.overlay()`（不进布局），或给 `Stack` 补确定的 `.width` / `.height` |
+| 10 | 组件纯度 | `node scripts/check-component-purity.mjs --json` | 组件目录（`atoms`/`molecules`/`organisms`）出现风格判断：`harmony-next` 风格 id、`style()`、`AppTheme.style` / `styleId`、`curves.`、`fontFamily(`、`ImmersiveStyle.`、`uiMaterial`、`overlayMode` | 改成读 `AppTheme` 的语义入口：状态层 `AppTheme.stateLayer*`、曲线 `AppTheme.easing(name)`、材质走 `AppMaterial`、层级线/阴影走 `AppTheme.levelDividerWidth` / `levelShadow` / `dividerColorIn`；`theme/` 与 `tokens/` 是白名单（分发与数值真源本来就该出现这些词） |
+| 11 | 语义色对比度 | `node scripts/check-a11y-contrast.mjs --json` | 两套风格 × 明暗的语义色对低于 WCAG 2.x 门槛：正文（onSurface/surface、onSurfaceVariant/…、onPrimary/primary、onPrimaryContainer/…、onSecondaryContainer/…、onError/error、onErrorContainer/… 等 28 对）< 4.5，大字与图形（outline/surface、primary/surface、inversePrimary/inverseSurface）< 3.0；半透明前景按 `#AARRGGBB` 合成到底色再算。也挡「token 静默变化导致已登记基线失真」和「基线条目腐烂」 | 先确认是不是取错了角色；确实是官方色缺陷就登记进 `scripts/a11y-contrast-baseline.json`（只降不升，每条带 ratio 打印）并在 issue 里裁决；修好 token 后删对应条目，并可给门禁加 `--strict` 改回硬红 |
 
 ## 2. 能挡住什么
 
@@ -34,6 +35,7 @@
 - **事实页过期**：上游版本升了、token 的 `upstreamVersion` 改了，但 `docs/facts/` 里的官方值页没跟上。
 - **PR 卫生**：没有 issue 关联的 PR、野分支名、`update` 这类无法回溯的提交信息。
 - **布局稳定性**：不确定尺寸的 `Stack` 里放按百分比撑满的子节点。这类写法在静态上就能判定「父子尺寸互决」，是 #33（按压把按钮撑开、挤走邻居）的成因形状。
+- **语义色对比度**：两套风格 × 明暗的语义色对（前景/底）低于 WCAG 2.x 门槛 —— 正文 4.5、大字与图形 3.0。它把「换风格不降级」里唯一能静态判定的那一半变成 red/green：harmony-next 用半透明前景（`#AARRGGBB`）表达层级，不合成直接算会得到假绿，脚本先合成再算。装饰性色（`outlineVariant` 分割线、`scrim`、`shadow`、`transparent`）跳过并打印理由。
 - **组件纯度**：组件目录里出现风格 id 判断 / `style()` / `curves.` 直连 / `uiMaterial` 直连 / `overlayMode` 判断。这类写法会让「换风格 = 换 token 表」的抽象在多套风格下失效：差异会散到 36 个文件里，再收口就得回滚组件。
 
 ## 3. 挡不住什么（重要）
@@ -44,7 +46,7 @@
 - **材质与动效观感**：blur / elevation 实际投影、三档 MATERIAL 的视觉差、动效曲线手感。
 - **token 数值本身是否正确**：门禁 1 只校验「当前数值 == 记录的 sha256」，不校验它等不等于 MD3 官方 spec；门禁 7 只校验**版本锚**一致，不校验页内每个数字。数值对不对靠 `docs/facts/` 对拍与真机看。
 - **配置语义**：`module.json5` / `main_pages.json` 能解析 ≠ 页面注册正确、权限声明合法。
-- **无障碍与性能**：contrast、TalkBack 朗读、帧率与首帧 —— 需设备实测。
+- **无障碍与性能**：TalkBack 朗读顺序、触控热区（≥48vp）、色弱与低视力下的实际可读性、帧率与首帧 —— 需设备实测。门禁 11 只算 **token 层的语义对**，算不出「真实渲染时后面是什么」：叠加层、模糊材质后的背景、图片底、渐变上的文字都不在它能力范围内。
 
 结论：**CI 绿只代表「形态没烂」，不代表「能跑、好看、对」**。构建与观感仍然必须本地 `scripts/build.sh` + 真机/模拟器过一遍（PR 模板里是硬勾选项）。
 
@@ -61,9 +63,10 @@ node scripts/check-facts-version.mjs --json
 node scripts/check-pr-hygiene.mjs --json
 node scripts/check-layout-stability.mjs --json
 node scripts/check-component-purity.mjs --json
+node scripts/check-a11y-contrast.mjs --json
 ```
 
-十条都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
+十一道都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
 
 想看本仓现状（组件清单与数量、层序、token 档数、色角色数、风格列表、版本号）时跑 `node scripts/facts-report.mjs`（或 `--json`）——**现算，不落快照**。
 
@@ -104,7 +107,7 @@ node scripts/check-component-purity.mjs --json
 - `upstream:` 必须等于默认风格 token 表的 `upstreamVersion`（当前是 `material-web@v0_192`）。
 - 它只保证「锚一致」，不保证页内每个数值正确；数值正确靠取证时贴官方原文与年份日期。
 
-## 6. 当前状态（2026-12-04 实测，九道）
+## 6. 当前状态（2026-12-05 实测，十一道）
 
 - 门禁 1：PASS（token hash 与 `tokens.hash` 一致，version 0.6.0）。
 - 门禁 2：PASS（kit / demo 导入无越界）。
@@ -115,7 +118,9 @@ node scripts/check-component-purity.mjs --json
 - 门禁 7：PASS（事实页 `upstream: material-web@v0_192` == token `upstreamVersion`）。
 - 门禁 8：PASS（本地模式：分支名 docs/conventions-facts 合规、提交首行合规）。
 - 门禁 9：PASS（36 个 `.ets`，0 处「无确定尺寸 Stack + 100% 子节点」；修 #33 之前的基线是 4 处：`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail`）。
-- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。
+- 门禁 10：PASS（33 个 `.ets`、9 条规则、`theme/` 与 `tokens/` 白名单，0 处风格判断）。
+- 门禁 11：PASS（2 风格 × 明暗 = 4 槽位 × 28 对 = 112 项，`fail=0 known=7 skipped=4`；md3 全绿，harmony-next 的 7 条官方色缺口登记在 `scripts/a11y-contrast-baseline.json`，`--strict` 下 exit 1）。
+- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。#54 实测——把 md3 `light.onSurface` 改成 `#FFFFFF` → 门禁 11 rc=1 并逐条打印 `md3/light onSurface/surface ratio=1.05 < 4.5` 等 6 对；`git checkout --` 还原 → rc=0、`fail=0 known=7`（token 文件 `git diff` 干净）。
 
 ## 7. 升级路径：接 self-hosted runner 做真构建
 
@@ -126,7 +131,7 @@ GitHub-hosted runner 上装 DevEco SDK 不现实（体积大、许可与网络�
 3. 门禁分档：`pull_request` 只跑 `light-gates` + 构建 + lint-arkts；`push` 到 main 追加完整用例与 HAR 打包。
 4. 缓存：把 `~/.hvigor` 与各模块的 `oh_modules` 做成持久目录（self-hosted runner 天然保留），避免每次重新拉依赖。
 5. 串行化：构建机会被并发抢占，给 build job 加 `concurrency` 或 runner 侧锁，避免同时跑 hvigor。
-6. 分支保护把新 job 加进必需检查；旧的九道轻门禁继续保留（便宜、快、失败定位准）。
+6. 分支保护把新 job 加进必需检查；旧的十一道轻门禁继续保留（便宜、快、失败定位准）。
 
 真机构建之外还想跑视觉回归，就再往上一档：把 `apk2hap ui-check` 之类的截图比对挂到 self-hosted runner 上（需设备或模拟器 + 固定分辨率）。那一步才真正覆盖「材质 / 动效观感」，GitHub-hosted runner 永远做不到。
 

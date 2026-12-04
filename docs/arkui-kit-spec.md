@@ -72,6 +72,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 - 色值只在 `kit/src/main/ets/tokens/styles/md3.tokens.json`（`color.light` / `color.dark` 两段）出现；组件经 `AppTheme` 常量消费（如 `AppTheme.color.primary`），组件内不出现色值字面量、也不出现 `$r('app.color.…')`。
 - 对比度按 WCAG 2.1 AA：正文 ≥4.5:1，大字（≥18.66fp 粗体 / ≥24fp）与非文本 UI ≥3:1；两套主题各自成立，不靠「暗色下差不多」放过。
+  - 其中 **token 层**由第 11 道门禁 `scripts/check-a11y-contrast.mjs` 机械判定（28 组语义对 × 2 风格 × 明暗）：md3 明暗全绿；harmony-next 官方色有 7 个槽位不达 AA，逐条登记在 `scripts/a11y-contrast-baseline.json`（只降不升的棘轮），裁决见 issue #54。真实渲染背景（叠加层 / 模糊材质 / 图片底）与 TalkBack 仍只能人测。
 - 不新增「品牌色」「渐变」类 token：需要渐变时由调用方在容器上叠加，组件不内置。
 
 ### 2.2 圆角（shape）
@@ -275,7 +276,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 2) `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 追加 id；
 3) `tokens.hash` 追加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
 4) `kit/src/main/ets/theme/AppTheme.ets`：加该风格的 `export const <STYLE>_COLOR` + 各段常量（参照 `scripts/gen-harmony-next-tokens.mjs` 的生成块），`KitStyleId` 加 id，`STYLE_IDS` 加 id，`AppTheme.color/radius/spacing/typography/elevation/motion/material/state` getter 按 `AppTheme.style` 分发；
-5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `tokens.hash`，跑九道门禁 + `bash scripts/build.sh`；
+5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `tokens.hash`，跑十一道门禁 + `bash scripts/build.sh`；
 6) **`atoms|molecules|organisms` 必须 0 行改动**——这是「换风格 = 换 token 表」的判据。
 
 ### 3.2 两风格差异表（`md3` vs `harmony-next`）
