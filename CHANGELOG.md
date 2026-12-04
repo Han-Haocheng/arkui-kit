@@ -10,6 +10,12 @@
 
 ### Changed
 
+- **第 15 道门禁对拍 spec §4 契约（#88，Closes #88）**：`docs/arkui-kit-spec.md` 的 §4 是此前唯一没有门禁守的契约，实测已漂移（§1 写 28 个组件而实际 32；§4.0 声明 `size` 档位而全仓 `@Prop size` = 0；§4.1 写 `text` / `disabled` / `onClick` 而源码是 `label` / `isEnabled` / `onTap`）。本笔把它变成可判的，**仍是 16 道**（扩展第 15 道，不新增第 17 道）。
+  - **spec 加 §0.1 实现状态登记表**：33 行（32 个 `implemented` + `KitToast` 一行 `planned` 指向 #90），支持组件级与字段级登记；`planned` 缺 issue 即红。
+  - **`scripts/check-variant-map.mjs` 加 spec 段**：解析 §4 各节的 `props` / `事件` 两行（§4.16–§4.20 是行表）与 `docs/api/kit-*.md` 的 props / slot / 事件（第 12 道保证它是源码的逐字节投影）对账——已实现必须集合相等，未落地必须在 §0.1 标 `planned` + issue；失败点名「组件、字段、哪一侧」；§0.1 与 §4 双向覆盖、同一组件两张表也红。
+  - **spec 自己先变绿**：§1 与 §4 标题改 **32** 个组件；§4.0 删掉不存在的 `size` 档位（改成「尺寸由各组件档位 props + token 决定，通用 size 未落地」）；§4.1–§4.19 的 props / 事件两行逐字对齐源码；§4.16 收敛成 Checkbox / Radio（Switch / Slider 只在 §4.12 / §4.13 各一张表）；新增 §4.20 补齐 7 个此前未单列的组件（Text / Icon / Divider / SkeletonBar / CardHeader / FormField / SectionList）；Toast 标 `planned` 并指向 #90。
+  - **三条变异真跑**：改 §4.1 的 `label`→`text`、删 §0.1 的 `KitToast` planned 行、新增一条无 issue 的 planned 行，分别 rc=1 且逐条点名；还原后 `PASS spec: components=33 fields=171 planned=1 fail=0`。不动 `kit/`、不改 API、不 bump 版本（仍 0.15.0）。
+
 - **门禁 8 扩展「`!` ⇔ `### Breaking`」双向对账（#86，Closes #86）**：`COMMIT_RE` 里 `!` 是可选的，所以「破坏性只由 `!` 表达」此前只是一句**无法判定的文档声明**（`#71` 的 `refactor(kit)!:` 全靠人自觉）。本笔把它变成能判的门禁，**仍是 16 道**（扩展第 8 道，不新增第 17 道）。
   - **裁决维持现状（不加 `breaking/` 前缀）**：squash-only（ADR 0002）后分支名在合并时被删除，加前缀等于造一个「合并即消失」的第二真源；`breaking` 语义已有两个存活载体——`CHANGELOG.md` 的 `### Breaking` 与 `.github/labels.yml` 的 `breaking` 标签。`CONTRIBUTING.md` §2 补一条「分支前缀只标改动类型、不承载 breaking」，并写明 `#71` 的 `refactor/remove-md3-aliases` + `refactor(kit)!:` 是正确形态、不是妥协。
   - **新增判据 `breaking-bang`（local 模式）**：`BREAKING_RE = /^(feat|fix|refactor|docs|ci|chore|perf|test)(\(.+\))?!: .+/` 对上 HEAD 的 `CHANGELOG.md`——`git diff --unified=0 origin/main...HEAD -- CHANGELOG.md` 取新侧增行行号，`### Breaking` 段由标题解析（下一个一至四级标题即结束，围栏代码内的标题不算，标题行与空行不算实质性增行）；两侧只偏一边就 `addCheck('breaking-bang', false, …)` 并点名缺哪边，两边都无或两边都有才绿。判据不建在 `breaking` 标签上：标签人工打、忘打即静默绿。

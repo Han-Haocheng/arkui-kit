@@ -52,6 +52,8 @@ node "$REPO_ROOT/scripts/check-a11y-touch.mjs"
 node "$REPO_ROOT/scripts/check-release.mjs"
 # 变体映射表门禁（第 15 道）：docs/variants.md 的组件行必须与 atoms/molecules/organisms 的 export struct 枚举完全一致
 # （多一行 / 少一行 / 改名都红），且「MD3 对应 / harmony-next 差异 / 限制或只能人测项」三列非空。
+# 同笔的 spec 段（#88）把 docs/arkui-kit-spec.md §4 的 props / 事件两行与 docs/api（源码投影）对账，
+# 未落地的组件或字段必须在 §0.1 登记 planned + issue。
 node "$REPO_ROOT/scripts/check-variant-map.mjs"
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。

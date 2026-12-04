@@ -22,11 +22,53 @@
 | 颜色角色集 | §2.1 20 角色，组件消费最小集 | `kit/src/main/ets/tokens/styles/md3.tokens.json` **48** 语义色 + shadow/transparent（每段 50 键） | 包内 tokens 为超集，对外只经 `AppTheme.color.*` 暴露 §2.1 的 20 个角色 |
 | tokens 权威档位 | 官方 v0_192：typescale 15 档 + tracking、motion 16 档 + 10 easing、state 四态、elevation key shadow | 已逐档对齐（#12）：`tokens/md3.tokens.json` + `AppTheme` + 本文 §2.4/§2.6/§2.7/§2.8 + README §4.4–§4.6 四处同口径 | 已收口 |
 
+### 0.1 实现状态登记表（第 15 道门禁守）
+
+> 口径：§4 各节的 `props` / `事件` 两行是**契约本体**——字段名必须与源码逐字一致（源码侧以 `docs/api/kit-*.md` 为投影，第 12 道门禁保证它与 `@Prop` / `@BuilderParam` / 回调逐字节对得上）；
+> 尚未落地的组件或字段先在本表登记 `planned` 并给出 issue，否则不许出现在这两行里。门禁失败会点名「组件、字段、哪一侧」。
+> 「字段」列写 `全部` 表示整组件登记；字段级登记只用于单点缺口（例如某个 prop 还没实现）。
+
+| 组件 | 字段 | 状态 | issue | 依据 |
+|---|---|---|---|---|
+| `KitButton` | 全部（§4.1） | implemented | — | §4.1 · `docs/api/kit-button.md` |
+| `KitCard` | 全部（§4.2） | implemented | — | §4.2 · `docs/api/kit-card.md` |
+| `KitListItem` | 全部（§4.3） | implemented | — | §4.3 · `docs/api/kit-list-item.md` |
+| `KitDialog` | 全部（§4.4） | implemented | — | §4.4 · `docs/api/kit-dialog.md` |
+| `KitBottomSheet` | 全部（§4.5） | implemented | — | §4.5 · `docs/api/kit-bottom-sheet.md` |
+| `KitTabs` | 全部（§4.6） | implemented | — | §4.6 · `docs/api/kit-tabs.md` |
+| `KitSearchField` | 全部（§4.7） | implemented | — | §4.7 · `docs/api/kit-search-field.md` |
+| `KitEmptyState` | 全部（§4.8） | implemented | — | §4.8 · `docs/api/kit-empty-state.md` |
+| `KitSpinner` | 全部（§4.9） | implemented | — | §4.9 · `docs/api/kit-spinner.md` |
+| `KitToast` | 全部（§4.10） | planned | #90 | §4.10；`kit/` 无实现 |
+| `KitBadge` | 全部（§4.11） | implemented | — | §4.11 · `docs/api/kit-badge.md` |
+| `KitSwitch` | 全部（§4.12） | implemented | — | §4.12 · `docs/api/kit-switch.md` |
+| `KitSlider` | 全部（§4.13） | implemented | — | §4.13 · `docs/api/kit-slider.md` |
+| `KitSegmentedControl` | 全部（§4.14） | implemented | — | §4.14 · `docs/api/kit-segmented-control.md` |
+| `KitTopBar` | 全部（§4.15） | implemented | — | §4.15 · `docs/api/kit-top-bar.md` |
+| `KitCheckbox` | 全部（§4.16） | implemented | — | §4.16 · `docs/api/kit-checkbox.md` |
+| `KitRadio` | 全部（§4.16） | implemented | — | §4.16 · `docs/api/kit-radio.md` |
+| `KitSnackbar` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-snackbar.md` |
+| `KitTooltip` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-tooltip.md` |
+| `KitMenu` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-menu.md` |
+| `KitChip` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-chip.md` |
+| `KitNavigationRail` | 全部（§4.18） | implemented | — | §4.18 · `docs/api/kit-navigation-rail.md` |
+| `KitNavigationBar` | 全部（§4.18） | implemented | — | §4.18 · `docs/api/kit-navigation-bar.md` |
+| `KitProgress` | 全部（§4.18） | implemented | — | §4.18 · `docs/api/kit-progress.md` |
+| `KitDrawer` | 全部（§4.19） | implemented | — | §4.19 · `docs/api/kit-drawer.md` |
+| `KitSideSheet` | 全部（§4.19） | implemented | — | §4.19 · `docs/api/kit-side-sheet.md` |
+| `KitText` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-text.md` |
+| `KitIcon` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-icon.md` |
+| `KitDivider` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-divider.md` |
+| `KitSkeletonBar` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-skeleton-bar.md` |
+| `KitCardHeader` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-card-header.md` |
+| `KitFormField` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-form-field.md` |
+| `KitSectionList` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-section-list.md` |
+
 ## 1 分层与依赖方向
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 28 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度 + #28 增补的 2 个抽屉与侧板）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **32 个基础组件**（§4.1–§4.19 的 25 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 是 planned，见 §0.1）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
@@ -38,7 +80,7 @@
 - **H1 无字面量**：L2/L3 内不得出现颜色/尺寸/字号/时长/曲线字面量，只能引用 token（白名单见 §8.3）。
 - **H2 无业务字段**：props 里不得出现数据模型、URL、路由名、埋点名、存储键；文案与图标由调用方以通用类型传入。
 - **H3 无全局状态**：组件不写 AppStorage/Preferences/网络，不持有跨页状态；状态只能由 props 传入或用组件内部临时态（如按压、展开）。
-- **H4 尺寸只走档位**：不提供任意像素入参；尺寸由 `size` 档位（sm/md/lg）决定，值来自 token。
+- **H4 尺寸只走档位**：不提供任意像素入参；尺寸由各组件的档位 props（`spinnerSize` / `boxHeight` / `iconSize` 等）与 token 档位决定。**通用 `size` 档位本版未落地**——全仓 `@Prop size` = 0（2026-12-04 实测，见 §0.1）；§4 各节的「尺寸档」行只写取值口径（token 组合），不隐含同名 prop。
 
 **H1+H4 的直接后果**：调用方无法「传一个 13 号字」，只能选档位；需要新尺寸时改 tokens 而不是在页面里写数。
 
@@ -350,126 +392,129 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ---
 
-## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件 + #14 增补 4 个反馈与菜单 + #15 增补 3 个导航与进度 + #28 增补 2 个抽屉与侧板 = 28 个）
+## 4 组件清单与契约（32 个：§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子；§4.10 Toast 为 planned）
 
 ### 4.0 统一约定
 
 - **props 记法**：`name: type = default`；默认值必须是 token 或字面枚举，禁止「调用方不传就塌」的可选结构。必填项在表内以 **粗体名字** 标记。
+- **契约两行与源码同源**：每节的 `props` / `事件` 两行是第 15 道门禁的判定对象——字段名必须等于源码（`@Prop` / `@BuilderParam` / 回调），未落地的先在 §0.1 登记 `planned` 并指向 issue，否则不许写进这两行。
 - **`@Link` / `@ObjectLink` 不在 props 记法内**：这两类装饰器的官方口径是「禁止本地初始化、父组件必传」，与上一条的 `name: type = default` 互斥，因此**不提供**带它们的 prop（§1 规范条款 N1）。要开例外必须先改 `docs/decisions/0008-unidirectional-binding-only.md`（marker 行改判或新增 ADR 收窄它）**再改本节**；门禁 12 会拦「源码有 `@Link` 而 ADR 仍写 `binding: unidirectional`」。
 - **事件**：统一 `on<Verb>`，回调参数只给通用类型（string / number / enum / 用户回传的 opaque 值），不把内部对象暴露出去。事件必须可空且缺省不挂手势/不订阅。
 - **状态**：固定四态子集 `normal / pressed / disabled / loading`；组件可按需裁掉 `loading`，但**不得自造第六种状态名**。
-- **尺寸档**：`size: 'sm' | 'md' | 'lg' = 'md'`，值取 §2.9；不提供任意像素入参（H4）。
+- **尺寸档**：本版**不提供**通用 `size: 'sm' | 'md' | 'lg' = 'md'` prop（全仓 `@Prop size` = 0）；尺寸由各组件的档位 props 与 §2.9 的 token 决定。各节「尺寸档」行只描述取值口径，不隐含同名 prop；H4 的「不给任意像素入参」约束不变。
 - **可访问性四基线**（每个组件都要过）：① 触控区 ≥ `size.touch.min`(48vp)，视觉尺寸可小、热区必须外扩；② 图标按钮/纯图标元素必须有 `accessibilityText`；③ 可交互元素可被读屏聚焦，顺序与视觉顺序一致；④ 文案走 fp 字号，支持系统字体放大到 200% 不截断（必要时两行）。
 - **禁业务耦合**：props/事件里不得出现业务词汇（书、章节、收藏、播放、省电…）、路由名、埋点名、存储键、网络句柄；组件不得读写 AppStorage/Preferences/网络/文件；组件不得内置页面跳转。
 
-### 4.1 Button（按钮）
+### 4.1 Button（按钮，`KitButton`）
 
 | 字段 | 值 |
 |---|---|
-| props | `text: string = ''`；`icon?: ResourceStr`；`variant: 'filled' \| 'tonal' \| 'outlined' \| 'text' \| 'elevated' = 'filled'`；`size: 'sm' \| 'md' \| 'lg' = 'md'`；`loading: boolean = false`；`disabled: boolean = false`。`text` 与 `icon` 同时为空 → 渲染期 FAIL（不静默出空按钮） |
+| props | `label: string = ''`；`variant: KitButtonVariant = KitButtonVariant.Filled`；`isEnabled: boolean = true`；`loading: boolean = false`；`fullWidth: boolean = false` |
 | 变体 | 五档：`filled` / `tonal` / `outlined` / `text` / `elevated`（0.9.0 新增，#38）。`elevated` 官方口径 = 容器 `surfaceContainerLow`、文字 `primary`、无描边。枚举 `KitButtonVariant.Elevated = 4` 追加在末尾，既有四档数值不动 |
-| 事件 | `onClick(): void`；`onLongPress?: () => void`（缺省不挂手势，避免抢占 onClick） |
+| 事件 | `onTap: () => void` |
 | 状态 | normal / pressed（状态层 `state.pressed`，120ms）/ disabled（内容 0.38、容器 0.12，不派发事件）/ loading（保留原宽度，内置 16vp 转圈，不派发点击） |
 | 尺寸档 | sm=`size.control.sm` / md=`size.control.md` / lg=`size.control.lg`；横向内边距 `space.md`/`space.lg`/`space.xl`；圆角 `shape.full` |
 | 阴影 | 官方五变体按**交互态**取档（取证见 `docs/facts/md3-button-elevation-and-outline.md` §1）：`filled` / `tonal` rest 0、hover 1、pressed 0；`outlined` / `text` 全程零阴影；`elevated` rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0。本版只给 `elevated` 挂 `.shadow()`（全文件单处调用），非 elevated 与 disabled 走 `elevation.level0` 零阴影档；阴影色取 `md-sys-color-shadow` 按官方 `opacity: .3` 预乘的值（`AppTheme.elevation.levelN.color`），无裸色值 / 裸数字。**注意本仓 `level1` 与 `level2` 同值**（radius 2 / offsetY 1 / `#4D000000`），hover 的 2↔1 切换肉眼不可见；触屏无 hover 时 `elevated` 与 `filled` 只差一层 1 档弱阴影。`.shadow()` 不参与 ArkUI 测量，`check-layout-stability` 仍 PASS |
 | 可访问性 | 触控区 ≥48（sm 档外扩）；`accessibilityText` 缺省取 `text`；disabled 仍要可被读屏说明原因（`accessibilityDescription`） |
 | 禁业务耦合 | 不得内置图标语义（如自动加「收藏」星）、不得内含路由、不得按业务状态改变文案 |
 
-### 4.2 Card（卡片容器）
+### 4.2 Card（卡片容器，`KitCard`）
 
 | 字段 | 值 |
 |---|---|
-| props | `elevation: 0 \| 1 \| 2 \| 3 = 1`；`shape: 'md' \| 'lg' = 'md'`；`padding: 'none' \| 'sm' \| 'md' \| 'lg' = 'lg'`；`clickable: boolean = false`；`selected: boolean = false`；内容由尾随 `@Builder` 槽注入（**内容不通过 props 传**） |
-| 事件 | `onClick?: () => void`；`onLongPress?: () => void`（仅 `clickable=true` 生效） |
+| props | `variant: KitCardVariant = KitCardVariant.Filled`；`isEnabled: boolean = true`；`selected: boolean = false`；`accessibilityLabel: string = ''`；`content: @BuilderParam` |
+| 事件 | `onTap: () => void` |
 | 状态 | normal / pressed（叠加 `state.pressed`）/ disabled（`clickable=false` 且 `disabled=true` 时降透明）/ selected（描边 `primary` 1vp 或容器换 `primaryContainer`） |
 | 尺寸档 | 宽度由父容器决定（`'100%'`），不设档位；内边距走 `space` 档；圆角 `shape.md`/`shape.lg` |
 | 可访问性 | `clickable=true` 时整卡为单一焦点，`accessibilityGroup(true)` 合并内部文本；`selected` 不新造控件语义：用 `accessibilityDescription` 说明「已选中」，且整卡仍只占一个焦点位 |
 | 禁业务耦合 | 内容槽只收 UI；不得内置封面/封面比例/行数截断策略；不得内置点击跳转 |
 
-### 4.3 ListItem（列表行）
+### 4.3 ListItem（列表行，`KitListItem`）
 
 | 字段 | 值 |
 |---|---|
-| props | `title: string`（必填）；`subtitle?: string`；`leading?: ResourceStr`（图标）；`trailing: 'none' \| 'chevron' \| 'text' \| 'slot' = 'none'`；`trailingText?: string`；`selected: boolean = false`；`divider: boolean = true`。**不提供行高入参**（固定 `size.row.md`） |
-| 事件 | `onClick?: () => void`；`onLongPress?: () => void` |
+| props | `title: string = ''`；`subtitle: string = ''`；`trailing: string = ''`；`showChevron: boolean = true`；`showDivider: boolean = true`；`isEnabled: boolean = true`；`selected: boolean = false` |
+| 事件 | `onItemTap: () => void` |
 | 状态 | normal / pressed（整行状态层）/ disabled / selected |
 | 尺寸档 | 行高 `size.row.md`(48)，两行文本时自动到 `size.row.md + space.lg`；左右内边距 `space.lg`；图标 `size.icon.md` |
 | 可访问性 | 整行一个焦点；`accessibilityText` 拼接 title + subtitle（读屏不要读两遍）；trailing 为 'chevron' 时不朗读箭头 |
 | 禁业务耦合 | **不画分隔线以外的东西**：分隔线由父 List 承载（既有契约已定，见 §7-⑤）；不得内置收藏/删除等业务动作；不得内置图片加载 |
 
-### 4.4 Dialog（对话框）
+### 4.4 Dialog（对话框，`KitDialog`）
 
 > **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `UltraThick`，材质在官方 `@CustomDialog` 载体上自动生效（`CustomDialogControllerOptions.systemMaterial`，§3.3）。实际 props 以 `kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
-| props | **`controller`（必填）**：由 kit 提供的 `KitDialogController`（`open/close`）；**不提供 `show: boolean`**（受控布尔不可直译，既有契约已判，见 §7-③）；`title?: string`；`text?: string`；`body?`：`@Builder` 槽；`confirmText: string = '确定'`；`dismissText: string = '取消'`；`confirmEnabled: boolean = true`；`dismissible: boolean = true`（返回键/点遮罩） |
-| 事件 | `onConfirm(): void`；`onDismiss(): void`；`onCancel(): void`（点遮罩单独上报，便于区分「取消」与「关闭」） |
+| props | `visible: boolean = false`；`title: string = ''`；`message: string = ''`；`confirmLabel: string = '确定'`；`cancelLabel: string = '取消'` |
+| 事件 | `onConfirm: () => void`；`onCancel: () => void` |
 | 状态 | normal / pressed（按钮内）/ disabled（`confirmEnabled=false`）/ loading（确认键可置 loading，防重复提交） |
 | 尺寸档 | 宽度取屏宽 - `space.2xl`×2，最大 512vp；内边距 `space.xl`；圆角 `shape.lg`；遮罩 `scrim` |
 | 可访问性 | 打开时焦点进入弹窗、关闭后焦点回到触发元素；标题为 `accessibilityText` 根；返回键等价 `dismissible`；`dismissible=false` 时不得靠手势关闭 |
 | 禁业务耦合 | 不得内置「确认后调接口/写库」；文案全部由调用方传；不得内置颜色/主题选择器业务 |
 
-### 4.5 BottomSheet（半模态）
+### 4.5 BottomSheet（半模态，`KitBottomSheet`）
 
 > **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thick`，材质在真 `bindSheet` 上自动生效（`SheetOptions.systemMaterial`，§3.3）。实际 props 以 `kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
-| props | **`controller`（必填）**：`KitSheetController`；**`detent: 'medium' \| 'large' = 'medium'`（只两档）**；`title?: string`；`startAction?: ResourceStr`；`endAction?: ResourceStr`；`gesturesEnabled: boolean = true`；`content`：`@Builder` 槽（必填） |
-| 事件 | `onOpen(): void`；`onClose(): void`；`onDetentChange(d: 'medium' \| 'large'): void`；`onAction(kind: 'start' \| 'end'): void` |
+| props | `visible: boolean = false`；`title: string = ''`；`content: @BuilderParam` |
+| 事件 | `onClose: () => void` |
 | 状态 | normal / pressed（头部动作）/ disabled（动作不渲染） / loading（头部动作可置 loading） |
 | 尺寸档 | 高度只有 medium（约 50% 屏高）与 large（约 90%），**不承诺中间 detent**；圆角 `shape.xl`；顶部拖拽条 `space.xs` 高；内边距 `space.lg` |
 | 可访问性 | 打开后焦点进面板；`gesturesEnabled=false` 时仍必须能通过返回键/关闭按钮退出（可达性兜底）；头部动作必须有 `accessibilityText` |
 | 禁业务耦合 | 不承接跨弹层队列/仲裁、不做窗口级注册表（既有契约判定不可自动，见 §7-④）；不得内置媒体控制、歌词、画布 |
 
-### 4.6 Tabs（页签容器）
+### 4.6 Tabs（页签容器，`KitTabs`）
 
 > **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thin`，材质设在 `barFloatingStyle.systemMaterial` 并自动生效，且 `BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件必须同时满足（§3.3）。
 
 | 字段 | 值 |
 |---|---|
-| props | **`tabs: Array<{ key: string; label: string }>`（必填）**；`index: number = 0`（受控）+ `onIndexChange` 回调；`scrollable: boolean = true`；`barMode: 'fixed' \| 'scrollable' = 'scrollable'`；`badge?: Record<string, number \| 'dot'>`（按 key） |
-| 事件 | `onIndexChange(index: number): void` |
+| props | `tabs: string[] = []`；`activeIndex: number = 0`；`boxHeight: number = 360`；`content: @BuilderParam` |
+| 事件 | `onTabChange: () => void` |
 | 状态 | normal / pressed（页签按压）/ disabled（`tabs[i].disabled` 时该页签禁点）/ loading（页内容 loading 由内容槽自己负责，不在 Tabs 内） |
 | 尺寸档 | 条高 `size.tab`(48)；页签字号 `type.label.lg`；横向内边距 `space.lg`；指示条 `shape.full` + `primary` |
 | 可访问性 | 每个页签可聚焦、`accessibilityText` 含 label；选中用 `accessibilitySelected` 类语义（不得只靠颜色）；Badge 数字并入页签朗读 |
 | 禁业务耦合 | 页签数据必须由调用方给（不写死数组）；不得内置「按业务缓加载」策略；不得在 Tabs 内做数据拉取 |
 
-### 4.7 SearchBar（搜索栏）
+### 4.7 SearchBar（搜索栏，`KitSearchField`）
 
 | 字段 | 值 |
 |---|---|
-| props | `placeholder: string = ''`；`value: string = ''`；`showCancel: boolean = true`；`cancelText: string = '取消'`；`autoFocus: boolean = false`；`maxLines: 1`（固定） |
-| 事件 | `onChange(value: string): void`；`onSubmit(value: string): void`；`onCancel(): void`；`onClear(): void` |
+| props | `placeholder: string = '搜索'`；`value: string = ''`；`isEnabled: boolean = true` |
+| 事件 | `onChange: () => void`；`onSubmit: () => void`；`onClear: () => void` |
 | 状态 | normal / focused（描边 `primary`，**用 outline 而不是新状态名**）/ disabled / loading（右侧可换转圈，用于远端联想） |
 | 尺寸档 | 高 `size.control.lg`(48)；圆角 `shape.full`；内边距 `space.lg`；字号 `type.body.lg` |
 | 可访问性 | `accessibilityText` = placeholder；输入框有 `accessibilityDescription` 说明可清空；取消按钮触控区 ≥48 |
 | 禁业务耦合 | 不做防抖（防抖在调用方）、不做历史记录、不做高亮（高亮属页面逻辑）；不内置语音 |
 
-### 4.8 EmptyState（空态）
+### 4.8 EmptyState（空态，`KitEmptyState`）
 
 | 字段 | 值 |
 |---|---|
-| props | `icon?: ResourceStr`；`title: string`（必填）；`description?: string`；`actionText?: string`（有则渲染按钮，无则整块不占位） |
-| 事件 | `onAction(): void`（仅 `actionText` 非空时有效） |
+| props | `title: string = ''`；`description: string = ''`；`iconText: string = '◌'`；`actionLabel: string = ''`；`compact: boolean = false`；`isEnabled: boolean = true` |
+| 事件 | `onAction: () => void` |
 | 状态 | normal / pressed（action 按钮）/ disabled（无 action 即无）/ loading（不适用，LOADING 用 4.9） |
 | 尺寸档 | 图标 `size.icon.lg`(32)；标题 `type.title.md`；描述 `type.body.sm`；上下留白 `space.3xl`；宽度 `'100%'` |
 | 可访问性 | 整块作为一个 `accessibilityGroup`，标题为朗读入口；无 action 时不产生可聚焦节点 |
 | 禁业务耦合 | 不得内置「重试/刷新」网络语义（`onAction` 是通用回调）；不得按业务写死文案 |
 
-### 4.9 Loading（加载指示）
+### 4.9 Loading（加载指示，`KitSpinner`）
 
 | 字段 | 值 |
 |---|---|
-| props | `size: 'sm' \| 'md' \| 'lg' = 'md'`（16/24/32vp）；`text?: string`（有则下方带一行 `type.body.sm`）；`mode: 'inline' \| 'overlay' = 'inline'`；`overlay` 时带 `scrim` 且吞掉点击 |
-| 事件 | 无（`mode='overlay'` 不派发下层点击，但不上报） |
+| props | `spinnerSize: KitSpinnerSize = KitSpinnerSize.Small`；`tone: KitTextTone = KitTextTone.Primary` |
+| 事件 | 无（组件不派发事件） |
 | 状态 | normal / disabled（不适用）/ loading（即自身）；**不提供进度百分比**，进度用 Slider 或专用进度件 |
 | 尺寸档 | sm 16 / md 24 / lg 32（`size.icon.*`）；颜色 `primary`；overlay 遮罩 `scrim` |
 | 可访问性 | `accessibilityText` = text ?? 「加载中」；overlay 打开时焦点限制在遮罩内，关闭后归还 |
 | 禁业务耦合 | 不内置超时/重试/取消逻辑；不感知请求 |
 
-### 4.10 Toast（轻提示）
+### 4.10 Toast（轻提示，`KitToast`）
+
+> **planned（#90）**：本组件尚未落地（`kit/` 内无 `KitToast`，`grep -rn KitToast kit/` = 0）；下表是设计与契约目标。落地时把 §0.1 的 `KitToast` 行改 `implemented`，并补 `docs/api` 页，第 15 道门禁的 spec 段会自动转绿。
 
 | 字段 | 值 |
 |---|---|
@@ -482,56 +527,56 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 实现注记：系统级 `promptAction.showToast` 不可定制样式，故 kit Toast 为自绘覆盖层；宿主页只需挂一次（根节点级别），不要在每页各挂一份。
 
-### 4.11 Badge（角标）
+### 4.11 Badge（角标，`KitBadge`）
 
 | 字段 | 值 |
 |---|---|
-| props | `count: number = 0`；`max: number = 99`（超出显示 `max+`）；`dot: boolean = false`；`tone: 'primary' \| 'tertiary' \| 'error' = 'primary'`；内容由尾随槽（被标记元素）注入 |
-| 事件 | 无（角标本身不可点；需要可点时用 Button + Badge 组合） |
+| props | `count: number = 0`；`maxCount: number = 99`；`dot: boolean = false`；`tone: KitBadgeTone = KitBadgeTone.Error` |
+| 事件 | 无（组件不派发事件） |
 | 状态 | normal / pressed（不适用）/ disabled（跟随宿主禁用，不自造）/ loading（不适用） |
 | 尺寸档 | dot 直径 `space.sm`(8)；数字态高 `size.icon.sm`(16)、内边距 `space.xs`、圆角 `shape.full`；字号 `type.label.sm` |
 | 可访问性 | 数字并入宿主 `accessibilityText`（「未读 3 条」），不单独成焦点；dot 必须有语义文案 |
 | 禁业务耦合 | 不内置「未读=消息」这类业务语义；`count` 只做展示，不做取数 |
 
-### 4.12 Switch（开关）
+### 4.12 Switch（开关，`KitSwitch`）
 
 | 字段 | 值 |
 |---|---|
-| props | **`checked: boolean`（必填，受控）**；`disabled: boolean = false`；`size: 'sm' \| 'md' = 'md'`；`label?: string`（仅用于读屏，不渲染） |
-| 事件 | `onChange(checked: boolean): void`（**只上报意图，不自己改状态**：受控组件回写由调用方完成） |
+| props | `checked: boolean = false`；`onLabel: string = ''`；`offLabel: string = ''`；`disabled: boolean = false` |
+| 事件 | `onChange: () => void` |
 | 状态 | normal / pressed（状态层）/ disabled / loading（切换中可置 loading 防抖，视觉上轨道内转圈） |
 | 尺寸档 | md：轨道 `size.control.lg`×28；sm：36×20；滑块圆角 `shape.full`；选中色 `primary` |
 | 可访问性 | 角色为可勾选控件（`accessibilityChecked` 类语义）；触控区 ≥48；`label` 作为朗读文案 |
 | 禁业务耦合 | 不得内置持久化（写 preferences 是调用方的事）；不得在组件内做权限判断 |
 
-### 4.13 Slider（滑块）
+### 4.13 Slider（滑块，`KitSlider`）
 
 | 字段 | 值 |
 |---|---|
-| props | **`value: number`（必填）**；`min: number = 0`；`max: number = 100`；`step: number = 1`；`disabled: boolean = false`；`showValue: boolean = false`（右侧显示当前值，格式由 `formatValue` 决定） |
-| 事件 | `onChange(value: number): void`（拖动中连续）；`onChangeEnd(value: number): void`（松手一次，**持久化只认这个**） |
+| props | `value: number = 0`；`min: number = 0`；`max: number = 100`；`step: number = 1`；`disabled: boolean = false` |
+| 事件 | `onChange: () => void`；`onChangeEnd: () => void` |
 | 状态 | normal / pressed（滑块放大 1.15，120ms）/ disabled / loading（不适用） |
 | 尺寸档 | 轨道高 `space.xs`(4)，滑块直径 `size.icon.md`(24)（触控区外扩至 48）；轨道圆角 `shape.full`；已选色 `primary`、未选 `surfaceVariant` |
 | 可访问性 | 支持读屏增减手势；`accessibilityText` 含当前值；触控区 ≥48（滑块视觉可小） |
 | 禁业务耦合 | 不内置单位换算（百分比/时间由调用方用 `formatValue` 处理）；不做播放进度绑定 |
 
-### 4.14 Segmented（分段控制）
+### 4.14 Segmented（分段控制，`KitSegmentedControl`）
 
 | 字段 | 值 |
 |---|---|
-| props | **`items: Array<{ key: string; label: string }>`（必填）**；**`selectedKey: string`（必填，受控）**；`size: 'sm' \| 'md' = 'md'`；`disabled: boolean = false` |
-| 事件 | `onSelect(key: string): void` |
+| props | `items: string[] = []`；`selectedIndex: number = 0`；`isEnabled: boolean = true` |
+| 事件 | `onSelect: () => void` |
 | 状态 | normal / pressed / disabled / loading（整段置 loading 时禁用点击） |
 | 尺寸档 | 高 sm 32 / md 40（`size.control.*`）；内边距 `space.sm`；选中块圆角 `shape.full`、底色 `primaryContainer` 或 `elev.2` |
 | 可访问性 | 每段可聚焦，选中态用 `accessibilitySelected` 类语义；`disabled` 时不产生可聚焦节点 |
 | 禁业务耦合 | `items` 由调用方给（不写死枚举语义）；不内置「切换即刷新数据」 |
 
-### 4.15 TopBar（顶部栏）
+### 4.15 TopBar（顶部栏，`KitTopBar`）
 
 | 字段 | 值 |
 |---|---|
-| props | **`title: string`（必填）**；`back: boolean = true`；`actions: Array<{ key: string; icon: ResourceStr; label: string }> = []`；`scrollElevation: boolean = true`（滚动后加 `elev.1` 与描边） |
-| 事件 | `onBack(): void`；`onAction(key: string): void` |
+| props | `title: string = ''`；`showBack: boolean = true`；`backEnabled: boolean = true`；`elevated: boolean = false`；`busy: boolean = false`；`actions: @BuilderParam` |
+| 事件 | `onBack: () => void` |
 | 状态 | normal / pressed（图标按压）/ disabled（`back=false` 时不渲染返回；`actions[i].disabled` 时禁点）/ loading（动作可置 loading） |
 | 尺寸档 | 高 `size.bar`(56)；左右内边距 `space.lg`；标题 `type.title.lg`；图标 `size.icon.md`；图标触控区 ≥48 |
 | 可访问性 | 标题为页面标题语义；每个图标 `accessibilityText` 取 label；返回键文案固定「返回」 |
@@ -539,12 +584,12 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.16 输入控件（#13 增补：Switch / Checkbox / Radio / Slider）
 
-| 名称 | 层 | 变体 | 状态 |
-|---|---|---|---|
-| `KitSwitch` | atoms | 开 / 关（受控 `checked`） | normal / hover / pressed（state layer）/ disabled |
-| `KitCheckbox` | atoms | 勾选 / 未勾 / 中间态 `indeterminate` | normal / hover / pressed（state layer）/ disabled |
-| `KitRadio` | atoms | 选中 / 未选（受控 `selectedValue`，不设 RadioGroup） | normal / hover / pressed（state layer）/ disabled |
-| `KitSlider` | atoms | 连续 / 步进（`step`），`onChangeEnd` 供持久化 | normal / dragging / hover（handle state layer）/ disabled |
+| 名称 | 层 | props | 事件 | 状态 |
+|---|---|---|---|---|
+| `KitCheckbox` | atoms | `checked: boolean = false`；`indeterminate: boolean = false`；`label: ResourceStr = ''`；`disabled: boolean = false` | `onChange: () => void` | normal / pressed / disabled / indeterminate |
+| `KitRadio` | atoms | `value: string = ''`；`selectedValue: string = ''`；`label: ResourceStr = ''`；`disabled: boolean = false` | `onChange: () => void` | normal / pressed / disabled / selected |
+
+> `KitSwitch` / `KitSlider` 的契约见 §4.12 / §4.13——本节不重复列行，避免同一组件两张契约表各自漂移。
 
 四者的共性口径：状态层一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
 禁用态取 `state.disabledContent`；热区一律 ≥ `size.touch.min`(48vp)（§4.0 可访问性①）；事件只上报意图，状态由调用方回写（H3）。
@@ -553,12 +598,12 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.17 反馈与菜单（#14 增补：Snackbar / Tooltip / Menu / Chip）
 
-| 名称 | 层 | props | 状态 |
-|---|---|---|---|
-| `KitSnackbar` | molecules | `show: boolean = false`（@Prop 单向受控）；`message: ResourceStr`；`actionLabel: string = ''`（空串不出动作按钮）；`duration: number = 4000`（ms，≤0 常驻）；`onAction()` / `onHide()` | hidden / shown（计时中或常驻）/ 动作按钮按下 / 无动作（actionLabel 为空） |
-| `KitTooltip` | molecules | `text: ResourceStr`；`placement: KitTooltipPosition = Above`（只 Above/Below 两档）；`duration: number = 1500`（≤0 常驻）；`holdDuration: number = 500`；`isEnabled: boolean = true`；`content: @BuilderParam`（锚点） | hidden / shown（悬停或长按）/ disabled（不弹） |
-| `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[]`（`label` + `selected?` / `disabled?` / `divider?`）；`anchorX: number = 0`；`anchorY: number = 0`；`minMenuWidth: number = 0`（0 = token 默认 160）；`onSelect(index)` | normal / hover（状态层）/ pressed（状态层）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
-| `KitChip` | molecules | `label: ResourceStr`；`variant: KitChipVariant = Assist`（Assist / Filter）；`selected: boolean = false`（仅 filter 生效）；`isEnabled: boolean = true`；`onTap()` / `onToggle(selected)` | normal / hover / pressed（状态层）/ disabled / selected（filter：secondaryContainer + ✓） |
+| 名称 | 层 | props | 事件 | 状态 |
+|---|---|---|---|---|
+| `KitSnackbar` | molecules | `show: boolean = false`；`message: ResourceStr = ''`；`actionLabel: string = ''`；`duration: number = 4000` | `onAction: () => void`；`onHide: () => void` | hidden / shown（计时中或常驻）/ 动作按钮按下 / 无动作（actionLabel 为空） |
+| `KitTooltip` | molecules | `text: ResourceStr = ''`；`placement: KitTooltipPosition = KitTooltipPosition.Above`；`duration: number = 1500`；`holdDuration: number = 500`；`isEnabled: boolean = true`；`content: @BuilderParam` | 无（组件不派发事件） | hidden / shown（悬停或长按）/ disabled（不弹） |
+| `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[] = []`；`anchorX: number = 0`；`anchorY: number = 0`；`minMenuWidth: number = 0` | `onSelect: () => void` | normal / hover（状态层）/ pressed（状态层）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
+| `KitChip` | molecules | `label: ResourceStr = ''`；`variant: KitChipVariant = KitChipVariant.Assist`；`selected: boolean = false`；`isEnabled: boolean = true` | `onTap: () => void`；`onToggle: () => void` | normal / hover / pressed（状态层）/ disabled / selected（filter：secondaryContainer + ✓） |
 
 四者的共性口径：hover / pressed 一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
 禁用态取 `state.disabledContent`；热区一律 ≥ `size.touch.min`(48vp)（§4.0 可访问性①）；事件只上报意图（H3）。
@@ -572,11 +617,11 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.18 导航与进度（#15 增补：NavigationRail / NavigationBar / Progress）
 
-| 名称 | 层 | props | 状态 |
-|---|---|---|---|
-| `KitNavigationRail` | organisms | `items: KitNavItem[] = []`；`selectedIndex: number = 0`；`isExpanded: boolean = false`（折叠档 80vp / 展开档 256vp）；`showLabels: boolean = true`（false 时 label 只进读屏）；`isEnabled: boolean = true`；`onSelect(index)` | normal / pressed（state layer）/ disabled（逐项或整件）/ selected（pill=`secondaryContainer`、图标=`onSecondaryContainer`、label=`onSurface`） |
-| `KitNavigationBar` | organisms | `items: KitNavItem[] = []`（3–5 项，组件不硬校验）；`selectedIndex: number = 0`；`showLabels: boolean = true`；`isEnabled: boolean = true`；`onSelect(index)`；容器高 80vp、pill 64×32 | 同上 |
-| `KitProgress` | organisms | `value: number = 0`（0..1，越界夹紧）；`type: KitProgressType = Linear`（Linear / LinearIndeterminate / Ring）；`strokeWidth: number = 0`（0 = token `spacing.xs`=4）；`boxSize: number = 0`（0 = token 48，仅 Ring 用） | normal / 不确定循环（`AppTheme.reduceMotion` 为真时退化为静态条）；**无 disabled / 无 loading**——进度是只读展示，不存在禁用语义，不造假态 |
+| 名称 | 层 | props | 事件 | 状态 |
+|---|---|---|---|---|
+| `KitNavigationRail` | organisms | `items: KitNavItem[] = []`；`selectedIndex: number = 0`；`isExpanded: boolean = false`；`showLabels: boolean = true`；`isEnabled: boolean = true` | `onSelect: () => void` | normal / pressed（state layer）/ disabled（逐项或整件）/ selected（pill=`secondaryContainer`、图标=`onSecondaryContainer`、label=`onSurface`） |
+| `KitNavigationBar` | organisms | `items: KitNavItem[] = []`；`selectedIndex: number = 0`；`showLabels: boolean = true`；`isEnabled: boolean = true` | `onSelect: () => void` | 同上 |
+| `KitProgress` | organisms | `value: number = 0`；`type: KitProgressType = KitProgressType.Linear`；`strokeWidth: number = 0`；`boxSize: number = 0` | 无（组件不派发事件） | normal / 不确定循环（`AppTheme.reduceMotion` 为真时退化为静态条）；**无 disabled / 无 loading**——进度是只读展示，不存在禁用语义，不造假态 |
 
 `KitNavItem`（纯数据，导航条与导航栏共用，不是组件）：`{ label；symbol?（系统符号）；glyph?（文本字形，`symbol` 缺省时生效）；badge?（>0 才显示）；badgeDot?；disabled? }`。
 
@@ -601,10 +646,10 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 
 ### 4.19 抽屉与侧板（#28 增补：Drawer / SideSheet）
 
-| 名称 | 层 | props | 状态 |
-|---|---|---|---|
-| `KitDrawer` | organisms | `open: boolean = false`（@Prop 受控）；`isModal: boolean = false`（false = 标准常驻、true = 模态系统侧边半模态 `bindSheet(SheetType.SIDE)`）；`title: string = ''`（空串不出标题行）；`content: @BuilderParam`；`onClose()` | hidden（`open:false`）/ 标准常驻（自绘面板，宿主放进 Row，无遮罩）/ 模态（系统侧边半模态：系统遮罩 + 系统侧边转场 + 材质自动生效） |
-| `KitSideSheet` | organisms | `open: boolean = false`；`isModal: boolean = false`；`title: string = ''`；`sheetWidth: number = 0`（0 = 默认 320，夹紧到 [240, 400]）；`content: @BuilderParam`；`onClose()` | hidden / 标准常驻右侧（自绘面板，无遮罩、无投影）/ 模态（系统侧边半模态，材质自动生效）/ 宽度夹紧到 [240, 400] |
+| 名称 | 层 | props | 事件 | 状态 |
+|---|---|---|---|---|
+| `KitDrawer` | organisms | `open: boolean = false`；`isModal: boolean = false`；`title: string = ''`；`content: @BuilderParam` | `onClose: () => void` | hidden（`open:false`）/ 标准常驻（自绘面板，宿主放进 Row，无遮罩）/ 模态（系统侧边半模态：系统遮罩 + 系统侧边转场 + 材质自动生效） |
+| `KitSideSheet` | organisms | `open: boolean = false`；`isModal: boolean = false`；`title: string = ''`；`sheetWidth: number = 0`；`content: @BuilderParam` | `onClose: () => void` | hidden / 标准常驻右侧（自绘面板，无遮罩、无投影）/ 模态（系统侧边半模态，材质自动生效）/ 宽度夹紧到 [240, 400] |
 
 两条计量口径（都是**官方行为/尺寸规范，不是 md.sys token**，故不进 tokens 表）：
 
@@ -626,9 +671,23 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 热区由内容槽保证 ≥ `size.touch.min`(48vp)。几何一律 spacing 组合：360 = `xxl×11+sm`、320 = `xxl×10`、
 240 = `xxl×7+lg`、400 = `xxl×12+lg`；两个文件无字面色值 / 无裸 opacity / 无裸像素。
 
-> 组件数：**15**（Button / Card / ListItem / Dialog / BottomSheet / Tabs / SearchBar / EmptyState / Loading / Toast / Badge / Switch / Slider / Segmented / TopBar）；
-> #13 增补的 4 个输入控件见 §4.16，#14 增补的 4 个反馈与菜单见 §4.17，#15 增补的 3 个导航与进度见 §4.18，
-> #28 增补的 2 个抽屉与侧板见 §4.19，契约组件合计 **28** 个。
+### 4.20 基础原子与补充分子（§4.1–§4.19 未单列，契约同级）
+
+> 这 7 个组件在 #13–#49 的各批里落地，此前 §4 未单列，导致 spec 只覆盖 25 个组件而 §1 还写着 28。
+> 本节补齐到 **32 个**：`props` / `事件` 两行与源码逐字段一致（第 15 道门禁守），逐组件说明与最小示例见 `docs/api/kit-*.md`。
+
+| 名称 | 层 | props | 事件 | 状态 |
+|---|---|---|---|---|
+| `KitText` | atoms | `content: string = ''`；`textScale: KitTextScale = KitTextScale.BodyMedium`；`tone: KitTextTone = KitTextTone.OnSurface`；`horizontalAlign: TextAlign = TextAlign.Start`；`maxTextLines: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
+| `KitIcon` | atoms | `symbol: Resource = $r('sys.symbol.open_sidebar')`；`glyph: string = ''`；`iconSize: number = 0`；`tone: KitTextTone = KitTextTone.OnSurfaceVariant` | 无（组件不派发事件） | 无状态（展示型） |
+| `KitDivider` | atoms | `vertical: boolean = false`；`insetStart: number = 0`；`insetEnd: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
+| `KitSkeletonBar` | atoms | `widthValue: string = '100%'`；`barHeight: number = 0`；`barRadius: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
+| `KitCardHeader` | molecules | `title: string = ''`；`subtitle: string = ''`；`badgeCount: number = 0`；`actionLabel: string = ''`；`isEnabled: boolean = true` | `onAction: () => void` | normal / pressed / disabled |
+| `KitFormField` | molecules | `label: string = ''`；`value: string = ''`；`placeholder: string = ''`；`helper: string = ''`；`error: string = ''`；`isEnabled: boolean = true` | `onChange: () => void` | normal / focused / disabled / error |
+| `KitSectionList` | molecules | `sections: KitSection[] = []`；`selected: string = ''` | `onItemTap: () => void` | normal / pressed / selected |
+
+> 组件数：**32**（§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子）；其中 §4.10 Toast 为 **planned**（#90）。
+> 状态以 §0.1 登记表为准；按批次看：#13 增补见 §4.16、#14 见 §4.17、#15 见 §4.18、#28 见 §4.19，基础原子与补充分子见 §4.20。
 
 ---
 

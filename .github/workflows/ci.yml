@@ -216,6 +216,9 @@ jobs:
       # 门禁 15/16 —— 变体映射表：docs/variants.md 的组件行必须与 atoms/molecules/organisms 的 export struct 枚举完全一致
       # （多一行 / 少一行 / 改名都红），且「MD3 对应 / harmony-next 差异 / 限制或只能人测项」三列非空 ——
       # 它守住「md3 与 harmony-next 该选哪个、差在哪」的成文答案不随组件演进而过期（#65）。
+      # 同一道门禁的 spec 段（#88）再把 docs/arkui-kit-spec.md §4 的 props / 事件两行钉在源码上
+      # （源码侧取 docs/api，第 12 道保证它是逐字节投影）：已实现字段集合必须相等，未落地的组件/字段
+      # 必须在 §0.1 登记 planned + issue，失败点名「组件、字段、哪一侧」。
       - name: gate 15/16 variant map
         if: ${{ !cancelled() }}
         run: |
