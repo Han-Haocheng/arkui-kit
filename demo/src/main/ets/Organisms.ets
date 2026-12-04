@@ -1,11 +1,11 @@
 /**
- * OrganismsPage —— demo 的 ORGANISMS 页正文（9 个有机体：TopBar / Card / SectionList / Tabs /
- * NavigationRail / NavigationBar / Progress / BottomSheet / Dialog）。
+ * OrganismsPage —— demo 的 ORGANISMS 页正文（11 个有机体：TopBar / Card / SectionList / Tabs /
+ * NavigationRail / NavigationBar / Progress / Drawer / SideSheet / BottomSheet / Dialog）。
  *
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize, MaterialRole } from '@arkui-kit/md3';
+import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize, MaterialRole } from '@arkui-kit/md3';
 import { KitNavItem } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
@@ -42,6 +42,8 @@ export struct OrganismsPage {
   @State tabSelected: number = 0;
   @State sheetOpen: boolean = false;
   @State dialogOpen: boolean = false;
+  @State drawerModalOpen: boolean = false;
+  @State sideSheetModalOpen: boolean = false;
 
   private items: string[] = ['语音记录 · 12:40', '离线缓存已更新', '发现 3 个待合并条目'];
   private tabs: string[] = ['概览', '明细', '设置'];
@@ -95,6 +97,24 @@ export struct OrganismsPage {
     KitText({ content: '底部弹层内容：这里通常放操作列表或设置项。', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
   }
 
+  @Builder
+  drawerBody() {
+    Column({ space: AppTheme.spacing.sm }) {
+      KitText({ content: '抽屉内容槽：导航项由宿主自己放，组件不收导航数据、不实现路由。', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
+      KitText({ content: '标准档常驻侧栏（无遮罩）；模态档 scrim + 滑入。', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+    }
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  sideSheetBody() {
+    Column({ space: AppTheme.spacing.sm }) {
+      KitText({ content: '侧板内容槽：放当前页的次要内容（设置 / 详情）。', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
+      KitText({ content: '宽度可在 240~400 之间配，默认 320；上限是 M3 官方 Max-width。', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+    }
+    .alignItems(HorizontalAlign.Start)
+  }
+
   aboutToAppear(): void {
     console.info('DEMO_PAGE organisms');
   }
@@ -102,7 +122,7 @@ export struct OrganismsPage {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        DemoPageHeader({ title: 'Organisms · 9 个' })
+        DemoPageHeader({ title: 'Organisms · 11 个' })
         Scroll() {
           Column({ space: AppTheme.spacing.lg }) {
             KitText({ content: 'TopBar · 返回式（页内示例，非页面页头）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -186,6 +206,51 @@ export struct OrganismsPage {
             .width('100%')
             .alignItems(HorizontalAlign.Start)
 
+            KitText({ content: 'Drawer · 标准 360vp 常驻（isModal=false）/ 模态（scrim + 滑入）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            Stack({ alignContent: Alignment.Start }) {
+              KitDrawer({
+                open: true,
+                isModal: false,
+                title: '抽屉（标准档常驻）',
+                content: this.drawerBody
+              })
+            }
+            .width('100%')
+            .height(220)
+            .borderRadius(AppTheme.radius.lg)
+            .backgroundColor(this.colors().surfaceContainerLowest)
+
+            KitText({ content: 'SideSheet · 标准常驻右侧 / 模态（宽度 240~400，默认 320）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            Stack({ alignContent: Alignment.End }) {
+              KitSideSheet({
+                open: true,
+                isModal: false,
+                title: '侧板（标准档常驻）',
+                content: this.sideSheetBody
+              })
+            }
+            .width('100%')
+            .height(220)
+            .borderRadius(AppTheme.radius.lg)
+            .backgroundColor(this.colors().surfaceContainerLowest)
+            Row({ space: AppTheme.spacing.md }) {
+              KitButton({
+                label: '打开抽屉（模态）',
+                variant: KitButtonVariant.Tonal,
+                onTap: () => {
+                  this.drawerModalOpen = true;
+                }
+              })
+              KitButton({
+                label: '打开侧板（模态）',
+                variant: KitButtonVariant.Outlined,
+                onTap: () => {
+                  this.sideSheetModalOpen = true;
+                }
+              })
+            }
+            .width('100%')
+
             KitText({ content: 'BottomSheet / Dialog', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             Row({ space: AppTheme.spacing.md }) {
               KitButton({
@@ -219,6 +284,24 @@ export struct OrganismsPage {
       .height('100%')
       .backgroundColor(this.colors().surface)
 
+      KitDrawer({
+        open: this.drawerModalOpen,
+        isModal: true,
+        title: '模态抽屉',
+        content: this.drawerBody,
+        onClose: () => {
+          this.drawerModalOpen = false;
+        }
+      })
+      KitSideSheet({
+        open: this.sideSheetModalOpen,
+        isModal: true,
+        title: '模态侧板',
+        content: this.sideSheetBody,
+        onClose: () => {
+          this.sideSheetModalOpen = false;
+        }
+      })
       KitBottomSheet({
         visible: this.sheetOpen,
         title: '操作',

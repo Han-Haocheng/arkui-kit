@@ -9,7 +9,7 @@
 import { MaterialRole } from './src/main/ets/theme/AppMaterial';
 
 // v0.4.0（breaking）：契约组件 struct 与组件级枚举由 Md3* 改为 Kit*；Md3* 只剩 theme 类型别名（@deprecated，v0.5.0 起移除）。
-// ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度 = 26 个）----
+// ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度 + #28 增补的 2 个抽屉与侧板 = 28 个）----
 export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
 export { KitBadge, KitBadgeTone } from './src/main/ets/atoms/Badge';
 export { KitSpinner, KitSpinnerSize } from './src/main/ets/atoms/Spinner';
@@ -41,6 +41,9 @@ export { KitNavigationRail } from './src/main/ets/organisms/NavigationRail';
 export { KitNavigationBar } from './src/main/ets/organisms/NavigationBar';
 export { KitProgress, KitProgressType } from './src/main/ets/organisms/Progress';
 export { KitNavItem } from './src/main/ets/organisms/NavItem';
+// 抽屉与侧板（#28）：都不实现路由，只出面板 + 受控 open 与 onClose；遮罩统一 state.scrimSheet。
+export { KitDrawer } from './src/main/ets/organisms/Drawer';
+export { KitSideSheet } from './src/main/ets/organisms/SideSheet';
 
 // ---- L1 主题（token 的只读映射，含切换入口）----
 export {
@@ -115,5 +118,8 @@ export const MATERIAL_SUPPORT: MaterialSupport[] = [
   // 本批不承载：壳组件自绘面板挂材质无效，需先改真 bindSheet。
   new MaterialSupport('KitBottomSheet', [], '待分批：改真 bindSheet 后才生效'),
   // 本批不承载：自绘面板挂材质无效，需走 AlertDialog / @CustomDialog / promptAction。
-  new MaterialSupport('KitDialog', [], '待分批：走系统弹窗能力后才生效')
+  new MaterialSupport('KitDialog', [], '待分批：走系统弹窗能力后才生效'),
+  // 本批不承载：自绘面板挂材质无效，需先改真 bindSheet / 系统侧板。
+  new MaterialSupport('KitDrawer', [], '待分批：自绘面板，改真 bindSheet 后才生效'),
+  new MaterialSupport('KitSideSheet', [], '待分批：自绘面板，改真 bindSheet(SheetType.SIDE) 后才生效')
 ];

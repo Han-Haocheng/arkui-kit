@@ -18,6 +18,21 @@
 
 ### Added
 
+- **新增抽屉与侧板两个有机体（#28）**：`KitDrawer` / `KitSideSheet`
+  （`kit/src/main/ets/organisms/{Drawer,SideSheet}.ets`，`kit/Index.ets` 具名导出，契约组件 26 → 28；
+  `node scripts/facts-report.mjs --json` 现算 struct 30 → 32）。
+  - `KitDrawer`：M3 navigation drawer，标准（常驻侧栏、无遮罩）+ 模态（`scrim` 遮罩 + 滑入）两形态，`isModal` 切换；
+    宽度**只有 360vp 一档**（M3 navigation drawer specs：Container width 360dp、Container shape 0,16,16,0dp；
+    material-web v0_192 的 `labs/navigationdrawer/internal/_navigation-drawer.scss` 同为 360px / 0 16px 16px 0 / 0.25s standard easing），
+    故不提供宽度入参；`open` 受控 + `onClose`，遮罩取 `state.scrimSheet`，动效取 `motion.duration.medium1` + `motion.easing.standard`。
+  - `KitSideSheet`：M3 side sheet，标准（常驻右侧、无遮罩）+ 模态（`scrim` + 从右滑入）；宽度可配
+    `sheetWidth`（0 = 默认 320，硬夹紧到 [240, 400]）——**上限 400 是 M3 side sheets specs 的 Max-width，
+    默认 320 与下限 240 是按行为规范自行定档**（`@material/web@2.5.0` 实测无 side sheet 组件与 token 文件，包内 0 个）；
+    遮罩同样取 `state.scrimSheet`，进入曲线取 `motion.easing.emphasizedDecelerate`。
+  - 两者都**不实现路由**、不收导航数据，内容槽由宿主注入，关闭只上报 `onClose`（H3）；模态遮罩整块承接点击关闭；
+    两个文件无字面色值 / 无裸 opacity / 无裸像素。demo `Organisms` 页加两块（9 → 11 个），Home 导航计数同步；
+    README §5.18–§5.19 与 §6 四态矩阵补 2 行，spec §4.19 新增逐组件表与计量口径。
+  - token 数值零变更，`kit/oh-package.json5` 版本不动（`check-kit-tokens` 的 sha256 不受影响）。
 - **新增三个导航与进度有机体（#15）**：`KitNavigationRail` / `KitNavigationBar` / `KitProgress`
   （`kit/src/main/ets/organisms/{NavigationRail,NavigationBar,Progress}.ets` + 两件共用的纯数据类型 `organisms/NavItem.ets`，
   `kit/Index.ets` 具名导出，契约组件 23 → 26；`node scripts/facts-report.mjs --json` 现算 struct 27 → 30）。
