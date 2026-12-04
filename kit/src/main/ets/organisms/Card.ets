@@ -1,7 +1,7 @@
 /**
  * KitCard —— MD3 卡片（filled / elevated / outlined），内容用 @BuilderParam 注入。
  *
- * 四态：normal / pressed（点击反馈，时长取 motion.short）/ disabled / selected。
+ * 四态：normal / pressed（点击反馈，时长取 motion.duration.short4）/ disabled / selected。
  * 约定：颜色、圆角、阴影全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
@@ -48,8 +48,8 @@ export struct KitCard {
 
   private pressIn(): void {
     this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.short),
-      curve: AppTheme.motion.curves.standard
+      duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+      curve: AppTheme.motion.easing.standard
     }, () => {
       this.pressed = true;
     });
@@ -57,8 +57,8 @@ export struct KitCard {
 
   private pressOut(): void {
     this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.short),
-      curve: AppTheme.motion.curves.decelerate
+      duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+      curve: AppTheme.motion.easing.standardDecelerate
     }, () => {
       this.pressed = false;
     });
@@ -87,7 +87,7 @@ export struct KitCard {
         color: this.colors().transparent,
         offsetY: AppTheme.elevation.level1.offsetY
       })
-    .opacity(this.isEnabled ? 1 : AppTheme.state.disabled)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })
     .onTouch((event: TouchEvent) => {
       if (!this.isEnabled) {

@@ -20,6 +20,7 @@
 |---|---|---|---|
 | 对外 API 形态 | 对外只有 `AppTheme.color.primary` 这类常量与类型（包外无 `kit.*` 字面量可指） | `AppTheme.color.primary` 等常量 + 具名导出类型（`kit/src/main/ets/theme/AppTheme.ets`，17 个组件引用） | 口径统一为 HAR 对外 API，契约用词不改 |
 | 颜色角色集 | §2.1 20 角色，组件消费最小集 | `kit/src/main/ets/tokens/styles/md3.tokens.json` **48** 语义色 + shadow/transparent（每段 50 键） | 包内 tokens 为超集，对外只经 `AppTheme.color.*` 暴露 §2.1 的 20 个角色 |
+| tokens 权威档位 | 官方 v0_192：typescale 15 档 + tracking、motion 16 档 + 10 easing、state 四态、elevation key shadow | 已逐档对齐（#12）：`tokens/md3.tokens.json` + `AppTheme` + 本文 §2.4/§2.6/§2.7/§2.8 + README §4.4–§4.6 四处同口径 | 已收口 |
 
 ## 1 分层与依赖方向
 
@@ -102,22 +103,27 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 不允许出现 `space.6`、`space.10` 这类离栅格值；既有 `rules/ui-arkui-patterns.md` 里 `padding(16.dp)`、`height(48.dp)`、`spacedBy(8.dp)`、`spacedBy(12.dp)` 分别对应 `space.lg`、`size.row.md`、`space.sm`、`space.md`（映射见 §7-⑥）。
 
-### 2.4 字号与行高（fp，取 M3 type scale 的 size/line-height）
+### 2.4 字号与行高（fp，官方 `_md-sys-typescale.scss` v0_192 全 15 档）
 
-| token | size / lineHeight（fp） | 用途 |
+| token | size / lineHeight / tracking（fp） | 用途 |
 |---|---|---|
-| `type.display.lg` | 57 / 64 | 首页大标题（仅详情/空态页用） |
-| `type.headline.sm` | 24 / 32 | 页面主标题 |
-| `type.title.lg` | 22 / 28 | 卡片标题、TopBar 标题 |
-| `type.title.md` | 16 / 24 | 列表主文案、设置项标题 |
-| `type.title.sm` | 14 / 20 | 次级标题 |
-| `type.body.lg` | 16 / 24 | 正文 |
-| `type.body.md` | 14 / 20 | 次要正文、描述 |
-| `type.body.sm` | 12 / 16 | 辅助说明、时间戳 |
-| `type.label.lg` | 14 / 20 | 按钮、页签 |
-| `type.label.sm` | 11 / 16 | Badge、角标 |
+| `type.display.lg` | 57 / 64 / -0.25 | 首页大标题（仅详情/空态页用） |
+| `type.display.md` | 45 / 52 / 0 | 超大屏标题（预留） |
+| `type.display.sm` | 36 / 44 / 0 | 空态大标题 |
+| `type.headline.lg` | 32 / 40 / 0 | 页面主标题（大） |
+| `type.headline.md` | 28 / 36 / 0 | 页面主标题（中） |
+| `type.headline.sm` | 24 / 32 / 0 | 页面主标题 |
+| `type.title.lg` | 22 / 28 / 0 | 卡片标题、TopBar 标题 |
+| `type.title.md` | 16 / 24 / 0.15 | 列表主文案、设置项标题 |
+| `type.title.sm` | 14 / 20 / 0.1 | 次级标题 |
+| `type.body.lg` | 16 / 24 / 0.5 | 正文 |
+| `type.body.md` | 14 / 20 / 0.25 | 次要正文、描述 |
+| `type.body.sm` | 12 / 16 / 0.4 | 辅助说明、时间戳 |
+| `type.label.lg` | 14 / 20 / 0.1 | 按钮、页签 |
+| `type.label.md` | 12 / 16 / 0.5 | 小按钮、密集列表 |
+| `type.label.sm` | 11 / 16 / 0.5 | Badge、角标 |
 
-只保留上表 10 档；`display.md/sm`、`headline.md/lg` 暂不开放，需要时再加 token 并同步本表。字号必须走 fp 以跟随系统字体缩放（对应 `ui-props-mapping` 的 `sp→fp`，[ui-props-mapping.md:17](../../../rules/ui-props-mapping.md)），禁止 vp 写字号。
+15 档与官方逐档对齐：size / lineHeight / tracking 取官方 rem 值按 1rem = 16fp 换算（tracking 即 `letterSpacing` 用值），weight 取官方 `md-ref-typeface` 的 regular(400) / medium(500)。字号必须走 fp 以跟随系统字体缩放（对应 `ui-props-mapping` 的 `sp→fp`，[ui-props-mapping.md:17](../../../rules/ui-props-mapping.md)），禁止 vp 写字号。
 
 ### 2.5 字重
 
@@ -132,27 +138,30 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 ### 2.6 阴影与高度（elevation）
 
-| token | 值（vp 模糊/位移） | 用途 |
+| token | 官方 shadow 几何（offsetY / blur / opacity） | 用途 |
 |---|---|---|
-| `elev.0` | 无阴影（仅描边） | 列表项、平铺容器 |
-| `elev.1` | 1 / 1 | 卡片 hover/pressed 抬起 |
-| `elev.2` | 3 / 2 | 悬浮按钮、Segmented 选中块 |
-| `elev.3` | 6 / 3 | BottomSheet、Dialog |
-| `elev.4` | 8 / 4 | 全屏 Sheet、菜单 |
-| `elev.5` | 12 / 6 | 仅 Toast/浮层顶端 |
+| `elev.0` | 0 / 0 / 0（无阴影，仅描边） | 列表项、平铺容器 |
+| `elev.1` | 1 / 2 / 0.3 | 卡片静置与按压抬起 |
+| `elev.2` | 1 / 2 / 0.3 | 悬浮按钮、elevated 卡片、滚动顶栏 |
+| `elev.3` | 1 / 3 / 0.3 | BottomSheet、Dialog |
+| `elev.4` | 2 / 3 / 0.3 | 全屏 Sheet、菜单 |
+| `elev.5` | 4 / 4 / 0.3 | 仅 Toast/浮层顶端 |
 
-阴影含两段：`shadow`（颜色 + 模糊 + 位移）与 `tint`（暗色下用 surface 混合提升层次）。**M3 的 tint 只作为默认值**，换风格时可置空（见 §3 换肤）。
+数值逐档取自官方 `elevation/internal/_elevation.scss`（v0_192）的 key shadow `box-shadow: 0 <offsetY>px <blur>px 0` 与 `opacity: 0.3`；本地 `color` 用 `#4D000000`（0.3×255≈77=0x4D）预乘 alpha 后直接喂 ArkUI `.shadow()`。官方另有一层 ambient 阴影（level1 `0 1px 3px 1px` … level5 `0 8px 12px 6px`），ArkUI 单次 `.shadow()` 只承载一层，本版只落 key shadow，ambient 登记为后续项。
 
 ### 2.7 动效（时长与曲线）
 
 | token | 值 | 用途 |
 |---|---|---|
-| `motion.duration.micro` | 120ms | 按压反馈、状态层淡入、Switch 滑块 |
-| `motion.duration.short` | 180ms | Toast 进出、Badge 变化、Segmented 移动 |
-| `motion.duration.medium` | 240ms | Dialog/BottomSheet 进出、Tab 切换、页面级转场 |
-| `motion.curve.standard` | `cubic-bezier(0.2, 0, 0, 1)` | **唯一主曲线**，全部动效默认用它 |
+| `motion.duration.short1..short4` | 50 / 100 / 150 / 200ms | 微交互：按压/悬停状态层、Switch 滑块、Slider 放大 |
+| `motion.duration.medium1..medium4` | 250 / 300 / 350 / 400ms | 中过渡：Toast 进出、Badge、Segmented 选中块、Tabs 指示条 |
+| `motion.duration.long1..long4` | 450 / 500 / 550 / 600ms | 大过渡：Dialog / BottomSheet 进出、页面级转场 |
+| `motion.duration.extraLong1..extraLong4` | 700 / 800 / 900 / 1000ms | 全屏转场、沉浸态切换 |
+| `motion.easing.*`（10 条） | 见下 | 全部由 `curves.cubicBezierCurve(...)` 精确构造 |
 
-只允许这 3 档时长 + 1 条曲线。**不得在组件里内联 `cubic-bezier(...)` 或 `duration: 200`**；确实需要弹性/强调曲线时，先加 `motion.curve.*` token 并改本节（单独立项），不许就地写。
+10 条 easing 与官方 `_md-sys-motion.scss`（v0_192）逐条一致：`standard` (0.2, 0, 0, 1)、`standardDecelerate` (0, 0, 0, 1)、`standardAccelerate` (0.3, 0, 1, 1)、`emphasized` (0.2, 0, 0, 1)、`emphasizedDecelerate` (0.05, 0.7, 0.1, 1)、`emphasizedAccelerate` (0.3, 0, 0.8, 0.15)、`legacy` (0.4, 0, 0.2, 1)、`legacyDecelerate` (0, 0, 0.2, 1)、`legacyAccelerate` (0.4, 0, 1, 1)、`linear` (0, 0, 1, 1)。
+
+**不得在组件里内联 `cubic-bezier(...)` 或 `duration: 200`**；确实需要弹性/强调曲线时，先加 `motion.easing.*` token 并改本节（单独立项），不许就地写。
 
 ### 2.8 状态层与禁用
 
@@ -162,10 +171,10 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 | `state.focus` | 0.12 | 焦点环/叠加 |
 | `state.pressed` | 0.12 | 按压叠加 |
 | `state.dragged` | 0.16 | 拖拽叠加 |
-| `state.disabledContent` | 0.38 | 禁用态文字/图标透明度 |
 | `state.disabledContainer` | 0.12 | 禁用态容器透明度 |
+| `state.disabledContent` | 0.38 | 禁用态文字/图标透明度 |
 
-状态层实现为「叠一层 onColor、透明度取 token」，不得给组件单独写死 `opacity(0.5)` 之类的数。
+前四条逐条取自官方 `_md-sys-state.scss`（v0_192）；禁用两档官方 state 表不设，按 MD3 规范 disabled container 12% / content 38%。状态层实现为「叠一层 onColor、透明度取 token」，不得给组件单独写死 `opacity(0.5)` 之类的数；`state.pressed` 是**叠加层**透明度，禁止直接当整节点 `.opacity()` 用（`KitButton` 已改成 `Stack` 状态层）。`state.scrimSheet`(0.32) / `state.scrimDialog`(0.4) 是本地扩展（官方 state 表无 scrim），保留并单独登记。
 
 ### 2.9 尺寸档（供 §4 引用）
 
@@ -393,17 +402,17 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ## 5 动效规范
 
-### 5.1 三档时长
+### 5.1 时长选档
 
 | 档位 | token | 用途（穷举，不许新用途） |
 |---|---|---|
-| 微交互 | `motion.duration.micro` = 120ms | 按压状态层、图标变色、Switch 滑块位移、Slider 滑块放大 |
-| 短过渡 | `motion.duration.short` = 180ms | Toast 进出、Badge 出现/消失、Segmented 选中块移动、Tabs 指示条 |
-| 中过渡 | `motion.duration.medium` = 240ms | Dialog/BottomSheet 进出、Tab 页切换、列表项进入（仅首屏） |
+| 微交互 | `motion.duration.short2` = 100ms | 按压状态层、图标变色、Switch 滑块位移、Slider 滑块放大 |
+| 短过渡 | `motion.duration.short4` = 200ms | Toast 进出、Badge 出现/消失、Segmented 选中块移动、Tabs 指示条、主题切换 |
+| 中过渡 | `motion.duration.medium1` = 250ms | Dialog/BottomSheet 进出、Tab 页切换、列表项进入（仅首屏） |
 
 ### 5.2 唯一主曲线
 
-`motion.curve.standard = cubic-bezier(0.2, 0, 0, 1)`（M3 standard easing，见 <https://m3.material.io/styles/motion/easing-and-duration/tokens-specs>）。所有动效默认用它，**不设第二曲线**；弹性/回弹曲线需先加 token 并改本节（单独立项）。
+`motion.easing.standard = cubic-bezier(0.2, 0, 0, 1)`（官方 `_md-sys-motion.scss` v0_192 的 `easing-standard`，见 <https://m3.material.io/styles/motion/easing-and-duration/tokens-specs>）。组件默认只用 standard，需要减速时取 `motion.easing.standardDecelerate`；10 条官方 easing 全部落 token，**不再用 `Curve.EaseInOut` 这类平台枚举近似**（`Curve.EaseInOut` ≡ cubic-bezier(0.42, 0, 0.58, 1)，与 standard 语义不同）。
 
 动效属性只允许：`opacity`、`translate`、`scale`、`background`/`borderColor` 颜色值。禁止对 `width/height/margin` 做动画（会触发重排，长列表掉帧）。
 

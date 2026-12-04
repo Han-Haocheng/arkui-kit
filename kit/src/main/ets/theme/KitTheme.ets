@@ -38,11 +38,11 @@ export struct KitTheme {
   @Prop @Watch('onStyleChange') style: KitStyleId = 'md3';
   /** false = 直接 setMode 不包闭包；「减少动效」另有 AppTheme.motionDuration 归零兜底。 */
   @Prop animate: boolean = true;
-  /** 过渡时长，缺省取 motion.short（180ms）；可覆盖，减少动效开启时内部一律归 0。 */
-  @Prop duration: number = AppTheme.motion.short;
-  /** 过渡曲线，缺省取 motion.curves.standard；可覆盖。 */
-  @Prop curve: Curve = AppTheme.motion.curves.standard;
-  /** 兜底「淡出→换色→淡入」（时长 motion.instant）；默认关，只在属性插值不生效的目标组件上才开。 */
+  /** 过渡时长，缺省取 motion.duration.short4（200ms）；可覆盖，减少动效开启时内部一律归 0。 */
+  @Prop duration: number = AppTheme.motion.duration.short4;
+  /** 过渡曲线，缺省取 motion.easing.standard（cubic-bezier(0.2, 0, 0, 1)）；可覆盖。 */
+  @Prop curve: ICurve = AppTheme.motion.easing.standard;
+  /** 兜底「淡出→换色→淡入」（时长 motion.duration.short2）；默认关，只在属性插值不生效的目标组件上才开。 */
   @Prop crossfade: boolean = false;
   @BuilderParam content: () => void = this.emptyContent;
 
@@ -120,12 +120,12 @@ export struct KitTheme {
 
   /** 兜底：单棵树做不了真双树交叉淡化，这里把换色那一帧藏在全透明之下。 */
   private fadeSwap(next: Md3ThemeMode): void {
-    const fade: number = AppTheme.motionDuration(AppTheme.motion.instant);
-    this.getUIContext().animateTo({ duration: fade, curve: Curve.Linear }, () => {
+    const fade: number = AppTheme.motionDuration(AppTheme.motion.duration.short2);
+    this.getUIContext().animateTo({ duration: fade, curve: AppTheme.motion.easing.linear }, () => {
       this.fadeAlpha = 0;
       AppTheme.setMode(next);
     });
-    this.getUIContext().animateTo({ duration: fade, curve: Curve.Linear, delay: fade }, () => {
+    this.getUIContext().animateTo({ duration: fade, curve: AppTheme.motion.easing.linear, delay: fade }, () => {
       this.fadeAlpha = 1;
     });
   }

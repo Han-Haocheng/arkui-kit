@@ -86,7 +86,7 @@ export struct ElevationLadder {
     const levels: Md3Shadow[] = [e.level0, e.level1, e.level2, e.level3, e.level4, e.level5];
     for (let i = 0; i < levels.length; i++) {
       const s: Md3Shadow = levels[i];
-      console.info('ELEVATION level' + i + ' {radius:' + s.radius + ',offsetY:' + s.offsetY +
+      console.info('ELEVATION level' + i + ' {radius:' + s.radius + ',offsetY:' + s.offsetY + ',opacity:' + s.opacity +
         ',color:"' + s.color + '"}');
     }
   }
@@ -111,7 +111,7 @@ export struct ElevationLadder {
         Column() {
           ForEach(this.rows(), (item: ElevationRow) => {
             ElevationCard({
-              label: item.name + '  r=' + item.shadow.radius + ' dy=' + item.shadow.offsetY,
+              label: item.name + '  r=' + item.shadow.radius + ' dy=' + item.shadow.offsetY + ' op=' + item.shadow.opacity,
               shadowRadius: item.shadow.radius,
               shadowOffsetY: item.shadow.offsetY,
               shadowColor: item.shadow.color

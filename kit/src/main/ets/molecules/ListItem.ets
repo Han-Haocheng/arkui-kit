@@ -35,8 +35,8 @@ export struct KitListItem {
 
   private pressIn(): void {
     this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.instant),
-      curve: AppTheme.motion.curves.standard
+      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+      curve: AppTheme.motion.easing.standard
     }, () => {
       this.pressed = true;
     });
@@ -44,8 +44,8 @@ export struct KitListItem {
 
   private pressOut(): void {
     this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.instant),
-      curve: AppTheme.motion.curves.decelerate
+      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+      curve: AppTheme.motion.easing.standardDecelerate
     }, () => {
       this.pressed = false;
     });
@@ -123,6 +123,6 @@ export struct KitListItem {
       }
     }
     .width('100%')
-    .opacity(this.isEnabled ? 1 : AppTheme.state.disabled)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
   }
 }

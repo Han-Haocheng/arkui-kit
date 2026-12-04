@@ -55,10 +55,10 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `AppTheme.color` | `KitColorScheme` | 当前一套颜色（**48 项语义色 + shadow/transparent，共 50 键**，见 §4.1） |
 | `AppTheme.radius` | `KitRadius` | `none/xs/sm/md/lg/xl/full` |
 | `AppTheme.spacing` | `KitSpacing` | `xs/sm/md/lg/xl/xxl` = 4/8/12/16/24/32 |
-| `AppTheme.typography` | `KitTypography` | 五档字号，每档 `{size, lineHeight, weight}` |
-| `AppTheme.elevation` | `KitElevation` | **`level0..5`** = `{radius, offsetY, color}` |
-| `AppTheme.motion` | `KitMotion` | `instant/short/medium`（120/180/240ms）+ 三条 `curves` |
-| `AppTheme.state` | `KitState` | **透明度唯一来源**：`disabled` / `disabledContent` / `pressed` / `scrimSheet` / `scrimDialog`（K4：组件里不许写 `opacity` 字面量） |
+| `AppTheme.typography` | `KitTypography` | 官方 15 档字号，每档 `{size, lineHeight, tracking, weight}`（见 §4.4） |
+| `AppTheme.elevation` | `KitElevation` | **`level0..5`** = `{radius(blur), offsetY, opacity, color}`，官方 key shadow 几何（见 §4.5） |
+| `AppTheme.motion` | `KitMotion` | `duration`（官方 16 档 50–1000ms）+ `easing`（官方 10 条 cubic-bezier，见 §4.6） |
+| `AppTheme.state` | `KitState` | **透明度唯一来源**：官方 `hover`/`focus`/`pressed`/`dragged` + `disabledContainer`/`disabledContent` + 本地扩展 `scrimSheet`/`scrimDialog`（K4：组件里不许写 `opacity` 字面量） |
 | `AppTheme.style` / `AppTheme.styleIds` | `KitStyleId` / `KitStyleId[]` | 当前风格（目前只有 `'md3'`）与可选风格列表 |
 | `AppTheme.isDark` | `boolean` | 当前是否深色（System 模式看 `md3.systemDark`） |
 | `AppTheme.setStyle / setMode / setScheme / setSystemDark / setReduceMotion` | 方法 | 唯一的写入口：换风格、切主题、换色板、同步系统色、减少动效 |
@@ -143,37 +143,60 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 |---|---|---|---|---|---|
 | 4 | 8 | 12 | 16 | 24 | 32 |
 
-### 4.4 字号 `typography`（五档，含行高与字重）
+### 4.4 字号 `typography`（官方 15 档，含行高、字距与字重）
 
-| token | size | lineHeight | weight | 典型用途 |
-|---|---|---|---|---|
-| `labelSmall` | 11 | 16 | 500 | 按钮文字、辅助说明、分组标题 |
-| `bodyMedium` | 14 | 20 | 400 | 正文 |
-| `titleMedium` | 16 | 24 | 500 | 卡片标题、空状态标题 |
-| `titleLarge` | 22 | 28 | 400 | 顶栏标题 |
-| `headlineSmall` | 24 | 32 | 400 | 大标题、空状态图形字 |
+| token | size | lineHeight | tracking | weight | 典型用途 |
+|---|---|---|---|---|---|
+| `displayLarge` | 57 | 64 | -0.25 | 400 | 首页大标题（仅详情/空态页） |
+| `displayMedium` | 45 | 52 | 0 | 400 | 超大屏标题（预留） |
+| `displaySmall` | 36 | 44 | 0 | 400 | 空态大标题 |
+| `headlineLarge` | 32 | 40 | 0 | 400 | 页面主标题（大） |
+| `headlineMedium` | 28 | 36 | 0 | 400 | 页面主标题（中） |
+| `headlineSmall` | 24 | 32 | 0 | 400 | 大标题、空状态图形字 |
+| `titleLarge` | 22 | 28 | 0 | 400 | 顶栏标题 |
+| `titleMedium` | 16 | 24 | 0.15 | 500 | 卡片标题、空状态标题 |
+| `titleSmall` | 14 | 20 | 0.1 | 500 | 次级标题 |
+| `bodyLarge` | 16 | 24 | 0.5 | 400 | 正文（大） |
+| `bodyMedium` | 14 | 20 | 0.25 | 400 | 正文 |
+| `bodySmall` | 12 | 16 | 0.4 | 400 | 辅助说明、时间戳 |
+| `labelLarge` | 14 | 20 | 0.1 | 500 | 按钮、页签 |
+| `labelMedium` | 12 | 16 | 0.5 | 500 | 小按钮、密集列表 |
+| `labelSmall` | 11 | 16 | 0.5 | 500 | Badge、辅助说明、分组标题 |
+
+数值逐档取自官方 `_md-sys-typescale.scss`（v0_192，1rem = 16fp 换算）。
+### 4.5 阴影 `elevation`
 
 ### 4.5 阴影 `elevation`
 
-| token | radius | offsetY | color | 用途 |
-|---|---|---|---|---|
-| `level0` | 0 | 0 | #00000000 | 无层次（贴底内容、分割线容器） |
-| `level1` | 1 | 1 | #0A000000 | 静置卡片（几乎不可见，只做层次） |
-| `level2` | 3 | 2 | #1F000000 | elevated 卡片、滚动后的顶栏 |
-| `level3` | 6 | 3 | #24000000 | 浮层/对话框 |
-| `level4` | 8 | 4 | #29000000 | 悬浮操作、置顶卡片 |
-| `level5` | 12 | 6 | #33000000 | 模态弹层最高档 |
+| token | radius(blur) | offsetY | opacity | color | 用途 |
+|---|---|---|---|---|---|
+| `level0` | 0 | 0 | 0 | #00000000 | 无层次（贴底内容、分割线容器） |
+| `level1` | 2 | 1 | 0.3 | #4D000000 | 静置卡片、按压抬起 |
+| `level2` | 2 | 1 | 0.3 | #4D000000 | elevated 卡片、滚动后的顶栏 |
+| `level3` | 3 | 1 | 0.3 | #4D000000 | 浮层/对话框 |
+| `level4` | 3 | 2 | 0.3 | #4D000000 | 悬浮操作、置顶卡片 |
+| `level5` | 4 | 4 | 0.3 | #4D000000 | 模态弹层最高档 |
+
+几何逐档取自官方 `elevation/internal/_elevation.scss` 的 key shadow（`0 <offsetY>px <blur>px 0`）与 `opacity: 0.3`；`color` 已按 0.3 预乘 alpha（0x4D）。
+
+### 4.6 动效 `motion`
 
 ### 4.6 动效 `motion`
 
 | token | 值 | 用途 |
 |---|---|---|
-| `instant` | 120ms | 按压反馈（按钮、列表项） |
-| `short` | 180ms | 卡片点击反馈 |
-| `medium` | 240ms | 状态切换基准；Loading 循环取它的整数倍 |
-| `curves.standard` | easeInOut | 默认进出 |
-| `curves.decelerate` | easeOut | 松手回落 |
-| `curves.accelerate` | easeIn | 退出/收起 |
+| `duration.short1..short4` | 50 / 100 / 150 / 200ms | 按压反馈、状态层、开关滑块 |
+| `duration.medium1..medium4` | 250 / 300 / 350 / 400ms | 短过渡、Badge、指示条 |
+| `duration.long1..long4` | 450 / 500 / 550 / 600ms | 弹窗/半模态进出、页面转场 |
+| `duration.extraLong1..extraLong4` | 700 / 800 / 900 / 1000ms | 全屏转场 |
+| `easing.standard` | cubic-bezier(0.2, 0, 0, 1) | 默认进出（官方 easing-standard） |
+| `easing.standardDecelerate` | cubic-bezier(0, 0, 0, 1) | 松手回落 |
+| `easing.standardAccelerate` | cubic-bezier(0.3, 0, 1, 1) | 退出/收起 |
+| `easing.emphasized` / `emphasizedDecelerate` / `emphasizedAccelerate` | (0.2,0,0,1) / (0.05,0.7,0.1,1) / (0.3,0,0.8,0.15) | 强调转场（预留） |
+| `easing.legacy` / `legacyDecelerate` / `legacyAccelerate` | (0.4,0,0.2,1) / (0,0,0.2,1) / (0.4,0,1,1) | 兼容既有平台动效 |
+| `easing.linear` | cubic-bezier(0, 0, 1, 1) | 匀速（Loading 旋转） |
+
+16 档时长与 10 条曲线逐条取自官方 `_md-sys-motion.scss`（v0_192），全部由 `curves.cubicBezierCurve(...)` 精确构造（不再用 `Curve.EaseInOut` 近似）。
 
 ## 5 组件 API
 
@@ -255,8 +278,8 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 ## 7 动效与「减少动效」
 
-- 按压反馈：`this.getUIContext().animateTo(...)` + `AppTheme.motionDuration(...)`，时长取 `instant/short`，曲线取 `motion.curves`（全局 `animateTo` 在 SDK 26 已标弃用，用 `UIContext` 版本，避免每条按压多一条 WARN）。
-- Loading：spinner 旋转用 `this.getUIContext().animateTo({iterations:-1, curve: Curve.Linear})`，周期 `motion.medium * 3`；骨架屏呼吸用 `playMode: PlayMode.Alternate`，周期 `motion.medium * 4`。两者都不写死毫秒字面量。
+- 按压反馈：`this.getUIContext().animateTo(...)` + `AppTheme.motionDuration(...)`，时长取 `motion.duration.short2/short4`，曲线取 `motion.easing.standard / standardDecelerate`（全局 `animateTo` 在 SDK 26 已标弃用，用 `UIContext` 版本，避免每条按压多一条 WARN）。
+- Loading：spinner 旋转用 `this.getUIContext().animateTo({iterations:-1, curve: AppTheme.motion.easing.linear})`，周期取 `motion.duration.medium*` 的整数倍；骨架屏呼吸用 `playMode: PlayMode.Alternate`。两者都不写死毫秒字面量。
 - **减少动效**：本批实现为「宿主可注入的开关」`AppTheme.setReduceMotion(true)`，打开后 `motionDuration()` 一律返回 0，组件跳过动画启动（见 `Loading.aboutToAppear` 的提前返回）。
   - **未接系统开关的原因（降级说明）**：API 12 的公共 ArkTS 面没有可靠的「移除动画/动画缩放」读取接口（`@ohos.accessibility` 提供的是屏幕朗读等能力，不含动画缩放；`@ohos.settings` 的动画缩放键非公开契约）。因此在「按系统开关」这一步降级为显式开关 + 常量 0，等平台给出稳定 API 后再补读取；接法在 `AppTheme.setReduceMotion` 一处。
   - 降级后行为：无缩放、无旋转、无呼吸，但状态切换立即生效，视觉层级不变。

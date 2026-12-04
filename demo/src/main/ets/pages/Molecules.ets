@@ -18,7 +18,7 @@ struct Molecules {
     // @Entry 的 build() 根节点必须是容器组件（ArkTS 编译期约束），故外层多包一层 Column；
     // KitTheme 作为唯一子节点负责主题过渡。
     Column() {
-      KitTheme({ mode: this.themeMode, scheme: this.scheme, duration: this.reduceMotion ? 0 : AppTheme.motion.short }) {
+      KitTheme({ mode: this.themeMode, scheme: this.scheme, duration: this.reduceMotion ? 0 : AppTheme.motion.duration.short4 }) {
         Column() {
           MoleculesPage()
         }

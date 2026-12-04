@@ -39,7 +39,7 @@ export struct KitTopBar {
             .fontSize(AppTheme.typography.titleLarge.size)
             .lineHeight(AppTheme.typography.titleLarge.lineHeight)
             .fontColor(this.backEnabled ? this.colors().onSurface : this.colors().onSurfaceVariant)
-            .opacity(this.backEnabled ? 1 : AppTheme.state.disabled)
+            .opacity(this.backEnabled ? 1 : AppTheme.state.disabledContent)
             .padding({
               left: AppTheme.spacing.md,
               right: AppTheme.spacing.md,
