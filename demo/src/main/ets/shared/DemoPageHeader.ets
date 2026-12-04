@@ -192,24 +192,35 @@ export struct DemoSettingsButton {
       })
     }
     .width('100%')
+    // 面板底：bindSheet 的平台默认底是浅色，必须显式给（否则深色下面板仍是白的）
+    .backgroundColor(this.colors().surfaceContainer)
     .padding(AppTheme.spacing.lg)
     .alignItems(HorizontalAlign.Start)
   }
 
   build() {
     Row() {
-      KitIcon({ symbol: $r('sys.symbol.gearshape'), tone: KitTextTone.OnSurfaceVariant })
+      KitIcon({ symbol: $r('sys.symbol.gearshape'), iconSize: AppTheme.spacing.xl, tone: KitTextTone.OnSurfaceVariant })
     }
-    .padding(AppTheme.spacing.xs)
+    // 命中区按 MD3 触控下限 48vp 给足（原来是 24vp 图标 + 4vp 内边距 = 32vp，小于 48vp）
+    .width(48)
+    .height(48)
+    .justifyContent(FlexAlign.Center)
     .borderRadius(AppTheme.radius.full)
     .onClick(() => {
       this.showSettings = true;
     })
-    // 单向传值：打开由本组件置 true，关闭由面板「完成」置 false（下拖手势不回写）。
+    // 单向传值（不用 $$，$$ 双向绑定曾在真机崩溃）：打开由本组件置 true，「完成」置 false，
+    // 其余关闭路径（下拖手势 / 点遮罩 / 右上 X / 系统返回）统一由 onDisappear 回写 false。
+    // 不回写时 showSettings 卡在 true，再次赋 true 是同值写入、@State 不触发重建 → 面板再也弹不出来。
     .bindSheet(this.showSettings, this.settingsPanel, {
       height: SheetSize.MEDIUM,
       dragBar: true,
-      title: { title: '全局设置' }
+      title: { title: '全局设置' },
+      backgroundColor: this.colors().surfaceContainer,
+      onDisappear: () => {
+        this.showSettings = false;
+      }
     })
   }
 }
