@@ -27,6 +27,11 @@
 
 ### Fixed
 
+- **Card 补恒挂按压状态层（#37）**：`KitCard` 原来按下只有 `scale(0.99)`（纯绘制缩放），没有 MD3 状态层。
+  现在恒挂 `@Builder pressLayer()`（`onSurface` 底 + `AppTheme.state.pressed` + `AppTheme.radius.lg` + `HitTestMode.None`），
+  以 `.overlay()` 挂载：不进布局、不动尺寸与缩放，圆角与卡片自身一致，颜色与透明度全取 token（无裸字面量）。
+  `.shadow()` 层序不变（elevated 仍取 `elevation.level2`）。
+
 - **状态层改用 `overlay`，修按下撑开布局（#33）**：`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail` 的 MD3 状态层
   原来是 `Stack` 里用 `width('100%')` + `height('100%')` 撑满的子节点；而 `Stack` 自身没有确定尺寸（尺寸取最大子节点），
   百分比又按「最近一个设置了确定尺寸的祖先」解析 —— 父子互相决定，按压时新增的那一层把父尺寸撑大，

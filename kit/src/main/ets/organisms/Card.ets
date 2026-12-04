@@ -64,6 +64,24 @@ export struct KitCard {
     });
   }
 
+  /**
+   * MD3 状态层：恒挂的 overlay，不进布局。
+   *
+   * 原来按下只有 `scale(0.99)`（纯绘制缩放），缺状态层（#37）。overlay 的内容按宿主盒子布局、
+   * 不参与父级测量，按压只改透明度，卡片尺寸恒定（#33 的教训：不写成进布局的叠层子节点）。
+   * 圆角与宿主一致（`.borderRadius(AppTheme.radius.lg)`），颜色与透明度全取 token。
+   */
+  @Builder
+  pressLayer() {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.colors().onSurface)
+      .opacity(this.pressed && this.isEnabled ? AppTheme.state.pressed : 0)
+      .borderRadius(AppTheme.radius.lg)
+      .hitTestBehavior(HitTestMode.None)
+  }
+
   build() {
     Column() {
       this.content()
@@ -87,6 +105,7 @@ export struct KitCard {
         color: this.colors().transparent,
         offsetY: AppTheme.elevation.level1.offsetY
       })
+    .overlay(this.pressLayer())
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })
     .onTouch((event: TouchEvent) => {
