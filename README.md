@@ -26,7 +26,7 @@ tokens/styles/harmony-next.tokens.json  # 第二套风格（鸿蒙 NEXT，v0.7.0
 docs/                       # 规格、快照与证据页
 demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../kit"
   entry/  AppScope/  build-profile.json5  hvigorfile.ts  oh-package.json5
-  Home.ets（导航）+ Atoms/Molecules/Organisms/Material.ets + ElevationLadder.ets + shared/DemoPageHeader.ets
+  Home.ets（导航）+ Atoms/Molecules/Organisms.ets + ElevationLadder.ets + shared/DemoPageHeader.ets
 scripts/                    # 构建/签名/门禁脚本
 ATOMIC.md  README.md  HARMONY.md
 hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
@@ -47,7 +47,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
    AppTheme.setSystemDark(cfg.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
    ```
    拿不到该 API 时保持默认（浅色），并在 README 里登记降级。
-5. **演示页**：按种类分页——`pages/Home`（导航入口）、`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Material`、`pages/Elevation`；源码在 `demo/src/main/ets/pages/`（`Home.ets`、`Atoms.ets`、`Molecules.ets`、`Organisms.ets`、`Material.ets`、`Elevation.ets`），公共页头在 `demo/src/main/ets/shared/DemoPageHeader.ets`；材质演示集中在 Material 页（官方生效位 + `AppMaterial` 读数），全局开关在页头齿轮面板。先在真机/模拟器上过一眼视觉，再谈业务接入。
+5. **演示页**：按种类分页——`pages/Home`（导航入口）、`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Elevation`；源码在 `demo/src/main/ets/pages/`（`Home.ets`、`Atoms.ets`、`Molecules.ets`、`Organisms.ets`、`Elevation.ets`），公共页头在 `demo/src/main/ets/shared/DemoPageHeader.ets`；沉浸光感是**全局能力、不单设页面**（§10.4）：开关与 `state/level/supported/enabled` 读数在页头齿轮面板，生效位分散在 Atoms / Organisms 页。先在真机/模拟器上过一眼视觉，再谈业务接入。
 
 ## 3 主题 API（对外只读）
 
@@ -626,13 +626,15 @@ Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 3. 门槛：正文 ≥ 4.5:1，大字号（≥ 18.66px 粗体或 ≥ 24px）≥ 3:1。
 4. 达不到时按顺序试：先换更厚的材质档（THIN → REGULAR → THICK）、再用 `ImmersiveOptions.materialColor` 赋一个**带 alpha** 的颜色（纯不透明色会盖住滤镜，失去材质意义），最后才考虑改渐变/背景；**不要给文字加描边**糊弄。
 
-本轮实测（MATERIAL 三档卡，浅/深各一）：见 README 附表或回报；不达标项按上面的顺序调整后再测一次。
+取值口径：在**真正出材质的生效位**（Tabs 底栏 / 半模态 / 弹窗）截图，浅色、深色各取一次；本仓不写死实测数值——按上式现算，不达标项按上面的顺序调整后再测。
 
 ### 10.4 demo 对照
 
-`demo/src/main/ets/pages/Material.ets`（Home 导航里的「Material · 6 生效位」）只摆官方生效位：Tabs 底栏、`bindSheet`、弹窗、Slider / Toggle / Select，
-同屏打印 `state` / `level` / `supported` / `isEnabled` 四个真值。开关与页头齿轮里的「系统材质」共用 `demo.systemMaterial`（落到 `AppMaterial.setEnabled()`）；
-风格切到 `harmony-next` 后本页同样能开——这就是「材质与风格正交」的证据。设备不支持时看到的是降级后的 token 外观。
+沉浸光感**不单设演示页**（#41 已删除独立 Material 页）：开关与 `state` / `level` / `supported` / `isEnabled` 四个真值都在页头齿轮面板的
+「⑤ 沉浸光感（全局）」区块（`demo/src/main/ets/shared/DemoPageHeader.ets`，落到 `AppMaterial.setEnabled()` 与 `demo.systemMaterial`），
+生效位分散在既有分页里：Organisms 页的 `KitTabs` 底栏 / `KitBottomSheet` / `KitDialog`，Atoms 页的 `KitSlider` / `KitSwitch` / `Select`。
+面板只给一行**静态**生效位清单（Tabs 底栏 / 半模态 / 弹窗 / Slider·Toggle·Select）——库不暴露「哪个组件已生效」，动态列表只能造假。
+风格切到 `harmony-next` 后同样能开——这就是「材质与风格正交」的证据。设备不支持时看到的是降级后的 token 外观。
 
 复现方式（HAR 依赖，**拷贝源码的旧做法已废弃**）：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（发布后改 `"0.1.0"`），宿主与 kit 两侧构建配置都开 `useNormalizedOHMUrl: true`；页面按 `import { AppTheme, KitButton } from '@arkui-kit/md3';` 引入，不再把 `theme/`、`atoms/`、`molecules/`、`organisms/` 拷到 `entry/src/main/ets/`；`demo/src/main/ets/pages/Home.ets` 等分页文件按 `main_pages.json` 的 `pages/*` 归档（`@Entry` 保留）。配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
 

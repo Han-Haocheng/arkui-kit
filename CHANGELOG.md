@@ -25,6 +25,12 @@
 
 ### Changed
 
+- **demo 沉浸光感开关并入设置面板，删除独立 Material 页（#41）**：`demo/src/main/ets/pages/Material.ets`
+  与 `demo/src/main/ets/Material.ets` 删除，`main_pages.json` 去掉 `pages/Material`，Home 导航入口同步减少 1 项。
+  开关与 `state` / `level` / `supported` / `enabled` 读数移到页头齿轮面板第 ⑤ 区块；面板只留一行**静态**生效位清单
+  （Tabs 底栏 / 半模态 / 弹窗 / Slider·Toggle·Select）——库不暴露「哪个组件已生效」，动态列表只能造假。
+  区块顺序：① 主题模式 → ② 风格 → ③ 色板（仅 md3）→ ④ 减少动效 → ⑤ 沉浸光感（全局）→ 完成；读数 `tabs` 改名 `effective`。
+  kit 侧无 API 变化。
 - **沉浸光感改为全局能力并补齐生效位（#34）**：材质与风格**正交**——`md3` 与 `harmony-next` 下都能开，风格只决定底色 / 圆角 / 字阶；
   组件侧不再自己拼条件，统一走 `AppMaterial.allows(role)`（= `isEnabled() && supported() && role !== None`）。
   - **全局策略**：`kit/src/main/ets/theme/AppMaterial.ets` 新增 `allows(role)` 与 `state()`（`getMaterialInfo().state` 读数），
@@ -37,7 +43,7 @@
   - `kit/Index.ets` 的 `MATERIAL_SUPPORT`：`KitBottomSheet` / `KitDialog` 由空数组改为五档全支持；
     `KitTopBar` / `KitCard` / `KitNavigationBar` 仍不提供 material prop（正文位设置官方不生效）。
   - **demo**：恢复可见的材质演示 `demo/src/main/ets/pages/Material.ets`（Home 导航「Material · 6 生效位」），只摆官方生效位
-    （Tabs 底栏 / `bindSheet` / 弹窗 / Slider·Toggle·Select），同屏打印 `state` / `level` / `supported` / `isEnabled` 真值；两套风格下都能开。
+    （Tabs 底栏 / `bindSheet` / 弹窗 / Slider·Toggle·Select），同屏打印 `state` / `level` / `supported` / `isEnabled` 真值；两套风格下都能开。#41 起该页删除：开关与读数并入页头齿轮面板（`shared/DemoPageHeader.ets`）。
   - **文档**：新增 `docs/decisions/0005-immersive-material-is-global.md`（回链 #34）；`docs/arkui-kit-spec.md` 新增 §3.3
     「材质生效范围与全局策略」并在 §4.4/§4.5/§4.6 标注载体；`docs/facts/harmony-immersive-constraints.md` §6 与 README §10 同步为全局口径。
   - **未做（拆单）**：`KitDrawer` / `KitSideSheet` 仍是自绘侧滑面板，改官方载体（`bindSheet(SheetType.SIDE)`）不在本期范围。

@@ -4,12 +4,14 @@
  * 设置面板是 demo 唯一的主题/动效入口，状态都落在 AppStorage 的 demo.* key：
  *   demo.themeMode      Light / Dark / System（默认 System）——各页根的 KitTheme 消费，过渡由它负责
  *   demo.reduceMotion   减少动效（默认关）——只把 KitTheme 的 duration 置 0，不改 motion token
- *   demo.systemMaterial 沉浸光感（默认开）——落到 AppMaterial.setEnabled()；展示位是 Organisms 页的
- *                       KitTabs 页签背板（真 Tabs + barFloatingStyle），面板同时显示 getMaterialInfo() 读数
+ *   demo.systemMaterial 沉浸光感（默认开）——全局策略，落到 AppMaterial.setEnabled()；官方生效位（Tabs 底栏 /
+ *                       半模态 / 弹窗 / Slider·Toggle·Select）自动生效，库内组件没有材质参数；面板显示四个真实读数
  *   demo.scheme         色板（default / green / blue / orange，默认 default）——各页根的 KitTheme({ scheme })
  *                       消费它并负责过渡，与 demo.themeMode 正交
  *   demo.style          风格（md3 / harmony-next，默认 md3）——各页根的 KitTheme({ style }) 消费它；
  *                       换风格 = 换整张 token 表，组件契约不动（第二套 = 鸿蒙 NEXT，数值对齐官方档）
+ *
+ * 面板区块顺序：① 主题模式 → ② 风格 → ③ 色板（仅 md3）→ ④ 减少动效 → ⑤ 沉浸光感（全局）→ 完成。
  *
  * 面板本身不调 animateTo：主题过渡统一交给页面根的 KitTheme({ mode })。
  * 为什么齿轮与面板单独成一个子组件（DemoSettingsButton），而不是写在 DemoPageHeader 的 @Builder 里：
@@ -106,9 +108,10 @@ export struct DemoSettingsButton {
       name = 'DISABLE';
     }
     const enabled: boolean = AppMaterial.isEnabled();
-    const tabsMaterial: boolean = AppMaterial.supported() && enabled;
+    // 删掉组件 prop 之后没有「哪个组件单独挂材质」这回事，读数只能叫 effective（原先叫 tabs，是假话）
+    const effective: boolean = AppMaterial.supported() && enabled;
     return 'state=' + name + '  level=' + String(AppMaterial.level()) + '  supported=' + String(AppMaterial.supported()) +
-      '  enabled=' + String(enabled) + '  tabs=' + String(tabsMaterial);
+      '  enabled=' + String(enabled) + '  effective=' + String(effective);
   }
 
   @Builder
@@ -134,53 +137,28 @@ export struct DemoSettingsButton {
       .width('100%')
       .alignItems(HorizontalAlign.Start)
 
-      // 2 减少动效
-      Row() {
-        Column({ space: AppTheme.spacing.xs }) {
-          KitText({ content: '减少动效', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
-          KitText({ content: '只把 KitTheme 的 duration 置 0，不改 motion token', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+      // 2 风格：两套可切（md3 / harmony-next）；换风格 = 换整张 token 表，组件契约不动
+      Column({ space: AppTheme.spacing.sm }) {
+        KitText({ content: '风格', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+        Row({ space: AppTheme.spacing.sm }) {
+          ForEach(this.styleOptions(), (item: StyleOption) => {
+            KitButton({
+              label: item.label,
+              variant: this.demoStyle === item.id ? KitButtonVariant.Filled : KitButtonVariant.Outlined,
+              onTap: () => {
+                this.demoStyle = item.id;
+              }
+            })
+          }, (item: StyleOption) => item.id)
         }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-
-        Toggle({ type: ToggleType.Switch, isOn: this.reduceMotion })
-          .selectedColor(this.colors().primary)
-          .onChange((isOn: boolean) => {
-            this.reduceMotion = isOn;
-          })
+        .width('100%')
+        KitText({ content: this.styleText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
+        KitText({ content: '只换 token 表（色 / 圆角 / 字阶 / 间距 / 动效），atoms|molecules|organisms 零改动', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
       }
       .width('100%')
-      .alignItems(VerticalAlign.Center)
+      .alignItems(HorizontalAlign.Start)
 
-      // 3 沉浸光感：本开关即 AppMaterial.setEnabled()（全局总开关，默认开）；展示位在 Organisms 页 KitTabs 页签背板
-      Row() {
-        Column({ space: AppTheme.spacing.xs }) {
-          KitText({ content: '系统材质', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
-          KitText({
-            content: AppMaterial.supported()
-              ? '总开关：关掉后组件回落 token 外观；展示位 = Organisms 页 KitTabs 页签背板'
-              : '设备不支持沉浸材质，开关置灰',
-            textScale: KitTextScale.LabelSmall,
-            tone: KitTextTone.OnSurfaceVariant
-          })
-          KitText({ content: this.materialStateText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-
-        Toggle({ type: ToggleType.Switch, isOn: this.systemMaterialOn })
-          .enabled(AppMaterial.supported())
-          .selectedColor(this.colors().primary)
-          .onChange((isOn: boolean) => {
-            this.systemMaterialOn = isOn;
-            // 真驱动组件：关掉后 AppMaterial.isEnabled() = false，所有组件回落 token 外观。
-            AppMaterial.setEnabled(isOn);
-          })
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      // 4 色板：四套静态色板可选，与明暗正交；只在 md3 风格下有效（harmony-next 不声明色板子维度）
+      // 3 色板：四套静态色板可选，与明暗正交；只在 md3 风格下有效（harmony-next 不声明色板子维度）
       if (this.demoStyle === 'md3') {
       Column({ space: AppTheme.spacing.sm }) {
         KitText({ content: '色板', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
@@ -199,23 +177,57 @@ export struct DemoSettingsButton {
       .alignItems(HorizontalAlign.Start)
       }
 
-      // 5 风格：两套可切（md3 / harmony-next）；换风格 = 换整张 token 表，组件契约不动
+      // 4 减少动效
+      Row() {
+        Column({ space: AppTheme.spacing.xs }) {
+          KitText({ content: '减少动效', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+          KitText({ content: '只把 KitTheme 的 duration 置 0，不改 motion token', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        Toggle({ type: ToggleType.Switch, isOn: this.reduceMotion })
+          .selectedColor(this.colors().primary)
+          .onChange((isOn: boolean) => {
+            this.reduceMotion = isOn;
+          })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      // 5 沉浸光感（全局）：本开关即 AppMaterial.setEnabled()，默认开。库内组件没有任何材质参数，
+      //   官方生效位按组件内的固定角色自动生效；关掉后各生效位回落 token 外观（Material.empty）。
       Column({ space: AppTheme.spacing.sm }) {
-        KitText({ content: '风格', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
-        Row({ space: AppTheme.spacing.sm }) {
-          ForEach(this.styleOptions(), (item: StyleOption) => {
-            KitButton({
-              label: item.label,
-              variant: this.demoStyle === item.id ? KitButtonVariant.Filled : KitButtonVariant.Outlined,
-              onTap: () => {
-                this.demoStyle = item.id;
-              }
+        Row() {
+          Column({ space: AppTheme.spacing.xs }) {
+            KitText({ content: '沉浸光感（全局）', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+            KitText({ content: '生效位自动生效，库内无组件开关', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          Toggle({ type: ToggleType.Switch, isOn: this.systemMaterialOn })
+            .enabled(AppMaterial.supported())
+            .selectedColor(this.colors().primary)
+            .onChange((isOn: boolean) => {
+              this.systemMaterialOn = isOn;
+              // 真驱动组件：关掉后 AppMaterial.isEnabled() = false，各生效位回落 token 外观。
+              AppMaterial.setEnabled(isOn);
             })
-          }, (item: StyleOption) => item.id)
         }
         .width('100%')
-        KitText({ content: this.styleText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
-        KitText({ content: '只换 token 表（色 / 圆角 / 字阶 / 间距 / 动效），atoms|molecules|organisms 零改动', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+        .alignItems(VerticalAlign.Center)
+
+        KitText({
+          content: AppMaterial.supported()
+            ? '关 = 各生效位回落 token 外观（Material.empty）'
+            : '设备不支持沉浸材质，开关置灰',
+          textScale: KitTextScale.LabelSmall,
+          tone: KitTextTone.OnSurfaceVariant
+        })
+        // 静态清单：库不暴露「哪个组件已生效」，动态列表只能造假，所以只列官方生效位（docs/facts §1）
+        KitText({ content: '生效位：Tabs 底栏 / 半模态 / 弹窗 / Slider·Toggle·Select', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+        KitText({ content: '读数：' + this.materialStateText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
