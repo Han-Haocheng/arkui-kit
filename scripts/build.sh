@@ -28,6 +28,9 @@ node "$REPO_ROOT/scripts/check-component-purity.mjs"
 # 语义色对比度门禁（第 11 道）：两套风格 × 明暗的语义色对按 WCAG 2.x 算对比度（正文 ≥4.5 / 大字与图形 ≥3.0）；
 # harmony-next 官方色的已知缺口走 scripts/a11y-contrast-baseline.json 棘轮（只许缩小），新增不达标即 FAIL。
 node "$REPO_ROOT/scripts/check-a11y-contrast.mjs"
+# 公开 API 文档漂移门禁（第 12 道）：docs/api/ 必须与组件源码一致——每页 props / slot / 事件三张表 + 最小示例；
+# 源码改了没重跑 scripts/gen-api-docs.mjs、文档被手改、或源码声明数 != 文档表行数，即 FAIL 并指出文件与缺失项。
+node "$REPO_ROOT/scripts/gen-api-docs.mjs" --check
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。
 mkdir -p "$REPO_ROOT/node_modules/@ohos"

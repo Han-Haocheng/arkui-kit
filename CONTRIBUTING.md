@@ -29,7 +29,7 @@
 - **合并一律 squash**：`gh pr merge --auto --squash`；**明确不用 `--admin`**（不用管理员权限绕过检查）。`main` 的历史保持「一 issue 一条 squash 提交」，可 bisect、可单独 revert。
 - **提交信息用 conventional commit**：`^(feat|fix|refactor|docs|ci|chore|perf|test)((.+))?!?: .+`；squash 后主干提交信息来自 **PR 标题**，所以 PR 标题自己就必须合规。
 - **只 add 自己改的路径**：`git add <具体路径>`，**禁 `git add -A` / `git add -u`**；`out/`、`docs/snapshots/`、`.dsh-ops/`、`node_modules/`、`oh_modules/` 一律不入库。
-- **推之前自己先把十一道门禁跑一遍**（见下），CI 只挡形态不挡编译。
+- **推之前自己先把十二道门禁跑一遍**（见下），CI 只挡形态不挡编译。
 
 ## 3. 提交前检查清单
 
@@ -43,9 +43,12 @@ node scripts/gen-schemes.mjs --check --json
 node scripts/check-facts-version.mjs --json
 node scripts/check-pr-hygiene.mjs --json
 node scripts/check-layout-stability.mjs --json
+node scripts/check-component-purity.mjs --json
+node scripts/check-a11y-contrast.mjs --json
+node scripts/gen-api-docs.mjs --check --json
 ```
 
-九条全 exit 0，再跑 `bash scripts/build.sh`（**构建只能本地跑**，CI 没有 DevEco SDK）。涉及材质 / 动效 / 色板观感的改动，PR 里附真机或模拟器的浅色 + 深色截图。
+十二条全 exit 0，再跑 `bash scripts/build.sh`（**构建只能本地跑**，CI 没有 DevEco SDK）。涉及材质 / 动效 / 色板观感的改动，PR 里附真机或模拟器的浅色 + 深色截图。
 
 ## 4. 改 token 真源要动的三件套
 
