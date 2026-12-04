@@ -4,10 +4,13 @@
  *
  * 为什么需要它：#33 之后「可点元素热区 >= 48vp」「可点元素要有无障碍标签」一直只靠人记 —— 没有机械检查。
  * 实测 32 个组件里只有 3 个（Switch / NavigationBar / NavigationRail）有 accessibilityText。
- * 本门禁纯 node 扫 kit/src/main/ets/{atoms,molecules,organisms}/*.ets，按两条判据判定：
+ * 本门禁纯 node 扫 kit/src/main/ets/{atoms,molecules,organisms}/*.ets，按三条判据判定：
  *   1. 可点元素的最小触控尺寸 >= 48vp（HarmonyOS 人机交互的 touch target 下限；WCAG 2.5.8 的 24px 是
  *      AA 下限，本仓按平台口径取 48）；
- *   2. 可点元素必须自带 .accessibilityText(...)（或等价语义 .accessibilityDescription(...)）。
+ *   2. 可点元素必须自带 .accessibilityText(...)（或等价语义 .accessibilityDescription(...)）；
+ *   3. 可点元素必须**键盘可达**（#89 新增维，kind: 'keyboard'）：链上出现 .focusable(...) 或 .onKeyEvent(...)。
+ *      这一维只判「源码有没有把元素放进焦点链」，判不了键位语义与观感——↑↓ / Home / End / Enter / Esc 的
+ *      真实移动顺序、焦点环是否看得见只能人测（#89 的人测点），门禁绿不代表手感达标。
  *
  * 可点元素的判定规则（与 docs/ci.md 门禁 13 那一行同源，改这里必须同步文档）：
  *   链式修饰里出现 .onClick( / .onTouch( / .onChange( / .onSubmit( 的**那个元素**即一个可点目标。
@@ -41,10 +44,11 @@
  *     - meta.entriesCeiling 单调不增（条目数不得超上限，缩了要一起下调）；
  *     - 基线腐烂（目标元素或处理器已不存在）=> FAIL；
  *     - 缺陷性质漂移（below <-> unresolved）=> FAIL，重新裁决并更新 why。
- *   条目分三类：
+ *   条目分四类：
  *     kind: 'size' + reason: 'below'      —— 算出来真不达标（当前：SearchField 输入框 32vp）；
  *     kind: 'size' + reason: 'unresolved' —— 源码声明层面没有确定值（内容撑高 / 下界写在子节点 / 属性驱动）；
- *     kind: 'a11y'                        —— 可点元素没有 accessibilityText。
+ *     kind: 'a11y'                        —— 可点元素没有 accessibilityText；
+ *     kind: 'keyboard' + reason: 'missing' —— 可点元素没有 .focusable / .onKeyEvent（#89 的键盘基线）。
  *
  * 能力边界（一律不做，见 docs/decisions/0007-a11y-contrast-gate-scope.md 的 #63 追加节）：
  *   动态字号放大（系统字号 200%）、TalkBack 语义与朗读顺序、色弱模拟、真实渲染热区
@@ -74,6 +78,8 @@ const MIN_TOUCH = 48;
 const HANDLERS = ['onClick', 'onTouch', 'onChange', 'onSubmit'];
 /** 等价无障碍语义：accessibilityText 或其说明性等价物。链路里出现任一即算覆盖。 */
 const A11Y_CALLS = ['accessibilityText', 'accessibilityDescription'];
+/** 键盘可达（#89）：链上出现任一即算「键盘能把焦点落到这个可点元素上」。 */
+const KEYBOARD_CALLS = ['focusable', 'onKeyEvent'];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ISSUE_RE = /^#\d+$/;
@@ -428,6 +434,9 @@ function analyzeFile(file, spacing) {
       height: { definite: [], flex: false, unresolved: false }
     };
     const a11y = A11Y_CALLS.some((call) => new RegExp('\\.' + call + '\\s*\\(').test(chainStruct));
+    // 键盘可达（#89）：在掩掉字符串后的链上找声明，空白归一后再匹配，避免换行/缩进误判。
+    const keyboardChain = chainStruct.replace(/\s+/g, ' ');
+    const keyboard = KEYBOARD_CALLS.some((call) => keyboardChain.indexOf('.' + call + '(') >= 0);
     let hitNone = false;
 
     for (const mod of chainCode.split('\n')) {
@@ -480,6 +489,7 @@ function analyzeFile(file, spacing) {
       handler: hm[1],
       line: h + 1,
       a11y,
+      keyboard,
       hitNone,
       width: resolveDim(dims.width),
       height: resolveDim(dims.height),
@@ -529,6 +539,14 @@ function judgeTarget(target) {
       reason: 'missing',
       dimension: null,
       detail: '可点元素没有 .accessibilityText(...)/.accessibilityDescription(...)：读屏拿不到语义'
+    });
+  }
+  if (!target.keyboard) {
+    defects.push({
+      kind: 'keyboard',
+      reason: 'missing',
+      dimension: null,
+      detail: '可点元素没有 .focusable(...)/.onKeyEvent(...)：键盘与读屏焦点落不到它上面（#89 键盘基线）'
     });
   }
   return defects;
@@ -596,7 +614,12 @@ function loadBaseline() {
     const entry = entries[i];
     const at = '基线条目[' + i + ']';
     if (!entry || typeof entry !== 'object') fail(at + ' 不是对象');
-    if (entry.kind !== 'size' && entry.kind !== 'a11y') fail(at + ' 的 kind 只能是 size / a11y');
+    if (entry.kind !== 'size' && entry.kind !== 'a11y' && entry.kind !== 'keyboard') {
+      fail(at + ' 的 kind 只能是 size / a11y / keyboard');
+    }
+    if (entry.kind === 'keyboard' && entry.reason !== 'missing') {
+      fail(at + ' 的键盘条目 reason 只能是 missing（可点元素缺 .focusable / .onKeyEvent）');
+    }
     if (typeof entry.path !== 'string' || !entry.path.startsWith(KIT + '/')) fail(at + ' 的 path 必须指向组件源码');
     if (!existsSync(join(ROOT, entry.path))) fail(at + ' 的 path 不存在：' + entry.path);
     if (typeof entry.target !== 'string' || entry.target.length === 0) fail(at + ' 缺 target（形如 Row/onClick）');
@@ -660,6 +683,7 @@ try {
 
   const failures = [];
   const known = [];
+  let keyboardGaps = 0;
   const unjudged = [];
   const parentDetermined = [];
   let defectTotal = 0;
@@ -669,6 +693,7 @@ try {
     const defects = judgeTarget(target);
     for (const defect of defects) {
       defectTotal++;
+      if (defect.kind === 'keyboard') keyboardGaps += 1;
       const dkey = target.key + '#' + defect.kind;
       defectKeys.add(dkey);
       const entry = baselineMap.get(dkey);
@@ -684,6 +709,7 @@ try {
         dimension: defect.dimension || null,
         detail: defect.detail,
         a11y: target.a11y,
+        keyboard: target.keyboard,
         width: target.width,
         height: target.height,
         expr: target.expr
@@ -693,7 +719,7 @@ try {
         continue;
       }
       if (!entry) {
-        failures.push(Object.assign({}, row, { note: '新增缺口：补尺寸/标签，或按 scripts/a11y-touch-baseline.json 登记（issue + expiresAt + why，只许缩小）' }));
+        failures.push(Object.assign({}, row, { note: '新增缺口：补尺寸 / 标签 / 键盘可达（.focusable / .onKeyEvent），或按 scripts/a11y-touch-baseline.json 登记（issue + expiresAt + why，只许缩小）' }));
         continue;
       }
       if (entry.kind === 'size' && entry.reason !== defect.reason) {
@@ -766,6 +792,8 @@ try {
     targets: targets.length,
     fail: failures.length,
     known: known.length,
+    keyboardGaps: keyboardGaps,
+    keyboardKnown: known.filter((row) => row.kind === 'keyboard').length,
     skipped: merged.length,
     unjudged: unjudged.length,
     parentDetermined: parentDetermined.length,
@@ -782,7 +810,8 @@ try {
     metaNotice: ceilingNotice || undefined,
     hint: failures.length === 0 ? undefined :
       '触控热区要 >= 48vp、可点元素要有 accessibilityText（本仓按 HarmonyOS 口径取 48，不是 WCAG 2.5.8 的 24）。' +
-      '先看是不是漏了 .constraintSize({ minHeight: ... }) 或 .accessibilityText(...)；真的是历史缺口就登记进' +
+      '先看是不是漏了 .constraintSize({ minHeight: ... })、.accessibilityText(...) 或 .focusable(...)/.onKeyEvent(...)；' +
+      '真的是历史缺口就登记进' +
       ' scripts/a11y-touch-baseline.json（issue + expiresAt + why + consumers，只许缩小），别放宽阈值。'
   };
 } catch (error) {
@@ -797,6 +826,7 @@ if (process.argv.includes('--json')) {
   console.log('PASS check-a11y-touch files=' + result.files + ' targets=' + result.targets +
     ' fail=0 known=' + result.known + ' skipped=' + result.skipped + ' unjudged=' + result.unjudged +
     ' parentDetermined=' + result.parentDetermined +
+    ' keyboard=' + result.keyboardKnown + '/' + result.keyboardGaps +
     ' (strict=' + result.strict + ', minTouch=' + result.minTouch + 'vp, baseline=' +
     result.baselineEntries + '/' + result.baselineCeiling + ', nextReviewBy=' + result.nextReviewBy + ')');
   for (const row of result.knownTargets) {

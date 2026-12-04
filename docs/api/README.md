@@ -35,7 +35,7 @@
 | `KitEmptyState` | 契约 | 6 | 0 | 1 | [kit-empty-state.md](kit-empty-state.md) |
 | `KitFormField` | 契约 | 6 | 0 | 1 | [kit-form-field.md](kit-form-field.md) |
 | `KitListItem` | 契约 | 7 | 0 | 1 | [kit-list-item.md](kit-list-item.md) |
-| `KitMenu` | 契约 | 5 | 0 | 1 | [kit-menu.md](kit-menu.md) |
+| `KitMenu` | 契约 | 5 | 0 | 2 | [kit-menu.md](kit-menu.md) |
 | `KitSearchField` | 契约 | 3 | 0 | 3 | [kit-search-field.md](kit-search-field.md) |
 | `KitSegmentedControl` | 契约 | 3 | 0 | 1 | [kit-segmented-control.md](kit-segmented-control.md) |
 | `KitSnackbar` | 契约 | 4 | 0 | 2 | [kit-snackbar.md](kit-snackbar.md) |

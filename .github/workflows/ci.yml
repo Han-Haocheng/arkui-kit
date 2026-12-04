@@ -185,7 +185,9 @@ jobs:
 
       # 门禁 13/16 —— a11y 触控热区与 accessibilityText：链式修饰上出现 onClick / onTouch / onChange / onSubmit 的
       # 那个元素即「可点目标」——它的源码声明尺寸（.width / .height / .constraintSize 与 spacing 组合算出的下界）
-      # 必须 >= 48vp（HarmonyOS 口径），且必须自带 accessibilityText / accessibilityDescription。
+      # 必须 >= 48vp（HarmonyOS 口径），必须自带 accessibilityText / accessibilityDescription，且必须键盘可达
+      # （#89：链上要出现 .focusable(...) 或 .onKeyEvent(...)，否则记 kind: 'keyboard' 缺口——只判「在不在焦点链里」，
+      # 键位顺序与焦点环观感只能人测）。
       # 已知缺口登记在 scripts/a11y-touch-baseline.json（只许缩小的棘轮，每条绑 issue + expiresAt，stale 转红）。
       - name: gate 13/16 a11y touch target
         if: ${{ !cancelled() }}

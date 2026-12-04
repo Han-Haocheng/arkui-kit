@@ -6,7 +6,18 @@
 
 ## [Unreleased]
 
-> 当前版本：0.15.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+> 当前版本：0.16.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+
+### Added
+
+- **KitMenu 键盘操作与焦点基线 + 门禁 13 第三判据（键盘可达，#89，Closes #89）**：`onKeyEvent|focusable` 在 `kit/` 内此前 **0 命中**，2in1 形态下菜单只能用鼠标。本笔只改 `kit/src/main/ets/molecules/Menu.ets`，并把第 13 道门禁扩一维——**仍是 16 道**（扩展第 13 道，不新增第 17 道）。
+  - **Menu 键盘语义（对齐 MD3 menu / APG 的 menu 键位）**：逐项 `.focusable(!disabled)`，↑ / ↓ 逐项移动并跳过禁用项（到头不环绕，两端交给 Home / End）、Home / End 跳首末、Enter / Space / 数字键盘 Enter / DPAD 中键触发 `onSelect`、Esc 退出焦点并上报 `onClose`；只在按下沿处理，消费后 `stopPropagation()`，不让默认焦点遍历再走一遍。
+  - **焦点环**：`focusedIndex` 状态驱动「focus 状态层（`AppTheme.stateLayerColor('focus', …)` + `stateLayerOpacity('focus', …)`）+ 盒子内 `AppTheme.strokeWidth` 1vp 描边（`primary` 色）」。描边挂在 `.overlay()` 里而不是宿主节点上：父级 `Column` 是 `clip(true)`，外描边会在左右被裁掉；未聚焦时宽度取 0，不占位、不改行高。两处都取现有 token，**没有新增字面色值 / 像素字面量**。
+  - **新增可选事件 `onClose`（唯一一处 API 变更，故 `0.15.0` → `0.16.0`）**：Esc 是「关闭」语义，而 `show` 是受控 `@Prop`、组件按 spec §4.0 不自持关闭状态——没有上报通道就只能偷偷改 `show`（违反 H3）。因此按 Drawer / SideSheet / BottomSheet 的同一形态加 `onClose: () => void = () => {}`（缺省空实现，既有调用方零改动），Esc 只上报、由调用方把 `show` 置 false。`docs/api/kit-menu.md` 由生成器重出，spec §4.17 的「事件」行与 §4.0 可访问性③同步。
+  - **门禁 13 加第三判据 `keyboard`**：同一条链上必须出现 `.focusable(...)` 或 `.onKeyEvent(...)`，否则记 `kind: 'keyboard'` 缺口。这一维只判「元素在不在焦点链里」，判不了键位顺序与焦点环观感——**只能人测**，门禁绿不代表手感达标。
+  - **一次性暴露的 17 个他组件缺口如实登记，不放宽判据**：Button / Checkbox / Radio / Slider / Switch / Chip / FormField / ListItem / SearchField（输入框 + 清除键）/ SegmentedControl / Snackbar / Card / NavigationBar / NavigationRail / Tabs / TopBar 的可点元素都没进焦点链（#89 写域只有 KitMenu，范围明确不扩 Tabs / ListItem 等）。全部登记进 `scripts/a11y-touch-baseline.json`（`kind: 'keyboard'` + `issue: #92` + `expiresAt: 2027-03-31` + `why` + `consumers`），`meta.entriesCeiling` 0 → 17（显式上调、走季度复审，不是静默放行）；补齐的组件必须同笔删条目并下调上限（stale 转红）。
+  - **变异自测真跑三条**：① 删掉 Menu 的 `.focusable(...)` / `.onKeyEvent(...)` → 门禁 13 rc=1、`fail=1`，点名 `kit/src/main/ets/molecules/Menu.ets:300 Stack/onTouch [keyboard/missing]`（删掉 14 行后 onTouch 落在 300 行）；② 还原 → `PASS … known=17 keyboard=17/17`、rc=0；③ 在 `KitChip` 的标签 `Text` 上临时加 `.onClick(...)` 新造一个基线里没有的可点元素 → rc=1、`fail=3`，其中 `Chip.ets:153 Text/onClick [keyboard/missing]` 只记「新增缺口」，不被基线放行；④ 全部还原 → rc=0、`git diff` 只剩本笔改动。16 道门禁 + `bash scripts/build.sh` 全绿（第 16 道在本地跑，CI 仍 SKIP）。
+  - **人测点（用户）**：↑↓ / Home / End / Enter / Esc 的实际移动顺序与焦点环可见性**没有实测**——实现者禁止设备操作；另外 demo 未接线 `onClose`（本笔写域只有 `kit/src/main/ets/molecules/Menu.ets`），要在 demo 里看到 Esc 真的收起菜单，需要调用方补 `onClose: () => this.menuShow = false`。
 
 ### Changed
 

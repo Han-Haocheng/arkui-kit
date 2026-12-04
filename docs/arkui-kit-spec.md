@@ -402,7 +402,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 - **事件**：统一 `on<Verb>`，回调参数只给通用类型（string / number / enum / 用户回传的 opaque 值），不把内部对象暴露出去。事件必须可空且缺省不挂手势/不订阅。
 - **状态**：固定四态子集 `normal / pressed / disabled / loading`；组件可按需裁掉 `loading`，但**不得自造第六种状态名**。
 - **尺寸档**：本版**不提供**通用 `size: 'sm' | 'md' | 'lg' = 'md'` prop（全仓 `@Prop size` = 0）；尺寸由各组件的档位 props 与 §2.9 的 token 决定。各节「尺寸档」行只描述取值口径，不隐含同名 prop；H4 的「不给任意像素入参」约束不变。
-- **可访问性四基线**（每个组件都要过）：① 触控区 ≥ `size.touch.min`(48vp)，视觉尺寸可小、热区必须外扩；② 图标按钮/纯图标元素必须有 `accessibilityText`；③ 可交互元素可被读屏聚焦，顺序与视觉顺序一致；④ 文案走 fp 字号，支持系统字体放大到 200% 不截断（必要时两行）。
+- **可访问性四基线**（每个组件都要过）：① 触控区 ≥ `size.touch.min`(48vp)，视觉尺寸可小、热区必须外扩；② 图标按钮/纯图标元素必须有 `accessibilityText`；③ 可交互元素可被读屏聚焦，顺序与视觉顺序一致——源码侧由第 13 道门禁的**键盘维**（`.focusable(...)` 或 `.onKeyEvent(...)`，见 `docs/ci.md` 门禁 13）把守，焦点环可见性与键位顺序只能人测；④ 文案走 fp 字号，支持系统字体放大到 200% 不截断（必要时两行）。
 - **禁业务耦合**：props/事件里不得出现业务词汇（书、章节、收藏、播放、省电…）、路由名、埋点名、存储键、网络句柄；组件不得读写 AppStorage/Preferences/网络/文件；组件不得内置页面跳转。
 
 ### 4.1 Button（按钮，`KitButton`）
@@ -602,7 +602,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 |---|---|---|---|---|
 | `KitSnackbar` | molecules | `show: boolean = false`；`message: ResourceStr = ''`；`actionLabel: string = ''`；`duration: number = 4000` | `onAction: () => void`；`onHide: () => void` | hidden / shown（计时中或常驻）/ 动作按钮按下 / 无动作（actionLabel 为空） |
 | `KitTooltip` | molecules | `text: ResourceStr = ''`；`placement: KitTooltipPosition = KitTooltipPosition.Above`；`duration: number = 1500`；`holdDuration: number = 500`；`isEnabled: boolean = true`；`content: @BuilderParam` | 无（组件不派发事件） | hidden / shown（悬停或长按）/ disabled（不弹） |
-| `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[] = []`；`anchorX: number = 0`；`anchorY: number = 0`；`minMenuWidth: number = 0` | `onSelect: () => void` | normal / hover（状态层）/ pressed（状态层）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
+| `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[] = []`；`anchorX: number = 0`；`anchorY: number = 0`；`minMenuWidth: number = 0` | `onSelect: () => void`；`onClose: () => void` | normal / hover（状态层）/ pressed（状态层）/ focus（focus 状态层 + 1vp 焦点环）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
 | `KitChip` | molecules | `label: ResourceStr = ''`；`variant: KitChipVariant = KitChipVariant.Assist`；`selected: boolean = false`；`isEnabled: boolean = true` | `onTap: () => void`；`onToggle: () => void` | normal / hover / pressed（状态层）/ disabled / selected（filter：secondaryContainer + ✓） |
 
 四者的共性口径：hover / pressed 一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
@@ -611,8 +611,11 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 - `KitSnackbar` 用 `@Prop show` 而非 `@Link`：H3 禁止组件持有跨页状态，自动消失只上报 `onHide`，由调用方回写；
   底部位移、动作按钮、时长都自绘（系统 Toast 三样都不可控），因此不走系统 Toast。
 - `KitTooltip` 位置只有 Above / Below 两档（H4：不给任意像素定位），碰撞检测与跟手位移不做；文案走 `ResourceStr`，不自带动画库。
-- `KitMenu` 只做「锚点落位 + 列表 + 选中态」，`anchorX/anchorY` 由调用方给；不实现路由、不实现页面跳转、不内置关闭策略
-  （点选只上报 `onSelect`，`show` 由调用方置 false）；分隔线画 `KitDivider`，不另造线。
+- `KitMenu` 只做「锚点落位 + 列表 + 选中态 + 键盘基线」，`anchorX/anchorY` 由调用方给；不实现路由、不实现页面跳转、不内置关闭策略
+  （点选只上报 `onSelect`，Esc 只上报 `onClose`，`show` 一律由调用方置 false）；分隔线画 `KitDivider`，不另造线。
+  键盘（#89）：逐项 `.focusable(...)`，↑↓ 逐项移动（跳过禁用项、不环绕）、Home / End 跳首末、Enter / Space 触发 `onSelect`、
+  Esc 退出焦点并上报 `onClose`；焦点环 = `state.focus` 状态层 + `AppTheme.strokeWidth` 描边，两处都取已有 token（不新增字面量）。
+  ↑↓ / Home / End / Enter / Esc 的真实移动顺序与焦点环可见性**只能人测**——门禁 13 只判「元素在不在焦点链里」。
 - `KitChip` `selected` 只对 filter 生效，assist 传了也不生效（不给「存在却无效」的假态）。
 
 ### 4.18 导航与进度（#15 增补：NavigationRail / NavigationBar / Progress）
