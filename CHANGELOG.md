@@ -8,6 +8,12 @@
 
 ### Added
 
+- **公开 API 文档生成 + 漂移门禁（#55，Closes #55）**：新增 `scripts/gen-api-docs.mjs`，扫 `kit/src/main/ets/{atoms,molecules,organisms}` 的 `export struct`，解析 `@Prop` / `@Link` / `@ObjectLink` / `@Param`、回调 props 与 `@BuilderParam`，生成 `docs/api/` 每组件一页（**三张表：props / slot（`@BuilderParam`）/ 事件** + 一段最小调用示例），`docs/api/README.md` 做索引（32 个组件按 atoms / molecules / organisms 三层分组）。
+  - **纯 node 零依赖解析，注释先等长掩码再解析**：块注释 / 行注释（字符串里的 `//` 不误判）换成空格，行号与偏移不变；成员按括号深度切块，函数类型 `(v: string) => void` 里的 `=>` 不当作赋值号（取「最后一个非 `=>` 的顶层 `=`」），`() => {}` 这类箭头默认值不会把结构切坏；字符串里的 `{ } ;` 一并跳过。
+  - **漂移检查 = 第 12 道门禁**：`node scripts/gen-api-docs.mjs --check` 在内存里重生成一遍与 `docs/api/` 逐字节比对，不一致即 FAIL 并指出文件；同时对磁盘文档断言「源码声明数 == 文档表行数、缺失 0」（`problems[]` 里给「源码 N 条，文档 M 行」与缺失/多余的名字）；组件删了但页面还在（多余文件）也红。
+  - **解析不可靠就显式跳过，不输出错表**：成员写法超出解析器能力时，该组件整件降级为 `TODO` 页并列入 `skipped[]`（写模式与 `--json` 都打印原因与行号），漂移照样红——`skipped` 不是静默通过。
+  - 接进 `scripts/build.sh` 与 `.github/workflows/ci.yml`（step 重排为 `gate N/12`）；`docs/ci.md` 门禁清单 11 → 12 道并补 gate 12 的「挡什么 / 红了怎么修」；`CONTRIBUTING.md` 的本地门禁清单从 9 条补齐到 12 条。
+  - 实测：32 个组件 / 33 个文件，`props=131 slots=7 events=30 internal=59`，`skipped=0`；变异自测（删一行 props / 改一个 prop 名 / 源码加一个解析不了的成员）分别 rc=1 并指出文件与缺失项，还原后 rc=0。
 - **第 11 道门禁：跨风格语义色对比度（#54，Closes #54）**：`scripts/check-a11y-contrast.mjs` 纯 node 读两套 token（按 `kit/src/main/ets/tokens/styles.index.json` 枚举），按 WCAG 2.x 相对亮度算 **28 组语义对 × 2 风格 × 明暗 = 112 项**：正文 ≥4.5、大字/图形 ≥3.0；输出 `pairs=112 fail=0 known=7 skipped=4`，`--json` 给结构化的 `{ok,pairs,failures:[{style,mode,pair,ratio,min}]}`，失败时 exit 1 并逐条列出。
   - **半透明前景按 `#AARRGGBB`（ArkUI/HarmonyOS 的 alpha 前置）合成到底色再算，不是跳过**：harmony-next 的 `onSurface=#E5000000` / `onSurfaceVariant=#99000000` / `outline=#66000000` 都是半透明，跳过会得到假绿（本轮 20 项实际走了合成）。
   - **实测结论（如实报红，未放宽阈值、未剔对）**：md3 明暗全绿；**harmony-next 官方色有 7 个槽位不达 AA** —— `onTertiary/tertiary`（light 2.39 / dark 2.93）、`onError/error`（4.04 / 4.26）、`error/surface`（4.04）、`onPrimary/primary`（dark 3.99）、`outline/surface`（light 2.85）。逐条登记在 `scripts/a11y-contrast-baseline.json`（只降不升的棘轮，每条带 ratio 与理由，运行时照样逐条打印），**新增不达标即红**；修好 token 后删对应条目，并可给门禁加 `--strict` 转回硬红。

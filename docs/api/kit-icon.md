@@ -1,0 +1,45 @@
+<!-- 本文件由 scripts/gen-api-docs.mjs 从组件源码生成，请勿手改（手改会被第 12 道门禁判漂移）。-->
+
+# KitIcon
+
+- 层：`atoms` · internal（非 §4 契约组件，仅演示与库内复用）
+- 源码：`kit/src/main/ets/atoms/Icon.ets` · 桶导出：`kit/Index.ets`
+- 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
+
+## props
+
+| 名称 | 类型 | 默认值 | 装饰器 | 说明 |
+| --- | --- | --- | --- | --- |
+| `symbol` | `Resource` | `$r('sys.symbol.open_sidebar')` | `@Prop` | 系统符号资源；默认给出一个 SDK 26 存在的符号。 |
+| `glyph` | `string` | `''` | `@Prop` | 非空时优先用文本字形渲染（不依赖系统符号表）。 |
+| `iconSize` | `number` | `0` | `@Prop` | 0 表示取 spacing.xl。 |
+| `tone` | `KitTextTone` | `KitTextTone.OnSurfaceVariant` | `@Prop` | — |
+
+## slot（`@BuilderParam`）
+
+（无）
+
+## 事件
+
+（无）
+
+## 最小调用示例
+
+```ets
+@Entry
+@Component
+struct Demo {
+  build() {
+    KitIcon({
+      symbol: $r('sys.symbol.open_sidebar'),
+      glyph: '示例',
+      iconSize: 0,
+      tone: KitTextTone.OnSurfaceVariant
+    })
+  }
+}
+```
+
+> 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
+>
+> 内部状态（`kitThemeRevision`）属实现细节，不是对外 API，故不列入上表。

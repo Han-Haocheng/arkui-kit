@@ -276,7 +276,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 2) `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 追加 id；
 3) `tokens.hash` 追加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
 4) `kit/src/main/ets/theme/AppTheme.ets`：加该风格的 `export const <STYLE>_COLOR` + 各段常量（参照 `scripts/gen-harmony-next-tokens.mjs` 的生成块），`KitStyleId` 加 id，`STYLE_IDS` 加 id，`AppTheme.color/radius/spacing/typography/elevation/motion/material/state` getter 按 `AppTheme.style` 分发；
-5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `tokens.hash`，跑十一道门禁 + `bash scripts/build.sh`；
+5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `tokens.hash`，跑十二道门禁 + `bash scripts/build.sh`；
 6) **`atoms|molecules|organisms` 必须 0 行改动**——这是「换风格 = 换 token 表」的判据。
 
 ### 3.2 两风格差异表（`md3` vs `harmony-next`）

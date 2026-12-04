@@ -1,0 +1,56 @@
+<!-- 本文件由 scripts/gen-api-docs.mjs 生成，请勿手改。 -->
+
+# 公开 API 文档
+
+本目录由 `node scripts/gen-api-docs.mjs` 从组件源码生成，**共 32 个组件**（atoms / molecules / organisms 三层）。每页三张表：props / slot（`@BuilderParam`）/ 事件，末附一段最小调用示例。
+
+漂移判定：`node scripts/gen-api-docs.mjs --check` —— 源码改了没重生文档、或文档被手改，都会红并指出文件（第 12 道门禁）。
+
+约束：只覆盖 `export struct`（对外契约）；`@CustomDialog` 内部面板、`@State` 等实现细节不上表；解析不可靠的组件整件跳过并在表里标 `TODO`，不会输出错表。
+
+## atoms（原子）
+
+| 组件 | 契约 | props | slot | 事件 | 文档 |
+| --- | --- | --- | --- | --- | --- |
+| `KitBadge` | 契约 | 4 | 0 | 0 | [kit-badge.md](kit-badge.md) |
+| `KitButton` | 契约 | 5 | 0 | 1 | [kit-button.md](kit-button.md) |
+| `KitCheckbox` | 契约 | 4 | 0 | 1 | [kit-checkbox.md](kit-checkbox.md) |
+| `KitDivider` | internal | 3 | 0 | 0 | [kit-divider.md](kit-divider.md) |
+| `KitIcon` | internal | 4 | 0 | 0 | [kit-icon.md](kit-icon.md) |
+| `KitRadio` | 契约 | 4 | 0 | 1 | [kit-radio.md](kit-radio.md) |
+| `KitSkeletonBar` | internal | 3 | 0 | 0 | [kit-skeleton-bar.md](kit-skeleton-bar.md) |
+| `KitSlider` | 契约 | 5 | 0 | 2 | [kit-slider.md](kit-slider.md) |
+| `KitSpinner` | 契约 | 2 | 0 | 0 | [kit-spinner.md](kit-spinner.md) |
+| `KitSwitch` | 契约 | 4 | 0 | 1 | [kit-switch.md](kit-switch.md) |
+| `KitText` | internal | 5 | 0 | 0 | [kit-text.md](kit-text.md) |
+
+## molecules（分子）
+
+| 组件 | 契约 | props | slot | 事件 | 文档 |
+| --- | --- | --- | --- | --- | --- |
+| `KitCardHeader` | 契约 | 5 | 0 | 1 | [kit-card-header.md](kit-card-header.md) |
+| `KitChip` | 契约 | 4 | 0 | 2 | [kit-chip.md](kit-chip.md) |
+| `KitEmptyState` | 契约 | 6 | 0 | 1 | [kit-empty-state.md](kit-empty-state.md) |
+| `KitFormField` | 契约 | 6 | 0 | 1 | [kit-form-field.md](kit-form-field.md) |
+| `KitListItem` | 契约 | 7 | 0 | 1 | [kit-list-item.md](kit-list-item.md) |
+| `KitMenu` | 契约 | 5 | 0 | 1 | [kit-menu.md](kit-menu.md) |
+| `KitSearchField` | 契约 | 3 | 0 | 3 | [kit-search-field.md](kit-search-field.md) |
+| `KitSegmentedControl` | 契约 | 3 | 0 | 1 | [kit-segmented-control.md](kit-segmented-control.md) |
+| `KitSnackbar` | 契约 | 4 | 0 | 2 | [kit-snackbar.md](kit-snackbar.md) |
+| `KitTooltip` | 契约 | 5 | 1 | 0 | [kit-tooltip.md](kit-tooltip.md) |
+
+## organisms（有机体）
+
+| 组件 | 契约 | props | slot | 事件 | 文档 |
+| --- | --- | --- | --- | --- | --- |
+| `KitBottomSheet` | 契约 | 2 | 1 | 1 | [kit-bottom-sheet.md](kit-bottom-sheet.md) |
+| `KitCard` | 契约 | 3 | 1 | 1 | [kit-card.md](kit-card.md) |
+| `KitDialog` | 契约 | 5 | 0 | 2 | [kit-dialog.md](kit-dialog.md) |
+| `KitDrawer` | 契约 | 3 | 1 | 1 | [kit-drawer.md](kit-drawer.md) |
+| `KitNavigationBar` | 契约 | 4 | 0 | 1 | [kit-navigation-bar.md](kit-navigation-bar.md) |
+| `KitNavigationRail` | 契约 | 5 | 0 | 1 | [kit-navigation-rail.md](kit-navigation-rail.md) |
+| `KitProgress` | 契约 | 4 | 0 | 0 | [kit-progress.md](kit-progress.md) |
+| `KitSectionList` | 契约 | 2 | 0 | 1 | [kit-section-list.md](kit-section-list.md) |
+| `KitSideSheet` | 契约 | 4 | 1 | 1 | [kit-side-sheet.md](kit-side-sheet.md) |
+| `KitTabs` | 契约 | 3 | 1 | 1 | [kit-tabs.md](kit-tabs.md) |
+| `KitTopBar` | 契约 | 5 | 1 | 1 | [kit-top-bar.md](kit-top-bar.md) |
