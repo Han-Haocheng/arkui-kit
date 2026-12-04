@@ -12,6 +12,7 @@
 | `docs/decisions/0005-immersive-material-is-global.md` | 沉浸光感是全局能力（与风格正交），只在官方生效位暴露 | #34 |
 | `docs/decisions/0006-material-auto-at-effective-positions.md` | 沉浸光感在官方生效位自动生效，组件不再有 `material` prop | #40 |
 | `docs/decisions/0007-a11y-contrast-gate-scope.md` | 对比度门禁只判 token 层静态可算对：按消费点定判定对象、装饰边界与控件边界拆开、基线绑定 consumers/issue/expiresAt 且 stale 转失败、七类不可算项只能人测 | #54、#58 |
+| `docs/decisions/0008-unidirectional-binding-only.md` | 唯一绑定形状是 `@Prop` + 意图回调，不提供 `@Link` / `@ObjectLink` 组件；`links=0` 是 by-design，由门禁 12 按 `binding: unidirectional` 标记守成不变量 | #83 |
 
 ## 什么时候该新建一条
 

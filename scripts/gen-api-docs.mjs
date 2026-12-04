@@ -17,8 +17,10 @@
  *   - @Link / @ObjectLink 单独计数（links，#74）：这两类 prop 的官方口径是「必须由父组件用状态变量传入、
  *     禁止本地初始化」，所以默认值列一律写「无默认值」，最小示例必须带父级 @State + $x；
  *     文档行漏写装饰器或漏写「无默认值」同样算红（link-decorator / link-default）。
- *     **空槽位不算绿**：links == 0 时显式输出 links=0 (no-sample) 并打 WARN 说明原因；
- *     --require-links（或 API_DOCS_REQUIRE_LINKS=1）才把它转成 FAIL——默认不拿空槽位卡主干，但绝不再静默 PASS。
+ *     **links=0 是设计决定（by-design，ADR 0008）而不是空证据**：docs/decisions/0008-unidirectional-binding-only.md
+ *     首行的 `binding: unidirectional` 是绑定口径的唯一声明源，源码 @Link|@ObjectLink 计数必须同为 0；
+ *     二者不一致即 binding-contradicts-adr FAIL，marker 行缺失同样 FAIL（binding-adr-missing）。
+ *     --require-links 在 by-design 下直接 FAIL 并提示「先改 ADR」——要求样本等于要求改裁决，工具不替裁决下判断。
  *
  * 用法：
  *   node scripts/gen-api-docs.mjs            # 生成/覆盖 docs/api/*.md
@@ -45,9 +47,25 @@ const INTERNAL_DECORATORS = new Set([
 /** @Link / @ObjectLink：父组件必传（官方限制条件「禁止本地初始化」），所以「无默认值」是常态。 */
 const LINK_DECORATORS = new Set(["Link", "ObjectLink"]);
 
+/** 绑定口径的唯一声明源：ADR 0008 的 `binding: unidirectional` 标记行（#83）。 */
+const BINDING_ADR_REL = "docs/decisions/0008-unidirectional-binding-only.md";
+const BINDING_ADR = join(ROOT, BINDING_ADR_REL);
+const EXPECTED_BINDING = "unidirectional";
+
+/** 读 ADR 0008 的 `binding: <value>` 标记行；返回 { found, value, reason }。缺行 = 口径失源，由调用方判红。 */
+function readBindingMarker() {
+  if (!existsSync(BINDING_ADR)) return { found: false, value: null, reason: "ADR 文件不存在（" + BINDING_ADR_REL + "）" };
+  const lines = readFileSync(BINDING_ADR, "utf8").split("\n");
+  for (const raw of lines) {
+    const m = /^binding:\s*([A-Za-z][A-Za-z-]*)\s*$/.exec(raw.trim());
+    if (m) return { found: true, value: m[1], reason: "" };
+  }
+  return { found: false, value: null, reason: "缺 `binding: <value>` 标记行" };
+}
+
 const json = process.argv.includes("--json");
 const checkOnly = process.argv.includes("--check");
-/** 空槽位是否硬红：默认只 WARN，--require-links / API_DOCS_REQUIRE_LINKS=1 才 FAIL（#74）。 */
+/** 要求真实 @Link 样本：by-design（ADR 0008）下这是「要求改裁决」，直接 FAIL 并提示先改 ADR（#83 收窄 #74）。 */
 const requireLinks =
   process.argv.includes("--require-links") || /^(1|true|yes)$/i.test(process.env.API_DOCS_REQUIRE_LINKS || "");
 
@@ -649,7 +667,9 @@ function renderReadme(components) {
       links +
       " 处**" +
       (links === 0
-        ? "（" + BT + "no-sample" + BT + "——库内 0 处使用，这不是绿灯而是空证据；为什么本库不用 @Link、什么时候才该加，见 " +
+        ? "（" + BT + "by-design" + BT + " —— " + BT + "docs/decisions/0008-unidirectional-binding-only.md" + BT +
+          " 已裁决唯一绑定形状为「父 " + BT + "@State" + BT + " + " + BT + "@Prop" + BT + " + 意图回调」，库内不用 " +
+          BT + "@Link" + BT + " / " + BT + "@ObjectLink" + BT + " 是**设计决定**，不是空证据；revisit 触发条件见 " +
           BT + "docs/variants.md" + BT + " §4，门禁口径见 " + BT + "docs/ci.md" + BT + " 门禁 12）"
         : "（每处都由父组件的状态变量传入，props 表「默认值」列写「无默认值」）") +
       "。"
@@ -851,27 +871,50 @@ try {
     for (const [rel, content] of pages) writeFileSync(join(ROOT, rel), content, "utf8");
   }
 
-  // 空槽位显式报缺（#74）：默认 WARN，--require-links 才转 FAIL；绝不再静默 PASS。
+  // 绑定不变量（#83）：ADR 0008 的 marker 是唯一声明源，源码计数必须与它一致；不一致即红。
+  const binding = readBindingMarker();
+  const byDesign = binding.found && binding.value === EXPECTED_BINDING;
+  if (!binding.found) {
+    problems.push({
+      file: BINDING_ADR_REL,
+      component: "(全部)",
+      kind: "binding-adr-missing",
+      detail: "绑定口径的声明源缺失：" + binding.reason + "——补回「binding: " + EXPECTED_BINDING + "」（或按新裁决改 marker）后再跑"
+    });
+  } else if (binding.value === EXPECTED_BINDING && linkTotal !== 0) {
+    problems.push({
+      file: BINDING_ADR_REL,
+      component: "(全部)",
+      kind: "binding-contradicts-adr",
+      detail: "ADR 0008 声明 binding: unidirectional，但源码 @Link/@ObjectLink 计数 = " + linkTotal +
+        "（期望 0）：要么删掉这些 prop，要么同笔改 ADR（marker 改判或新增 ADR 收窄）再动源码"
+    });
+  } else if (binding.value !== EXPECTED_BINDING && linkTotal === 0) {
+    problems.push({
+      file: BINDING_ADR_REL,
+      component: "(全部)",
+      kind: "binding-contradicts-adr",
+      detail: "ADR 0008 声明 binding: " + binding.value + "，但源码 @Link/@ObjectLink 计数 = 0——声明与事实不一致"
+    });
+  }
   const warnings = [];
-  if (linkTotal === 0) {
+  if (byDesign && linkTotal === 0) {
     warnings.push(
-      "links=0 (no-sample)：@Link / @ObjectLink 槽位库内 0 处使用——空证据不算绿，这里显式报出来，不再静默 PASS（#74）。"
+      "links=0 (by-design, ADR 0008)：@Link / @ObjectLink 槽位库内 0 处是设计决定，不是空证据——ADR 0008 已裁决唯一绑定形状为「父 @State + @Prop + 意图回调」，官方 @Link 禁止本地初始化与本库 props 记法互斥。"
     );
     warnings.push(
-      "为什么是 0：官方「@Link 限制条件」第 2 / 4 条——@Link 禁止本地初始化（不能有默认值），且必须由父组件的状态变量传入；" +
-        "本库 §4 契约要求「props 均有默认值、可按需省略」，两者互斥，故 32 个受控组件一律 @Prop + 回调上报意图（H3）。口径见 docs/variants.md §4。"
+      "要改这条口径：先改 " + BINDING_ADR_REL + " 的 binding marker（改判或新增 ADR 收窄它）并同笔改 docs/arkui-kit-spec.md §4.0，再让源码出现 @Link 样本；源码偷偷加 @Link 会被本门禁记成 binding-contradicts-adr。"
     );
-    warnings.push(
-      "要把它变成硬红：node scripts/gen-api-docs.mjs --check --require-links（或 API_DOCS_REQUIRE_LINKS=1）；默认只 WARN，不拿空槽位卡主干。"
-    );
-    if (requireLinks) {
-      problems.push({
-        file: "docs/api",
-        component: "(全部)",
-        kind: "link-no-sample",
-        detail: "--require-links 要求至少 1 处 @Link/@ObjectLink 真实样本，实际 0 处"
-      });
-    }
+  }
+  if (requireLinks && linkTotal === 0) {
+    problems.push({
+      file: "docs/api",
+      component: "(全部)",
+      kind: "link-no-sample",
+      detail: byDesign
+        ? "--require-links 要求真实样本，但 ADR 0008 已把绑定定为 unidirectional（by-design）：先改 ADR 0008（marker 改判或新增 ADR）再补样本，工具不替裁决下判断"
+        : "--require-links 要求至少 1 处 @Link/@ObjectLink 真实样本，实际 0 处"
+    });
   }
   const ok = drifted.length === 0 && problems.length === 0;
   report = {
@@ -885,6 +928,9 @@ try {
     internal: internalTotal,
     links: linkTotal,
     linkProps,
+    binding: binding.found ? binding.value : null,
+    bindingAdr: BINDING_ADR_REL,
+    byDesign,
     warnings,
     drifted,
     problems,
@@ -894,8 +940,13 @@ try {
   report = { ok: false, mode: checkOnly ? "check" : "write", error: err && err.stack ? err.stack : String(err) };
 }
 
+const bindingText = typeof report.binding === "string" ? " binding=" + report.binding : " binding=(missing)";
 const linksText =
-  typeof report.links !== "number" ? "" : report.links === 0 ? " links=0 (no-sample)" : " links=" + report.links;
+  typeof report.links !== "number"
+    ? ""
+    : report.links === 0
+      ? (report.binding === EXPECTED_BINDING ? " links=0 (by-design, ADR 0008)" : " links=0") + bindingText
+      : " links=" + report.links + bindingText;
 
 if (json) {
   console.log(JSON.stringify(report, null, 2));

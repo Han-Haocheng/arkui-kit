@@ -42,10 +42,12 @@
 
 **H1+H4 的直接后果**：调用方无法「传一个 13 号字」，只能选档位；需要新尺寸时改 tokens 而不是在页面里写数。
 
-**绑定口径（H3 的直接后果，第 12 道门禁显式计数）**：公共 props 一律 `@Prop` + 回调「只上报意图」，**不用**
-`@Link` / `@ObjectLink`。官方「@Link 限制条件」要求父组件必传（禁止本地初始化、类型须与数据源一致），与「props
-均有默认值、可按需省略」互斥——加一个 `@Link` prop 等于把该组件的全部既有调用方改成 `$state` 传参。要双向就由
-调用方用 `@State` + 回调回写（写法、判据与「什么时候才该新开双向组件」见 `docs/variants.md` §4）。
+**绑定口径（规范条款 N1；裁决 `docs/decisions/0008-unidirectional-binding-only.md`，第 12 道门禁守不变量）**：
+公共 props 一律 `@Prop` + 回调「只上报意图」，**不用** `@Link` / `@ObjectLink`。这不是建议而是**规范条款**：
+官方「@Link 限制条件」要求父组件必传（禁止本地初始化、类型须与数据源一致），与「props 均有默认值、可按需省略」互斥——
+加一个 `@Link` prop 等于把该组件的全部既有调用方改成 `$state` 传参。要双向就由调用方用 `@State` + 回调回写。
+本条的可执行形态是**不变量**：ADR 0008 首行 `binding: unidirectional` 与源码 `@Link|@ObjectLink` 计数 0 必须同时成立，
+二者不一致即 `binding-contradicts-adr` 红；要开例外先改 ADR 0008 再改本节，不许只改源码或只改门禁（写法与 revisit 条件见 `docs/variants.md` §4）。
 
 ---
 
@@ -353,6 +355,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 ### 4.0 统一约定
 
 - **props 记法**：`name: type = default`；默认值必须是 token 或字面枚举，禁止「调用方不传就塌」的可选结构。必填项在表内以 **粗体名字** 标记。
+- **`@Link` / `@ObjectLink` 不在 props 记法内**：这两类装饰器的官方口径是「禁止本地初始化、父组件必传」，与上一条的 `name: type = default` 互斥，因此**不提供**带它们的 prop（§1 规范条款 N1）。要开例外必须先改 `docs/decisions/0008-unidirectional-binding-only.md`（marker 行改判或新增 ADR 收窄它）**再改本节**；门禁 12 会拦「源码有 `@Link` 而 ADR 仍写 `binding: unidirectional`」。
 - **事件**：统一 `on<Verb>`，回调参数只给通用类型（string / number / enum / 用户回传的 opaque 值），不把内部对象暴露出去。事件必须可空且缺省不挂手势/不订阅。
 - **状态**：固定四态子集 `normal / pressed / disabled / loading`；组件可按需裁掉 `loading`，但**不得自造第六种状态名**。
 - **尺寸档**：`size: 'sm' | 'md' | 'lg' = 'md'`，值取 §2.9；不提供任意像素入参（H4）。

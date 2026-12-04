@@ -4,7 +4,7 @@
 
 本目录由 `node scripts/gen-api-docs.mjs` 从组件源码生成，**共 32 个组件**（atoms / molecules / organisms 三层）。每页三张表：props / slot（`@BuilderParam`）/ 事件，末附一段最小调用示例。
 
-状态绑定样本：`@Link` / `@ObjectLink` 真实用例 **0 处**（`no-sample`——库内 0 处使用，这不是绿灯而是空证据；为什么本库不用 @Link、什么时候才该加，见 `docs/variants.md` §4，门禁口径见 `docs/ci.md` 门禁 12）。
+状态绑定样本：`@Link` / `@ObjectLink` 真实用例 **0 处**（`by-design` —— `docs/decisions/0008-unidirectional-binding-only.md` 已裁决唯一绑定形状为「父 `@State` + `@Prop` + 意图回调」，库内不用 `@Link` / `@ObjectLink` 是**设计决定**，不是空证据；revisit 触发条件见 `docs/variants.md` §4，门禁口径见 `docs/ci.md` 门禁 12）。
 
 漂移判定：`node scripts/gen-api-docs.mjs --check` —— 源码改了没重生文档、或文档被手改，都会红并指出文件（第 12 道门禁）。
 

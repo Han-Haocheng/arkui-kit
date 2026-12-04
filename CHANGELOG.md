@@ -10,6 +10,14 @@
 
 ### Changed
 
+- **把 `links=0` 从欠账改成设计决定：ADR 0008 + 门禁 12 绑定不变量（#83，Closes #83）**：`@Link` / `@ObjectLink` 0 处使用此前在 `docs/api` 被写成「空证据」，读文档的人分不清「还没做」与「决定不做」。本笔把后者钉成裁决并做成可机械检查的不变量，门禁**仍是 16 道**（扩展第 12 道，不新增第 17 道）。
+  - **新增裁决** `docs/decisions/0008-unidirectional-binding-only.md`（首行 `binding: unidirectional` 是机器可读标记，绑定口径的唯一声明源）：背景（官方 @Link 禁止本地初始化 + 父组件必传，与本库 §4.0 `name: type = default` 互斥）、决定（唯一绑定形状 = 父 `@State` + `@Prop` + 意图回调；不提供带 `@Link` / `@ObjectLink` 的组件）、后果（`links=0` 是 by-design；加 `@Link` 必须同笔改 ADR 与 spec §4.0）、revisit（表单密集消费方 / 官方口径变更 / 上游 M3 新组件族自带双向语义 → 另开 ADR）。`docs/decisions/README.md` 索引只增一行。
+  - **spec 升为规范条款**：§1「绑定口径」改写为**规范条款 N1**（ADR 0008 是声明源，门禁守不变量）；§4.0「统一约定」增一条「`@Link` / `@ObjectLink` 不在 props 记法内，例外须先改 0008 再改本节」。
+  - **`docs/variants.md` §4** 标题改「为什么不做双向绑定（ADR 0008）」，**删掉所有条件句**（原「届时第 12 道门禁自动从 `links=0 (no-sample)` 变 `links=N`」），改写成三条 revisit 触发条件 + 不变量口径。
+  - **生成器改造后重生 `docs/api`（不手改生成物）**：`scripts/gen-api-docs.mjs` 输出 `links=0 (by-design, ADR 0008) binding=unidirectional`，3 条 WARN 收敛为 2 条（为什么是 by-design / 要改先改 ADR），`--json` 新增 `binding` / `bindingAdr` / `byDesign`；`docs/api/README.md` 的「状态绑定样本」一句由生成器同笔改写成 by-design 口径。
+  - **门禁 12 扩展三条判据**：(a) ADR 0008 的 `binding: unidirectional` 标记行存在（缺 → `binding-adr-missing`）；(b) 源码 `@Link|@ObjectLink` 计数 == 0；(c) 二者不一致 → `binding-contradicts-adr`；`--require-links` / `API_DOCS_REQUIRE_LINKS=1` 在 by-design 下**直接 FAIL 并提示「先改 ADR」**（记 `link-no-sample`）。`docs/ci.md` 门禁 12 期望值写成一行：`drifted=0 problems=0 links=0 (by-design) binding=unidirectional`。
+  - **判据与变异自测真跑三条**：① `KitBadge` 临时加 `@Link count: number = 0;` → rc=1 并点名 `COUNT docs/decisions/0008-unidirectional-binding-only.md [binding-contradicts-adr]`；② 删掉 ADR 的 `binding:` 行 → `binding=(missing)`、`[binding-adr-missing]`、rc=1；③ `--check --require-links` → rc=1 且提示先改 ADR 0008。三项还原后 `links=0 (by-design, ADR 0008) binding=unidirectional` + 2 条 WARN、rc=0、`git diff` 干净。不动 `kit/` 组件源码、无破坏、**不 bump 版本**（仍 0.15.0，纯文档 + 工具口径收敛）。
+
 - **修正包声明与 release 构建口径（#80，Closes #80）**：#73 的打包演练实测 HAR 是 byteCodeHAR（源码剥离），本笔先查官方文档再定字段，不凭现象删。
   - **结论：`main` 保留，不声明 `types` / `files`**。[oh-package.json5 字段说明](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-oh-package-json5) 把模块级 `main` 列为**必选**（「指定加载的入口文件」）、`types` 为可选；[构建HAR](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-hvigor-build-har) 写明 `main` 定义导出入口、5.0.3.800 起默认构建字节码 HAR，包内清单由 hvigor 生成为 `"types": "Index.d.ets"` 且不带 `main`（#73 实测）。源清单 `main` 指源码入口、包内 `types` 指声明文件，官方口径下各自自洽；`types` 指向的 `.d.ets` 只在构建期生成，故不在源清单声明；`files` 不是 ohpm 字段（官方只有 `oh-exports`），HAR 裁剪走 `buildOption.packingOptions.asset` 或 `.ohpmignore`。`kit/oh-package.json5` 就地补注释写清这三条与依据。
   - **门禁 16 收敛**：`fail=0 warn=2` → `fail=0 warn=1`——字节码形态从 `warn` 改记 `note`（官方默认形态，`.d.ets` / `ets/modules.abc` 缺了照样 FAIL），只剩「演练产物是 debug 构建」这条发布资格提示，`BUILD_MODE=release` 实测归零（`fail=0 warn=0`）。
