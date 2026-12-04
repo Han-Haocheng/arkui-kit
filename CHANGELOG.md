@@ -23,6 +23,14 @@
 
 ### Changed
 
+- **对比度门禁口径收窄 + 基线加固 + ADR 0007（#58，Closes #58）**：第 11 道门禁从「28 对一视同仁」改成「按消费点定判定对象」，基线从 7 条缩到 5 条，能力边界落成裁决。
+  - **口径收窄**：`PAIRS` 每对强制登记 `consumers[{path,line,usage}]`（缺字段即 FAIL，注册的行还必须真的引用该 token 名，防「consumer 搬走了还挂着」）；`consumers` 为空 = 显式声明「无消费点」，该对照常算但不达标时降级 `skipped(no-consumer)`、不进 `known`。`onTertiary/tertiary`（light 2.39 / dark 2.93）按此移出判定（`grep -rn 'tertiary' kit/src/main/ets --include=*.ets` 在非 `theme/` 目录 0 命中）。
+  - **`outline/surface` 按消费类拆两条**（阈值都是 3.0）：`outline/surface#decorative`（outlined Button / Chip 描边，文本标签已标识 → 1.4.11 豁免，进 `skipped(decorative-boundary)`）与 `outline/surface#control`（Checkbox / Radio 未选中框、Switch off track 是唯一可达性线索 → 硬判，light 2.85 保留 `known`）。
+  - **基线加固**：每条 entry 绑定 `consumers` + `issue` + `expiresAt` + `why`；**`stale` 由「只打印」改为失败**（token 修好必须同 PR 删条目）；`expiresAt` 过期与 `meta.nextReviewBy` 过期都失败；容差改为相对 `max(0.05, 2%·ratio)`（4.5 档 0.09 而非 0.05）；`meta.entriesCeiling=5` 单调不增（条目数超上限即红）；合成后仍不达标的条目必须写 `assumption`（记录按哪个不透明底合成，如 `outline=#66000000` 按底 `#FFFFFF`）。
+  - **能力边界 ADR**：新增 `docs/decisions/0007-a11y-contrast-gate-scope.md`（只增不改），写明门禁**只判 token 层静态可算对**，登记七类不可算项（真实渲染背景/半透明叠层、模糊材质、图片与渐变底、动态字号放大、TalkBack 语义、色弱模拟、2.5.8 触控热区）并回链 `docs/ci.md` §3；`docs/ci.md` 记季度复审节奏。
+  - **实测**：默认 `pairs=116 fail=0 known=5 skipped=2 excluded=4 composition=22`（`known` 5 条逐条：`onError/error` light 4.04 / dark 4.26、`error/surface` light 4.04、`onPrimary/primary` dark 3.99、`outline/surface#control` light 2.85；`skipped` 2 条：`onTertiary/tertiary` no-consumer、`outline/surface#decorative` decorative-boundary；`excluded` 4 条为本来就不是可读性对的 `outlineVariant`/`transparent`/`scrim`/`shadow`，与 `skipped` 分开计数以免「豁免变多」被误读）；`--strict` 下 `fail=5` exit 1。
+  - **变异自测真跑四条**：新增不达标 pair → rc=1 `fail=4`；基线 `ratio` 4.04→4.30 漂移 0.26 > 容差 0.0908 → rc=1；`expiresAt` 设过去 → rc=1「已过期」；已达标对塞进基线 → rc=1「stale 必须删除」。全部还原后 rc=0、`git diff` 干净。
+
 - **Drawer / SideSheet 改官方侧边半模态，材质生效（#53，0.11.0 → 0.12.0，Closes #53）**：`KitDrawer` / `KitSideSheet` 的模态档从自绘 `scrim` + 滑入改为 `bindSheet` + `preferType: SheetType.SIDE`，材质在官方「半模态转场」生效位上自动生效。
   - **对外 props 零变更**：`open` / `isModal` / `title` / `sheetWidth` / `content` / `onClose` 全不动，调用方不用改；点遮罩 / 右滑关闭统一经 `onDisappear` 回写 `onClose`，`open` 与真实可见性不分叉。
   - 组件内固定材质角色 `Thick`（需遮挡背景），`systemMaterial` 走 `AppMaterial.resolve()`：总关 → `Material.empty`、设备不支持 → `undefined` → 回落 token 外观；`MATERIAL_SUPPORT` 两项由空角色改为 `[Thick]` / `via=自动生效`。
