@@ -25,6 +25,17 @@
 
 - **组件改名 `Md3*` → `Kit*`**（#4）：组件并不专属于 MD3（atoms/molecules/organisms 内 16 进制字面量 0 处，
   圆角/阴影/elevation 全走 token），`Md3` 前缀会误导，故 19 个契约组件 struct 一次性改为中性名。
+## [0.5.0] - 2026-12-04
+
+### Breaking
+
+- **tokens 对齐 MD3 权威档位（#12）**，`kit/oh-package.json5` 0.4.0 → 0.5.0：
+  - `typography` 5 → **15 档**（官方 `_md-sys-typescale.scss` v0_192 全档），每档新增 `tracking` 字段（`KitTypeScale` 变 `{size, lineHeight, tracking, weight}`）；既有 5 档 size/lineHeight/weight 数值不变。
+  - `motion` 3 档 → **16 档 duration（50–1000ms）+ 10 条 easing**，结构变 `{duration, easing}`；`easing.standard = cubic-bezier(0.2, 0, 0, 1)`（旧值 `Curve.EaseInOut` ≡ cubic-bezier(0.42, 0, 0.58, 1)，语义不同）。`KitMotion` 的 `instant/short/medium/curves` 移除，消费方改 `duration.short2/short4`、`easing.standard/standardDecelerate/linear`。
+  - `state` 改官方值：`hover` 0.08 / `focus` 0.12 / `pressed` 0.12 / `dragged` 0.16；`disabled` 拆成 `disabledContainer` 0.12 + `disabledContent` 0.38；`scrimSheet`/`scrimDialog` 保留（本地扩展）。`KitButton` 按压反馈从「整节点 opacity 0.88」改成 `Stack` onSurface 状态层。
+  - `elevation` 渲染几何对齐官方 key shadow：level1 `offsetY 1 / blur 2`、level2 `1 / 2`、level3 `1 / 3`、level4 `2 / 3`、level5 `4 / 4`，`opacity 0.3`（`color` 预乘 alpha 为 `#4D000000`）；`KitShadow` 新增 `opacity` 字段。
+  - 文档同口径同步：`docs/arkui-kit-spec.md` §2.4/§2.6/§2.7/§2.8/§5.1/§5.2 与 README §4.4/§4.5/§4.6。
+
   - atoms：`KitBadge` / `KitButton` / `KitDivider` / `KitIcon` / `KitSkeletonBar` / `KitSpinner` / `KitText`；
   - molecules：`KitCardHeader` / `KitEmptyState` / `KitFormField` / `KitListItem` / `KitSearchField` / `KitSegmentedControl`；
   - organisms：`KitBottomSheet` / `KitCard` / `KitDialog` / `KitSectionList` / `KitTabs` / `KitTopBar`。

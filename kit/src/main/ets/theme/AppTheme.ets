@@ -19,7 +19,7 @@
  *   - tokens 改动后本文件的常量要同步（1:1 对应，README 的 token 表是校验口径）；
  *     生成块由 scripts/gen-schemes.mjs 重写，其 --check 模式在 build.sh 里拦漂移。
  */
-import { UIContext } from '@kit.ArkUI';
+import { curves, UIContext } from '@kit.ArkUI';
 
 export enum Md3ThemeMode {
   Light = 0,
@@ -277,6 +277,8 @@ export type Md3Spacing = KitSpacing;
 export interface KitTypeScale {
   size: number;
   lineHeight: number;
+  /** 字距（vp，官方 md.sys.typescale.<tier>.tracking；1rem = 16vp）。 */
+  tracking: number;
   weight: number;
 }
 
@@ -284,19 +286,32 @@ export interface KitTypeScale {
 export type Md3TypeScale = KitTypeScale;
 
 export interface KitTypography {
-  labelSmall: KitTypeScale;
-  bodyMedium: KitTypeScale;
-  titleMedium: KitTypeScale;
-  titleLarge: KitTypeScale;
+  displayLarge: KitTypeScale;
+  displayMedium: KitTypeScale;
+  displaySmall: KitTypeScale;
+  headlineLarge: KitTypeScale;
+  headlineMedium: KitTypeScale;
   headlineSmall: KitTypeScale;
+  titleLarge: KitTypeScale;
+  titleMedium: KitTypeScale;
+  titleSmall: KitTypeScale;
+  bodyLarge: KitTypeScale;
+  bodyMedium: KitTypeScale;
+  bodySmall: KitTypeScale;
+  labelLarge: KitTypeScale;
+  labelMedium: KitTypeScale;
+  labelSmall: KitTypeScale;
 }
 
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitTypography`。 */
 export type Md3Typography = KitTypography;
 
 export interface KitShadow {
+  /** 模糊半径（ArkUI shadow radius；官方 elevation key shadow 的 blur）。 */
   radius: number;
   offsetY: number;
+  /** 官方 elevation 阴影不透明度（key shadow opacity: 0.3）；color 已按此预乘 alpha。 */
+  opacity: number;
   color: string;
 }
 
@@ -315,10 +330,18 @@ export interface KitElevation {
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitElevation`。 */
 export type Md3Elevation = KitElevation;
 
+/** 官方 md.sys.motion.easing：10 条 cubic-bezier，全部用 curves.cubicBezierCurve 精确构造。 */
 export interface KitCurves {
-  standard: Curve;
-  decelerate: Curve;
-  accelerate: Curve;
+  emphasized: ICurve;
+  emphasizedAccelerate: ICurve;
+  emphasizedDecelerate: ICurve;
+  legacy: ICurve;
+  legacyAccelerate: ICurve;
+  legacyDecelerate: ICurve;
+  linear: ICurve;
+  standard: ICurve;
+  standardAccelerate: ICurve;
+  standardDecelerate: ICurve;
 }
 
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitCurves`。 */
@@ -332,11 +355,28 @@ export interface KitMaterialTokens {
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitMaterialTokens`。 */
 export type Md3MaterialTokens = KitMaterialTokens;
 
+export interface KitMotionDuration {
+  short1: number;
+  short2: number;
+  short3: number;
+  short4: number;
+  medium1: number;
+  medium2: number;
+  medium3: number;
+  medium4: number;
+  long1: number;
+  long2: number;
+  long3: number;
+  long4: number;
+  extraLong1: number;
+  extraLong2: number;
+  extraLong3: number;
+  extraLong4: number;
+}
+
 export interface KitMotion {
-  instant: number;
-  short: number;
-  medium: number;
-  curves: KitCurves;
+  duration: KitMotionDuration;
+  easing: KitCurves;
 }
 
 /** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitMotion`。 */
@@ -347,15 +387,21 @@ export type Md3Motion = KitMotion;
  * 遮罩与禁用/按压态一律取 AppTheme.state.*。数值沿用 v0.2.0 组件内既有字面量，视觉零变更。
  */
 export interface KitState {
-  /** 禁用态整体透明度（Button / Card / ListItem / TopBar）。 */
-  disabled: number;
-  /** 弱化禁用态（EmptyState / SearchField / SegmentedControl）。 */
-  disabledContent: number;
-  /** 按压态透明度（Button）。 */
+  /** hover 状态层透明度（官方 md.sys.state.hover-state-layer-opacity）。 */
+  hover: number;
+  /** focus 焦点状态层透明度（官方 focus-state-layer-opacity）。 */
+  focus: number;
+  /** pressed 状态层叠加透明度（官方 pressed-state-layer-opacity，0.12 是叠加层而非整节点透明度）。 */
   pressed: number;
-  /** BottomSheet 遮罩不透明度（MD3 bottom sheet scrim，原组件内字面量 0.32）。 */
+  /** dragged 拖拽状态层透明度（官方 dragged-state-layer-opacity）。 */
+  dragged: number;
+  /** 禁用态容器透明度（MD3 disabled container 0.12；官方 _md-sys-state.scss 不设此项，按 MD3 规范）。 */
+  disabledContainer: number;
+  /** 禁用态内容（文字/图标）透明度（MD3 disabled content 0.38）。 */
+  disabledContent: number;
+  /** BottomSheet 遮罩不透明度（本地扩展：官方 _md-sys-state.scss 无 scrim，保留不动）。 */
   scrimSheet: number;
-  /** Dialog 遮罩不透明度（MD3 dialog scrim，原组件内字面量 0.4）。 */
+  /** Dialog 遮罩不透明度（本地扩展，同上）。 */
   scrimDialog: number;
 }
 
@@ -375,38 +421,65 @@ const KEY_REDUCE_MOTION: string = 'md3.reduceMotion';
 const RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
 const SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 const TYPOGRAPHY: KitTypography = {
-  labelSmall: { size: 11, lineHeight: 16, weight: 500 },
-  bodyMedium: { size: 14, lineHeight: 20, weight: 400 },
-  titleMedium: { size: 16, lineHeight: 24, weight: 500 },
-  titleLarge: { size: 22, lineHeight: 28, weight: 400 },
-  headlineSmall: { size: 24, lineHeight: 32, weight: 400 }
+  displayLarge: { size: 57, lineHeight: 64, tracking: -0.25, weight: 400 },
+  displayMedium: { size: 45, lineHeight: 52, tracking: 0, weight: 400 },
+  displaySmall: { size: 36, lineHeight: 44, tracking: 0, weight: 400 },
+  headlineLarge: { size: 32, lineHeight: 40, tracking: 0, weight: 400 },
+  headlineMedium: { size: 28, lineHeight: 36, tracking: 0, weight: 400 },
+  headlineSmall: { size: 24, lineHeight: 32, tracking: 0, weight: 400 },
+  titleLarge: { size: 22, lineHeight: 28, tracking: 0, weight: 400 },
+  titleMedium: { size: 16, lineHeight: 24, tracking: 0.15, weight: 500 },
+  titleSmall: { size: 14, lineHeight: 20, tracking: 0.1, weight: 500 },
+  bodyLarge: { size: 16, lineHeight: 24, tracking: 0.5, weight: 400 },
+  bodyMedium: { size: 14, lineHeight: 20, tracking: 0.25, weight: 400 },
+  bodySmall: { size: 12, lineHeight: 16, tracking: 0.4, weight: 400 },
+  labelLarge: { size: 14, lineHeight: 20, tracking: 0.1, weight: 500 },
+  labelMedium: { size: 12, lineHeight: 16, tracking: 0.5, weight: 500 },
+  labelSmall: { size: 11, lineHeight: 16, tracking: 0.5, weight: 500 }
 };
 const ELEVATION: KitElevation = {
-  level0: { radius: 0, offsetY: 0, color: '#00000000' },
-  level1: { radius: 1, offsetY: 1, color: '#0A000000' },
-  level2: { radius: 3, offsetY: 2, color: '#1F000000' },
-  level3: { radius: 6, offsetY: 3, color: '#24000000' },
-  level4: { radius: 8, offsetY: 4, color: '#29000000' },
-  level5: { radius: 12, offsetY: 6, color: '#33000000' }
+  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
+  level1: { radius: 2, offsetY: 1, opacity: 0.3, color: '#4D000000' },
+  level2: { radius: 2, offsetY: 1, opacity: 0.3, color: '#4D000000' },
+  level3: { radius: 3, offsetY: 1, opacity: 0.3, color: '#4D000000' },
+  level4: { radius: 3, offsetY: 2, opacity: 0.3, color: '#4D000000' },
+  level5: { radius: 4, offsetY: 4, opacity: 0.3, color: '#4D000000' }
 };
 const MATERIAL: KitMaterialTokens = {
   lightEffectColor: '#66FFFFFF',
   applyShadow: true
 };
 const STATE: KitState = {
-  disabled: 0.5,
-  disabledContent: 0.6,
-  pressed: 0.88,
+  hover: 0.08,
+  focus: 0.12,
+  pressed: 0.12,
+  dragged: 0.16,
+  disabledContainer: 0.12,
+  disabledContent: 0.38,
   scrimSheet: 0.32,
   scrimDialog: 0.4
 };
 /** 已实现的风格 id（顺序 = 面板展示顺序）；新增风格要同时加 tokens/styles/<id>.tokens.json 与索引。 */
 const STYLE_IDS: KitStyleId[] = ['md3'];
 const MOTION: KitMotion = {
-  instant: 120,
-  short: 180,
-  medium: 240,
-  curves: { standard: Curve.EaseInOut, decelerate: Curve.EaseOut, accelerate: Curve.EaseIn }
+  duration: {
+    short1: 50, short2: 100, short3: 150, short4: 200,
+    medium1: 250, medium2: 300, medium3: 350, medium4: 400,
+    long1: 450, long2: 500, long3: 550, long4: 600,
+    extraLong1: 700, extraLong2: 800, extraLong3: 900, extraLong4: 1000
+  },
+  easing: {
+    emphasized: curves.cubicBezierCurve(0.2, 0, 0, 1),
+    emphasizedAccelerate: curves.cubicBezierCurve(0.3, 0, 0.8, 0.15),
+    emphasizedDecelerate: curves.cubicBezierCurve(0.05, 0.7, 0.1, 1),
+    legacy: curves.cubicBezierCurve(0.4, 0, 0.2, 1),
+    legacyAccelerate: curves.cubicBezierCurve(0.4, 0, 1, 1),
+    legacyDecelerate: curves.cubicBezierCurve(0, 0, 0.2, 1),
+    linear: curves.cubicBezierCurve(0, 0, 1, 1),
+    standard: curves.cubicBezierCurve(0.2, 0, 0, 1),
+    standardAccelerate: curves.cubicBezierCurve(0.3, 0, 1, 1),
+    standardDecelerate: curves.cubicBezierCurve(0, 0, 0, 1)
+  }
 };
 
 /**
@@ -468,7 +541,7 @@ export class AppTheme {
    * @param mode 目标主题
    * @param param 可选动画参数：只透传 duration/curve/delay/iterations/playMode/onFinish
    *              （finishCallbackType / expectedFrameRateRange 保持平台默认）；
-   *              duration 缺省取 motion.short，「减少动效」开启时一律降为 0
+   *              duration 缺省取 motion.duration.short4（200ms），「减少动效」开启时一律降为 0
    */
   static setModeAnimated(uiContext: UIContext, mode: Md3ThemeMode, param?: AnimateParam): void {
     uiContext.animateTo(AppTheme.animateParamOf(param), () => {
@@ -479,12 +552,12 @@ export class AppTheme {
   /** 由调用方参数 + motion token 组装生效参数；减少动效时 duration 归 0。 */
   private static animateParamOf(param?: AnimateParam): AnimateParam {
     const source: AnimateParam = param !== undefined ? param : {
-      duration: MOTION.short,
-      curve: MOTION.curves.standard
+      duration: MOTION.duration.short4,
+      curve: MOTION.easing.standard
     };
     const result: AnimateParam = {
-      duration: AppTheme.motionDuration(source.duration !== undefined ? source.duration : MOTION.short),
-      curve: source.curve !== undefined ? source.curve : MOTION.curves.standard
+      duration: AppTheme.motionDuration(source.duration !== undefined ? source.duration : MOTION.duration.short4),
+      curve: source.curve !== undefined ? source.curve : MOTION.easing.standard
     };
     if (source.delay !== undefined) {
       result.delay = source.delay;

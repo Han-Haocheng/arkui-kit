@@ -1,7 +1,7 @@
 /**
  * KitButton —— MD3 按钮（filled / tonal / outlined / text）。
  *
- * 四态：normal / pressed（按压缩放，时长取 motion.instant）/ disabled / loading。
+ * 四态：normal / pressed（状态层叠加 + 按压缩放，时长取 motion.duration.short2）/ disabled / loading。
  * 约定：颜色、圆角、字号、间距、动效全部取自 AppTheme，本文件不写字面量颜色/圆角/字号。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
@@ -66,8 +66,8 @@ export struct KitButton {
 
   private pressIn(): void {
     this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.instant),
-      curve: AppTheme.motion.curves.standard
+      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+      curve: AppTheme.motion.easing.standard
     }, () => {
       this.pressed = true;
     });
@@ -75,45 +75,57 @@ export struct KitButton {
 
   private pressOut(): void {
     this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.instant),
-      curve: AppTheme.motion.curves.decelerate
+      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+      curve: AppTheme.motion.easing.standardDecelerate
     }, () => {
       this.pressed = false;
     });
   }
 
   build() {
-    Row({ space: AppTheme.spacing.sm }) {
-      if (this.loading) {
-        LoadingProgress()
-          .width(AppTheme.spacing.lg)
-          .height(AppTheme.spacing.lg)
-          .color(this.foreground())
+    Stack() {
+      Row({ space: AppTheme.spacing.sm }) {
+        if (this.loading) {
+          LoadingProgress()
+            .width(AppTheme.spacing.lg)
+            .height(AppTheme.spacing.lg)
+            .color(this.foreground())
+        }
+        Text(this.label)
+          .fontSize(AppTheme.typography.labelSmall.size)
+          .lineHeight(AppTheme.typography.labelSmall.lineHeight)
+          .fontWeight(AppTheme.typography.labelSmall.weight)
+          .fontColor(this.foreground())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
-      Text(this.label)
-        .fontSize(AppTheme.typography.labelSmall.size)
-        .lineHeight(AppTheme.typography.labelSmall.lineHeight)
-        .fontWeight(AppTheme.typography.labelSmall.weight)
-        .fontColor(this.foreground())
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      .justifyContent(FlexAlign.Center)
+      .padding({
+        left: AppTheme.spacing.xl,
+        right: AppTheme.spacing.xl,
+        top: AppTheme.spacing.md,
+        bottom: AppTheme.spacing.md
+      })
+      .height(AppTheme.spacing.xxl + AppTheme.spacing.lg)
+      .constraintSize({ minWidth: this.fullWidth ? '100%' : 0 })
+      .borderRadius(AppTheme.radius.full)
+      .backgroundColor(this.container())
+      .border(this.showBorder()
+        ? { width: 1, color: this.colors().outline }
+        : { width: 0, color: this.colors().transparent })
+      // MD3 状态层：pressed 时叠一层 onSurface@state.pressed，不再拿整节点透明度当按压态（旧值 0.88 语义错）
+      if (this.pressed && this.interactive()) {
+        Column()
+          .width('100%')
+          .height('100%')
+          .backgroundColor(this.colors().onSurface)
+          .opacity(AppTheme.state.pressed)
+          .borderRadius(AppTheme.radius.full)
+          .hitTestBehavior(HitTestMode.None)
+      }
     }
-    .justifyContent(FlexAlign.Center)
-    .padding({
-      left: AppTheme.spacing.xl,
-      right: AppTheme.spacing.xl,
-      top: AppTheme.spacing.md,
-      bottom: AppTheme.spacing.md
-    })
-    .height(AppTheme.spacing.xxl + AppTheme.spacing.lg)
-    .constraintSize({ minWidth: this.fullWidth ? '100%' : 0 })
-    .borderRadius(AppTheme.radius.full)
-    .backgroundColor(this.container())
-    .border(this.showBorder()
-      ? { width: 1, color: this.colors().outline }
-      : { width: 0, color: this.colors().transparent })
-    .opacity(this.isEnabled ? (this.pressed ? AppTheme.state.pressed : 1) : AppTheme.state.disabled)
     .scale(this.pressed && this.interactive() ? { x: 0.98, y: 0.98 } : { x: 1, y: 1 })
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .onTouch((event: TouchEvent) => {
       if (!this.interactive()) {
         return;
