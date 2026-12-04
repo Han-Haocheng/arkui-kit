@@ -6,7 +6,9 @@
  *   demo.reduceMotion   减少动效（默认关）——只把 KitTheme 的 duration 置 0，不改 motion token
  *   demo.systemMaterial 系统材质（默认开）——demo 侧状态记录；正文材质不生效，删掉 Material 页后
  *                       demo 没有材质展示位，面板只显示 getMaterialInfo() 读数，不做假展示
- *   demo.palette        色板（默认 default）——AppTheme.setScheme 还没落地，置灰并标「待 v0.2」
+ *   demo.scheme         色板（default / green / blue / orange，默认 default）——各页根的 KitTheme({ scheme })
+ *                       消费它并负责过渡，与 demo.themeMode 正交
+ *   （只读）风格        读数取 AppTheme.style，当前只有 md3；第二套风格未实现（spec TBD-8）
  *
  * 面板本身不调 animateTo：主题过渡统一交给页面根的 KitTheme({ mode })。
  * 为什么齿轮与面板单独成一个子组件（DemoSettingsButton），而不是写在 DemoPageHeader 的 @Builder 里：
@@ -18,7 +20,7 @@
  * 页面壳 pages/*.ets 允许 import 它，pages/ 之间互不 import。
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
-import { AppTheme, AppMaterial, KitButton, KitButtonVariant, Md3ColorScheme, KitIcon, KitText, KitTextScale, KitTextTone, Md3ThemeMode, KitTopBar } from '@arkui-kit/md3';
+import { AppTheme, AppMaterial, KitButton, KitButtonVariant, Md3ColorScheme, Md3SchemeId, KitIcon, KitText, KitTextScale, KitTextTone, Md3ThemeMode, KitTopBar } from '@arkui-kit/md3';
 import { uiMaterial } from '@kit.ArkUI';
 
 /** 主题模式三选一（数组顺序即面板顺序）。 */
@@ -41,11 +43,38 @@ export struct DemoSettingsButton {
   @StorageLink('demo.themeMode') themeMode: Md3ThemeMode = Md3ThemeMode.System;
   @StorageLink('demo.reduceMotion') reduceMotion: boolean = false;
   @StorageLink('demo.systemMaterial') systemMaterialOn: boolean = true;
-  @StorageLink('demo.palette') palette: string = 'default';
+  /** 面板写入的唯一色板来源；各页根的 KitTheme({ scheme }) 消费它并负责过渡。 */
+  @StorageLink('demo.scheme') scheme: Md3SchemeId = 'default';
   @State showSettings: boolean = false;
 
   private colors(): Md3ColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
+  }
+
+  /** 色板下拉选项：与 AppTheme.schemeIds 同源同序，面板不手写第二份列表。 */
+  private schemeOptions(): SelectOption[] {
+    const ids: Md3SchemeId[] = AppTheme.schemeIds;
+    const options: SelectOption[] = [];
+    for (let i = 0; i < ids.length; i++) {
+      options.push({ value: ids[i] });
+    }
+    return options;
+  }
+
+  /** 当前色板的选项下标（非法值回落 0，与 AppTheme 的归一化口径一致）。 */
+  private schemeIndex(): number {
+    const ids: Md3SchemeId[] = AppTheme.schemeIds;
+    for (let i = 0; i < ids.length; i++) {
+      if (ids[i] === this.scheme) {
+        return i;
+      }
+    }
+    return 0;
+  }
+
+  /** 当前风格读数（只读展示）；由上面的 @StorageProp('md3.revision') 驱动刷新。 */
+  private styleText(): string {
+    return 'style=' + AppTheme.style + '  available=' + AppTheme.styleIds.join('/');
   }
 
   /** 应用级材质开关读数（真实值，不伪造材质展示）。 */
@@ -127,17 +156,28 @@ export struct DemoSettingsButton {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      // 4 色板：setScheme 未落地，置灰
+      // 4 色板：四套静态色板可选，与明暗正交；过渡交给各页根的 KitTheme({ scheme })
       Column({ space: AppTheme.spacing.sm }) {
         KitText({ content: '色板', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
-        Select([{ value: 'default' }, { value: 'blue' }, { value: 'green' }, { value: 'orange' }, { value: 'purple' }])
-          .selected(0)
-          .value(this.palette)
-          .enabled(false)
-          .onSelect((index: number, value: string) => {
-            this.palette = value;
+        Select(this.schemeOptions())
+          .selected(this.schemeIndex())
+          .value(this.scheme)
+          .onSelect((index: number) => {
+            const ids: Md3SchemeId[] = AppTheme.schemeIds;
+            if (index >= 0 && index < ids.length) {
+              this.scheme = ids[index];
+            }
           })
-        KitText({ content: '待 v0.2：AppTheme.setScheme 尚未落地，当前置灰', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+        KitText({ content: '四套色板来自 tokens.schemes，与明暗正交；过渡由页面根的 KitTheme 负责', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      // 5 风格：只读展示（当前只有 md3 一套，第二套风格未实现）
+      Column({ space: AppTheme.spacing.sm }) {
+        KitText({ content: '风格', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+        KitText({ content: this.styleText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
+        KitText({ content: '第二套风格未实现（spec TBD-8）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
