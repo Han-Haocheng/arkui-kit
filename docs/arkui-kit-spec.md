@@ -295,6 +295,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 事件 | `onClick(): void`；`onLongPress?: () => void`（缺省不挂手势，避免抢占 onClick） |
 | 状态 | normal / pressed（状态层 `state.pressed`，120ms）/ disabled（内容 0.38、容器 0.12，不派发事件）/ loading（保留原宽度，内置 16vp 转圈，不派发点击） |
 | 尺寸档 | sm=`size.control.sm` / md=`size.control.md` / lg=`size.control.lg`；横向内边距 `space.md`/`space.lg`/`space.xl`；圆角 `shape.full` |
+| 阴影 | **四变体静止态官方均无阴影**（`filled` / `tonal` 仅 hover 抬到 1 档、pressed 回 0；`outlined` / `text` 全程零阴影），故本版不挂 `.shadow()` 是对的；`elevated` 官方常驻 1 档、本版**不在变体集**（能力项，见 #38）。官方档位与描边层序取证见 `docs/facts/md3-button-elevation-and-outline.md` |
 | 可访问性 | 触控区 ≥48（sm 档外扩）；`accessibilityText` 缺省取 `text`；disabled 仍要可被读屏说明原因（`accessibilityDescription`） |
 | 禁业务耦合 | 不得内置图标语义（如自动加「收藏」星）、不得内含路由、不得按业务状态改变文案 |
 
