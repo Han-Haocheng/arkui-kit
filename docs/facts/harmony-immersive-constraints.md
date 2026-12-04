@@ -75,14 +75,17 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 `docs/decisions/0006-material-auto-at-effective-positions.md`（**在生效位自动生效，组件不再有 `material` prop**）：
 只在官方生效位出材质，组件侧没有可关的 prop。
 
-截至 #40（2026-12-05）的承载位（角色由组件内固定，调用方不传参数）：
+截至 #53（2026-12-05）的承载位（角色由组件内固定，调用方不传参数）：
 
 | 官方生效位 | 本仓组件 | 固定角色 | 载体 |
 |---|---|---|---|
 | 横向 Tabs 底部 TabBar（三条件） | `KitTabs` | `Thin` | `barFloatingStyle.systemMaterial` |
 | 半模态转场 | `KitBottomSheet` | `Thick` | `bindSheet` + `SheetOptions.systemMaterial` |
+| 半模态转场（侧边 `SheetType.SIDE`，仅模态档） | `KitDrawer` / `KitSideSheet` | `Thick` | `bindSheet` + `SheetOptions.systemMaterial` |
 | 弹窗类（CustomDialog） | `KitDialog` | `UltraThick` | `@CustomDialog` + `CustomDialogControllerOptions.systemMaterial` |
 | Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 系统决定 | 应用级开启后系统自动出材质，组件侧无 prop |
+
+`KitDrawer` / `KitSideSheet` 只有模态档（`isModal:true`）走 `bindSheet(SheetType.SIDE)`；标准档（`isModal:false`）仍是常驻自绘面板——不是浮层，不在官方生效位、不出材质。
 
 **没有任何组件提供 `material` prop**（`KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 的 no-op prop 已在 #40 删除）。
 真正的总关是 `AppMaterial.setEnabled(false)`：`resolve()` 返回 `uiMaterial.Material.empty`（显式关掉生效位上系统默认会的材质）；

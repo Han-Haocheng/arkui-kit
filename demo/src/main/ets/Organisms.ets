@@ -204,7 +204,7 @@ export struct OrganismsPage {
             .width('100%')
             .alignItems(HorizontalAlign.Start)
 
-            KitText({ content: 'Drawer · 标准 360vp 常驻（isModal=false）/ 模态（scrim + 滑入）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            KitText({ content: 'Drawer · 标准 360vp 常驻（isModal=false）/ 模态（系统侧边半模态 + 材质）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             Stack({ alignContent: Alignment.Start }) {
               KitDrawer({
                 open: true,
@@ -218,7 +218,7 @@ export struct OrganismsPage {
             .borderRadius(AppTheme.radius.lg)
             .backgroundColor(this.colors().surfaceContainerLowest)
 
-            KitText({ content: 'SideSheet · 标准常驻右侧 / 模态（宽度 240~400，默认 320）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            KitText({ content: 'SideSheet · 标准常驻右侧 / 模态（系统侧边半模态 + 材质；宽度 240~400，默认 320）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             Stack({ alignContent: Alignment.End }) {
               KitSideSheet({
                 open: true,

@@ -326,6 +326,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 |---|---|---|---|
 | 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `Thin` | `barFloatingStyle.systemMaterial` |
 | 半模态转场 | `KitBottomSheet` | `Thick` | `SheetOptions.systemMaterial` |
+| 半模态转场（侧边 `SheetType.SIDE`，仅模态档） | `KitDrawer` / `KitSideSheet` | `Thick` | `SheetOptions.systemMaterial` |
 | 弹窗类（CustomDialog） | `KitDialog` | `UltraThick` | `CustomDialogControllerOptions.systemMaterial` |
 | Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 系统决定 | 应用级开启后系统自动出材质，组件侧无 prop |
 | Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | — | 不提供 prop |
@@ -592,8 +593,8 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 
 | 名称 | 层 | props | 状态 |
 |---|---|---|---|
-| `KitDrawer` | organisms | `open: boolean = false`（@Prop 受控）；`isModal: boolean = false`（false = 标准常驻、true = 模态 scrim + 滑入）；`title: string = ''`（空串不出标题行）；`content: @BuilderParam`；`onClose()` | hidden（`open:false`）/ 标准常驻（无遮罩，宿主放进 Row）/ 模态遮罩（`scrim`@`state.scrimSheet`）/ 模态滑入（`motion.duration.medium1` + `motion.easing.standard`） |
-| `KitSideSheet` | organisms | `open: boolean = false`；`isModal: boolean = false`；`title: string = ''`；`sheetWidth: number = 0`（0 = 默认 320，夹紧到 [240, 400]）；`content: @BuilderParam`；`onClose()` | hidden / 标准常驻右侧（无遮罩、无投影）/ 模态遮罩（`state.scrimSheet`）/ 模态滑入（`medium1` + `emphasizedDecelerate`） |
+| `KitDrawer` | organisms | `open: boolean = false`（@Prop 受控）；`isModal: boolean = false`（false = 标准常驻、true = 模态系统侧边半模态 `bindSheet(SheetType.SIDE)`）；`title: string = ''`（空串不出标题行）；`content: @BuilderParam`；`onClose()` | hidden（`open:false`）/ 标准常驻（自绘面板，宿主放进 Row，无遮罩）/ 模态（系统侧边半模态：系统遮罩 + 系统侧边转场 + 材质自动生效） |
+| `KitSideSheet` | organisms | `open: boolean = false`；`isModal: boolean = false`；`title: string = ''`；`sheetWidth: number = 0`（0 = 默认 320，夹紧到 [240, 400]）；`content: @BuilderParam`；`onClose()` | hidden / 标准常驻右侧（自绘面板，无遮罩、无投影）/ 模态（系统侧边半模态，材质自动生效）/ 宽度夹紧到 [240, 400] |
 
 两条计量口径（都是**官方行为/尺寸规范，不是 md.sys token**，故不进 tokens 表）：
 
@@ -605,7 +606,13 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
   Start/end padding 24dp，**未给固定宽度**；`@material/web@2.5.0` 实测无 side sheet 组件与 token 文件（包内 side-sheet 文件 0 个）。
   三段取值：默认 320 / 下限 240 / 上限 400（官方 Max-width 硬夹紧）。**默认与下限是按行为规范自行定档**，不是上游值。
 
-两者都不实现路由、不收导航数据：内容槽由宿主注入，关闭只上报 `onClose`（H3）；模态遮罩整块承接点击关闭；
+模态档载体（#53）：两个组件的模态档都改为 `bindSheet` + `preferType: SheetType.SIDE`（官方侧边半模态：
+全屏高、无 `detents` / `dragBar`、转场不可自定义、只支持右滑关闭、LTR 下从右向左进入；**系统只给右侧落位、
+没有左右选择**——`KitDrawer` 的左抽屉几何在模态档不再原位，属载体带来的已知几何差异，只能人测）。
+材质走 `SheetOptions.systemMaterial` + `AppMaterial.resolve()`，组件内固定 `Thick`；标准档（`isModal:false`）
+**仍是常驻自绘面板**：半模态是瞬态浮层，表达不了常驻侧栏/侧板，也不在官方生效位。
+
+两者都不实现路由、不收导航数据：内容槽由宿主注入，关闭只上报 `onClose`（H3）；模态档的遮罩与右滑关闭由系统半模态接管（`onDisappear` 回写）；
 热区由内容槽保证 ≥ `size.touch.min`(48vp)。几何一律 spacing 组合：360 = `xxl×11+sm`、320 = `xxl×10`、
 240 = `xxl×7+lg`、400 = `xxl×12+lg`；两个文件无字面色值 / 无裸 opacity / 无裸像素。
 
