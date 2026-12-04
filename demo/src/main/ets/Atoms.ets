@@ -5,7 +5,7 @@
  * 页面壳在 entry/src/main/ets/pages/Atoms.ets（只有 @Entry），route 名 pages/Atoms。
  * 本文件属 demo 层，import kit 组件用 ../atoms/...（宿主 ets/ 下 kit 目录层级不变）。
  */
-import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitIcon, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitSkeletonBar, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitIcon, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitSkeletonBar, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
@@ -18,7 +18,7 @@ export struct AtomsPage {
   @State radioValue: string = 'a';
   @State sliderValue: number = 40;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

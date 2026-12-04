@@ -10,12 +10,12 @@
  * 数值一律取 AppTheme.elevation，本文件不写死阴影数值；底部件用 AppTheme.radius/spacing。
  * 主题切换走公共页头（DemoPageHeader → AppTheme.setMode + @StorageProp('md3.revision')）。
  */
-import { AppTheme, Md3ColorScheme, Md3Shadow } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme, KitShadow } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 interface ElevationRow {
   name: string;
-  shadow: Md3Shadow;
+  shadow: KitShadow;
 }
 
 /** 一块卡片：把该档 elevation 的三元组真的用到 .shadow 上。 */
@@ -27,7 +27,7 @@ struct ElevationCard {
   @Prop shadowColor: string = AppTheme.elevation.level0.color;
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
@@ -58,13 +58,13 @@ struct ElevationCard {
 export struct ElevationLadder {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
   /** 主题读数：面板上显示 + 日志各打一行，供截图与 hilog 双向对证（值取 AppTheme.color，不硬编码）。 */
   private tokenLine(): string {
-    const c: Md3ColorScheme = AppTheme.color;
+    const c: KitColorScheme = AppTheme.color;
     return 'TOKEN surface=' + c.surface + ' primary=' + c.primary + ' surfaceTint=' + c.surfaceTint;
   }
 
@@ -83,9 +83,9 @@ export struct ElevationLadder {
   /** 六行取证日志：值取自 AppTheme.elevation，不硬编码。 */
   private logElevation(): void {
     const e = AppTheme.elevation;
-    const levels: Md3Shadow[] = [e.level0, e.level1, e.level2, e.level3, e.level4, e.level5];
+    const levels: KitShadow[] = [e.level0, e.level1, e.level2, e.level3, e.level4, e.level5];
     for (let i = 0; i < levels.length; i++) {
-      const s: Md3Shadow = levels[i];
+      const s: KitShadow = levels[i];
       console.info('ELEVATION level' + i + ' {radius:' + s.radius + ',offsetY:' + s.offsetY + ',opacity:' + s.opacity +
         ',color:"' + s.color + '"}');
     }

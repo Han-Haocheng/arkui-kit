@@ -6,7 +6,18 @@
 
 ## [Unreleased]
 
-> 当前版本：0.14.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+> 当前版本：0.15.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+
+### Breaking
+
+- **删除 10 个超期的 `Md3*` 类型别名（#71，Closes #71；`0.14.0` → `0.15.0`）**：`ar-deprecation-policy` 裁决「立即删除」（10 个全删，不续期、不冻结）。10 个 `export type Md3* = Kit*;` 纯别名连同它们的 `@deprecated` JSDoc 一起从 `kit/src/main/ets/theme/AppTheme.ets` 移除（原第 84–434 行区间），`kit/Index.ets` 的 10 个导出项同笔删掉。
+  - **删除清单**：`Md3ColorScheme` / `Md3Radius` / `Md3Spacing` / `Md3TypeScale` / `Md3Typography` / `Md3Shadow` / `Md3Elevation` / `Md3Curves` / `Md3MaterialTokens` / `Md3Motion`。
+  - **迁移对照（`Md3*` → `Kit*`）**：`Md3ColorScheme` → `KitColorScheme`、`Md3Radius` → `KitRadius`、`Md3Spacing` → `KitSpacing`、`Md3TypeScale` → `KitTypeScale`、`Md3Typography` → `KitTypography`、`Md3Shadow` → `KitShadow`、`Md3Elevation` → `KitElevation`、`Md3Curves` → `KitCurves`、`Md3MaterialTokens` → `KitMaterialTokens`、`Md3Motion` → `KitMotion`。类型结构、字段名与 token 数值一律不变，纯改名即可（本就没有运行时成本）。
+  - **保留的三个不是别名**：`Md3SchemeId` / `Md3ThemeMode` / `Md3SchemeEntry` 是真类型定义，不在删除范围、也不进废弃登记（`Md3SchemeEntry` 的 `light` / `dark` 字段改用 `KitColorScheme`）。
+  - **库内 41 个文件的引用同笔改完**：`kit/src/main/ets` 的 32 个组件（`import { …, Md3ColorScheme }` + `private colors(): Md3ColorScheme`，`KitText` 另有 `typeOf(): Md3TypeScale`）+ `kit/Index.ets` + `demo/src/main/ets` 的 8 个文件（`Atoms` / `Molecules` / `Organisms` / `ElevationLadder`（`Md3Shadow` 3 处）/ `Home` / `MinimalInstall` / `DemoPageHeader`）。废弃名当前的最大消费方就是库自己（39 个组件的 `private colors()`），留着等于让废弃永动机自转。
+  - **生成器同步**：`scripts/gen-schemes.mjs` 的模板由 `Md3ColorScheme` 改 `KitColorScheme`（生成块 `Md3SchemeEntry` 的 `light` / `dark` 字段），`node scripts/gen-schemes.mjs --check` 仍 PASS。
+  - **`DEPRECATIONS.md` 同笔收敛**：10 行登记行删除（只删源码不删登记 = `stale` 红），新增「已移除记录」小节记 10 个符号 + 移除版本 + 裁决 issue `#71`（原 `overdue` 绑定是已 CLOSED 的 `#64`）。门禁 14 由 `deprecated=10 registered=10 overdue=10 warn=12` 收敛到 `deprecated=0 registered=0 overdue=0`，`--strict` 再无 overdue。
+  - **判据**：`grep -rn 'Md3ColorScheme\|Md3TypeScale\|Md3Shadow\|Md3Radius\|Md3Spacing\|Md3Typography\|Md3Elevation\|Md3Curves\|Md3MaterialTokens\|Md3Motion' kit/`（源码）= 0（`Md3SchemeId` / `Md3ThemeMode` / `Md3SchemeEntry` 除外）；15 道门禁 + `bash scripts/build.sh` 全绿；`node scripts/check-release.mjs --strict` 无 overdue。
 
 ### Accessibility
 

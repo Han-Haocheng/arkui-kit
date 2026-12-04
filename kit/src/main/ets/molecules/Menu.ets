@@ -9,7 +9,7 @@
  * 禁业务耦合：不实现路由 / 页面跳转 / 关闭策略，关闭由调用方把 show 置 false（spec §4.0）。
  * 约定：颜色、圆角、间距、字号、阴影全部取自 AppTheme，本文件无字面色值 / 裸 opacity / 像素字面量。
  */
-import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 import { KitDivider } from '../atoms/Divider';
 
 /** 一条菜单项：纯数据，渲染期只读；不给 @Builder 槽（菜单不放任意内容，避免出现「可选却塌」的结构）。 */
@@ -41,7 +41,7 @@ export struct KitMenu {
   @State hoverIndex: number = -1;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

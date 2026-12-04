@@ -10,9 +10,9 @@
 
 | 列 | 含义 |
 |---|---|
-| 符号 | 被废弃的导出名（如 `Md3Radius`；门禁会剥掉反引号再比） |
+| 符号 | 被废弃的导出名（如 `KitRadius`；门禁会剥掉反引号再比） |
 | 文件 | 仓内相对路径——声明该符号的 `.ets` |
-| 计划移除 | semver（如 `0.14.0`）或 `TBD`（还没定） |
+| 计划移除 | semver（如 `0.15.0`）或 `TBD`（还没定） |
 | 状态 | `planned`（未到期）/ `overdue`（计划版本已过、按裁决保留）/ `deferred`（已裁决长期保留） |
 | issue | `#N` 或 `TBD`；`overdue` / `deferred` 必须给真实 issue |
 
@@ -25,26 +25,32 @@
 
 | 符号 | 文件 | 计划移除 | 状态 | issue |
 |---|---|---|---|---|
-| `Md3ColorScheme` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3Radius` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3Spacing` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3TypeScale` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3Typography` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3Shadow` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3Elevation` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3Curves` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3MaterialTokens` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
-| `Md3Motion` | `kit/src/main/ets/theme/AppTheme.ets` | 0.5.0 | overdue | #64 |
 
-## 3. 待决策项（本审计发现，如实登记，不擅自处理）
+**当前 0 条。** 0.15.0（issue #71）把最后一批 10 个 `Md3*` 类型别名全部删除，源码里 `@deprecated` 清零，第 14 道门禁读数 `deprecated=0 registered=0 overdue=0`。新增废弃项必须在同一次提交里往上面这张表加一行，否则门禁红。
 
-**10 个 `Md3*` 类型别名全部超期。** 它们的 JSDoc 一致写着「仅为兼容旧代码，**v0.5.0 起移除**」（`kit/Index.ets` 的注释也是同一口径），而当前包版本已经是 **0.14.0** —— 计划移除版本落后了 9 个 minor。
+## 3. 已移除记录
 
-- **现状**：`kit/src/main/ets/theme/AppTheme.ets` 里 10 处 `@deprecated`，对应 10 个 `export type Md3* = Kit*;` 纯别名（无运行时成本，无行为差异）。
-- **为什么不擅自删**：删别名是**破坏性变更**（用旧名的消费方会编译不过），0.x 阶段该走 minor + CHANGELOG 登记 + 明确通知，属裁决项而不是顺手清理。本笔只做门禁与登记，不删任何符号。
-- **门禁怎么对待它**：状态写 `overdue` 时门禁**默认只打印 warning 不红**（避免用历史欠账卡主干）；`--strict` 下转 FAIL（`overdue=10`）。等裁决落地后按结论改状态或整体删除，条目一旦删除，ceiling 自然下降。
-- **裁决要回答的两件事**：① 这批别名在 0.x 里到底还留不留（留到 1.0 一并清理，还是下一个 minor 就删）；② 若继续留，把 `计划移除` 改成哪个版本并说明理由（改版本 = 续期，必须留痕在这个 issue 里）。
+已删除的对外契约废弃项（不参与门禁计数，仅留档）。原 10 条 `overdue` 绑的是 issue #64（已 CLOSED，第 14 道门禁落地时留下的是「待决策」欠账）；裁决与移除由 issue #71 承接。
+
+| 符号 | 原文件 | 移除版本 | 裁决 issue | 替代 |
+|---|---|---|---|---|
+| `Md3ColorScheme` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitColorScheme` |
+| `Md3Radius` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitRadius` |
+| `Md3Spacing` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitSpacing` |
+| `Md3TypeScale` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitTypeScale` |
+| `Md3Typography` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitTypography` |
+| `Md3Shadow` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitShadow` |
+| `Md3Elevation` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitElevation` |
+| `Md3Curves` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitCurves` |
+| `Md3MaterialTokens` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitMaterialTokens` |
+| `Md3Motion` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitMotion` |
+
+**为什么删而不是续期**：10 个里 7 个全库零引用（`Md3Radius` / `Md3Spacing` / `Md3Typography` / `Md3Elevation` / `Md3Curves` / `Md3MaterialTokens` / `Md3Motion`），只剩 `Md3ColorScheme`（39 文件 / 82 处）、`Md3TypeScale`（1 / 2）、`Md3Shadow`（1 / 4）真在用——而这批废弃名当前的最大消费方就是库自己（组件的 `private colors()`），留着等于让废弃永动机自转。包尚未发布 ohpm，只解除外部契约风险，不减免这批库内改名；0.x 阶段按「破坏性 → minor + CHANGELOG `### Breaking`」处理。
+
+**保留的三个不是别名**：`Md3SchemeId` / `Md3ThemeMode` / `Md3SchemeEntry` 是真类型定义（不是 `export type X = Y`），不在删除范围，也不进废弃登记。
 
 ## 4. 与门禁的关系
 
 `scripts/check-release.mjs` 是第 14 道门禁（本地入口：`bash scripts/build.sh` 的「1/4 门禁」段；CI：`.github/workflows/ci.yml` 的 `gate 14/15`）。它的另外三条判据（版本串对齐 / semver 单调不降 / docs/api 版本标注）与这份清单无关但同属发布治理，口径见 `docs/ci.md`。
+
+`overdue` / `deferred` 条目、CHANGELOG 里重复的 `## [Unreleased]` 标题与发布标题逆序默认只记 `warn`（`--strict` 转 FAIL）。0.15.0 之后已无 `overdue` 条目，`--strict` 能红的只剩 CHANGELOG 的历史结构缺陷这一项。

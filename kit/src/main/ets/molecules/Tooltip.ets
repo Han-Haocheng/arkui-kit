@@ -8,7 +8,7 @@
  * 文案走 ResourceStr；不自带动画库（只用 TransitionEffect + motion token 的淡入淡出）。
  * 约定：颜色、圆角、字号、间距全部取自 AppTheme，本文件无字面色值 / 裸 opacity / 像素字面量。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 
 /** tooltip 相对锚点的位置。只有两档，不做四象限（H4：不提供任意像素定位）。 */
 export enum KitTooltipPosition {
@@ -38,7 +38,7 @@ export struct KitTooltip {
   }
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

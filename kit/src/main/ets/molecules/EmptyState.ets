@@ -4,7 +4,7 @@
  * 四态：normal / compact（紧凑内边距）/ withAction（有动作按钮）/ disabled。
  * 约定：颜色、字号、间距、圆角全部取自 AppTheme。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitButton, KitButtonVariant } from '../atoms/Button';
 
 @Component
@@ -21,7 +21,7 @@ export struct KitEmptyState {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

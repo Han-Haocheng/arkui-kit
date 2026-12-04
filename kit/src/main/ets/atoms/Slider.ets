@@ -8,7 +8,7 @@
  * 热区：整条高 48（size.touch.min），轨道视觉高 4，滑块 24。
  * 几何：全部由 spacing 组合（轨道 4 / 滑块 24 / 热区 48），本文件无字面色值、无裸 opacity。
  */
-import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitSlider {
@@ -28,7 +28,7 @@ export struct KitSlider {
   /** 轨道实测宽（vp）：由 onAreaChange 写入，用于触摸点 → 值的换算与滑块定位。 */
   @State trackWidth: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

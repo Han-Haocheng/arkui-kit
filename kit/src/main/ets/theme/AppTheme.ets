@@ -81,12 +81,6 @@ export interface KitColorScheme {
 }
 
 /**
- * @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitColorScheme`。
- * 「类型中性化」于 0.3.0 完成；组件名于 0.4.0 一并中性化（见 CHANGELOG）。
- */
-export type Md3ColorScheme = KitColorScheme;
-
-/**
  * 色板 id。风格（style）与色板（palette）是两件事：MD3 是唯一实现的风格，四套色板都是 MD3 风格
  * 自带的颜色；不要在这里加「另一种风格」的 id。
  */
@@ -106,8 +100,8 @@ export type KitStyleId = 'md3' | 'harmony-next';
 /** 一套色板：id + light/dark 两张 48 语义色表（+ scrim/shadow/transparent 扩展）。 */
 export interface Md3SchemeEntry {
   id: Md3SchemeId;
-  light: Md3ColorScheme;
-  dark: Md3ColorScheme;
+  light: KitColorScheme;
+  dark: KitColorScheme;
 }
 
 /** 色板 id 顺序（面板展示、校验都按这个顺序）。 */
@@ -260,9 +254,6 @@ export interface KitRadius {
   full: number;
 }
 
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitRadius`。 */
-export type Md3Radius = KitRadius;
-
 export interface KitSpacing {
   xs: number;
   sm: number;
@@ -271,9 +262,6 @@ export interface KitSpacing {
   xl: number;
   xxl: number;
 }
-
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitSpacing`。 */
-export type Md3Spacing = KitSpacing;
 
 export interface KitTypeScale {
   size: number;
@@ -287,9 +275,6 @@ export interface KitTypeScale {
    */
   fontFamily: string;
 }
-
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitTypeScale`。 */
-export type Md3TypeScale = KitTypeScale;
 
 export interface KitTypography {
   displayLarge: KitTypeScale;
@@ -309,9 +294,6 @@ export interface KitTypography {
   labelSmall: KitTypeScale;
 }
 
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitTypography`。 */
-export type Md3Typography = KitTypography;
-
 export interface KitShadow {
   /** 模糊半径（ArkUI shadow radius；官方 elevation key shadow 的 blur）。 */
   radius: number;
@@ -320,9 +302,6 @@ export interface KitShadow {
   opacity: number;
   color: string;
 }
-
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitShadow`。 */
-export type Md3Shadow = KitShadow;
 
 /** 分割线（#47 能力字段）：elevation 段不分明暗，color 存颜色角色名，实际色由 AppTheme.dividerColor() 现算。 */
 export interface KitDividerToken {
@@ -346,9 +325,6 @@ export interface KitElevation {
   level5: KitElevationLevel;
 }
 
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitElevation`。 */
-export type Md3Elevation = KitElevation;
-
 /** 官方 md.sys.motion.easing：10 条 cubic-bezier，全部用 curves.cubicBezierCurve 精确构造。 */
 export interface KitCurves {
   emphasized: ICurve;
@@ -362,9 +338,6 @@ export interface KitCurves {
   standardAccelerate: ICurve;
   standardDecelerate: ICurve;
 }
-
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitCurves`。 */
-export type Md3Curves = KitCurves;
 
 /** 弹簧参数（#47）：harmony-next 用 spring 表达 easing，喂 `curves.springMotion()`。 */
 export interface KitSpringSpec {
@@ -403,9 +376,6 @@ export interface KitMaterialTokens {
   applyShadow: boolean;
 }
 
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitMaterialTokens`。 */
-export type Md3MaterialTokens = KitMaterialTokens;
-
 export interface KitMotionDuration {
   short1: number;
   short2: number;
@@ -429,9 +399,6 @@ export interface KitMotion {
   duration: KitMotionDuration;
   easing: KitCurves;
 }
-
-/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitMotion`。 */
-export type Md3Motion = KitMotion;
 
 /** 状态层叠法（#47）：'opacity' 只给透明度，'alpha' 用叠色自身的 alpha。 */
 export type KitStateOverlayMode = 'opacity' | 'alpha';

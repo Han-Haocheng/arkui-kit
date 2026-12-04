@@ -6,7 +6,7 @@
  * 跳转一律走 this.getUIContext().getRouter().pushUrl({ url: 'pages/Xxx' })，返回由页头负责。
  * 根用 KitTheme 包住：mode / scheme 取全局设置 demo.themeMode / demo.scheme，过渡由 KitTheme 负责，本页不调 animateTo。
  */
-import { AppTheme, KitStyleId, KitTheme, Md3ColorScheme, Md3SchemeId, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, Md3ThemeMode } from '@arkui-kit/md3';
+import { AppTheme, KitStyleId, KitTheme, KitColorScheme, Md3SchemeId, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, Md3ThemeMode } from '@arkui-kit/md3';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 
@@ -36,7 +36,7 @@ struct Home {
     { label: 'Elevation · 6 档', desc: 'level0-5 阶梯 + TOKEN / ELEVATION 取证日志', url: 'pages/Elevation' }
   ];
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

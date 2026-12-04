@@ -3,7 +3,7 @@
  *
  * 四态：normal / small / large（尺寸）；可用 tone 改色。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitTextTone } from './Text';
 
 export enum KitSpinnerSize {
@@ -18,7 +18,7 @@ export struct KitSpinner {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

@@ -3,7 +3,7 @@
  *
  * 四态：normal / 有选中项 / 空分组 / disabled（沿用 ListItem 四态）。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 import { KitListItem } from '../molecules/ListItem';
 
@@ -21,7 +21,7 @@ export struct KitSectionList {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

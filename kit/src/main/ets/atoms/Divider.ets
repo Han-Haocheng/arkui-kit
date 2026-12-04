@@ -1,7 +1,7 @@
 /**
  * KitDivider —— 分割线原子：水平/垂直，两端可留 token 间距内缩。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitDivider {
@@ -11,7 +11,7 @@ export struct KitDivider {
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

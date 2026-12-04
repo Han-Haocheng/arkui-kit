@@ -17,7 +17,7 @@
  * 禁对 width/height 做动画）；AppTheme.reduceMotion 为真时不启动循环，片段停在起始位（退化为静态条）。
  * 事件：无（进度是只读展示，不可交互）；颜色/圆角/线宽/时长全部取 AppTheme，无字面色值。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 
 export enum KitProgressType {
   /** 线性确定：吃 value，画到 value 比例。 */
@@ -46,7 +46,7 @@ export struct KitProgress {
   @State slide: number = 0;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

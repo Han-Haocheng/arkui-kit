@@ -4,7 +4,7 @@
  * 四态：normal / elevated（滚动后抬升，加 level2 阴影）/ disabled（返回禁用）/ busy（动作位骨架）。
  * 约定：高度、字号、颜色、阴影全部取自 AppTheme。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitTopBar {
@@ -20,7 +20,7 @@ export struct KitTopBar {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

@@ -4,7 +4,7 @@
  * 四态：normal / pressed（状态层叠加 + 按压缩放，时长取 motion.duration.short2）/ disabled / loading。
  * 约定：颜色、圆角、字号、间距、动效全部取自 AppTheme，本文件不写字面量颜色/圆角/字号。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitColorScheme } from '../theme/AppTheme';
 
 /** 视觉变体。数值枚举是为了让清单/快照稳定，不要改成字符串。 */
 export enum KitButtonVariant {
@@ -33,7 +33,7 @@ export struct KitButton {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
   @State pressed: boolean = false;

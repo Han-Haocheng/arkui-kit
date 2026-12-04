@@ -9,7 +9,7 @@
  * 热区：外层 Row 最小高 size.touch.min(48vp)，chip 视觉高 32（spacing.xxl）可小于热区（spec §4.0 ①）。
  * 几何：全部由 spacing / radius 组合，本文件无字面色值、无裸 opacity、无像素字面量。
  */
-import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 
 /** 芯片变体。数值枚举为了清单/快照稳定，与 KitButtonVariant 同口径（spec §4.0）。 */
 export enum KitChipVariant {
@@ -35,7 +35,7 @@ export struct KitChip {
   @State hovered: boolean = false;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

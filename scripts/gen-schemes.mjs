@@ -238,8 +238,8 @@ function renderBlock(schemes) {
   out.push('/** 一套色板：id + light/dark 两张 48 语义色表（+ scrim/shadow/transparent 扩展）。 */');
   out.push('export interface Md3SchemeEntry {');
   out.push('  id: Md3SchemeId;');
-  out.push('  light: Md3ColorScheme;');
-  out.push('  dark: Md3ColorScheme;');
+  out.push('  light: KitColorScheme;');
+  out.push('  dark: KitColorScheme;');
   out.push('}');
   out.push('');
   out.push('/** 色板 id 顺序（面板展示、校验都按这个顺序）。 */');

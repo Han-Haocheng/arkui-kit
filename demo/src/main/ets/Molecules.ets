@@ -5,7 +5,7 @@
  * 页面壳在 entry/src/main/ets/pages/Molecules.ets；route 名 pages/Molecules。
  * Snackbar / Menu 需要绝对定位，故根节点用 Stack（Snackbar 贴底、Menu 按 anchorY 落位）。
  */
-import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitEmptyState, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar, KitTooltip, KitTooltipPosition } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitEmptyState, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar, KitTooltip, KitTooltipPosition } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
@@ -28,7 +28,7 @@ export struct MoleculesPage {
   private subtitles: string[] = ['已转写 1 分 12 秒', '共 24 MB，可离线使用', '点按合并为一个条目'];
   private segments: string[] = ['全部', '进行中', '已完成'];
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 

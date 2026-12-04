@@ -9,7 +9,7 @@
  * 四态：unselected / selected / hover / pressed（状态层叠 onSurface@state.*）/ disabled。
  * 热区 ≥ size.touch.min（48vp）：圆点 20 是视觉尺寸，晕圈把热区撑到 48。
  */
-import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitRadio {
@@ -27,7 +27,7 @@ export struct KitRadio {
   @State pressed: boolean = false;
   @State hovered: boolean = false;
 
-  private colors(): Md3ColorScheme {
+  private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
