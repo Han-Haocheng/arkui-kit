@@ -33,7 +33,7 @@ export struct KitListItem {
   private pressIn(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.pressed = true;
     });
@@ -42,7 +42,7 @@ export struct KitListItem {
   private pressOut(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standardDecelerate
+      curve: AppTheme.easing('standardDecelerate')
     }, () => {
       this.pressed = false;
     });

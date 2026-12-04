@@ -126,7 +126,7 @@ export struct KitSnackbar {
         .transition(TransitionEffect.OPACITY
           .animation({
             duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
-            curve: AppTheme.motion.easing.standardDecelerate
+            curve: AppTheme.easing('standardDecelerate')
           })
           .combine(TransitionEffect.translate({ y: AppTheme.spacing.sm })))
       }

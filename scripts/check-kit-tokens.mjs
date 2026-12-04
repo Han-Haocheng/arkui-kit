@@ -171,6 +171,35 @@ try {
     }
   }
 
+  // 6) 状态层叠法的静态不变式（#48）：两种叠法互斥，且默认风格必须走旧分支。
+  //    overlayMode='opacity' 的风格（md3 老路径）四档叠色必须为空串——组件按「色 × 透明度」叠，读了叠色就是分叉；
+  //    overlayMode='alpha' 的风格四档叠色必须是带 alpha 的 ARGB，否则 alpha 叠法无色可叠。
+  const overlay = { reference: referenceId !== undefined ? referenceId : null, defaultMode: null, perStyle: [] };
+  const overlayColors = ['hoverColor', 'focusColor', 'pressedColor', 'draggedColor'];
+  for (const id of styles) {
+    if (!parsed.has(id)) continue;
+    const st = parsed.get(id).state;
+    if (st === undefined || st === null) {
+      problems.push(id + '：缺 state 段（#48 状态层叠法判定需要它）');
+      continue;
+    }
+    const mode = st.overlayMode;
+    const filled = overlayColors.filter((k) => typeof st[k] === 'string' && st[k] !== '').length;
+    if (mode !== 'opacity' && mode !== 'alpha') {
+      problems.push(id + '：state.overlayMode=' + String(mode) + ' 不是 opacity/alpha');
+    } else if (mode === 'opacity' && filled !== 0) {
+      problems.push(id + '：overlayMode=opacity 但 state.<role>Color 有 ' + filled + ' 项非空（旧路径不读叠色）');
+    } else if (mode === 'alpha' && filled !== overlayColors.length) {
+      problems.push(id + '：overlayMode=alpha 但只有 ' + filled + '/' + overlayColors.length + ' 档叠色非空');
+    }
+    overlay.perStyle.push({ style: id, overlayMode: mode, colors: filled });
+    if (id === index.default) overlay.defaultMode = mode;
+  }
+  // md3 走旧分支的静态断言：默认风格的叠法必须是 opacity（组件据此老路径不变）。
+  if (overlay.defaultMode !== null && overlay.defaultMode !== 'opacity') {
+    problems.push('默认风格 ' + index.default + ' 的 state.overlayMode=' + overlay.defaultMode + '，但 md3 旧分支要求 opacity');
+  }
+
   for (const path of recorded.keys()) {
     if (seen.has(path)) continue;
     if (!path.startsWith('kit/src/main/ets/tokens/styles/')) {
@@ -187,6 +216,7 @@ try {
     styles,
     version,
     keySet,
+    stateOverlay: overlay,
     perStyle,
     problems
   };

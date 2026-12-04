@@ -181,7 +181,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 | `state.overlayMode` | `'opacity'`（md3）/ `'alpha'`（harmony-next） | 状态层叠法（#47，见 §2.10） |
 | `state.hoverColor` / `focusColor` / `pressedColor` / `draggedColor` | md3 `''`；harmony-next `#0C000000` / `#0A59F7` / `#19000000` / `#19000000` | 叠色（仅 `overlayMode='alpha'` 时读） |
 
-前四条逐条取自官方 `_md-sys-state.scss`（v0_192）；禁用两档官方 state 表不设，按 MD3 规范 disabled container 12% / content 38%。状态层实现为「叠一层 onColor、透明度取 token」，不得给组件单独写死 `opacity(0.5)` 之类的数；`state.pressed` 是**叠加层**透明度，禁止直接当整节点 `.opacity()` 用。状态层**必须用 `.overlay()` 恒挂**（`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail` 已改）：不得写成进布局的叠层子节点——`Stack` 里放 `width('100%')` / `height('100%')` 子节点会让父子尺寸互决，按压时把父容器撑大、挤开邻居（#33；这类写法由 `scripts/check-layout-stability.mjs` 拦）。`state.scrimSheet`(0.32) / `state.scrimDialog`(0.4) 是本地扩展（官方 state 表无 scrim），保留并单独登记。
+前四条逐条取自官方 `_md-sys-state.scss`（v0_192）；禁用两档官方 state 表不设，按 MD3 规范 disabled container 12% / content 38%。状态层实现为「叠一层同色、按 `state.overlayMode` 决定叠法」（#48，见 §2.11：md3 = 色 × 透明度，harmony-next = 叠色自带 alpha；组件只说档位，判断在 theme），不得给组件单独写死 `opacity(0.5)` 之类的数；`state.pressed` 是**叠加层**透明度，禁止直接当整节点 `.opacity()` 用。状态层**必须用 `.overlay()` 恒挂**（`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail` 已改）：不得写成进布局的叠层子节点——`Stack` 里放 `width('100%')` / `height('100%')` 子节点会让父子尺寸互决，按压时把父容器撑大、挤开邻居（#33；这类写法由 `scripts/check-layout-stability.mjs` 拦）。`state.scrimSheet`(0.32) / `state.scrimDialog`(0.4) 是本地扩展（官方 state 表无 scrim），保留并单独登记。
 
 ### 2.9 尺寸档（供 §4 引用）
 
@@ -214,6 +214,20 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 `schemaVersion` 仍为 2。键集一致性由 `scripts/check-kit-tokens.mjs` 断言守住：除可选的 `schemes` 段外，
 所有风格的结构键路径必须与默认风格完全相同、`schemaVersion` 必须相同；`motion.easing` 下只比键名、不比值形状（联合类型）。
+
+### 2.11 能力字段的组件消费（#48：状态叠法与 spring 曲线）
+
+`state.overlayMode` 与 `motion.easing` 的分支判断**只在 theme 里做一次**，组件只说「哪一档 / 哪条曲线」：
+
+| theme 入口 | md3（旧分支） | harmony-next（新分支） | 组件写法 |
+|---|---|---|---|
+| `AppTheme.stateLayerColor(role, base)` | 原样返回 `base`（`onSurface` 等，与 0.10.0 相同） | 返回 `state.<role>Color`（自带 alpha 的 ARGB） | `.backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))` |
+| `AppTheme.stateLayerOpacity(role, active)` | 激活 → `state.<role>` 透明度；否则 0 | 激活 → 1（alpha 在色里）；否则 0 | `.opacity(AppTheme.stateLayerOpacity('pressed', this.pressed && this.interactive()))` |
+| `AppTheme.easing(name)` | token 的 cubic-bezier 字符串 | `curves.springMotion(response, dampingFraction)` 构造的 `ICurve` | `curve: AppTheme.easing('standard')` |
+
+- **md3 零变更**：`overlayMode='opacity'` 时两个入口原样回传旧值与旧透明度，组件属性值与 0.10.0 逐字相同；`scripts/check-kit-tokens.mjs` 另有静态断言——**默认风格的 `overlayMode` 必须为 `opacity`**，且 `opacity` 风格四档叠色必须为空串、`alpha` 风格四档必须非空。
+- **组件内 `curves.*` 直连 = 0**：曲线一律经 `AppTheme.easing(name)`；`AppTheme.motion.easing.*`（已解析 ICurve）保留为兼容入口，组件不再直接用。
+- **`disabled` 只做近似**：仍是整节点 `.opacity(state.disabledContent)`，不是鸿蒙的「容器色 12% + 内容 38%」分层合成，登记为已知差异（`docs/facts/token-capability-fields.md` §3）。
 
 ---
 

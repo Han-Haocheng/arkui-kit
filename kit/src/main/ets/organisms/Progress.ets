@@ -106,7 +106,7 @@ export struct KitProgress {
     }
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.long2),
-      curve: AppTheme.motion.easing.linear,
+      curve: AppTheme.easing('linear'),
       iterations: -1
     }, () => {
       this.slide = 1;

@@ -8,7 +8,7 @@
  * 热区：外层容器宽高都取 size.touch.min（48vp），轨道视觉尺寸 48×28 可小于热区（spec §4.0 可访问性①）。
  * 几何：全部由 spacing（4vp 栅格）组合而成，本文件无字面色值、无裸 opacity、无像素字面量。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitSwitch {
@@ -34,7 +34,7 @@ export struct KitSwitch {
   private syncThumb(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.thumbOffset = this.checked ? this.travel() : 0;
     });
@@ -75,14 +75,22 @@ export struct KitSwitch {
     return !this.disabled;
   }
 
+  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 按 overlayMode 分发）。 */
+  private layerRole(): KitStateRole {
+    return this.pressed ? 'pressed' : 'hover';
+  }
+
+  private layerColor(): string {
+    return AppTheme.stateLayerColor(this.layerRole(), this.colors().onSurface);
+  }
+
   private layerOpacity(): number {
     if (!this.interactive()) {
       return 0;
     }
-    if (this.pressed) {
-      return AppTheme.state.pressed;
-    }
-    return this.hovered ? AppTheme.state.hover : 0;
+    return this.pressed
+      ? AppTheme.stateLayerOpacity('pressed', true)
+      : AppTheme.stateLayerOpacity('hover', this.hovered);
   }
 
   private trackColor(): string {
@@ -103,7 +111,7 @@ export struct KitSwitch {
   private pressIn(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.pressed = true;
     });
@@ -112,7 +120,7 @@ export struct KitSwitch {
   private pressOut(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standardDecelerate
+      curve: AppTheme.easing('standardDecelerate')
     }, () => {
       this.pressed = false;
     });
@@ -139,7 +147,7 @@ export struct KitSwitch {
         Column()
           .width(this.trackWidth())
           .height(this.trackHeight())
-          .backgroundColor(this.colors().onSurface)
+          .backgroundColor(this.layerColor())
           .opacity(this.layerOpacity())
           .borderRadius(AppTheme.radius.full)
           .hitTestBehavior(HitTestMode.None)

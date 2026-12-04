@@ -8,7 +8,7 @@
  * 热区 ≥ size.touch.min（48vp）：方框 20 是视觉尺寸，晕圈把热区撑到 48。
  * 几何：由 spacing 组合（16+4=20）；方框圆角取 radius.xs，与 MD3 的 2dp 圆角口径同档。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitCheckbox {
@@ -51,14 +51,22 @@ export struct KitCheckbox {
     return this.checked || this.indeterminate;
   }
 
+  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 按 overlayMode 分发）。 */
+  private layerRole(): KitStateRole {
+    return this.pressed ? 'pressed' : 'hover';
+  }
+
+  private layerColor(): string {
+    return AppTheme.stateLayerColor(this.layerRole(), this.colors().onSurface);
+  }
+
   private layerOpacity(): number {
     if (!this.interactive()) {
       return 0;
     }
-    if (this.pressed) {
-      return AppTheme.state.pressed;
-    }
-    return this.hovered ? AppTheme.state.hover : 0;
+    return this.pressed
+      ? AppTheme.stateLayerOpacity('pressed', true)
+      : AppTheme.stateLayerOpacity('hover', this.hovered);
   }
 
   private boxFill(): string {
@@ -68,7 +76,7 @@ export struct KitCheckbox {
   private pressIn(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.pressed = true;
     });
@@ -77,7 +85,7 @@ export struct KitCheckbox {
   private pressOut(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standardDecelerate
+      curve: AppTheme.easing('standardDecelerate')
     }, () => {
       this.pressed = false;
     });
@@ -90,7 +98,7 @@ export struct KitCheckbox {
         Circle()
           .width(this.touchMin())
           .height(this.touchMin())
-          .fill(this.colors().onSurface)
+          .fill(this.layerColor())
           .opacity(this.layerOpacity())
           .hitTestBehavior(HitTestMode.None)
 

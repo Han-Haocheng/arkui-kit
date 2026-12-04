@@ -9,7 +9,7 @@
  * 禁业务耦合：不实现路由 / 页面跳转 / 关闭策略，关闭由调用方把 show 置 false（spec §4.0）。
  * 约定：颜色、圆角、间距、字号、阴影全部取自 AppTheme，本文件无字面色值 / 裸 opacity / 像素字面量。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
 import { KitDivider } from '../atoms/Divider';
 
 /** 一条菜单项：纯数据，渲染期只读；不给 @Builder 槽（菜单不放任意内容，避免出现「可选却塌」的结构）。 */
@@ -60,19 +60,33 @@ export struct KitMenu {
     return item === undefined || item.disabled === true;
   }
 
-  /** 逐项状态层透明度：pressed > hover > selected（常驻），禁用项为 0。 */
-  private layerOpacity(index: number): number {
+  /** 逐项状态层档位：pressed > hover > selected（常驻 hover 档），禁用项无状态层。 */
+  private layerRole(index: number): KitStateRole | undefined {
     if (this.isItemDisabled(index)) {
-      return 0;
+      return undefined;
     }
     if (this.pressedIndex === index) {
-      return AppTheme.state.pressed;
+      return 'pressed';
     }
     if (this.hoverIndex === index) {
-      return AppTheme.state.hover;
+      return 'hover';
     }
     const item = this.items[index];
-    return item !== undefined && item.selected === true ? AppTheme.state.hover : 0;
+    return item !== undefined && item.selected === true ? 'hover' : undefined;
+  }
+
+  /** 状态层叠色：md3 走「onSurface × 透明度」，叠色模式走 token 叠色（#48）。 */
+  private layerColor(index: number): string {
+    const role: KitStateRole | undefined = this.layerRole(index);
+    if (role === undefined) {
+      return this.colors().onSurface;
+    }
+    return AppTheme.stateLayerColor(role, this.colors().onSurface);
+  }
+
+  private layerOpacity(index: number): number {
+    const role: KitStateRole | undefined = this.layerRole(index);
+    return role === undefined ? 0 : AppTheme.stateLayerOpacity(role, true);
   }
 
   /**
@@ -87,7 +101,7 @@ export struct KitMenu {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor(this.colors().onSurface)
+      .backgroundColor(this.layerColor(index))
       .opacity(this.layerOpacity(index))
       .hitTestBehavior(HitTestMode.None)
   }
@@ -158,7 +172,7 @@ export struct KitMenu {
         .clip(true)
         .transition(TransitionEffect.OPACITY.animation({
           duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
-          curve: AppTheme.motion.easing.standardDecelerate
+          curve: AppTheme.easing('standardDecelerate')
         }))
       }
     }

@@ -9,7 +9,7 @@
  * 四态：unselected / selected / hover / pressed（状态层叠 onSurface@state.*）/ disabled。
  * 热区 ≥ size.touch.min（48vp）：圆点 20 是视觉尺寸，晕圈把热区撑到 48。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitRadio {
@@ -57,20 +57,28 @@ export struct KitRadio {
     return this.value === this.selectedValue;
   }
 
+  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 按 overlayMode 分发）。 */
+  private layerRole(): KitStateRole {
+    return this.pressed ? 'pressed' : 'hover';
+  }
+
+  private layerColor(): string {
+    return AppTheme.stateLayerColor(this.layerRole(), this.colors().onSurface);
+  }
+
   private layerOpacity(): number {
     if (!this.interactive()) {
       return 0;
     }
-    if (this.pressed) {
-      return AppTheme.state.pressed;
-    }
-    return this.hovered ? AppTheme.state.hover : 0;
+    return this.pressed
+      ? AppTheme.stateLayerOpacity('pressed', true)
+      : AppTheme.stateLayerOpacity('hover', this.hovered);
   }
 
   private pressIn(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.pressed = true;
     });
@@ -79,7 +87,7 @@ export struct KitRadio {
   private pressOut(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standardDecelerate
+      curve: AppTheme.easing('standardDecelerate')
     }, () => {
       this.pressed = false;
     });
@@ -91,7 +99,7 @@ export struct KitRadio {
         Circle()
           .width(this.touchMin())
           .height(this.touchMin())
-          .fill(this.colors().onSurface)
+          .fill(this.layerColor())
           .opacity(this.layerOpacity())
           .hitTestBehavior(HitTestMode.None)
 

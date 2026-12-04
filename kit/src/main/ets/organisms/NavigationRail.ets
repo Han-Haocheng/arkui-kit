@@ -86,10 +86,8 @@ export struct KitNavigationRail {
 
   /** 状态层透明度：pressed > 无；禁用项不叠层（spec §2.8：不给整节点改 opacity）。 */
   private layerOpacity(item: KitNavItem, index: number): number {
-    if (this.itemDisabled(item)) {
-      return 0;
-    }
-    return this.pressedIndex === index ? AppTheme.state.pressed : 0;
+    const active: boolean = !this.itemDisabled(item) && this.pressedIndex === index;
+    return AppTheme.stateLayerOpacity('pressed', active);
   }
 
   /** 读屏文案：label + 角标条数 + 选中语义（选中不能只靠颜色表达，spec §4.0 可访问性③）。 */
@@ -153,7 +151,7 @@ export struct KitNavigationRail {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor(this.colors().onSurface)
+      .backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))
       .opacity(this.layerOpacity(item, index))
       .hitTestBehavior(HitTestMode.None)
   }
