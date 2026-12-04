@@ -1,15 +1,15 @@
 /**
- * Md3CardHeader —— 卡片头分子：标题（+ 副标题）+ Badge + 可选尾部动作。
+ * KitCardHeader —— 卡片头分子：标题（+ 副标题）+ Badge + 可选尾部动作。
  *
  * 四态：normal / withBadge / withAction / disabled（动作禁用）。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Badge } from '../atoms/Badge';
-import { Md3Button, Md3ButtonVariant } from '../atoms/Button';
-import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
+import { KitBadge } from '../atoms/Badge';
+import { KitButton, KitButtonVariant } from '../atoms/Button';
+import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
-export struct Md3CardHeader {
+export struct KitCardHeader {
   @Prop title: string = '';
   @Prop subtitle: string = '';
   @Prop badgeCount: number = 0;
@@ -27,20 +27,20 @@ export struct Md3CardHeader {
   build() {
     Row({ space: AppTheme.spacing.sm }) {
       Column({ space: AppTheme.spacing.xs }) {
-        Md3Text({ content: this.title, textScale: Md3TextScale.TitleMedium, tone: Md3TextTone.OnSurface })
+        KitText({ content: this.title, textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
         if (this.subtitle !== '') {
-          Md3Text({ content: this.subtitle, textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+          KitText({ content: this.subtitle, textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
         }
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
       if (this.badgeCount > 0) {
-        Md3Badge({ count: this.badgeCount })
+        KitBadge({ count: this.badgeCount })
       }
       if (this.actionLabel !== '') {
-        Md3Button({
+        KitButton({
           label: this.actionLabel,
-          variant: Md3ButtonVariant.Text,
+          variant: KitButtonVariant.Text,
           isEnabled: this.isEnabled,
           onTap: () => {
             this.onAction();

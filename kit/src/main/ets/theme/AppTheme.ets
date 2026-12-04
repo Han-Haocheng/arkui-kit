@@ -81,8 +81,8 @@ export interface KitColorScheme {
 }
 
 /**
- * @deprecated 旧名，仅为过渡保留；新代码用 `KitColorScheme`。
- * 「类型中性化」本轮只加 Kit* 类型名，组件名与 token 键名不动（rename 单独 PR）。
+ * @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitColorScheme`。
+ * 「类型中性化」于 0.3.0 完成；组件名于 0.4.0 一并中性化（见 CHANGELOG）。
  */
 export type Md3ColorScheme = KitColorScheme;
 
@@ -259,7 +259,7 @@ export interface KitRadius {
   full: number;
 }
 
-/** @deprecated 旧名，用 `KitRadius`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitRadius`。 */
 export type Md3Radius = KitRadius;
 
 export interface KitSpacing {
@@ -271,7 +271,7 @@ export interface KitSpacing {
   xxl: number;
 }
 
-/** @deprecated 旧名，用 `KitSpacing`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitSpacing`。 */
 export type Md3Spacing = KitSpacing;
 
 export interface KitTypeScale {
@@ -280,7 +280,7 @@ export interface KitTypeScale {
   weight: number;
 }
 
-/** @deprecated 旧名，用 `KitTypeScale`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitTypeScale`。 */
 export type Md3TypeScale = KitTypeScale;
 
 export interface KitTypography {
@@ -291,7 +291,7 @@ export interface KitTypography {
   headlineSmall: KitTypeScale;
 }
 
-/** @deprecated 旧名，用 `KitTypography`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitTypography`。 */
 export type Md3Typography = KitTypography;
 
 export interface KitShadow {
@@ -300,7 +300,7 @@ export interface KitShadow {
   color: string;
 }
 
-/** @deprecated 旧名，用 `KitShadow`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitShadow`。 */
 export type Md3Shadow = KitShadow;
 
 export interface KitElevation {
@@ -312,7 +312,7 @@ export interface KitElevation {
   level5: KitShadow;
 }
 
-/** @deprecated 旧名，用 `KitElevation`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitElevation`。 */
 export type Md3Elevation = KitElevation;
 
 export interface KitCurves {
@@ -321,7 +321,7 @@ export interface KitCurves {
   accelerate: Curve;
 }
 
-/** @deprecated 旧名，用 `KitCurves`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitCurves`。 */
 export type Md3Curves = KitCurves;
 
 export interface KitMaterialTokens {
@@ -329,7 +329,7 @@ export interface KitMaterialTokens {
   applyShadow: boolean;
 }
 
-/** @deprecated 旧名，用 `KitMaterialTokens`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitMaterialTokens`。 */
 export type Md3MaterialTokens = KitMaterialTokens;
 
 export interface KitMotion {
@@ -339,7 +339,7 @@ export interface KitMotion {
   curves: KitCurves;
 }
 
-/** @deprecated 旧名，用 `KitMotion`。 */
+/** @deprecated 仅为兼容旧代码，v0.5.0 起移除；新代码用 `KitMotion`。 */
 export type Md3Motion = KitMotion;
 
 /**

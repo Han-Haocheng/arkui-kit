@@ -52,7 +52,7 @@ body:
     id: component-name
     attributes:
       label: 涉及组件 / 文件
-      description: 组件名或仓内路径，例如 Md3Button、kit/src/main/ets/organisms/Card.ets
+      description: 组件名或仓内路径，例如 KitButton、kit/src/main/ets/organisms/Card.ets
     validations:
       required: false
 

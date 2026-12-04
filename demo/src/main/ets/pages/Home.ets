@@ -6,7 +6,7 @@
  * 跳转一律走 this.getUIContext().getRouter().pushUrl({ url: 'pages/Xxx' })，返回由页头负责。
  * 根用 KitTheme 包住：mode 取全局设置 demo.themeMode，过渡由 KitTheme 负责，本页不调 animateTo。
  */
-import { AppTheme, KitTheme, Md3ColorScheme, Md3Text, Md3TextScale, Md3TextTone, Md3Button, Md3ButtonVariant, Md3ThemeMode } from '@arkui-kit/md3';
+import { AppTheme, KitTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, Md3ThemeMode } from '@arkui-kit/md3';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 
@@ -64,22 +64,22 @@ struct Home {
         DemoPageHeader({ title: 'ArkUI Kit · MD3', showBack: false })
         Scroll() {
           Column({ space: AppTheme.spacing.md }) {
-            Md3Text({
+            KitText({
               content: '按种类分页：每个种类一个 route；页头右上角齿轮打开全局设置（主题 / 减少动效 / 系统材质 / 色板）。',
-              textScale: Md3TextScale.BodyMedium,
-              tone: Md3TextTone.OnSurfaceVariant
+              textScale: KitTextScale.BodyMedium,
+              tone: KitTextTone.OnSurfaceVariant
             })
             ForEach(this.routes, (item: DemoRoute) => {
               Column({ space: AppTheme.spacing.xs }) {
-                Md3Button({
+                KitButton({
                   label: item.label,
-                  variant: Md3ButtonVariant.Filled,
+                  variant: KitButtonVariant.Filled,
                   fullWidth: true,
                   onTap: () => {
                     this.open(item.url);
                   }
                 })
-                Md3Text({ content: item.desc, textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+                KitText({ content: item.desc, textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)

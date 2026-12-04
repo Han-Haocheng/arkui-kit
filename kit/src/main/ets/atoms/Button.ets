@@ -1,5 +1,5 @@
 /**
- * Md3Button —— MD3 按钮（filled / tonal / outlined / text）。
+ * KitButton —— MD3 按钮（filled / tonal / outlined / text）。
  *
  * 四态：normal / pressed（按压缩放，时长取 motion.instant）/ disabled / loading。
  * 约定：颜色、圆角、字号、间距、动效全部取自 AppTheme，本文件不写字面量颜色/圆角/字号。
@@ -7,7 +7,7 @@
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 
 /** 视觉变体。数值枚举是为了让清单/快照稳定，不要改成字符串。 */
-export enum Md3ButtonVariant {
+export enum KitButtonVariant {
   Filled = 0,
   Tonal = 1,
   Outlined = 2,
@@ -15,9 +15,9 @@ export enum Md3ButtonVariant {
 }
 
 @Component
-export struct Md3Button {
+export struct KitButton {
   @Prop label: string = '';
-  @Prop variant: Md3ButtonVariant = Md3ButtonVariant.Filled;
+  @Prop variant: KitButtonVariant = KitButtonVariant.Filled;
   @Prop isEnabled: boolean = true;
   @Prop loading: boolean = false;
   @Prop fullWidth: boolean = false;
@@ -34,30 +34,30 @@ export struct Md3Button {
   @State pressed: boolean = false;
 
   private container(): string {
-    if (this.variant === Md3ButtonVariant.Filled) {
+    if (this.variant === KitButtonVariant.Filled) {
       return this.colors().primary;
     }
-    if (this.variant === Md3ButtonVariant.Tonal) {
+    if (this.variant === KitButtonVariant.Tonal) {
       return this.colors().secondaryContainer;
     }
     return this.colors().transparent;
   }
 
   private foreground(): string {
-    if (this.variant === Md3ButtonVariant.Filled && this.isEnabled) {
+    if (this.variant === KitButtonVariant.Filled && this.isEnabled) {
       return this.colors().onPrimary;
     }
-    if (this.variant === Md3ButtonVariant.Tonal && this.isEnabled) {
+    if (this.variant === KitButtonVariant.Tonal && this.isEnabled) {
       return this.colors().onSecondaryContainer;
     }
-    if (this.variant === Md3ButtonVariant.Text && !this.isEnabled) {
+    if (this.variant === KitButtonVariant.Text && !this.isEnabled) {
       return this.colors().onSurfaceVariant;
     }
     return this.isEnabled ? this.colors().primary : this.colors().onSurfaceVariant;
   }
 
   private showBorder(): boolean {
-    return this.variant === Md3ButtonVariant.Outlined;
+    return this.variant === KitButtonVariant.Outlined;
   }
 
   private interactive(): boolean {

@@ -1,5 +1,5 @@
 /**
- * Md3TopBar —— MD3 顶栏：返回 + 标题 + 动作位（@BuilderParam）。
+ * KitTopBar —— MD3 顶栏：返回 + 标题 + 动作位（@BuilderParam）。
  *
  * 四态：normal / elevated（滚动后抬升，加 level2 阴影）/ disabled（返回禁用）/ busy（动作位骨架）。
  * 约定：高度、字号、颜色、阴影全部取自 AppTheme。
@@ -8,7 +8,7 @@ import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
-export struct Md3TopBar {
+export struct KitTopBar {
   @Prop title: string = '';
   @Prop showBack: boolean = true;
   @Prop backEnabled: boolean = true;

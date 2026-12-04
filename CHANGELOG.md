@@ -4,6 +4,34 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
+## [0.4.0] - 2026-12-04
+
+### Breaking
+
+- **组件改名 `Md3*` → `Kit*`**（#4）：组件并不专属于 MD3（atoms/molecules/organisms 内 16 进制字面量 0 处，
+  圆角/阴影/elevation 全走 token），`Md3` 前缀会误导，故 19 个契约组件 struct 一次性改为中性名。
+  - atoms：`KitBadge` / `KitButton` / `KitDivider` / `KitIcon` / `KitSkeletonBar` / `KitSpinner` / `KitText`；
+  - molecules：`KitCardHeader` / `KitEmptyState` / `KitFormField` / `KitListItem` / `KitSearchField` / `KitSegmentedControl`；
+  - organisms：`KitBottomSheet` / `KitCard` / `KitDialog` / `KitSectionList` / `KitTabs` / `KitTopBar`。
+  - `kit/Index.ets` 具名导出同步；demo（唯一消费方）全部引用同步，含 `pages/MinimalInstall.ets` 示例。
+- **不保留 struct 旧名**：ArkTS struct 不能做别名，「Md3 与 Kit 并存」等于把 19 个组件抄两遍，故旧名直接移除。
+- **组件级枚举/接口同步中性化**：`Md3ButtonVariant`→`KitButtonVariant`、`Md3CardVariant`→`KitCardVariant`、
+  `Md3TextScale`→`KitTextScale`、`Md3TextTone`→`KitTextTone`、`Md3BadgeTone`→`KitBadgeTone`、
+  `Md3SpinnerSize`→`KitSpinnerSize`、`Md3Section`→`KitSection`。枚举/接口是值（如 `KitButtonVariant.Filled`），
+  同样无法做别名，故不保留旧名；属同一次 breaking。
+- **仍可用的 `Md3*` 只剩 theme 层**：10 个 `@deprecated` 类型别名（`Md3ColorScheme` / `Md3Radius` / `Md3Spacing` /
+  `Md3TypeScale` / `Md3Typography` / `Md3Shadow` / `Md3Elevation` / `Md3Curves` / `Md3MaterialTokens` / `Md3Motion`）
+  **仅为兼容旧代码，v0.5.0 起移除**；`Md3ThemeMode` / `Md3SchemeId` / `Md3SchemeEntry` 本期未改名（下一轮处理）。
+- version：`kit/oh-package.json5` 与 `kit/BuildProfile.ets` 的 `HAR_VERSION` 由 `0.3.0` → `0.4.0`；tokens 未改，
+  `tokens.hash` 不动。
+
+### Changed
+
+- 文档同步：`README.md`（示例代码 + 类型名说明 + 组件表）、`ATOMIC.md` 组件表、`HARMONY.md`、
+  `.github/ISSUE_TEMPLATE/bug_report.yml` 的组件名统一为 `Kit*`；`docs/arkui-kit-spec.md` §4 组件表只用中文名与
+  `props` 记法，无契约名需要改。
+- 纯机械改名，无行为/视觉变更；四道门禁 + `scripts/build.sh` 全绿，真机 5 页起页由用户自测。
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

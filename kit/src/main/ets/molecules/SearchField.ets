@@ -1,14 +1,14 @@
 /**
- * Md3SearchField —— 搜索分子：Icon + TextInput + 清除按钮。
+ * KitSearchField —— 搜索分子：Icon + TextInput + 清除按钮。
  *
  * 四态：normal / focused（TextInput 原生光标）/ filled（有值显示清除）/ disabled。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Icon } from '../atoms/Icon';
-import { Md3TextTone } from '../atoms/Text';
+import { KitIcon } from '../atoms/Icon';
+import { KitTextTone } from '../atoms/Text';
 
 @Component
-export struct Md3SearchField {
+export struct KitSearchField {
   @Prop placeholder: string = '搜索';
   @Prop value: string = '';
   @Prop isEnabled: boolean = true;
@@ -25,7 +25,7 @@ export struct Md3SearchField {
 
   build() {
     Row({ space: AppTheme.spacing.sm }) {
-      Md3Icon({ glyph: '⌕', iconSize: AppTheme.spacing.lg, tone: Md3TextTone.OnSurfaceVariant })
+      KitIcon({ glyph: '⌕', iconSize: AppTheme.spacing.lg, tone: KitTextTone.OnSurfaceVariant })
       TextInput({ text: this.value, placeholder: this.placeholder })
         .layoutWeight(1)
         .height(AppTheme.spacing.xxl)
@@ -43,7 +43,7 @@ export struct Md3SearchField {
         })
       if (this.value !== '') {
         Row() {
-          Md3Icon({ glyph: '✕', iconSize: AppTheme.spacing.md, tone: Md3TextTone.OnSurfaceVariant })
+          KitIcon({ glyph: '✕', iconSize: AppTheme.spacing.md, tone: KitTextTone.OnSurfaceVariant })
         }
         .onClick(() => {
           this.onClear();

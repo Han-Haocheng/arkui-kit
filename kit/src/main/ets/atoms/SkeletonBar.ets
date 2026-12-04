@@ -1,12 +1,12 @@
 /**
- * Md3SkeletonBar —— 骨架条原子：一条 surfaceVariant 占位条。
+ * KitSkeletonBar —— 骨架条原子：一条 surfaceVariant 占位条。
  *
- * 用法：Md3SkeletonBar({ width: '72%' })；宽度可以传百分比或数值。
+ * 用法：KitSkeletonBar({ width: '72%' })；宽度可以传百分比或数值。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 
 @Component
-export struct Md3SkeletonBar {
+export struct KitSkeletonBar {
   @Prop widthValue: string = '100%';
   /** 0 表示取 spacing.md。 */
   @Prop barHeight: number = 0;

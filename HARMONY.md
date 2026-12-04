@@ -5,13 +5,13 @@ demo 页第 4 节 HARMONY（源码 `demo/HarmonyShowcase.ets`）展示 8 项 Ark
 
 | # | 能力 | 对应系统组件/接口 | 与自研组件的取舍 |
 |---|---|---|---|
-| 1 | 系统符号 | `SymbolGlyph` + `symbolEffect`（Bounce/Pulse/Replace） | 自研 `Md3Icon` 只是 SymbolGlyph 的尺寸/色调包装 + 文本字形兜底；动效直接用系统 API，不自研 |
-| 2 | 底部面板 | `bindSheet` + `SheetOptions`（`height/dragBar/title`） | 自研 `Md3BottomSheet` 是固定高度、固定内容槽的轻量实现；需要拖拽档位、系统转场、规避键盘时用 bindSheet |
-| 3 | 全屏覆盖 | `bindContentCover` + `ContentCoverOptions` | 自研 `Md3Dialog` 只做居中面板；全屏页面/转场/返回键交给 bindContentCover |
+| 1 | 系统符号 | `SymbolGlyph` + `symbolEffect`（Bounce/Pulse/Replace） | 自研 `KitIcon` 只是 SymbolGlyph 的尺寸/色调包装 + 文本字形兜底；动效直接用系统 API，不自研 |
+| 2 | 底部面板 | `bindSheet` + `SheetOptions`（`height/dragBar/title`） | 自研 `KitBottomSheet` 是固定高度、固定内容槽的轻量实现；需要拖拽档位、系统转场、规避键盘时用 bindSheet |
+| 3 | 全屏覆盖 | `bindContentCover` + `ContentCoverOptions` | 自研 `KitDialog` 只做居中面板；全屏页面/转场/返回键交给 bindContentCover |
 | 4 | 上下文菜单 | `bindMenu` + `MenuElement[]` / `MenuOptions` | 自研没有菜单组件；菜单的锚点定位、无障碍、键盘导航由系统承担 |
 | 5 | 页面跳转 | `Navigation` + `NavDestination` + `NavPathStack` | 自研组件不含路由；导航、返回栈、页面生命周期一律用系统 Navigation |
-| 6 | 分段控件 | `CapsuleSegmentButtonV2` + `SegmentButtonV2Items`（API 12+ 的 advanced 组件） | 自研 `Md3SegmentedControl` 是纯 MD3 视觉、几十行实现；需要无障碍语义/指示器动画/多选时用 SegmentButtonV2 |
-| 7 | 下拉刷新 | `Refresh` + `onRefreshing` | 自研 `Md3Spinner` 只负责展示；手势、判定阈值、指示器归 Refresh |
+| 6 | 分段控件 | `CapsuleSegmentButtonV2` + `SegmentButtonV2Items`（API 12+ 的 advanced 组件） | 自研 `KitSegmentedControl` 是纯 MD3 视觉、几十行实现；需要无障碍语义/指示器动画/多选时用 SegmentButtonV2 |
+| 7 | 下拉刷新 | `Refresh` + `onRefreshing` | 自研 `KitSpinner` 只负责展示；手势、判定阈值、指示器归 Refresh |
 | 8 | 长列表 | `LazyForEach` + `IDataSource`（`totalCount/getData/registerDataChangeListener`） | `ForEach` 适合几十项静态数据；上百项或需要按需创建时用 LazyForEach + IDataSource |
 
 ## 使用注意

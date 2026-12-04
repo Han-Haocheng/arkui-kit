@@ -1,15 +1,15 @@
 /**
- * Md3EmptyState —— MD3 空状态：图形 + 标题 + 说明 + 可选动作。
+ * KitEmptyState —— MD3 空状态：图形 + 标题 + 说明 + 可选动作。
  *
  * 四态：normal / compact（紧凑内边距）/ withAction（有动作按钮）/ disabled。
  * 约定：颜色、字号、间距、圆角全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { Md3Button, Md3ButtonVariant } from '../atoms/Button';
+import { KitButton, KitButtonVariant } from '../atoms/Button';
 import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
-export struct Md3EmptyState {
+export struct KitEmptyState {
   @Prop title: string = '';
   @Prop description: string = '';
   @Prop iconText: string = '◌';
@@ -53,9 +53,9 @@ export struct Md3EmptyState {
           .textAlign(TextAlign.Center)
       }
       if (this.actionLabel !== '') {
-        Md3Button({
+        KitButton({
           label: this.actionLabel,
-          variant: Md3ButtonVariant.Tonal,
+          variant: KitButtonVariant.Tonal,
           isEnabled: this.isEnabled,
           onTap: () => {
             this.onAction();
