@@ -14,11 +14,17 @@
  *   - 注释先「等长掩码」再解析：块注释 / 行注释（含字符串内的 // 不误判）全部换成空格，行号不变。
  *   - 容错优先：任何成员解析不出来（含对象字面量默认值、装饰器嵌套、不平衡括号）就整件跳过，
  *     页面上写 TODO 并在 --json 的 skipped[] 里列出，宁缺不出错表。
+ *   - @Link / @ObjectLink 单独计数（links，#74）：这两类 prop 的官方口径是「必须由父组件用状态变量传入、
+ *     禁止本地初始化」，所以默认值列一律写「无默认值」，最小示例必须带父级 @State + $x；
+ *     文档行漏写装饰器或漏写「无默认值」同样算红（link-decorator / link-default）。
+ *     **空槽位不算绿**：links == 0 时显式输出 links=0 (no-sample) 并打 WARN 说明原因；
+ *     --require-links（或 API_DOCS_REQUIRE_LINKS=1）才把它转成 FAIL——默认不拿空槽位卡主干，但绝不再静默 PASS。
  *
  * 用法：
  *   node scripts/gen-api-docs.mjs            # 生成/覆盖 docs/api/*.md
  *   node scripts/gen-api-docs.mjs --check    # 只比对，不写盘；有漂移/计数不符 → exit 1
  *   node scripts/gen-api-docs.mjs --check --json
+ *   node scripts/gen-api-docs.mjs --check --require-links   # 没有 @Link/@ObjectLink 真实样本即 FAIL
  * 退出码：0=PASS / 1=FAIL。
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -36,8 +42,14 @@ const INTERNAL_DECORATORS = new Set([
   "State", "Local", "StorageProp", "StorageLink", "Provide", "Consume", "Track", "Watch", "Builder"
 ]);
 
+/** @Link / @ObjectLink：父组件必传（官方限制条件「禁止本地初始化」），所以「无默认值」是常态。 */
+const LINK_DECORATORS = new Set(["Link", "ObjectLink"]);
+
 const json = process.argv.includes("--json");
 const checkOnly = process.argv.includes("--check");
+/** 空槽位是否硬红：默认只 WARN，--require-links / API_DOCS_REQUIRE_LINKS=1 才 FAIL（#74）。 */
+const requireLinks =
+  process.argv.includes("--require-links") || /^(1|true|yes)$/i.test(process.env.API_DOCS_REQUIRE_LINKS || "");
 
 /* ---------- 文本工具 ---------- */
 
@@ -351,6 +363,7 @@ function parseStruct(orig, masked, structStart) {
       defaultText: decl.defaultText,
       doc: docBefore(orig, absStart),
       decorators: decoNames,
+      link: decoNames.some((d) => LINK_DECORATORS.has(d)),
       line: lineAt(absStart)
     };
     if (decoNames.some((d) => SLOT_DECORATORS.has(d))) slots.push(member);
@@ -460,6 +473,16 @@ function table(headers, rows) {
   return out.join("\n");
 }
 
+/** @Link/@ObjectLink 的类型 → 父级 @State 的示例初值；造不出安全值时返回 null（宁可留 TODO 也不写错示例）。 */
+function linkInitial(member) {
+  const t = member.type;
+  if (t === "number") return "0";
+  if (t === "boolean") return "false";
+  if (t === "string" || t === "ResourceStr") return "'示例'";
+  if (/\[\]$/.test(t)) return "[]";
+  return null;
+}
+
 function renderExample(c) {
   const lines = ["@Entry", "@Component", "struct Demo {"];
   if (c.parsed.slots.length > 0) {
@@ -470,8 +493,25 @@ function renderExample(c) {
       lines.push("");
     }
   }
+  const linkProps = c.parsed.props.filter((p) => p.link);
+  if (linkProps.length > 0) {
+    lines.push("  // @Link 没有默认值：父组件持有状态，子组件通过 $x 建立双向绑定（官方限制：禁止本地初始化）。");
+    for (const p of linkProps) {
+      const init = linkInitial(p);
+      if (init === null) {
+        lines.push("  // TODO " + p.name + "：" + p.type + " 需要调用方自己的状态源，这里造不出安全初值。");
+        continue;
+      }
+      lines.push("  @State " + p.name + ": " + p.type + " = " + init + ";");
+    }
+    lines.push("");
+  }
   const args = [];
   for (const p of c.parsed.props) {
+    if (p.link) {
+      args.push(linkInitial(p) === null ? "      // " + p.name + ": $" + p.name : "      " + p.name + ": $" + p.name);
+      continue;
+    }
     const v = sampleValue(p);
     if (v !== null) args.push("      " + p.name + ": " + v);
   }
@@ -524,12 +564,21 @@ function renderPage(c) {
         c.parsed.props.map((p) => [
           code(p.name),
           code(p.type),
-          p.defaultText === null ? "—" : code(p.defaultText),
+          p.defaultText !== null ? code(p.defaultText) : p.link ? "**无默认值**（父组件必传）" : "—",
           p.decorators.length === 0 ? "—" : p.decorators.map((d) => code("@" + d)).join(" "),
           cell(p.doc) || "—"
         ])
       )
     );
+    const linkProps = c.parsed.props.filter((p) => p.link);
+    if (linkProps.length > 0) {
+      L.push("");
+      L.push(
+        "> " + BT + "@Link" + BT + " / " + BT + "@ObjectLink" + BT + " 属性**没有默认值**：必须由父组件用状态变量传入（" +
+          code(c.structName + "({ " + linkProps[0].name + ": $" + linkProps[0].name + " })") +
+          "），不能省略。官方限制与适用性见 " + code("docs/variants.md") + " §4。"
+      );
+    }
   }
   L.push("");
   L.push("## slot（" + BT + "@BuilderParam" + BT + "）");
@@ -590,6 +639,21 @@ function renderReadme(components) {
       components.length +
       " 个组件**（atoms / molecules / organisms 三层）。每页三张表：props / slot（" + BT + "@BuilderParam" + BT + "）/ 事件，末附一段最小调用示例。"
   );
+  const links = components.reduce(
+    (n, c) => n + (c.parsed && c.parsed.ok ? c.parsed.props.filter((p) => p.link).length : 0),
+    0
+  );
+  L.push("");
+  L.push(
+    "状态绑定样本：" + BT + "@Link" + BT + " / " + BT + "@ObjectLink" + BT + " 真实用例 **" +
+      links +
+      " 处**" +
+      (links === 0
+        ? "（" + BT + "no-sample" + BT + "——库内 0 处使用，这不是绿灯而是空证据；为什么本库不用 @Link、什么时候才该加，见 " +
+          BT + "docs/variants.md" + BT + " §4，门禁口径见 " + BT + "docs/ci.md" + BT + " 门禁 12）"
+        : "（每处都由父组件的状态变量传入，props 表「默认值」列写「无默认值」）") +
+      "。"
+  );
   L.push("");
   L.push("漂移判定：" + BT + "node scripts/gen-api-docs.mjs --check" + BT + " —— 源码改了没重生文档、或文档被手改，都会红并指出文件（第 12 道门禁）。");
   L.push("");
@@ -644,8 +708,8 @@ function tableRowCount(md, sectionHeading) {
   return rows;
 }
 
-/** 表里第一列的名字清单（跳过表头与分隔行）。 */
-function namesInTable(md, sectionHeading) {
+/** 表的行清单 { first, line }（跳过表头与分隔行）。 */
+function rowsInTable(md, sectionHeading) {
   const lines = md.split("\n");
   const at = lines.findIndex((l) => l.trim() === sectionHeading);
   if (at < 0) return [];
@@ -657,10 +721,13 @@ function namesInTable(md, sectionHeading) {
     if (/^\|\s*---/.test(line)) continue;
     const first = line.split("|")[1].trim().split(BT).join("");
     if (first === "名称" || first === "") continue;
-    out.push(first);
+    out.push({ first, line });
   }
   return out;
 }
+
+/** 表里第一列的名字清单。 */
+const namesInTable = (md, sectionHeading) => rowsInTable(md, sectionHeading).map((r) => r.first);
 
 /**
  * 断言「源码声明数 == 文档表格行数」且名字集合一致（缺失 0）；返回问题清单。
@@ -687,6 +754,22 @@ function assertTables(rel, component, md, parsed) {
       out.push({ file: rel, component, kind: it.label + "-name-drift", detail: "缺失 [" + missing.join(",") + "] 多余 [" + extra.join(",") + "]" });
     }
   }
+  // @Link / @ObjectLink 的两条硬断言（#74）：装饰器必须写出来、默认值列必须写「无默认值」。
+  const linkMembers = parsed.props.filter((m) => m.link);
+  if (linkMembers.length > 0) {
+    const rows = rowsInTable(md, "## props");
+    for (const m of linkMembers) {
+      const row = rows.find((r) => r.first === m.name);
+      if (!row) continue;
+      const decoText = m.decorators.filter((d) => LINK_DECORATORS.has(d)).map((d) => "@" + d);
+      if (!decoText.some((d) => row.line.indexOf(d) >= 0)) {
+        out.push({ file: rel, component, kind: "link-decorator", detail: m.name + " 是 " + decoText.join("/") + "，文档行没写该装饰器" });
+      }
+      if (row.line.indexOf("无默认值") < 0) {
+        out.push({ file: rel, component, kind: "link-default", detail: m.name + " 是 " + decoText.join("/") + "（不能有默认值），文档默认值列没写「无默认值」" });
+      }
+    }
+  }
   return out;
 }
 
@@ -703,6 +786,8 @@ try {
   let slotTotal = 0;
   let eventTotal = 0;
   let internalTotal = 0;
+  let linkTotal = 0;
+  const linkProps = [];
 
   for (const c of components) {
     c.parsed = parseStruct(c.orig, c.masked, c.structStart);
@@ -712,6 +797,16 @@ try {
       slotTotal += c.parsed.slots.length;
       eventTotal += c.parsed.events.length;
       internalTotal += c.parsed.internal.length;
+      for (const p of c.parsed.props.filter((m) => m.link)) {
+        linkTotal++;
+        linkProps.push({
+          component: c.structName,
+          prop: p.name,
+          decorator: p.decorators.filter((d) => LINK_DECORATORS.has(d)).map((d) => "@" + d).join(","),
+          file: c.fileRel,
+          line: p.line
+        });
+      }
     }
     const md = renderPage(c);
     const rel = "docs/api/" + docFile(c);
@@ -756,6 +851,28 @@ try {
     for (const [rel, content] of pages) writeFileSync(join(ROOT, rel), content, "utf8");
   }
 
+  // 空槽位显式报缺（#74）：默认 WARN，--require-links 才转 FAIL；绝不再静默 PASS。
+  const warnings = [];
+  if (linkTotal === 0) {
+    warnings.push(
+      "links=0 (no-sample)：@Link / @ObjectLink 槽位库内 0 处使用——空证据不算绿，这里显式报出来，不再静默 PASS（#74）。"
+    );
+    warnings.push(
+      "为什么是 0：官方「@Link 限制条件」第 2 / 4 条——@Link 禁止本地初始化（不能有默认值），且必须由父组件的状态变量传入；" +
+        "本库 §4 契约要求「props 均有默认值、可按需省略」，两者互斥，故 32 个受控组件一律 @Prop + 回调上报意图（H3）。口径见 docs/variants.md §4。"
+    );
+    warnings.push(
+      "要把它变成硬红：node scripts/gen-api-docs.mjs --check --require-links（或 API_DOCS_REQUIRE_LINKS=1）；默认只 WARN，不拿空槽位卡主干。"
+    );
+    if (requireLinks) {
+      problems.push({
+        file: "docs/api",
+        component: "(全部)",
+        kind: "link-no-sample",
+        detail: "--require-links 要求至少 1 处 @Link/@ObjectLink 真实样本，实际 0 处"
+      });
+    }
+  }
   const ok = drifted.length === 0 && problems.length === 0;
   report = {
     ok,
@@ -766,6 +883,9 @@ try {
     slots: slotTotal,
     events: eventTotal,
     internal: internalTotal,
+    links: linkTotal,
+    linkProps,
+    warnings,
     drifted,
     problems,
     skipped
@@ -773,6 +893,9 @@ try {
 } catch (err) {
   report = { ok: false, mode: checkOnly ? "check" : "write", error: err && err.stack ? err.stack : String(err) };
 }
+
+const linksText =
+  typeof report.links !== "number" ? "" : report.links === 0 ? " links=0 (no-sample)" : " links=" + report.links;
 
 if (json) {
   console.log(JSON.stringify(report, null, 2));
@@ -792,6 +915,7 @@ if (json) {
       report.events +
       " internal=" +
       report.internal +
+      linksText +
       " files=" +
       report.files +
       " drifted=0 problems=0 skipped=" +
@@ -806,6 +930,7 @@ if (json) {
       report.problems.length +
       " components=" +
       report.components +
+      linksText +
       " skipped=" +
       report.skipped.length
   );
@@ -813,5 +938,7 @@ if (json) {
   for (const p of report.problems) console.log("  COUNT " + p.file + " [" + p.kind + "] " + p.detail);
   for (const s of report.skipped) console.log("  SKIP " + s.component + " (" + s.file + ")：" + s.reasons.join("；"));
 }
+
+for (const w of report.warnings || []) console.log("WARN api-docs " + w);
 
 process.exit(report.ok ? 0 : 1);

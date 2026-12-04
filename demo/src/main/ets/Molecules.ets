@@ -126,6 +126,16 @@ export struct MoleculesPage {
               }
             })
 
+            // 双向同步的两侧都在这页：父 → 子走 selectedIndex（下面按钮直接改 segment），
+            // 子 → 父走 onSelect 回写。组件本身不持状态（H3），所以不用 @Link。
+            KitButton({
+              label: '父状态 → 已完成',
+              variant: KitButtonVariant.Text,
+              onTap: () => {
+                this.segment = 2;
+              }
+            })
+
             KitText({ content: 'Chip · assist / filter（选中 / 未选）/ disabled', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             Row({ space: AppTheme.spacing.sm }) {
               KitChip({ label: 'Assist', variant: KitChipVariant.Assist })

@@ -90,11 +90,48 @@
 | `KitTabs` | M3 `Primary tabs` / `Secondary tabs` | 底部 TabBar 在 `barOverlap` 为真、`vertical` 为假、`BarPosition.End` 三个条件同时满足时才出 `Thin` 材质；页签容器色取 `background_secondary` | 三条件任一不满足材质静默不生效，观感只能人测 |
 | `KitTopBar` | M3 `Top app bar` | 阴影 level2 归 0 并改画 1vp 线（是否 elevated 决定线宽）；容器色 `background_primary` | 滚动联动（何时进入 elevated）与状态栏沉浸处理，只能人测 |
 
-## 4 复核命令
+## 4 状态绑定口径：为什么 32 个组件一律 @Prop + 回调，不用 @Link / @ObjectLink
+
+一句话：**不是没想到，是官方规则与本库契约互斥**。这条槽位由第 12 道门禁显式报缺（`links=0 (no-sample)`），
+不再静默通过；`docs/api/README.md` 顶部同步写出样本数。
+
+- **官方限制**（[@Link 限制条件](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-link)）：
+  ① `@Link` 装饰的变量**禁止本地初始化**（写默认值即编译期报错）；② 必须由父组件的状态变量初始化
+  （传递规则原文「从父组件初始化和更新：**必选**」）。`@ObjectLink` 同理——只能由父组件传入的
+  `@Observed` 类实例初始化。也就是说：**任何 `@Link` prop 都没有默认值，且每个调用点都必须改成 `$state` 传参**。
+- **本库契约**（`docs/arkui-kit-spec.md` 的 H3 + 每页文档末的「表内 props 均有默认值，可按需省略」）：
+  props 一律有默认值、可省略；组件只上报意图（`onSelect` / `onChange` / `onToggle`），状态由调用方用
+  `@State` 持有并回写。
+- **结论**：两者不能同时成立。给既有组件加一个 `@Link` prop = 把该组件的**全部既有调用方**改成双向传参
+  （破坏性变更），而 32 个受控组件正是按「props 全可选」发布的口径。所以输入类组件一律用
+  **父持 `@State` + `@Prop` 传入 + 回调回写** 这一种形状，两个方向都能跑通：
+
+```ets
+// 两向同步的固定写法（本库当前唯一支持的形状）
+@State segment: number = 0;                               // 父组件是唯一状态源
+KitSegmentedControl({
+  items: this.segments,
+  selectedIndex: this.segment,                            // 父 → 子
+  onSelect: (index: number) => { this.segment = index; }  // 子 → 父（只上报意图）
+})
+```
+
+- **什么时候才该引入 `@Link` / `@ObjectLink`**：只有当某组件**必须**由父级持状态、子组件就地写回，而回调
+  回写在调用点退化成重复样板时（典型：表单字段、数值步进）。那不是给既有组件加 prop，而是**新开一个双向绑定
+  组件**并同步改 `docs/arkui-kit-spec.md` §4 的契约口径；届时第 12 道门禁自动从 `links=0 (no-sample)` 变
+  `links=N`，并接上三条断言：
+  - props 表「默认值」列必须写「无默认值」（否则 `link-default` 红）；
+  - 装饰器列必须写 `@Link` / `@ObjectLink`（否则 `link-decorator` 红）；
+  - 最小调用示例必须带父级 `@State` + `$x`（生成器自动写，见 `scripts/gen-api-docs.mjs` 的 `linkInitial`）。
+- **空槽位的门禁口径**：默认 `links=0` 只 WARN（不拿「历史没有样本」卡主干），
+  `--require-links` / `API_DOCS_REQUIRE_LINKS=1` 才转 FAIL；`docs/api` 与本节一起把这条槽位写明，不假装覆盖。
+
+## 5 复核命令
 
 ```bash
 node scripts/check-variant-map.mjs --json     # 期望 ok=true：32 行 == 源码 32 个 export struct，三列非空
-node scripts/gen-api-docs.mjs --check         # 期望无漂移（第 12 道：props / slot / 事件侧）
+node scripts/gen-api-docs.mjs --check         # 期望 drifted=0 problems=0、links=0 (no-sample) 并打 WARN（第 12 道）
+node scripts/gen-api-docs.mjs --check --require-links   # 有样本要求时这条才该绿；links=0 直接 FAIL
 node scripts/check-component-purity.mjs       # 期望 0 处风格判断（第 10 道：组件里不许有风格分支）
 node scripts/facts-report.mjs --json          # 组件数 / 层序 / 风格 / 材质承载位现算
 ```

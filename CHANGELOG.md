@@ -39,6 +39,13 @@
 
 ### Added
 
+- **门禁 12 显式报 `@Link` / `@ObjectLink` 空槽位，并把绑定口径写成文档（#74，Closes #74）**：此前 `docs/api` 的 `@Link` / `@ObjectLink` 槽位库内 0 处使用、门禁 12 却静默 PASS——「空证据」被当成绿灯，是文档与实现之间最大的断层。
+  - **门禁口径**：`scripts/gen-api-docs.mjs` 新增 `links` 计数（`@Link` / `@ObjectLink` 的 props 数），输出行从 `props=… internal=…` 扩到 `… internal=59 links=0 (no-sample)`；`links == 0` 时固定打 3 条 `WARN`（口径 / 为什么是 0 / 怎么转硬红），**默认不失败**，`--require-links` 或 `API_DOCS_REQUIRE_LINKS=1` 才把 `link-no-sample` 记成 problem 并以 rc=1 收口。`--json` 报告新增 `links` / `linkProps[]` / `warnings[]`。
+  - **生成器补上 `@Link` 的文档形状**：`@Link` prop 的「默认值」列写「**无默认值**（父组件必传）」，页面加一句「必须由父组件用状态变量传入」，最小示例自动补父级 `@State` + `$x`；`assertTables` 新增两条硬断言——装饰器列必须写 `@Link` / `@ObjectLink`（`link-decorator`）、默认值列必须写「无默认值」（`link-default`）。`links=0` 时这三条是死路径，故用变异自测真跑验过（见末条）。
+  - **不给既有组件硬塞 `@Link`（结论 + 依据）**：官方 [@Link 限制条件](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-link) 第 2 / 4 条——`@Link` **禁止本地初始化**（不能有默认值）、且**必须**由父组件的状态变量传入（`@ObjectLink` 同理）；这与本库 §4「所有 props 均有默认值、可按需省略」互斥：任何 `@Link` prop 都会把该组件的**全部既有调用方**改成 `$state` 传参（破坏性变更）。故 32 个受控组件继续一律 `@Prop` + 回调「只上报意图」，双向同步由调用方用 `@State` 建立；官方依据、「为什么是 0」与「什么时候才该新开双向组件」写进 `docs/variants.md` §4，`docs/arkui-kit-spec.md` §1 补「绑定口径」一段。
+  - **demo 把「双向」显式演一遍**（静态可验，不用设备）：`demo/src/main/ets/Molecules.ets` 的 SegmentedControl 旁加一个「父状态 → 已完成」按钮——父侧直接改 `segment` 走 `selectedIndex`（父 → 子），点分段走 `onSelect` 回写（子 → 父），两个方向在同一页可见。
+  - **判据与自测**：`node scripts/gen-api-docs.mjs --check` → `PASS … links=0 (no-sample)` + 3 WARN、rc=0；加 `--require-links` → `COUNT docs/api [link-no-sample]`、rc=1；临时把 `KitSegmentedControl.selectedIndex` 改成 `@Link` → `links=1` + 该页 DRIFT，重生后 props 行 3 == 源码 3 条且示例带 `@State` + `$selectedIndex`，还原后 rc=0、`git diff` 干净。不新增组件、不改任何既有 prop、不动 token，故**版本号不动**（仍 0.15.0，属门禁与文档口径收敛）。
+
 - **包元数据 × HAR 产物对账门禁（#73，Closes #73）**：新增 `scripts/check-package.mjs`（第 16 道），把「`kit/oh-package.json5` 声明了什么」与「`md3.har` 里实际有什么」逐项对上——此前 demo 走 `file:../kit` 直接消费源码，HAR 从未被验证过，破版（0.15.0）前补上这条最便宜。
   - **六条判据**：产物恰好一个且可解（gzip + tar，根目录 `package/`）；源清单 `main` / `types` 指向的文件真实存在；`files` 覆盖 `Index.ets` 与 `src/main/ets`（未声明按 ohpm 默认全包含判定）；包内清单的 `main` / `types` 在包里落地；入口形态自洽（源码 HAR，或 byteCodeHAR 的 `.d.ets` + `ets/modules.abc`）；入口的每个相对 import 与 `styles.index.json` 的每个 token 文件都在包里。
   - **实测产物形态 = byteCodeHAR**：hvigor 生成的包内清单是 `"types": "Index.d.ets"`（`artifactType: obfuscation`、无 `main`），源码 `.ets` 被剥离——**包里没有源清单 `main` 声明的 `Index.ets`**。这条如实报成 `warn` 并写进 `docs/ci.md` §5，不在脚本里绕过；`module.json` 仍是 debug 构建（真发布要 `-p buildMode=release`）同样只记 `warn`。
