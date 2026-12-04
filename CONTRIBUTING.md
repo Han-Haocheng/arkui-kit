@@ -29,7 +29,7 @@
 - **合并一律 squash**：`gh pr merge --auto --squash`；**明确不用 `--admin`**（不用管理员权限绕过检查）。`main` 的历史保持「一 issue 一条 squash 提交」，可 bisect、可单独 revert。
 - **提交信息用 conventional commit**：`^(feat|fix|refactor|docs|ci|chore|perf|test)((.+))?!?: .+`；squash 后主干提交信息来自 **PR 标题**，所以 PR 标题自己就必须合规。
 - **只 add 自己改的路径**：`git add <具体路径>`，**禁 `git add -A` / `git add -u`**；`out/`、`docs/snapshots/`、`.dsh-ops/`、`node_modules/`、`oh_modules/` 一律不入库。
-- **推之前自己先把十五道门禁跑一遍**（见下），CI 只挡形态不挡编译。
+- **推之前自己先把十六道门禁跑一遍**（见下；第 16 道要 HAR，跑 `bash scripts/build.sh` 会连带跑），CI 只挡形态不挡编译、第 16 道在 CI 里显式 SKIP。
 
 ## 3. 提交前检查清单
 
