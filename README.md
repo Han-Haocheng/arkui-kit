@@ -463,7 +463,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `open` | boolean | false | 受控开合（@Prop 单向）；关闭只上报 `onClose`，由调用方回写 |
-| `isModal` | boolean | false | false = 标准常驻侧栏（无遮罩，宿主放进 Row）；true = 模态（`scrim` + 滑入，覆盖在内容上） |
+| `isModal` | boolean | false | false = 标准常驻侧栏（无遮罩，宿主放进 Row）；true = 模态（系统侧边半模态 `bindSheet(SheetType.SIDE)` + 材质，覆盖在内容上） |
 | `title` | string | '' | 面板标题；空串不出标题行 |
 | `content` | @BuilderParam | 空 | 面板内容槽；导航项由宿主注入 |
 | `onClose` | `() => void` | 空回调 | 点遮罩关闭上报；组件不自己关 |
@@ -471,7 +471,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 > 计量：宽度**只有 360vp 一档**（M3 navigation drawer specs 的 Container width 360dp、Container shape 0,16,16,0dp；
 > material-web v0_192 的 `labs/navigationdrawer/internal/_navigation-drawer.scss` 同为 360px / 0 16px 16px 0 / 0.25s standard easing），
 > 故**不提供宽度入参**（H4）；圆角外 0 / 内 16 取 `radius.lg`，模态档 elevation level1。
-> 动效取 `motion.duration.medium1`（官方 0.25s 的最近档）+ `motion.easing.standard`；遮罩 `scrim`@`state.scrimSheet`。
+> 动效：标准档取 `motion.duration.medium1`（官方 0.25s 的最近档）+ `motion.easing.standard`；模态档（#53）改系统侧边半模态，转场由系统接管、不可自定义。
 > **不实现路由**：只出面板与开合语义，点选与跳转都在内容槽/宿主侧。
 
 ### 5.19 KitSideSheet（`organisms/SideSheet.ets`）
@@ -479,7 +479,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `open` | boolean | false | 受控开合；关闭只上报 `onClose` |
-| `isModal` | boolean | false | false = 标准常驻右侧（无遮罩、无投影）；true = 模态（`scrim` + 从右滑入） |
+| `isModal` | boolean | false | false = 标准常驻右侧（无遮罩、无投影）；true = 模态（系统侧边半模态 `bindSheet(SheetType.SIDE)` + 材质） |
 | `title` | string | '' | 面板标题；空串不出标题行 |
 | `sheetWidth` | number | 0 | 0 = 默认 320；越界硬夹紧到 [240, 400] |
 | `content` | @BuilderParam | 空 | 内容槽（当前页的次要内容） |
@@ -489,10 +489,11 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 > `@material/web@2.5.0` 实测无 side sheet 组件与 token 文件（包内 side-sheet 文件 0 个）。
 > 三段取值：**默认 320 / 下限 240 / 上限 400（官方 Max-width）**；默认与下限是**按行为规范自行定档**，
 > 上限是上游值。夹紧后不放大到任意像素（H4 的受控例外）；内边距 `spacing.xl`(24) 对齐官方 Start/end padding。
-> 动效 `motion.duration.medium1` + `motion.easing.emphasizedDecelerate`；遮罩 `scrim`@`state.scrimSheet`。
+> 动效：标准档 `motion.duration.medium1` + `motion.easing.emphasizedDecelerate`；模态档（#53）改系统侧边半模态，转场由系统接管。
 
 > 5.18–5.19 是 #28 增补的两个抽屉与侧板有机体（spec §4.19）。共性：**都不实现路由**、不收导航数据、内容槽由宿主注入；
-> 关闭只上报 `onClose`（H3）；模态遮罩整块承接点击关闭；无字面色值 / 无裸 opacity / 无裸像素。
+> 关闭只上报 `onClose`（H3）；模态档（#53）是官方侧边半模态 `bindSheet(SheetType.SIDE)`——遮罩、右滑关闭与转场
+> 由系统接管、材质自动生效，标准档仍是常驻自绘面板；无字面色值 / 无裸 opacity / 无裸像素。
 
 ## 6 四态矩阵
 
@@ -515,8 +516,8 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | KitNavigationRail | 折叠档 80vp | item 叠 state layer | 逐项 `disabled:true` 或 `isEnabled:false`（0.38） | selected（pill=secondaryContainer、图标 onSecondaryContainer、label onSurface）/ `isExpanded:true`（256vp） |
 | KitNavigationBar | 底部栏（`showLabels:true`） | item 叠 state layer | 同上（0.38） | selected（pill=secondaryContainer）/ `showLabels:false`（label 只进读屏） |
 | KitProgress | 线性确定（`value`） | —（只读展示，无交互） | 无（进度不存在禁用语义，不造假态） | 线性不确定（片段循环，reduceMotion 时静态）/ 环形确定 |
-| KitDrawer | 标准常驻（`isModal:false`，无遮罩） | —（无内建可点控件） | —（容器不造假禁用态） | 模态（`isModal:true`：`scrim`@`state.scrimSheet` + 滑入） |
-| KitSideSheet | 标准常驻右侧（无遮罩、无投影） | —（同上） | —（同上） | 模态（`scrim`@`state.scrimSheet` + 从右滑入）/ 宽度夹紧到 [240, 400] |
+| KitDrawer | 标准常驻（`isModal:false`，无遮罩） | —（无内建可点控件） | —（容器不造假禁用态） | 模态（`isModal:true`：系统侧边半模态，材质自动生效） |
+| KitSideSheet | 标准常驻右侧（无遮罩、无投影） | —（同上） | —（同上） | 模态（系统侧边半模态，材质自动生效）/ 宽度夹紧到 [240, 400] |
 
 ## 7 动效与「减少动效」
 
@@ -597,6 +598,7 @@ Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 |---|---|---|---|
 | 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `Thin` | `barFloatingStyle.systemMaterial` |
 | 半模态转场 | `KitBottomSheet` | `Thick` | `SheetOptions.systemMaterial` |
+| 半模态转场（侧边 `SheetType.SIDE`，仅模态档） | `KitDrawer` / `KitSideSheet` | `Thick` | `SheetOptions.systemMaterial` |
 | 弹窗类（CustomDialog） | `KitDialog` | `UltraThick` | `CustomDialogControllerOptions.systemMaterial` |
 | Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 系统决定 | 应用级开启后系统自动出材质，组件侧无 prop |
 | Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | — | 不提供 prop |

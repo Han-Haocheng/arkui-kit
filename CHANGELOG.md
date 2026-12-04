@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Drawer / SideSheet 改官方侧边半模态，材质生效（#53，0.11.0 → 0.12.0，Closes #53）**：`KitDrawer` / `KitSideSheet` 的模态档从自绘 `scrim` + 滑入改为 `bindSheet` + `preferType: SheetType.SIDE`，材质在官方「半模态转场」生效位上自动生效。
+  - **对外 props 零变更**：`open` / `isModal` / `title` / `sheetWidth` / `content` / `onClose` 全不动，调用方不用改；点遮罩 / 右滑关闭统一经 `onDisappear` 回写 `onClose`，`open` 与真实可见性不分叉。
+  - 组件内固定材质角色 `Thick`（需遮挡背景），`systemMaterial` 走 `AppMaterial.resolve()`：总关 → `Material.empty`、设备不支持 → `undefined` → 回落 token 外观；`MATERIAL_SUPPORT` 两项由空角色改为 `[Thick]` / `via=自动生效`。
+  - **标准档（`isModal:false`）保持常驻自绘面板**：半模态是瞬态浮层，表达不了常驻侧栏；材质只在模态档生效。
+  - **已知几何差异（只能人测，本笔未测）**：`SheetType.SIDE` 官方只给右侧落位、全屏高、无 `detents` / `dragBar`、转场不可自定义、只支持右滑关闭，LTR 下从右向左进入——`KitDrawer` 的 M3 左抽屉几何在模态档不再原位（系统没有左右选择）。
+  - 版本 `0.11.0` → `0.12.0`（载体属行为变更、props 不变 → 0.x minor）；`HAR_VERSION` 与 demo lock 同步；事实页 §6、spec §3.3 / §4.19、README §5.18 / §5.19 / §10 同步。
+
 ### Added
 
 - **阴影→材质分层 + 分割线 token 化 + 组件纯度门禁（#49，0.11.0 内追加，Closes #32）**：把「无阴影风格用分割线表达层级」接进组件，并把「组件目录不得按风格分支」变成第 10 道门禁。

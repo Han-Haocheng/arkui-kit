@@ -128,7 +128,11 @@ export const MATERIAL_SUPPORT: MaterialSupport[] = [
   new MaterialSupport('KitDialog', [
     MaterialRole.UltraThick
   ], '自动生效'),
-  // 仍不承载：自绘面板挂材质官方不生效，需先改真 bindSheet / 系统侧板（#40 起如此，拆单处理）。
-  new MaterialSupport('KitDrawer', [], '待分批：自绘面板，改真 bindSheet 后才生效'),
-  new MaterialSupport('KitSideSheet', [], '待分批：自绘面板，改真 bindSheet(SheetType.SIDE) 后才生效')
+  // 侧边半模态（#53）：模态档改真 bindSheet(SheetType.SIDE) 后材质自动生效；标准常驻档仍是自绘面板（非浮层，不出材质）。
+  new MaterialSupport('KitDrawer', [
+    MaterialRole.Thick
+  ], '自动生效'),
+  new MaterialSupport('KitSideSheet', [
+    MaterialRole.Thick
+  ], '自动生效')
 ];
