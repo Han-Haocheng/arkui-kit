@@ -20,8 +20,8 @@ kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
     theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
     theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
     atoms/                   # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
-    molecules/               # 分子（6）：ListItem/EmptyState/SearchField/CardHeader/FormField/SegmentedControl
-    organisms/               # 有机体（6）：TopBar/Card/SectionList/Tabs/BottomSheet/Dialog
+    molecules/               # 分子（10）：ListItem/EmptyState/SearchField/CardHeader/FormField/SegmentedControl + #14 的 Snackbar/Tooltip/Menu/Chip
+    organisms/               # 有机体（9）：TopBar/Card/SectionList/Tabs/NavigationRail/NavigationBar/Progress/BottomSheet/Dialog
 docs/                       # 规格、快照与证据页
 demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../kit"
   entry/  AppScope/  build-profile.json5  hvigorfile.ts  oh-package.json5
@@ -361,6 +361,53 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 > 5.11–5.14 是 #14 增补的四个反馈与菜单分子（spec §4.17）。共性：状态层叠 `onSurface`@`AppTheme.state.*`（不给整节点改透明度）、
 > 禁用取 `state.disabledContent`、热区 ≥ 48vp、事件只上报意图；chip 视觉高 32 但热区由外层 Row 撑到 48。
 
+### 5.15 KitNavigationRail（`organisms/NavigationRail.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `items` | KitNavItem[] | `[]` | `{ label, symbol?, glyph?, badge?, badgeDot?, disabled? }`，纯数据 |
+| `selectedIndex` | number | 0 | 受控选中下标（选中态由调用方回写） |
+| `isExpanded` | boolean | false | false = 折叠档 80vp（图标在上、label 在下）；true = 展开档 256vp（pill + label 横排） |
+| `showLabels` | boolean | true | false 时 label 只进读屏，不渲染（不留装饰性空白） |
+| `isEnabled` | boolean | true | 整件禁用（变淡、全部 item 不派发） |
+| `onSelect` | `(index: number) => void` | 空回调 | 点选上报；组件不导航 |
+
+> 计量：折叠 80vp / 展开 256vp、选中 pill 56×32、图标 24vp。四项是 **M3 组件级规格值**，不是 `md.sys` token
+> （`@material/web@2.5.0` 无 navigation rail 组件，该包内对应路径实测 404），故本批不参与 token 对拍；
+> 几何由 `spacing` 组合（80 = `xxl×2+lg`、256 = `xxl×8`、56 = `xxl+xl`、32 = `xxl`）。
+
+### 5.16 KitNavigationBar（`organisms/NavigationBar.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `items` | KitNavItem[] | `[]` | 3–5 项（M3 规定；组件不硬校验，数量由调用方负责） |
+| `selectedIndex` | number | 0 | 受控选中下标 |
+| `showLabels` | boolean | true | label 显隐；false 时只进读屏 |
+| `isEnabled` | boolean | true | 整件禁用 |
+| `onSelect` | `(index: number) => void` | 空回调 | 点选上报；组件不导航 |
+
+> 容器高 80vp、选中 pill 64×32、图标 24vp（同 5.15 的规格值口径）。
+> **与 KitTabs 的边界**：Tabs 是「同一页内切内容」（有内容槽、会换内容区）；本件是「切顶层目的地」——
+> **不收内容槽**、不切换内容、只回调 `onSelect`。两者刻意不互相提供对方能力。
+
+### 5.17 KitProgress（`organisms/Progress.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `value` | number | 0 | 0..1（越界夹紧）；只对 Linear / Ring 生效 |
+| `type` | KitProgressType | Linear | Linear（线性确定）/ LinearIndeterminate（线性不确定）/ Ring（环形确定） |
+| `strokeWidth` | number | 0 | 线宽 / 环宽；0 = token `spacing.xs`(4) |
+| `boxSize` | number | 0 | 环形直径；0 = token 48（避开内置 `.size()` 同名，故不叫 `size`） |
+
+> **与 KitSpinner 的边界**：Spinner 只做不确定的**圆形**（系统 `LoadingProgress`，承载不了 value）；
+> Progress 的 Ring 是**确定的圆形**、Linear 两档是线性进度。不确定的圆形继续用 Spinner。
+> 三档合成一个 `type` 枚举而非 `type + indeterminate` 两个 prop：环形没有不确定档，多一个 prop 就是假 prop。
+> 不确定档用 `animateTo(iterations:-1)` 只平移片段（不动 width，spec §5.2 禁动画 width/height）；
+> `AppTheme.reduceMotion` 为真时不启动循环，片段停在起始位。
+
+> 5.15–5.17 是 #15 增补的三个导航与进度有机体（spec §4.18）。共性：状态层叠 `onSurface`@`AppTheme.state.*`
+> （不给整节点改透明度）、禁用取 `state.disabledContent`、热区 ≥ 48vp、事件只上报意图；**都不实现路由**。
+
 ## 6 四态矩阵
 
 | 组件 | normal | pressed | disabled | 第四态 |
@@ -379,6 +426,9 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | KitTooltip | 隐藏 | 长按中（松手收） | `isEnabled:false`（悬停 / 长按都不弹） | 悬停显示 / `duration<=0` 常驻 |
 | KitMenu | 隐藏（`show:false`） | 项按压叠 state layer | 逐项 `disabled:true`（0.38） | 项选中（常驻 state layer + ✓） |
 | KitChip | 默认（assist 描边 / filter 未选） | 叠 state layer | `isEnabled:false`（0.38） | filter `selected:true`（secondaryContainer + ✓） |
+| KitNavigationRail | 折叠档 80vp | item 叠 state layer | 逐项 `disabled:true` 或 `isEnabled:false`（0.38） | selected（pill=secondaryContainer、图标 onSecondaryContainer、label onSurface）/ `isExpanded:true`（256vp） |
+| KitNavigationBar | 底部栏（`showLabels:true`） | item 叠 state layer | 同上（0.38） | selected（pill=secondaryContainer）/ `showLabels:false`（label 只进读屏） |
+| KitProgress | 线性确定（`value`） | —（只读展示，无交互） | 无（进度不存在禁用语义，不造假态） | 线性不确定（片段循环，reduceMotion 时静态）/ 环形确定 |
 
 ## 7 动效与「减少动效」
 
