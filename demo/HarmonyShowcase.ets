@@ -8,7 +8,8 @@
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { Md3Text, Md3TextScale, Md3TextTone } from '../atoms/Text';
 import { Md3Button, Md3ButtonVariant } from '../atoms/Button';
-import { CapsuleSegmentButtonV2, SegmentButtonV2Items } from '@kit.ArkUI';
+import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
+import { CapsuleSegmentButtonV2, SegmentButtonV2Items, uiMaterial } from '@kit.ArkUI';
 
 /** LazyForEach 需要的最小 IDataSource 实现（只读、无监听通知）。 */
 class DemoDataSource implements IDataSource {
@@ -47,12 +48,55 @@ export struct HarmonyShowcase {
   @StorageProp('demo.sysCover') sysCover: boolean = false;
   @State refreshing: boolean = false;
   @State sysSegment: number = 0;
+  /** 0=真实材质 1=uiMaterial.Material.empty（关闭） 2=undefined（恢复默认）。 */
+  @State matMode: number = 0;
+  @State sliderValue: number = 24;
+  @State toggleOn: boolean = true;
+  @State selectValue: string = '选项一';
+  private stripeRows: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
 
   private pathStack: NavPathStack = new NavPathStack();
   private lazyData: DemoDataSource = new DemoDataSource();
 
   private colors(): Md3ColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
+  }
+
+  /** 组件级材质：matMode 决定「真实材质 / empty（关闭）/ undefined（恢复默认）」。 */
+  private materialFor(role: MaterialRole): SystemUiMaterial | undefined {
+    if (this.matMode === 1) {
+      return uiMaterial.Material.empty;
+    }
+    if (this.matMode === 2) {
+      return undefined;
+    }
+    return AppMaterial.resolve(role, true);
+  }
+
+  /** 应用级开关读数：metadata ohos.arkui.UIMaterial.state 的值经 getMaterialInfo 读回。 */
+  private stateText(): string {
+    const state: uiMaterial.MaterialState = uiMaterial.getMaterialInfo().state;
+    let name: string = 'DEFAULT';
+    if (state === uiMaterial.MaterialState.ENABLE) {
+      name = 'ENABLE';
+    } else if (state === uiMaterial.MaterialState.DISABLE) {
+      name = 'DISABLE';
+    }
+    return 'state=' + name + '  level=' + String(AppMaterial.level()) + '  supported=' + String(AppMaterial.supported());
+  }
+
+  @Builder
+  stripes(rows: number[], rowHeight: number) {
+    Column() {
+      ForEach(rows, (index: number) => {
+        Row() {
+        }
+        .width('100%')
+        .height(rowHeight)
+        .backgroundColor(index % 2 === 0 ? '#000000' : '#FFFFFF')
+      }, (index: number) => String(index))
+    }
+    .width('100%')
   }
 
   @Builder
@@ -110,6 +154,92 @@ export struct HarmonyShowcase {
 
   build() {
     Column({ space: AppTheme.spacing.xl }) {
+      // 0 沉浸光感（Immersive Material）
+      Column({ space: AppTheme.spacing.sm }) {
+        this.itemTitle('0. 沉浸光感（Immersive Material）',
+          '仅 Navigation 标题栏、BarPosition.End 的底部 TabBar、弹窗类、Slider/Toggle/Select 等指定区域生效；页面正文设置不生效（官方「开启沉浸光感」）')
+        Md3Text({ content: this.stateText(), textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.Primary })
+        Row({ space: AppTheme.spacing.sm }) {
+          Md3Button({ label: '真实材质', variant: this.matMode === 0 ? Md3ButtonVariant.Filled : Md3ButtonVariant.Outlined, onTap: () => { this.matMode = 0; } })
+          Md3Button({ label: 'Material.empty', variant: this.matMode === 1 ? Md3ButtonVariant.Filled : Md3ButtonVariant.Outlined, onTap: () => { this.matMode = 1; } })
+          Md3Button({ label: 'undefined', variant: this.matMode === 2 ? Md3ButtonVariant.Filled : Md3ButtonVariant.Outlined, onTap: () => { this.matMode = 2; } })
+        }
+        .width('100%')
+
+        Stack() {
+          this.stripes(this.stripeRows, AppTheme.spacing.md)
+          Navigation(this.pathStack) {
+            Md3Text({ content: '标题栏下方是高对比条纹：材质生效时条纹应被模糊', textScale: Md3TextScale.LabelSmall, tone: Md3TextTone.OnSurfaceVariant })
+          }
+          .title('REGULAR 标题栏', { systemMaterial: this.materialFor(MaterialRole.Regular) })
+          .hideTitleBar(false)
+          .height(AppTheme.spacing.xxl * 4)
+          .width('100%')
+        }
+        .height(AppTheme.spacing.xxl * 4)
+        .width('100%')
+        .borderRadius(AppTheme.radius.lg)
+        .clip(true)
+
+        Stack() {
+          this.stripes(this.stripeRows, AppTheme.spacing.md)
+          Tabs({ barPosition: BarPosition.End }) {
+            TabContent() {
+            }.tabBar('一')
+            TabContent() {
+            }.tabBar('二')
+            TabContent() {
+            }.tabBar('三')
+          }
+          .height(AppTheme.spacing.xxl * 4)
+          .width('100%')
+          .systemMaterial(this.materialFor(MaterialRole.Regular))
+        }
+        .height(AppTheme.spacing.xxl * 4)
+        .width('100%')
+        .borderRadius(AppTheme.radius.lg)
+        .clip(true)
+
+        Stack() {
+          this.stripes(this.stripeRows, AppTheme.spacing.md)
+          Column({ space: AppTheme.spacing.md }) {
+            Slider({ value: this.sliderValue, min: 0, max: 100 })
+              .onChange((value: number) => { this.sliderValue = value; })
+              .systemMaterial(this.materialFor(MaterialRole.Regular))
+            Row({ space: AppTheme.spacing.md }) {
+              Toggle({ type: ToggleType.Switch, isOn: this.toggleOn })
+                .onChange((isOn: boolean) => { this.toggleOn = isOn; })
+                .systemMaterial(this.materialFor(MaterialRole.Regular))
+              Select([{ value: '选项一' }, { value: '选项二' }])
+                .selected(0)
+                .value(this.selectValue)
+                .onSelect((index: number, value: string) => { this.selectValue = value; })
+                .systemMaterial(this.materialFor(MaterialRole.Regular))
+            }
+          }
+          .padding(AppTheme.spacing.md)
+        }
+        .height(AppTheme.spacing.xxl * 4)
+        .width('100%')
+        .borderRadius(AppTheme.radius.lg)
+        .clip(true)
+
+        Md3Button({
+          label: '系统 AlertDialog（带 systemMaterial）',
+          variant: Md3ButtonVariant.Tonal,
+          onTap: () => {
+            this.getUIContext().showAlertDialog({
+              title: 'AlertDialog 材质',
+              message: '弹窗类组件支持 systemMaterial',
+              systemMaterial: this.materialFor(MaterialRole.Thick),
+              confirm: { value: '知道了', action: () => {} }
+            });
+          }
+        })
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
       // 1 SymbolGlyph
       Column({ space: AppTheme.spacing.xs }) {
         this.itemTitle('1. SymbolGlyph 系统符号', '系统符号 + 颜色/字号 + symbolEffect 动效（Bounce / Replace）')
@@ -147,7 +277,8 @@ export struct HarmonyShowcase {
         .bindSheet(this.sysSheet, this.sysSheetBuilder, {
           height: SheetSize.MEDIUM,
           dragBar: true,
-          title: { title: '系统 bindSheet' }
+          title: { title: '系统 bindSheet' },
+          systemMaterial: this.materialFor(MaterialRole.Thick)
         })
       }
       .width('100%')
