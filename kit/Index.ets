@@ -6,6 +6,8 @@
  * （scripts/check-kit-imports.mjs 会 fail）。
  */
 
+import { MaterialRole } from './src/main/ets/theme/AppMaterial';
+
 // v0.4.0（breaking）：契约组件 struct 与组件级枚举由 Md3* 改为 Kit*；Md3* 只剩 theme 类型别名（@deprecated，v0.5.0 起移除）。
 // ---- L2 契约组件（spec §4 的 15 个）----
 export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
@@ -65,3 +67,37 @@ export { KitText, KitTextScale, KitTextTone } from './src/main/ets/atoms/Text'; 
 export { KitIcon } from './src/main/ets/atoms/Icon'; // internal
 export { KitDivider } from './src/main/ets/atoms/Divider'; // internal
 export { KitSkeletonBar } from './src/main/ets/atoms/SkeletonBar'; // internal
+
+// ---- 材质支持矩阵（沉浸光感）----
+/**
+ * 一条材质登记：组件名 + 实际支持的材质档位 + 生效方式。
+ *
+ * 判据是「组件真的承载系统材质」：不满足「组件在系统材质生效区域内」的组件登记空数组，
+ * 也**不提供 material prop**——存在却 no-op 的假 prop 比不支持更糟，一致性靠这张表，不靠注释约定。
+ */
+export class MaterialSupport {
+  name: string;
+  roles: MaterialRole[];
+  via: string;
+
+  constructor(name: string, roles: MaterialRole[], via: string) {
+    this.name = name;
+    this.roles = roles;
+    this.via = via;
+  }
+}
+
+/** 组件 → 实际支持的材质档位（空数组 = 本批不承载，宿主不必传 material）。 */
+export const MATERIAL_SUPPORT: MaterialSupport[] = [
+  new MaterialSupport('KitTabs', [
+    MaterialRole.UltraThin,
+    MaterialRole.Thin,
+    MaterialRole.Regular,
+    MaterialRole.Thick,
+    MaterialRole.UltraThick
+  ], '真 Tabs + barFloatingStyle.systemMaterial；BarPosition.End / vertical(false) / barOverlap(true) 三条件同时满足才生效'),
+  // 本批不承载：壳组件自绘面板挂材质无效，需先改真 bindSheet。
+  new MaterialSupport('KitBottomSheet', [], '待分批：改真 bindSheet 后才生效'),
+  // 本批不承载：自绘面板挂材质无效，需走 AlertDialog / @CustomDialog / promptAction。
+  new MaterialSupport('KitDialog', [], '待分批：走系统弹窗能力后才生效')
+];

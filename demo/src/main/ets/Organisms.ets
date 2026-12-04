@@ -5,7 +5,7 @@
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog } from '@arkui-kit/md3';
+import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, MaterialRole } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 /** 卡片正文：只用原子组合，自带 @StorageProp 保证切主题刷新。 */
@@ -44,6 +44,8 @@ export struct OrganismsPage {
 
   private items: string[] = ['语音记录 · 12:40', '离线缓存已更新', '发现 3 个待合并条目'];
   private tabs: string[] = ['概览', '明细', '设置'];
+  /** 页签内容行：填满内容区，页签栏悬浮在它之上——沉浸光感开着时背板透明才看得出来。 */
+  private tabRows: string[] = ['语音记录 · 12:40', '离线缓存已更新', '发现 3 个待合并条目', '本周共 12 条记录'];
   private sections: KitSection[] = [
     { title: '今天', items: ['语音记录 · 12:40', '离线缓存已更新'] },
     { title: '更早', items: ['发现 3 个待合并条目'] }
@@ -60,7 +62,23 @@ export struct OrganismsPage {
 
   @Builder
   tabContent() {
-    KitText({ content: '当前标签页内容（用 @BuilderParam 注入）', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
+    Column({ space: AppTheme.spacing.sm }) {
+      KitText({ content: '当前标签页内容（用 @BuilderParam 注入）', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
+      ForEach(this.tabRows, (row: string) => {
+        Row() {
+          KitText({ content: row, textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
+        }
+        .width('100%')
+        .height(48)
+        .constraintSize({ minHeight: 48 })
+        .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
+        .borderRadius(AppTheme.radius.md)
+        .backgroundColor(this.colors().secondaryContainer)
+        .alignItems(VerticalAlign.Center)
+      }, (row: string) => row)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -105,6 +123,8 @@ export struct OrganismsPage {
             KitTabs({
               tabs: this.tabs,
               activeIndex: this.tabSelected,
+              // 材质档位：是否真生效由 AppMaterial（supported && isEnabled）决定，关掉即回落 token 外观。
+              material: MaterialRole.Regular,
               onTabChange: (index: number) => {
                 this.tabSelected = index;
               },
