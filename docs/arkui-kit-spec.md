@@ -39,7 +39,6 @@
 | `KitSearchField` | 全部（§4.7） | implemented | — | §4.7 · `docs/api/kit-search-field.md` |
 | `KitEmptyState` | 全部（§4.8） | implemented | — | §4.8 · `docs/api/kit-empty-state.md` |
 | `KitSpinner` | 全部（§4.9） | implemented | — | §4.9 · `docs/api/kit-spinner.md` |
-| `KitToast` | 全部（§4.10） | planned | #90 | §4.10；`kit/` 无实现 |
 | `KitBadge` | 全部（§4.11） | implemented | — | §4.11 · `docs/api/kit-badge.md` |
 | `KitSwitch` | 全部（§4.12） | implemented | — | §4.12 · `docs/api/kit-switch.md` |
 | `KitSlider` | 全部（§4.13） | implemented | — | §4.13 · `docs/api/kit-slider.md` |
@@ -47,7 +46,6 @@
 | `KitTopBar` | 全部（§4.15） | implemented | — | §4.15 · `docs/api/kit-top-bar.md` |
 | `KitCheckbox` | 全部（§4.16） | implemented | — | §4.16 · `docs/api/kit-checkbox.md` |
 | `KitRadio` | 全部（§4.16） | implemented | — | §4.16 · `docs/api/kit-radio.md` |
-| `KitSnackbar` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-snackbar.md` |
 | `KitTooltip` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-tooltip.md` |
 | `KitMenu` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-menu.md` |
 | `KitChip` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-chip.md` |
@@ -63,12 +61,15 @@
 | `KitCardHeader` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-card-header.md` |
 | `KitFormField` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-form-field.md` |
 | `KitSectionList` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-section-list.md` |
+| `KitSnackbar` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-snackbar.md` |
+
+> `KitToast`（§4.10）不登记：与 `KitSnackbar`（§4.17）判定为**同一层**，§4.10 已标 `superseded`（#90），本表 `planned` 归零。
 
 ## 1 分层与依赖方向
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **32 个基础组件**（§4.1–§4.19 的 25 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 是 planned，见 §0.1）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **32 个基础组件**（§4.1–§4.19 的 25 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
@@ -112,7 +113,7 @@
 | `surfaceVariant` / `onSurfaceVariant` | 次级容器、辅助文案 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
 | `surfaceContainer` | 卡片、Sheet、Dialog 底 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
 | `outline` / `outlineVariant` | 边框、分割线 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `inverseSurface` / `inverseOnSurface` | Toast、反色提示 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `inverseSurface` / `inverseOnSurface` | Snackbar、反色提示 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
 | `scrim` | 遮罩（Dialog/Sheet 背板） | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
 
 tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、surfaceTint 1 项），组件消费最小集为本表；surfaceTint 已入 tokens 但**当前 0 个组件消费点，不进本表最小集**；§0 中「tokens 为超集」的登记项据此成立。
@@ -196,7 +197,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 | `elev.2` | 1 / 2 / 0.3 | 悬浮按钮、elevated 卡片、滚动顶栏 |
 | `elev.3` | 1 / 3 / 0.3 | BottomSheet、Dialog |
 | `elev.4` | 2 / 3 / 0.3 | 全屏 Sheet、菜单 |
-| `elev.5` | 4 / 4 / 0.3 | 仅 Toast/浮层顶端 |
+| `elev.5` | 4 / 4 / 0.3 | 仅浮层顶端（Snackbar 用 elev.2） |
 
 数值逐档取自官方 `elevation/internal/_elevation.scss`（v0_192）的 key shadow `box-shadow: 0 <offsetY>px <blur>px 0` 与 `opacity: 0.3`；本地 `color` 用 `#4D000000`（0.3×255≈77=0x4D）预乘 alpha 后直接喂 ArkUI `.shadow()`。官方另有一层 ambient 阴影（level1 `0 1px 3px 1px` … level5 `0 8px 12px 6px`），ArkUI 单次 `.shadow()` 只承载一层，本版只落 key shadow，ambient 登记为后续项。
 
@@ -207,7 +208,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 | token | 值 | 用途 |
 |---|---|---|
 | `motion.duration.short1..short4` | 50 / 100 / 150 / 200ms | 微交互：按压/悬停状态层、Switch 滑块、Slider 放大 |
-| `motion.duration.medium1..medium4` | 250 / 300 / 350 / 400ms | 中过渡：Toast 进出、Badge、Segmented 选中块、Tabs 指示条 |
+| `motion.duration.medium1..medium4` | 250 / 300 / 350 / 400ms | 中过渡：Badge、Segmented 选中块、Tabs 指示条 |
 | `motion.duration.long1..long4` | 450 / 500 / 550 / 600ms | 大过渡：Dialog / BottomSheet 进出、页面级转场 |
 | `motion.duration.extraLong1..extraLong4` | 700 / 800 / 900 / 1000ms | 全屏转场、沉浸态切换 |
 | `motion.easing.*`（10 条） | 见下 | 全部由 `curves.cubicBezierCurve(...)` 精确构造 |
@@ -392,7 +393,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ---
 
-## 4 组件清单与契约（32 个：§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子；§4.10 Toast 为 planned）
+## 4 组件清单与契约（32 个：§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子；§4.10 Toast 并入 §4.17 `KitSnackbar`）
 
 ### 4.0 统一约定
 
@@ -512,20 +513,34 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 可访问性 | `accessibilityText` = text ?? 「加载中」；overlay 打开时焦点限制在遮罩内，关闭后归还 |
 | 禁业务耦合 | 不内置超时/重试/取消逻辑；不感知请求 |
 
-### 4.10 Toast（轻提示，`KitToast`）
+### 4.10 Toast（轻提示）—— 已并入 Snackbar（superseded）
 
-> **planned（#90）**：本组件尚未落地（`kit/` 内无 `KitToast`，`grep -rn KitToast kit/` = 0）；下表是设计与契约目标。落地时把 §0.1 的 `KitToast` 行改 `implemented`，并补 `docs/api` 页，第 15 道门禁的 spec 段会自动转绿。
+> **superseded by `KitSnackbar`（#90，2026-12-05 判定）**：本节原契约（`KitToastController` + 覆盖层宿主 + `actionText` / `onAction`）与 §4.17 的 `KitSnackbar` 是**同一层**——`inverseSurface` 底 + `inverseOnSurface` 字、底部落位、`duration` 到点自动消失、动作按钮可空、容器不进焦点链；差别只在「有没有动作」这一**用法**，不在组件。故不新增 `KitToast`：不为清掉一个 `planned` 硬造重复组件。
+>
+> 上游依据：Material 3 组件清单没有 Toast、只有 Snackbar（[m3.material.io/components/snackbar](https://m3.material.io/components/snackbar/overview)：「Snackbars show short updates about app processes at the bottom of the screen」）；Android 官方 `Toast` 参考页明写 [Snackbars are preferred for brief messages while the app is in the foreground](https://developer.android.com/reference/android/widget/Toast)。系统 `promptAction.showToast` 的时长 / 动作 / 样式都不可调，也出不了本库的 token 口径。
 
-| 字段 | 值 |
-|---|---|
-| props | `controller`（必填）：`KitToastController.show(options)`，options = `{ text: string; duration?: 'short' \| 'long' = 'short'; actionText?: string }`；**组件本体是覆盖层宿主**，不持有业务消息 |
-| 事件 | `onAction(): void`（仅 `actionText` 非空）；`onDismiss(): void` |
-| 状态 | normal / pressed（action）/ disabled（无）/ loading（不适用） |
-| 尺寸档 | 底边距 `space.xl`；左右 `space.lg`；圆角 `shape.sm`；底色 `inverseSurface`、文字 `inverseOnSurface`；字号 `type.body.md`；进出 180ms |
-| 可访问性 | 出现时以 `accessibilityText` 播报一次（不打断读屏焦点）；带 action 时可聚焦；`long` 时长建议 ≥4s 以便读屏 |
-| 禁业务耦合 | 不做排队/去重策略（由 controller 决定，且本文件不定义策略）；不内置错误码文案映射 |
+| 原 §4.10 契约 | 现用 `KitSnackbar` 口径 | 说明 |
+|---|---|---|
+| `controller.show({ text, duration: 'short' \| 'long', actionText })` | `show: boolean`（`@Prop` 受控）+ `message: ResourceStr` + `duration: number = 4000` + `actionLabel: string = ''` | 可见性由调用方回写，组件不持跨页状态（§4.0 N1 / ADR 0008） |
+| `duration: 'short' \| 'long'` | `duration: 4000`（毫秒，可给更大值） | 读屏播报所需的停留时长由调用方决定，组件不自造档位 |
+| `actionText` + `onAction` | `actionLabel` + `onAction` | 传空串即纯轻提示：不渲染假按钮 |
+| `onDismiss` | `onHide` | 计时到点只上报，`show` 仍由调用方置 false |
+| 覆盖层宿主挂根节点 | 把 `KitSnackbar` 放进页面根 `Stack` 的最后一个子节点 | 一处挂载、只挂一次 |
+| 出现即播报、不抢焦点 | 容器不进焦点链；动作按钮才 `focusable` 且带 `accessibilityText` | 键盘基线见 #92：Tab 停靠点只有动作按钮一个 |
 
-实现注记：系统级 `promptAction.showToast` 不可定制样式，故 kit Toast 为自绘覆盖层；宿主页只需挂一次（根节点级别），不要在每页各挂一份。
+用法（纯轻提示 = 不带动作的 Snackbar）：
+
+```ts
+KitSnackbar({
+  show: this.toastShow,
+  message: '已保存',
+  actionLabel: '',
+  duration: 4000,
+  onHide: () => { this.toastShow = false; }
+})
+```
+
+注记：系统级 `promptAction.showToast` 不可定制样式，故轻提示走 `KitSnackbar` 自绘覆盖层；宿主页只需挂一次（根节点级别），不要在每页各挂一份。
 
 ### 4.11 Badge（角标，`KitBadge`）
 
@@ -689,7 +704,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | `KitFormField` | molecules | `label: string = ''`；`value: string = ''`；`placeholder: string = ''`；`helper: string = ''`；`error: string = ''`；`isEnabled: boolean = true` | `onChange: () => void` | normal / focused / disabled / error |
 | `KitSectionList` | molecules | `sections: KitSection[] = []`；`selected: string = ''` | `onItemTap: () => void` | normal / pressed / selected |
 
-> 组件数：**32**（§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子）；其中 §4.10 Toast 为 **planned**（#90）。
+> 组件数：**32**（§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子）；其中 §4.10 Toast 已判定并入 §4.17 `KitSnackbar`（#90）。
 > 状态以 §0.1 登记表为准；按批次看：#13 增补见 §4.16、#14 见 §4.17、#15 见 §4.18、#28 见 §4.19，基础原子与补充分子见 §4.20。
 
 ---
@@ -701,7 +716,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | 档位 | token | 用途（穷举，不许新用途） |
 |---|---|---|
 | 微交互 | `motion.duration.short2` = 100ms | 按压状态层、图标变色、Switch 滑块位移、Slider 滑块放大 |
-| 短过渡 | `motion.duration.short4` = 200ms | Toast 进出、Badge 出现/消失、Segmented 选中块移动、Tabs 指示条、主题切换 |
+| 短过渡 | `motion.duration.short4` = 200ms | Snackbar 进出、Badge 出现/消失、Segmented 选中块移动、Tabs 指示条、主题切换 |
 | 中过渡 | `motion.duration.medium1` = 250ms | Dialog/BottomSheet 进出、Tab 页切换、列表项进入（仅首屏） |
 
 ### 5.2 唯一主曲线
@@ -718,7 +733,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 |---|---|---|
 | 状态层/颜色变化 | 120ms 交叉淡入 | 0ms 直接切换（无过渡） |
 | Dialog / BottomSheet 进出 | 240ms 位移+淡入 | 0ms 直接显隐（不做位移，不淡入） |
-| Toast 进出 | 180ms 淡入淡出 | 0ms 直接显隐；停留时长不缩短 |
+| Snackbar 进出 | 200ms 淡入 + `spacing.sm` 位移 | 0ms 直接显隐；停留时长不缩短 |
 | Tabs / Segmented 选中块移动 | 180ms 位移 | 0ms 跳到位 |
 | 列表进入/滚动相关动效 | 按各组件定义 | 全部取消（不降级成更慢的动画） |
 | 进度/加载转圈 | 持续旋转 | **不取消**（这是状态指示，不是装饰；若系统另有「禁用动画」语义，按 TBD-1 实测结果处理） |
@@ -745,7 +760,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 
 | # | 模式 | 页数 | kit 承接组件 | 槽位接入点 | 明确不承接 |
 |---|---|---|---|---|---|
-| 1 | 页面壳 / 路由委托 | 82 | Loading（首帧）、Toast（宿主挂一次） | 壳层无 UI 结构槽；Loading 作为唯一首帧占位 | 不承接顶栏（壳层不许持有）、不承接内容组件 |
+| 1 | 页面壳 / 路由委托 | 82 | Loading（首帧）、Snackbar（宿主挂一次） | 壳层无 UI 结构槽；Loading 作为唯一首帧占位 | 不承接顶栏（壳层不许持有）、不承接内容组件 |
 | 2 | 列表浏览页 | 39 | TopBar、ListItem、Card、EmptyState、Loading、Badge | 顶栏槽 ← TopBar；行槽 ← ListItem / Card；空态槽 ← EmptyState；首帧 ← Loading；未读数 ← Badge | 分页协议、滚动位置恢复、行内业务排版（61% 自定义行） |
 | 3 | 设置项列表页 | 27 | ListItem、Switch、Slider、Segmented、SearchBar、Badge | 行槽 ← ListItem（开关行 = ListItem + Switch，滑块行 = ListItem + Slider，分段行 = ListItem + Segmented）；搜索槽 ← SearchBar | 设置值持久化、搜索过滤、分组吸顶 |
 | 4 | Tab 分页容器 | 21 | Tabs（+ 每页复用模式 2 的组合） | 页签数据 ← Tabs.tabs；页内容槽 ← 模式 2 实例 | 页签与列表滚动联动、切页动画之外的跨页滚动位置共享 |
@@ -808,7 +823,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | SearchBar | 空值 / 有值+取消 | normal、focused | 2 × 2 = 4 |
 | EmptyState | 仅标题 / 标题+描述+action | normal | 2 |
 | Loading | inline-md / overlay-lg | loading | 2 |
-| Toast | 纯文本 / 带 action | normal | 2 |
+| Snackbar | 纯文本 / 带 action | normal | 2 |
 | Badge | dot / count / 上限 99+ | normal | 3 |
 | Switch | md / sm | on、off、disabled | 2 × 3 = 6 |
 | Slider | 带 showValue / 不带 | normal、disabled | 2 × 2 = 4 |
