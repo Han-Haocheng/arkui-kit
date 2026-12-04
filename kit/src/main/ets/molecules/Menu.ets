@@ -164,11 +164,12 @@ export struct KitMenu {
         .constraintSize({ minWidth: this.menuMinWidth() })
         .backgroundColor(this.colors().surfaceContainer)
         .borderRadius(AppTheme.radius.xs)
-        .shadow({
-          radius: AppTheme.elevation.level2.radius,
-          color: AppTheme.elevation.level2.color,
-          offsetY: AppTheme.elevation.level2.offsetY
+        // #49：层级 = 阴影（md3）/ 1vp 分割线（无阴影风格；md3 divider.width=0 不画）
+        .border({
+          width: AppTheme.levelDividerWidth(AppTheme.elevation.level2),
+          color: AppTheme.dividerColorIn(AppTheme.elevation.level2.divider, this.colors())
         })
+        .shadow(AppTheme.levelShadow(AppTheme.elevation.level2))
         .clip(true)
         .transition(TransitionEffect.OPACITY.animation({
           duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),

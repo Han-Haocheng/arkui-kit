@@ -89,3 +89,17 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 `KitTabs` 例外，走「不设 `barFloatingStyle`」。
 本仓哪些组件承载了材质、各自登记什么角色，仍以 `node scripts/facts-report.mjs --json` 的 `materialSupport.entries` 与
 `kit/Index.ets` 的 `MATERIAL_SUPPORT` 现算值为准，不写死在本页。
+
+## 7. 材质合成本身由系统渲染，库侧表达不到
+
+`systemMaterial` 生效后，系统把已设的 `backgroundColor` 恢复为透明、`borderWidth` 恢复为无边框（见 §5 退化行为原文），
+材质层（模糊、取色、边缘光效）**完全在系统侧合成**：`uiMaterial.ImmersiveMaterial` 只接受 `style` / `interactive` /
+`applyShadow` / `colorInvert` / `lightEffect` 这些参数，没有暴露「模糊半径 / 分层色 / 混合模式」给应用。
+
+因此 harmony-next 的「阴影→材质分层」在本库只能做到两件可表达的事：
+
+1. **不画阴影**：`elevation.*.radius = 0`（见 `docs/facts/token-capability-fields.md` §4）；
+2. **画 1vp 分割线**：`elevation.levelN.divider` 代替阴影表达层级（组件侧 `.border(...)`）。
+
+材质层本身（模糊与光感）只在官方生效位由系统自动生效（§1、§6），本库不、也无法自绘；把它登记成「本库表达不到」而不是
+假装用 `backgroundBlurStyle` 拼一个近似——官方 5 档 `ImmersiveStyle` 与 `backgroundBlurStyle` 的 3+3 档不是同一维度。

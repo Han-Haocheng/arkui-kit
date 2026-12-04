@@ -77,7 +77,7 @@ export struct KitSlider {
     return (this.ratio() * 100) + '%';
   }
 
-  /** 叠哪一档：拖拽 = pressed，hover = hover（#48 起叠法由 theme 按 overlayMode 分发）。 */
+  /** 叠哪一档：拖拽 = pressed，hover = hover（#48 起叠法由 theme 由 theme 分发）。 */
   private layerRole(): KitStateRole {
     return this.dragging ? 'pressed' : 'hover';
   }

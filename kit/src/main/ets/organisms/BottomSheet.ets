@@ -12,7 +12,6 @@
  *
  * 四态：hidden / visible / dragging（系统拖拽条）/ disabled（由调用方决定不置 visible）。
  */
-import { uiMaterial } from '@kit.ArkUI';
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
@@ -42,7 +41,7 @@ export struct KitBottomSheet {
    * 不 gate 在 allows() 上：总关时必须显式传 Material.empty——DEFAULT / ENABLE 下 bindSheet 默认就出材质，
    * 不设该选项（undefined）关不掉（#40 的根因）。设备不支持时 resolve 返回 undefined，等价于不设。
    */
-  private materialOrUndefined(): uiMaterial.Material | undefined {
+  private materialOrUndefined() {
     return AppMaterial.resolve(KIT_BOTTOM_SHEET_MATERIAL_ROLE, false);
   }
 

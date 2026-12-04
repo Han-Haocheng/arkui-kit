@@ -92,11 +92,12 @@ export struct KitDrawer {
       bottomLeft: AppTheme.radius.none
     })
     // 模态档 elevation level1（官方 modal-container-elevation = 1）；标准档 level0（无投影）。
-    .shadow({
-      radius: this.isModal ? AppTheme.elevation.level1.radius : AppTheme.elevation.level0.radius,
-      color: this.isModal ? AppTheme.elevation.level1.color : AppTheme.elevation.level0.color,
-      offsetY: this.isModal ? AppTheme.elevation.level1.offsetY : AppTheme.elevation.level0.offsetY
+    // #49：无阴影风格下层级改由 levelN.divider 表达（md3 divider.width=0 不画，视觉不变）。
+    .border({
+      width: AppTheme.levelDividerWidth(AppTheme.elevation.level1),
+      color: AppTheme.dividerColorIn(AppTheme.elevation.level1.divider, this.colors())
     })
+    .shadow(AppTheme.levelShadow(this.isModal ? AppTheme.elevation.level1 : AppTheme.elevation.level0))
     .clip(true)
     .transition(this.panelTransition())
   }

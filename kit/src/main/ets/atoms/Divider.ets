@@ -18,7 +18,7 @@ export struct KitDivider {
   build() {
     Divider()
       .vertical(this.vertical)
-      .strokeWidth(1)
+      .strokeWidth(AppTheme.strokeWidth)
       .color(this.colors().outlineVariant)
       .margin(this.vertical
         ? { top: this.insetStart, bottom: this.insetEnd }

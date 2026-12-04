@@ -79,7 +79,8 @@ export struct KitTooltip {
 
   /** 气泡只收颜色 / 阴影等取值参数：@Builder 内不调 this.colors()（真机踩坑，见 README §8 补充）。 */
   @Builder
-  bubble(bg: string, fg: string, shadowRadius: number, shadowColor: string, shadowOffsetY: number, radius: number) {
+  bubble(bg: string, fg: string, shadowRadius: number, shadowColor: string, shadowOffsetY: number, radius: number,
+    borderWidth: number, borderColor: string) {
     Text(this.text)
       .fontSize(AppTheme.typography.bodySmall.size)
       .lineHeight(AppTheme.typography.bodySmall.lineHeight)
@@ -94,6 +95,8 @@ export struct KitTooltip {
       })
       .backgroundColor(bg)
       .borderRadius(radius)
+      // #49：无阴影风格用 1vp 分割线表达层级（md3 divider.width=0 不画）
+      .border({ width: borderWidth, color: borderColor })
       .shadow({ radius: shadowRadius, color: shadowColor, offsetY: shadowOffsetY })
   }
 
@@ -106,7 +109,9 @@ export struct KitTooltip {
           AppTheme.elevation.level2.radius,
           AppTheme.elevation.level2.color,
           AppTheme.elevation.level2.offsetY,
-          AppTheme.radius.xs
+          AppTheme.radius.xs,
+          AppTheme.levelDividerWidth(AppTheme.elevation.level2),
+          AppTheme.dividerColorIn(AppTheme.elevation.level2.divider, this.colors())
         )
       }
       Row() {
@@ -135,7 +140,9 @@ export struct KitTooltip {
           AppTheme.elevation.level2.radius,
           AppTheme.elevation.level2.color,
           AppTheme.elevation.level2.offsetY,
-          AppTheme.radius.xs
+          AppTheme.radius.xs,
+          AppTheme.levelDividerWidth(AppTheme.elevation.level2),
+          AppTheme.dividerColorIn(AppTheme.elevation.level2.divider, this.colors())
         )
       }
     }

@@ -23,6 +23,8 @@ node "$REPO_ROOT/scripts/check-facts-version.mjs"
 node "$REPO_ROOT/scripts/check-pr-hygiene.mjs"
 # 布局稳定性门禁：禁「尺寸链缺宽/高的 Stack 里直接放 100% 子节点」——#33 按压撑开按钮的回归面。
 node "$REPO_ROOT/scripts/check-layout-stability.mjs"
+# 组件纯度门禁（第 10 道）：组件目录命中风格 id / style() / styleId / curves. / fontFamily( / ImmersiveStyle. / uiMaterial / overlayMode 即 FAIL。
+node "$REPO_ROOT/scripts/check-component-purity.mjs"
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。
 mkdir -p "$REPO_ROOT/node_modules/@ohos"

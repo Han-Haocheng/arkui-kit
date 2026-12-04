@@ -69,8 +69,29 @@ export struct KitButton {
     return this.isEnabled ? this.colors().primary : this.colors().onSurfaceVariant;
   }
 
-  private showBorder(): boolean {
-    return this.variant === KitButtonVariant.Outlined;
+  /**
+   * #49：outlined 画控件描边（线宽取 AppTheme.strokeWidth）；elevated 在无阴影风格下用该档分割线表达层级
+   * （md3 divider.width=0 不画）；filled / tonal / text 不描边。
+   * 命名避开 ArkUI 内置属性方法：`borderWidth` / `borderColor` 是 CustomComponent 的属性方法，同名会编译报「不可赋值」。
+   */
+  private frameBorderWidth(): number {
+    if (this.variant === KitButtonVariant.Outlined) {
+      return AppTheme.strokeWidth;
+    }
+    if (this.variant === KitButtonVariant.Elevated) {
+      return AppTheme.levelDividerWidth(AppTheme.elevation.level1);
+    }
+    return 0;
+  }
+
+  private frameBorderColor(): string {
+    if (this.variant === KitButtonVariant.Outlined) {
+      return this.colors().outline;
+    }
+    if (this.variant === KitButtonVariant.Elevated) {
+      return AppTheme.dividerColorIn(AppTheme.elevation.level1.divider, this.colors());
+    }
+    return this.colors().transparent;
   }
 
   private interactive(): boolean {
@@ -85,16 +106,12 @@ export struct KitButton {
    */
   private elevationShadow(): ShadowOptions {
     if (this.variant !== KitButtonVariant.Elevated || !this.isEnabled) {
-      return {
-        radius: AppTheme.elevation.level0.radius,
-        color: AppTheme.elevation.level0.color,
-        offsetY: AppTheme.elevation.level0.offsetY
-      };
+      return AppTheme.levelShadow(AppTheme.elevation.level0);
     }
     const level = this.hovered && !this.pressed
       ? AppTheme.elevation.level2
       : AppTheme.elevation.level1;
-    return { radius: level.radius, color: level.color, offsetY: level.offsetY };
+    return AppTheme.levelShadow(level);
   }
 
   private pressIn(): void {
@@ -160,9 +177,7 @@ export struct KitButton {
     .constraintSize({ minWidth: this.fullWidth ? '100%' : 0 })
     .borderRadius(AppTheme.radius.full)
     .backgroundColor(this.container())
-    .border(this.showBorder()
-      ? { width: 1, color: this.colors().outline }
-      : { width: 0, color: this.colors().transparent })
+    .border({ width: this.frameBorderWidth(), color: this.frameBorderColor() })
     .shadow(this.elevationShadow())
     .overlay(this.pressLayer())
     .scale(this.pressed && this.interactive() ? { x: 0.98, y: 0.98 } : { x: 1, y: 1 })

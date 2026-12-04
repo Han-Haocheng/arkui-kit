@@ -229,6 +229,21 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 - **组件内 `curves.*` 直连 = 0**：曲线一律经 `AppTheme.easing(name)`；`AppTheme.motion.easing.*`（已解析 ICurve）保留为兼容入口，组件不再直接用。
 - **`disabled` 只做近似**：仍是整节点 `.opacity(state.disabledContent)`，不是鸿蒙的「容器色 12% + 内容 38%」分层合成，登记为已知差异（`docs/facts/token-capability-fields.md` §3）。
 
+### 2.12 层级的表达（#49：阴影 / 分割线 / 描边）
+
+无阴影风格没有 shadow 数值档，Z 轴由**材质 + 1vp 分割线**表达；本库能表达的是「不画阴影 + 画分割线」，材质合成本身由系统 `uiMaterial` 渲染、库侧表达不到（`docs/facts/harmony-immersive-constraints.md` §7）。
+
+| theme 入口 | md3 | harmony-next | 组件写法 |
+|---|---|---|---|
+| `AppTheme.levelShadow(level)` | 该档阴影几何 | `radius: 0` → 不画 | `.shadow(AppTheme.levelShadow(AppTheme.elevation.level2))` |
+| `AppTheme.levelDividerWidth(level)` | `0` → 不画 | `1`（vp） | `.border({ width: AppTheme.levelDividerWidth(level), color: … })` |
+| `AppTheme.dividerColorIn(divider, scheme)` | 角色名解析为当前明暗色 | 同左（`outlineVariant` = 官方 `comp_divider`） | `AppTheme.dividerColorIn(AppTheme.elevation.level2.divider, this.colors())` |
+| `AppTheme.strokeWidth` | 1vp 发丝线（md3 无 1vp 描边 token） | 取 `elevation.level1.divider.width`（1） | `.strokeWidth(AppTheme.strokeWidth)` / `.border({ width: AppTheme.strokeWidth, … })` |
+
+消费点：`KitButton`（elevated 的层级线 / outlined 描边）、`KitCard`（outlined 描边、elevated 层级线）、`KitMenu`、`KitSnackbar`、`KitTooltip`、`KitTopBar`、`KitDrawer`、`KitSideSheet`、`KitDivider`、`KitListItem`、`KitFormField`。组件里不再出现 `width: 1` 这类字面量；`md3` 的 `divider.width=0` 使这些 border 全部画不出来，视觉零变更。
+
+**门禁**：第 10 道 `scripts/check-component-purity.mjs` 把「组件目录不得出现风格判断」变成机械判定（`harmony-next` / `style()` / `AppTheme.style` / `styleId` / `curves.` / `fontFamily(` / `ImmersiveStyle.` / `uiMaterial` / `overlayMode` 命中即 FAIL，`theme/` 与 `tokens/` 白名单）。
+
 ---
 
 ## 3 Theme（light / dark，一处切换）

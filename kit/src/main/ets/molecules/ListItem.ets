@@ -114,7 +114,7 @@ export struct KitListItem {
 
       if (this.showDivider) {
         Divider()
-          .strokeWidth(1)
+          .strokeWidth(AppTheme.strokeWidth)
           .color(this.colors().outlineVariant)
           .margin({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg })
       }
