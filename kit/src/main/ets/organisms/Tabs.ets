@@ -1,19 +1,41 @@
 /**
- * KitTabs —— 标签页有机体：Tab 栏 + 内容切换（内容用 @BuilderParam 注入）。
+ * KitTabs —— 底部页签有机体：真 Tabs（页签栏在底部、可挂沉浸光感）+ 内容切换（内容用 @BuilderParam 注入）。
+ *
+ * 为什么内部换成真 Tabs：系统材质（沉浸光感）只认组件自身能力——底部页签必须在
+ * barPosition = BarPosition.End、vertical(false)、barOverlap(true) 三条件同时满足时设 barFloatingStyle，
+ * 材质才生效（官方原文：应用级 ENABLE 不会让底部页签默认出材质，必须显式设 barFloatingStyle）。
+ * 自绘 Tab 栏永远挂不上材质，故只换内部实现；对外 props（tabs / activeIndex / onTabChange / content）不变。
+ *
+ * 材质生效 = 三条件 AND：AppMaterial.supported() && AppMaterial.isEnabled() && material !== None。
+ * 任一不满足就整块回落 token 外观（surfaceContainer 实色背板 + 主色指示条），
+ * 不做「背板半透明、内容不透明」的中间态。
  *
  * 四态：normal / active / inactive / disabled（由调用方决定是否响应）。
  */
+import { uiMaterial } from '@kit.ArkUI';
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
 export struct KitTabs {
   @Prop tabs: string[] = [];
   @Prop activeIndex: number = 0;
+  /** 页签背板材质；默认 None = 纯 token 外观。只有 AppMaterial 生效时才会真正挂上材质。 */
+  @Prop material: MaterialRole = MaterialRole.None;
+  /**
+   * 盒子高度（vp）：真 Tabs 必须有界高度，旧的自绘 Column 是按内容自适应的。
+   * 默认 360 按「内容区 + 底部页签栏」估算，调用方可按需覆盖。
+   * 不叫 height：CustomComponent 已继承 height 属性方法，同名 @Prop 会编译报「不可赋值」。
+   */
+  @Prop boxHeight: number = 360;
   onTabChange: (index: number) => void = () => {};
   @BuilderParam content: () => void = this.emptyContent;
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+
+  /** 页签栏高度（vp）：内容区底部留出它，barOverlap 下最后一段内容才不会被页签盖住。 */
+  private barHeight: number = 64;
 
   @Builder
   emptyContent() {
@@ -23,31 +45,84 @@ export struct KitTabs {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
-  build() {
-    Column({ space: AppTheme.spacing.md }) {
-      Row({ space: AppTheme.spacing.xs }) {
-        ForEach(this.tabs, (label: string, index: number) => {
-          Column({ space: AppTheme.spacing.xs }) {
-            KitText({
-              content: label,
-              textScale: KitTextScale.LabelSmall,
-              tone: index === this.activeIndex ? KitTextTone.Primary : KitTextTone.OnSurfaceVariant
-            })
-            Row()
-              .width('100%')
-              .height(AppTheme.spacing.xs / 2)
-              .backgroundColor(index === this.activeIndex ? this.colors().primary : this.colors().transparent)
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Center)
-          .onClick(() => {
-            this.onTabChange(index);
-          })
-        }, (label: string) => label)
-      }
-      .width('100%')
-      this.content()
+  /**
+   * 材质是否真正生效：三条件 AND。
+   * 只有 true 才设 barFloatingStyle；false 一律走 token 外观，避免背板留半透明底。
+   */
+  private materialOn(): boolean {
+    return AppMaterial.supported() && AppMaterial.isEnabled() && this.material !== MaterialRole.None;
+  }
+
+  /** 悬浮页签样式：仅在材质生效时带 systemMaterial；否则返回 undefined = 不设该属性（回非悬浮外观）。 */
+  private floatingStyle(): FloatingTabBarStyle | undefined {
+    if (!this.materialOn()) {
+      return undefined;
+    }
+    const made: uiMaterial.ImmersiveMaterial | undefined = AppMaterial.resolveImmersive(this.material, false);
+    if (made === undefined) {
+      return undefined;
+    }
+    // 背板不做 interactive 形变：页签本身是点击目标，背板跟手形变会和滑动切页手势打架。
+    const style: FloatingTabBarStyle = {
+      systemMaterial: made
+    };
+    return style;
+  }
+
+  @Builder
+  tabBar(label: string, index: number) {
+    Column({ space: AppTheme.spacing.xs / 2 }) {
+      KitText({
+        content: label,
+        textScale: KitTextScale.LabelSmall,
+        tone: index === this.activeIndex ? KitTextTone.Primary : KitTextTone.OnSurfaceVariant
+      })
+      Row()
+        .width('100%')
+        .height(AppTheme.spacing.xs / 2)
+        .backgroundColor(index === this.activeIndex ? this.colors().primary : this.colors().transparent)
     }
     .width('100%')
+    .height('100%')
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  build() {
+    Tabs({ barPosition: BarPosition.End, index: this.activeIndex }) {
+      ForEach(this.tabs, (label: string, index: number) => {
+        TabContent() {
+          Column() {
+            if (index === this.activeIndex) {
+              this.content()
+            }
+          }
+          .width('100%')
+          .height('100%')
+          .alignItems(HorizontalAlign.Start)
+          .padding({
+            left: AppTheme.spacing.md,
+            right: AppTheme.spacing.md,
+            top: AppTheme.spacing.md,
+            bottom: this.barHeight
+          })
+        }
+        .tabBar(this.tabBar(label, index))
+      }, (label: string) => label)
+    }
+    .width('100%')
+    .height(this.boxHeight)
+    .barMode(BarMode.Fixed)
+    // 旧实现只能点切换、不能左右滑，交互口径保持一致。
+    .scrollable(false)
+    .vertical(false)
+    .barOverlap(true)
+    // 材质开：不设模糊、背景给透明值，避免遮挡材质（官方：悬浮材质下不要再设 barBackgroundColor / 模糊）。
+    // 材质关：用 token 实色背板，避免 barOverlap 露出内容形成半透明中间态。
+    .barBackgroundColor(this.materialOn() ? Color.Transparent : this.colors().surfaceContainer)
+    .barFloatingStyle(this.floatingStyle())
+    .onChange((index: number) => {
+      this.onTabChange(index);
+    })
   }
 }

@@ -4,8 +4,8 @@
  * 设置面板是 demo 唯一的主题/动效入口，状态都落在 AppStorage 的 demo.* key：
  *   demo.themeMode      Light / Dark / System（默认 System）——各页根的 KitTheme 消费，过渡由它负责
  *   demo.reduceMotion   减少动效（默认关）——只把 KitTheme 的 duration 置 0，不改 motion token
- *   demo.systemMaterial 系统材质（默认开）——demo 侧状态记录；正文材质不生效，删掉 Material 页后
- *                       demo 没有材质展示位，面板只显示 getMaterialInfo() 读数，不做假展示
+ *   demo.systemMaterial 沉浸光感（默认开）——落到 AppMaterial.setEnabled()；展示位是 Organisms 页的
+ *                       KitTabs 页签背板（真 Tabs + barFloatingStyle），面板同时显示 getMaterialInfo() 读数
  *   demo.scheme         色板（default / green / blue / orange，默认 default）——各页根的 KitTheme({ scheme })
  *                       消费它并负责过渡，与 demo.themeMode 正交
  *   （只读）风格        读数取 AppTheme.style，当前只有 md3；第二套风格未实现（spec TBD-8）
@@ -86,7 +86,10 @@ export struct DemoSettingsButton {
     } else if (state === uiMaterial.MaterialState.DISABLE) {
       name = 'DISABLE';
     }
-    return 'state=' + name + '  level=' + String(AppMaterial.level()) + '  supported=' + String(AppMaterial.supported());
+    const enabled: boolean = AppMaterial.isEnabled();
+    const tabsMaterial: boolean = AppMaterial.supported() && enabled;
+    return 'state=' + name + '  level=' + String(AppMaterial.level()) + '  supported=' + String(AppMaterial.supported()) +
+      '  enabled=' + String(enabled) + '  tabs=' + String(tabsMaterial);
   }
 
   @Builder
@@ -130,13 +133,13 @@ export struct DemoSettingsButton {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      // 3 系统材质：只做状态记录 + 真实读数（正文材质不生效，无展示位）
+      // 3 沉浸光感：本开关即 AppMaterial.setEnabled()（全局总开关，默认开）；展示位在 Organisms 页 KitTabs 页签背板
       Row() {
         Column({ space: AppTheme.spacing.xs }) {
           KitText({ content: '系统材质', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
           KitText({
             content: AppMaterial.supported()
-              ? '仅记录开关（正文材质不生效，删页后无材质展示位）'
+              ? '总开关：关掉后组件回落 token 外观；展示位 = Organisms 页 KitTabs 页签背板'
               : '设备不支持沉浸材质，开关置灰',
             textScale: KitTextScale.LabelSmall,
             tone: KitTextTone.OnSurfaceVariant
@@ -151,6 +154,8 @@ export struct DemoSettingsButton {
           .selectedColor(this.colors().primary)
           .onChange((isOn: boolean) => {
             this.systemMaterialOn = isOn;
+            // 真驱动组件：关掉后 AppMaterial.isEnabled() = false，所有组件回落 token 外观。
+            AppMaterial.setEnabled(isOn);
           })
       }
       .width('100%')

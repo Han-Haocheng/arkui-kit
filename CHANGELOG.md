@@ -4,6 +4,21 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
+## [Unreleased]
+
+### Added
+
+- **`KitTabs` 支持沉浸光感（#11）**：内部由自绘 Tab 栏换成真 `Tabs`
+  （`barPosition: BarPosition.End` / `vertical(false)` / `barOverlap(true)` + `barFloatingStyle.systemMaterial`，
+  官方原文：应用级 metadata ENABLE 不会让底部页签默认出材质，必须显式设 `barFloatingStyle`）。
+  新增 `@Prop material: MaterialRole = None` 与 `@Prop height: number = 360`，对外 props 契约不变。
+  - `AppMaterial` 新增应用级总开关 `setEnabled(on)` / `isEnabled()`（默认开）；`resolve()` 在总开关关闭时返回 `undefined`；
+    新增 `resolveImmersive()`（`barFloatingStyle.systemMaterial` 的字段类型是 `ImmersiveMaterial`，收不了 `Material.empty`）。
+  - 材质生效条件三条件 AND：`AppMaterial.supported() && AppMaterial.isEnabled() && material !== None`；
+    不满足时整块回落 token 外观（实色 `surfaceContainer` 背板 + 主色指示条），不出半透明中间态。
+  - `kit/Index.ets` 新增材质支持矩阵 `MATERIAL_SUPPORT`：`KitTabs` 登记五档；`KitBottomSheet` / `KitDialog` 登记空数组
+    （本批不承载，改真 `bindSheet` / 系统弹窗后再分批）。
+
 ## [0.4.0] - 2026-12-04
 
 ### Breaking

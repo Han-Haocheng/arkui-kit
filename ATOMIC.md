@@ -59,9 +59,12 @@ tokens/  ←  theme/  ←  atoms  ←  molecules  ←  organisms
 | `KitTopBar` | `kit/src/main/ets/organisms/TopBar.ets` | `title` / `showBack` / `backEnabled` / `elevated` / `busy` / `material` / `onBack` / `actions`(@BuilderParam) | normal / elevated / busy / disabled-back |
 | `KitCard` | `kit/src/main/ets/organisms/Card.ets` | `variant`(filled/elevated/outlined) / `isEnabled` / `selected` / `material` / `content`(@BuilderParam) / `onTap` | normal / pressed / disabled / selected |
 | `KitSectionList` | `kit/src/main/ets/organisms/SectionList.ets` | `sections`(`KitSection[]`) / `selected` / `onItemTap` | normal / 有选中 / 空分组 |
-| `KitTabs` | `kit/src/main/ets/organisms/Tabs.ets` | `tabs` / `activeIndex` / `content`(@BuilderParam) / `onTabChange` | normal / active / inactive |
+| `KitTabs` | `kit/src/main/ets/organisms/Tabs.ets` | `tabs` / `activeIndex` / `material`(沉浸光感，默认 None) / `boxHeight`(默认 360) / `content`(@BuilderParam) / `onTabChange` | normal / active / inactive / 材质生效 / 材质回落 |
 | `KitBottomSheet` | `kit/src/main/ets/organisms/BottomSheet.ets` | `visible` / `title` / `content`(@BuilderParam) / `onClose` | hidden / visible（面板挂 THICK 材质） |
 | `KitDialog` | `kit/src/main/ets/organisms/Dialog.ets` | `visible` / `title` / `message` / `confirmLabel` / `cancelLabel` / `onConfirm` / `onCancel` | hidden / visible / confirm / cancel |
+
+> 材质（沉浸光感）支持矩阵见 `kit/Index.ets` 的 `MATERIAL_SUPPORT`：本批只有 `KitTabs` 真承载；
+> 登记空数组 = 本批不承载，也**不提供**该 prop（不做存在却 no-op 的假 prop）。
 
 ## 4 波次计划
 

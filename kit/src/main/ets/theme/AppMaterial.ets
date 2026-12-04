@@ -5,6 +5,7 @@
  *   AppMaterial.supported(): boolean                      // 设备是否支持沉浸材质（false 时挂材质无效果）
  *   AppMaterial.level(): uiMaterial.MaterialLevel         // EXQUISITE(0) / GENTLE(1) / SMOOTH(2)
  *   AppMaterial.resolve(role, interactive): Material | undefined  // 不支持返回 undefined；None 返回 Material.empty
+ *   AppMaterial.setEnabled(on) / isEnabled(): boolean      // 应用级材质总开关（宿主可为省电/用户偏好整体关闭；默认开）
  *
  * 组件用法（不要直接在 build 里 new）：
  *   .systemMaterial(AppMaterial.resolve(this.material, true))
@@ -30,6 +31,11 @@ export class AppMaterial {
   private static materialCache: Map<string, uiMaterial.Material> = new Map<string, uiMaterial.Material>();
   private static supportedCache: boolean | undefined = undefined;
   private static levelCache: uiMaterial.MaterialLevel | undefined = undefined;
+  /**
+   * 应用级材质总开关。默认 true：组件能否出材质由各自的 material 决定（默认 None，即默认不出）。
+   * 宿主可为「省电 / 用户关掉透明效果 / 低算力设备」把它整体关掉，关掉后所有组件一律回落 token 外观。
+   */
+  private static enabled: boolean = true;
 
   /** 设备是否支持沉浸材质；结果缓存（系统能力在进程内不变）。 */
   static supported(): boolean {
@@ -40,6 +46,19 @@ export class AppMaterial {
     const probed = uiMaterial.isImmersiveMaterialSupported();
     AppMaterial.supportedCache = probed;
     return probed;
+  }
+
+  /**
+   * 应用级材质开关（不改系统 metadata，只改本库判定）。
+   * 关掉后 resolve()/resolveImmersive() 一律返回 undefined，组件回落 token 外观。
+   */
+  static setEnabled(on: boolean): void {
+    AppMaterial.enabled = on;
+  }
+
+  /** 应用级材质开关当前值；组件的生效条件之一是它（见各组件 materialOn()）。 */
+  static isEnabled(): boolean {
+    return AppMaterial.enabled;
   }
 
   /** 设备算力档位；供 demo/调试显示，UI 可据此隐藏高算力效果。 */
@@ -83,7 +102,7 @@ export class AppMaterial {
     if (role === MaterialRole.None) {
       return uiMaterial.Material.empty;
     }
-    if (!AppMaterial.supported()) {
+    if (!AppMaterial.supported() || !AppMaterial.isEnabled()) {
       return undefined;
     }
     const key = String(role) + (interactive ? ':i' : ':s');
@@ -106,6 +125,22 @@ export class AppMaterial {
     const made = new uiMaterial.ImmersiveMaterial(options);
     AppMaterial.materialCache.set(key, made);
     return made;
+  }
+
+  /**
+   * 同 resolve，但只返回 ImmersiveMaterial：barFloatingStyle.systemMaterial 的字段类型是
+   * ImmersiveMaterial（收不了 Material.empty），所以承载在 TabBar 背板上的调用方要用这个入口。
+   * 不生效（None / 设备不支持 / 总开关关）时返回 undefined。
+   */
+  static resolveImmersive(role: MaterialRole, interactive: boolean): uiMaterial.ImmersiveMaterial | undefined {
+    const made = AppMaterial.resolve(role, interactive);
+    if (made === undefined) {
+      return undefined;
+    }
+    if (made instanceof uiMaterial.ImmersiveMaterial) {
+      return made as uiMaterial.ImmersiveMaterial;
+    }
+    return undefined;
   }
 
   /** 主题/配置变化后如需要重建材质（本批未用，留给宿主）。 */
