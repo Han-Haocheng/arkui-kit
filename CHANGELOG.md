@@ -22,6 +22,13 @@
 
 ### Changed
 
+- **§4.10 Toast 判定并入 `KitSnackbar`（#90，Closes #90）**：spec 契约里唯一一条整组件 `planned`（`grep -rn KitToast kit/` = 0）收口——先判边界再动手，结论是**不该新增组件**。
+  - **边界判定（新增还是 superseded）**：§4.10 原契约（`KitToastController` + 覆盖层宿主 + `actionText` / `onAction`、`inverseSurface` 底 + `inverseOnSurface` 字、底部落位、`duration` 到时自动消失、容器不进焦点链）与 §4.17 `KitSnackbar` **逐条同构**，差别只在「有没有动作」这一**用法**；`KitSnackbar` 传 `actionLabel: ''` 就是纯轻提示。上游依据：Material 3 组件清单没有 Toast、只有 [Snackbar](https://m3.material.io/components/snackbar/overview)；Android 官方 [`Toast`](https://developer.android.com/reference/android/widget/Toast) 页也明写「Snackbars are preferred for brief messages while the app is in the foreground」。故 **superseded**，不为清掉一个 `planned` 硬造重复件。
+  - **spec 改法**：§4.10 改成 `superseded by KitSnackbar`——原契约到现用 props 的逐条映射表（`controller.show` → `show` + `message` + `duration`、`actionText`/`onAction` → `actionLabel`/`onAction`、`onDismiss` → `onHide`、宿主挂载位置、播报与焦点口径）+ 一段 `actionLabel: ''` 的用法；§0.1 删掉 `KitToast` 行并写明为何不登记；§1、§4 标题、§2 色/动效引用、§6.2 模式承载、§8 截图矩阵里的 Toast 一并归到 Snackbar。
+  - **门禁读数自己变了，判据没动**：第 15 道 spec 段 `components=33 fields=172 planned=1` → `components=32 fields=170 planned=0`，`check-variant-map.mjs` 一行未改。
+  - **变异实测**：删掉 §0.1 的 `KitSnackbar` 行 → 门禁 15 rc=1，点名「§0.1 未登记组件：KitSnackbar（§4 有契约行，登记表缺行）」；还原后 `PASS variants: rows=32 source=32` + `PASS spec: components=32 fields=170 planned=0 fail=0`。
+  - **范围**：只动 `docs/arkui-kit-spec.md`、`docs/ci.md`、`CHANGELOG.md`；`kit/` 源码、`docs/api`、`docs/variants.md` 均未改，**不 bump 版本**（仍 0.16.0，纯文档收口、无 API 变更）。
+
 - **第 15 道门禁对拍 spec §4 契约（#88，Closes #88）**：`docs/arkui-kit-spec.md` 的 §4 是此前唯一没有门禁守的契约，实测已漂移（§1 写 28 个组件而实际 32；§4.0 声明 `size` 档位而全仓 `@Prop size` = 0；§4.1 写 `text` / `disabled` / `onClick` 而源码是 `label` / `isEnabled` / `onTap`）。本笔把它变成可判的，**仍是 16 道**（扩展第 15 道，不新增第 17 道）。
   - **spec 加 §0.1 实现状态登记表**：33 行（32 个 `implemented` + `KitToast` 一行 `planned` 指向 #90），支持组件级与字段级登记；`planned` 缺 issue 即红。
   - **`scripts/check-variant-map.mjs` 加 spec 段**：解析 §4 各节的 `props` / `事件` 两行（§4.16–§4.20 是行表）与 `docs/api/kit-*.md` 的 props / slot / 事件（第 12 道保证它是源码的逐字节投影）对账——已实现必须集合相等，未落地必须在 §0.1 标 `planned` + issue；失败点名「组件、字段、哪一侧」；§0.1 与 §4 双向覆盖、同一组件两张表也红。
