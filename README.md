@@ -306,6 +306,61 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 > 5.7–5.10 是 #13 增补的四个输入控件（spec §4.16）。共性：状态层叠 `onSurface`@`AppTheme.state.*`（不给整节点改透明度）、热区 ≥ 48vp、事件只上报意图。
 
+### 5.11 KitSnackbar（`molecules/Snackbar.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `show` | boolean | false | 可见性（**@Prop 单向受控**，不是 @Link） |
+| `message` | ResourceStr | `''` | 正文（最多两行，超出省略） |
+| `actionLabel` | string | `''` | 动作按钮文案；空串不出按钮（不渲染假按钮） |
+| `duration` | number | 4000 | 自动消失毫秒数；**≤0 常驻** |
+| `onAction` | `() => void` | 空回调 | 动作按钮点击 |
+| `onHide` | `() => void` | 空回调 | 计时到点：只上报「该关了」，`show` 由调用方回写 |
+
+> 受控口径：`show` 用 @Prop 而非 @Link——H3 禁止组件持有跨页状态，组件不间接持有页面可见性。
+> 自绘而非系统 Toast：Toast 的时长、动作按钮、底部内缩都不可控，出不了 M3 的动作按钮形态。
+> 组件自带 Bottom 对齐的 Stack，宿主把它放进页面根 Stack 的最后一个子节点即贴底。
+
+### 5.12 KitTooltip（`molecules/Tooltip.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `text` | ResourceStr | `''` | 气泡文案 |
+| `placement` | KitTooltipPosition | Above | Above / Below 两档（不做任意像素定位；避开内置 `position` 属性同名） |
+| `duration` | number | 1500 | 显示后自动收起毫秒数；≤0 常驻 |
+| `holdDuration` | number | 500 | 触摸端长按判定毫秒数 |
+| `isEnabled` | boolean | true | 关闭后悬停 / 长按都不弹 |
+| `content` | `@BuilderParam` | 空 | 锚点内容（组件不自绘触发控件） |
+
+> 悬停进即显、出即收；触摸端长按后显、松手即收，不抢 `onClick`。只用 `TransitionEffect` + motion token 淡入，不引动画库。
+
+### 5.13 KitMenu（`molecules/Menu.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `show` | boolean | false | 显隐（受控） |
+| `items` | KitMenuItem[] | `[]` | `{ label, selected?, disabled?, divider? }`，纯数据 |
+| `anchorX` / `anchorY` | number | 0 / 0 | 锚点坐标（vp，相对宿主 Stack 原点），由调用方给 |
+| `minMenuWidth` | number | 0 | 0 = token 默认 160（`spacing.xxl × 5`）；避开内置 `minWidth` 属性同名 |
+| `onSelect` | `(index: number) => void` | 空回调 | 点选上报；`show` 由调用方置 false |
+
+> 选中态 = 叠一层 `onSurface`@`AppTheme.state.hover` 的状态层 + 前置 ✓（不引入第二套容器色）；分隔线用 `KitDivider`。
+> **不做路由 / 页面跳转 / 关闭策略**（spec §4.0 禁业务耦合）：锚点由调用方从 `onAreaChange` 取，`show` 由调用方关。
+
+### 5.14 KitChip（`molecules/Chip.ets`）
+
+| prop | 类型 | 默认 | 说明 |
+|---|---|---|---|
+| `label` | ResourceStr | `''` | 芯片文案 |
+| `variant` | KitChipVariant | Assist | Assist / Filter |
+| `selected` | boolean | false | **仅 filter 生效**（容器 secondaryContainer + 前置 ✓） |
+| `isEnabled` | boolean | true | 禁用态（`state.disabledContent`，不派发事件） |
+| `onTap` | `() => void` | 空回调 | assist 点击 |
+| `onToggle` | `(selected: boolean) => void` | 空回调 | filter 点击：上报「点击后的目标值」，回写由调用方完成 |
+
+> 5.11–5.14 是 #14 增补的四个反馈与菜单分子（spec §4.17）。共性：状态层叠 `onSurface`@`AppTheme.state.*`（不给整节点改透明度）、
+> 禁用取 `state.disabledContent`、热区 ≥ 48vp、事件只上报意图；chip 视觉高 32 但热区由外层 Row 撑到 48。
+
 ## 6 四态矩阵
 
 | 组件 | normal | pressed | disabled | 第四态 |
@@ -320,6 +375,10 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | KitCheckbox | 未勾 | 晕圈叠 state layer | `disabled:true`（0.38） | `indeterminate:true`（横杠） |
 | KitRadio | 未选 | 晕圈叠 state layer | `disabled:true`（0.38） | 选中（primary 内点） |
 | KitSlider | 默认位置 | 拖动（handle state layer） | `disabled:true`（0.38） | hover（handle 状态层） |
+| KitSnackbar | 隐藏（`show:false`） | 动作按钮按下 | `actionLabel:''`（不出按钮） | `show:true`（计时中 / `duration<=0` 常驻） |
+| KitTooltip | 隐藏 | 长按中（松手收） | `isEnabled:false`（悬停 / 长按都不弹） | 悬停显示 / `duration<=0` 常驻 |
+| KitMenu | 隐藏（`show:false`） | 项按压叠 state layer | 逐项 `disabled:true`（0.38） | 项选中（常驻 state layer + ✓） |
+| KitChip | 默认（assist 描边 / filter 未选） | 叠 state layer | `isEnabled:false`（0.38） | filter `selected:true`（secondaryContainer + ✓） |
 
 ## 7 动效与「减少动效」
 
@@ -357,7 +416,7 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 | ~~`.shadow()` 传自定义接口对象~~（已实测通过） | Card/TopBar | 按字段展开 `{radius,color,offsetY}` 后由 `ShadowOptions` 上下文推断，SDK 26 编译通过 |
 | ~~`@Builder` 内调用成员方法~~（已修复，真机验证） | demo/Loading | `this.toggleTheme()` 在 @Builder 里解析成 undefined → 点击 Dark 抛 TypeError；改为内联模块级调用，`Loading` 的 `this.rowWidth(index)` 改成字段数组下标 |
 | 主题切换后颜色不刷新 | 全部组件 + demo | 静态 `AppTheme.color` 不产生重建依赖；必须经 `this.colors()` 读 `@StorageProp` 版本号，@Builder 内改为参数传入或子组件承载（已真机验证：切 Dark 后页面变 #141218） |
-| prop 名与 ArkUI 内置属性同名 | 全部组件 | `enabled` 会被识别为 `(value:boolean)=>CommonAttribute`、`onClick` 与 `CustomComponent` 内置事件同名，实测直接编译失败；组件 prop 必须避开内置属性名（已改 `isEnabled` / `onItemTap`） |
+| prop 名与 ArkUI 内置属性同名 | 全部组件 | `enabled` 会被识别为 `(value:boolean)=>CommonAttribute`、`onClick` 与 `CustomComponent` 内置事件同名，实测直接编译失败；组件 prop 必须避开内置属性名（已改 `isEnabled` / `onItemTap`；#14 又踩到 `position`→`placement`、`minWidth`→`minMenuWidth`，私有方法 `outline()` 同样与内置 `.outline()` 撞名，改 `chipOutline()`） |
 | `animateTo` 的 `playMode` / `iterations` | Loading | API 12 均支持；若目标工程最低 API < 11，需退化为单次动画 |
 | `strokeDashArray` 数值数组 | Loading | `Circle` 形状属性；若某版本不支持，改为两个 `Path` 或纯 `LoadingProgress` |
 | `ConfigurationConstant` 与 `getConfigurationSync` | README 片段（宿主侧） | 需要 API 12；低版本用 `resourceManager.getConfiguration()`（异步）替代 |

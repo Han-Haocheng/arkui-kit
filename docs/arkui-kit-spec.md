@@ -26,7 +26,7 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 19 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 23 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
@@ -219,7 +219,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ---
 
-## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件）
+## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件 + #14 增补 4 个反馈与菜单 = 23 个）
 
 ### 4.0 统一约定
 
@@ -411,8 +411,27 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 `KitRadio` 取「受控单点」而非 `KitRadioGroup`：H3 禁止组件持有跨页状态，组语义由调用方把同一 `selectedValue` 传给组内各项组成；
 将来若需要组内方向键轮转，再单独加 `KitRadioGroup`（组只转发事件、仍不持状态）。
 
+### 4.17 反馈与菜单（#14 增补：Snackbar / Tooltip / Menu / Chip）
+
+| 名称 | 层 | props | 状态 |
+|---|---|---|---|
+| `KitSnackbar` | molecules | `show: boolean = false`（@Prop 单向受控）；`message: ResourceStr`；`actionLabel: string = ''`（空串不出动作按钮）；`duration: number = 4000`（ms，≤0 常驻）；`onAction()` / `onHide()` | hidden / shown（计时中或常驻）/ 动作按钮按下 / 无动作（actionLabel 为空） |
+| `KitTooltip` | molecules | `text: ResourceStr`；`placement: KitTooltipPosition = Above`（只 Above/Below 两档）；`duration: number = 1500`（≤0 常驻）；`holdDuration: number = 500`；`isEnabled: boolean = true`；`content: @BuilderParam`（锚点） | hidden / shown（悬停或长按）/ disabled（不弹） |
+| `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[]`（`label` + `selected?` / `disabled?` / `divider?`）；`anchorX: number = 0`；`anchorY: number = 0`；`minMenuWidth: number = 0`（0 = token 默认 160）；`onSelect(index)` | normal / hover（状态层）/ pressed（状态层）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
+| `KitChip` | molecules | `label: ResourceStr`；`variant: KitChipVariant = Assist`（Assist / Filter）；`selected: boolean = false`（仅 filter 生效）；`isEnabled: boolean = true`；`onTap()` / `onToggle(selected)` | normal / hover / pressed（状态层）/ disabled / selected（filter：secondaryContainer + ✓） |
+
+四者的共性口径：hover / pressed 一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
+禁用态取 `state.disabledContent`；热区一律 ≥ `size.touch.min`(48vp)（§4.0 可访问性①）；事件只上报意图（H3）。
+
+- `KitSnackbar` 用 `@Prop show` 而非 `@Link`：H3 禁止组件持有跨页状态，自动消失只上报 `onHide`，由调用方回写；
+  底部位移、动作按钮、时长都自绘（系统 Toast 三样都不可控），因此不走系统 Toast。
+- `KitTooltip` 位置只有 Above / Below 两档（H4：不给任意像素定位），碰撞检测与跟手位移不做；文案走 `ResourceStr`，不自带动画库。
+- `KitMenu` 只做「锚点落位 + 列表 + 选中态」，`anchorX/anchorY` 由调用方给；不实现路由、不实现页面跳转、不内置关闭策略
+  （点选只上报 `onSelect`，`show` 由调用方置 false）；分隔线画 `KitDivider`，不另造线。
+- `KitChip` `selected` 只对 filter 生效，assist 传了也不生效（不给「存在却无效」的假态）。
+
 > 组件数：**15**（Button / Card / ListItem / Dialog / BottomSheet / Tabs / SearchBar / EmptyState / Loading / Toast / Badge / Switch / Slider / Segmented / TopBar）；
-> #13 增补的 4 个输入控件见 §4.16，契约组件合计 **19** 个。
+> #13 增补的 4 个输入控件见 §4.16，#14 增补的 4 个反馈与菜单见 §4.17，契约组件合计 **23** 个。
 
 ---
 
