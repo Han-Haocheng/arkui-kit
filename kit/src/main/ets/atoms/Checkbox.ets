@@ -51,7 +51,7 @@ export struct KitCheckbox {
     return this.checked || this.indeterminate;
   }
 
-  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 按 overlayMode 分发）。 */
+  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 由 theme 分发）。 */
   private layerRole(): KitStateRole {
     return this.pressed ? 'pressed' : 'hover';
   }

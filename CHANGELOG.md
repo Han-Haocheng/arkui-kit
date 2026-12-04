@@ -8,6 +8,14 @@
 
 ### Added
 
+- **阴影→材质分层 + 分割线 token 化 + 组件纯度门禁（#49，0.11.0 内追加，Closes #32）**：把「无阴影风格用分割线表达层级」接进组件，并把「组件目录不得按风格分支」变成第 10 道门禁。
+  - theme 新增 `AppTheme.strokeWidth`（控件描边线宽：风格有 1vp 分割线就取它，md3 回落 1vp 发丝线）、`levelDividerWidth(level)`、`dividerColorIn(divider, scheme)`、`levelShadow(level)`。
+  - 组件消费点：`KitButton`（elevated 层级线 / outlined 描边）、`KitCard`（outlined 描边、elevated 层级线）、`KitMenu`、`KitSnackbar`、`KitTooltip`、`KitTopBar`、`KitDrawer`、`KitSideSheet`、`KitDivider`、`KitListItem`、`KitFormField`；`Card.ets` 的 `width: 1` 等字面量全部收进 theme。
+    md3 的 `elevation.*.divider.width = 0` 使这些 border 一律画不出来——**md3 视觉零变更**；harmony-next 下层级线为 1vp `outlineVariant`（= 官方 `comp_divider`）。
+  - **新增第 10 道门禁 `scripts/check-component-purity.mjs`**：组件目录命中 `harmony-next` / `style()` / `AppTheme.style` / `styleId` / `curves.` / `fontFamily(` / `ImmersiveStyle.` / `uiMaterial` / `overlayMode` 即 FAIL（`theme/` 与 `tokens/` 白名单），并给出 `文件:行号`；接进 `scripts/build.sh` 与 `.github/workflows/ci.yml`（step 重排为 `gate N/10`）。
+  - `KitBottomSheet` / `KitTabs` 删掉直连 `uiMaterial` 的 import 与类型标注，改走 `AppMaterial` 门面（`resolve` / `resolveImmersive` 的返回类型由门面给）。
+  - **材质合成仍由系统 `uiMaterial` 渲染，本库表达不到**：事实页 `docs/facts/harmony-immersive-constraints.md` §7 登记；分割线宽度按 vp（非物理 1px）的偏差登记在 `docs/facts/token-capability-fields.md` §4。
+  - 文档：spec 新增 §2.12；`docs/ci.md` 门禁清单 9 → 10 道并补 gate 10 说明。
 - **状态层 alpha + 弹性曲线按 token 消费（#48，0.10.0 → 0.11.0）**：`state.overlayMode` 与 `motion.easing` 的分支只在 theme 里判一次，组件只说「哪一档 / 哪条曲线」。
   - theme 新增 `AppTheme.stateLayerColor(role, base)` / `AppTheme.stateLayerOpacity(role, active)`：`overlayMode='opacity'`（md3）**原样回传基色与旧透明度**——
     md3 下属性值与 0.10.0 逐字相同（这就是「未设新字段即走旧分支」的零变更保证）；`'alpha'`（harmony-next）改用 `state.<role>Color`（自带 alpha 的 ARGB）叠色，透明度 1/0。

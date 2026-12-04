@@ -28,6 +28,28 @@ export struct KitTopBar {
   emptyActions() {
   }
 
+  /** #49：elevated 时用该档分割线表达层级（md3 divider.width=0 不画），阴影同档由 theme 给。 */
+  private barBorderWidth(): number {
+    return this.elevated ? AppTheme.levelDividerWidth(AppTheme.elevation.level2) : 0;
+  }
+
+  private barBorderColor(): string {
+    return this.elevated
+      ? AppTheme.dividerColorIn(AppTheme.elevation.level2.divider, this.colors())
+      : this.colors().transparent;
+  }
+
+  private barShadow(): ShadowOptions {
+    if (this.elevated) {
+      return AppTheme.levelShadow(AppTheme.elevation.level2);
+    }
+    return {
+      radius: AppTheme.elevation.level1.radius,
+      color: this.colors().transparent,
+      offsetY: AppTheme.elevation.level1.offsetY
+    };
+  }
+
   build() {
     Column() {
       Row({ space: AppTheme.spacing.md }) {
@@ -71,17 +93,8 @@ export struct KitTopBar {
       .alignItems(VerticalAlign.Center)
       .padding({ left: AppTheme.spacing.xs, right: AppTheme.spacing.lg })
       .backgroundColor(this.colors().surface)
-      .shadow(this.elevated
-        ? {
-          radius: AppTheme.elevation.level2.radius,
-          color: AppTheme.elevation.level2.color,
-          offsetY: AppTheme.elevation.level2.offsetY
-        }
-        : {
-          radius: AppTheme.elevation.level1.radius,
-          color: this.colors().transparent,
-          offsetY: AppTheme.elevation.level1.offsetY
-        })
+      .border({ width: this.barBorderWidth(), color: this.barBorderColor() })
+      .shadow(this.barShadow())
     }
     .width('100%')
   }

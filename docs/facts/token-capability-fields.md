@@ -74,7 +74,15 @@ fetched: 2026-12-05
 | 禁用态 | 官方语义色表给 `interactive_*` 三档，**未给禁用叠色**；MD3 侧是 disabled container 12% / content 38% 两档 | 仍是**整节点** `.opacity(state.disabledContent)`（0.38），不叠 `disabledContainer` 的分层合成 | `disabled` 的容器比 MD3 口径更淡：只做近似，不用 12% 容器层去乘宿主底色；组件里不出现 0.12/0.38 字面量 |
 | spring 曲线 | 官方动效属性表 Elastic 档 Response 0.555 / DampingFraction 0.53（`animation-attributes-0000001797117229`） | `AppTheme.easing(name)` 用 `curves.springMotion(0.555, 0.53)` 还原 `ICurve`，10 条曲线共用这一组参数 | 其余加速/减速曲线官方「无法判定」，不按曲线名给不同弹簧 |
 
-## 4 复核命令与期望
+## 4 层级的表达（#49 落地）
+
+| 项 | 官方口径 | 本仓现状 | 影响 / 取舍 |
+|---|---|---|---|
+| 阴影→层级 | 鸿蒙不用阴影表达 Z 轴，用**材质 + 1px 分割线 + 背景分层**（`immersivelight-0000002612101053`）；无公开 shadow 数值档 | `elevation.*.radius = 0`（不画阴影），层级改由 `elevation.levelN.divider`（1vp、`outlineVariant` = 官方 `comp_divider`）表达；组件统一走 `AppTheme.levelShadow` / `levelDividerWidth` / `dividerColorIn` | **材质合成本身由系统 `uiMaterial` 渲染，本库表达不到**（见 `docs/facts/harmony-immersive-constraints.md` §7）；本库只能做到「无阴影 + 1vp 线」+ 系统材质自动生效 |
+| 分割线宽度 | 官方为物理 1px（`1px`，高密度屏需 `px2vp(1)` 换算） | token 里存 `width: 1`（**vp**），与既有 `size.stroke = 1vp` 同口径；按 vp 画，高密度屏上比物理 1px 略粗 | 偏差登记在此：没有改成 `px2vp(1)`，因为 token 层是整数 vp 口径、且改宽度会牵动全部层级线；后续若要求严格 1px 再单独立项 |
+| md3 描边 | MD3 的 outlined 容器是 1dp 描边（`_md-comp-*.scss` 的 `outline`） | `AppTheme.strokeWidth` 统一给控件描边：md3 无 1vp 描边 token（elevation divider 恒 0），回落 1vp 发丝线；harmony-next 取 `elevation.level1.divider.width` | 两侧都是 1vp，视觉等价；组件里不再出现 `width: 1` 字面量 |
+
+## 5 复核命令与期望
 
 ```bash
 node scripts/check-kit-tokens.mjs                     # 期望 PASS，且打出 key-set 一致：基准=md3 keys=... 两风格 ✓

@@ -14,7 +14,6 @@
  *
  * 四态：normal / active / inactive / disabled（由调用方决定是否响应）。
  */
-import { uiMaterial } from '@kit.ArkUI';
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
@@ -63,7 +62,7 @@ export struct KitTabs {
     if (!this.materialOn()) {
       return undefined;
     }
-    const made: uiMaterial.ImmersiveMaterial | undefined = AppMaterial.resolveImmersive(KIT_TABS_MATERIAL_ROLE, false);
+    const made = AppMaterial.resolveImmersive(KIT_TABS_MATERIAL_ROLE, false);
     if (made === undefined) {
       return undefined;
     }

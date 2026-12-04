@@ -79,6 +79,43 @@ export struct KitCard {
       .hitTestBehavior(HitTestMode.None)
   }
 
+  /**
+   * #49：描边。outlined = 控件描边（线宽取 AppTheme.strokeWidth，不再写 `width: 1`）；
+   * elevated = 该档分割线（md3 divider.width=0 不画；无阴影风格用它代替阴影表达层级）；filled 不描边。
+   * 命名避开 ArkUI 内置属性方法：`borderWidth` / `borderColor` 是 CustomComponent 的属性方法，同名会编译报「不可赋值」。
+   */
+  private frameBorderWidth(): number {
+    if (this.variant === KitCardVariant.Outlined) {
+      return AppTheme.strokeWidth;
+    }
+    if (this.variant === KitCardVariant.Elevated) {
+      return AppTheme.levelDividerWidth(AppTheme.elevation.level2);
+    }
+    return 0;
+  }
+
+  private frameBorderColor(): string {
+    if (this.variant === KitCardVariant.Outlined) {
+      return this.colors().outlineVariant;
+    }
+    if (this.variant === KitCardVariant.Elevated) {
+      return AppTheme.dividerColorIn(AppTheme.elevation.level2.divider, this.colors());
+    }
+    return this.colors().transparent;
+  }
+
+  /** #49：阴影走 theme 的该档取值；无阴影风格 radius=0，层级由上面的分割线表达。 */
+  private cardShadow(): ShadowOptions {
+    if (this.variant === KitCardVariant.Elevated) {
+      return AppTheme.levelShadow(AppTheme.elevation.level2);
+    }
+    return {
+      radius: AppTheme.elevation.level1.radius,
+      color: this.colors().transparent,
+      offsetY: AppTheme.elevation.level1.offsetY
+    };
+  }
+
   build() {
     Column() {
       this.content()
@@ -88,20 +125,8 @@ export struct KitCard {
     .padding(AppTheme.spacing.lg)
     .borderRadius(AppTheme.radius.lg)
     .backgroundColor(this.container())
-    .border(this.variant === KitCardVariant.Outlined
-      ? { width: 1, color: this.colors().outlineVariant }
-      : { width: 0, color: this.colors().transparent })
-    .shadow(this.variant === KitCardVariant.Elevated
-      ? {
-        radius: AppTheme.elevation.level2.radius,
-        color: AppTheme.elevation.level2.color,
-        offsetY: AppTheme.elevation.level2.offsetY
-      }
-      : {
-        radius: AppTheme.elevation.level1.radius,
-        color: this.colors().transparent,
-        offsetY: AppTheme.elevation.level1.offsetY
-      })
+    .border({ width: this.frameBorderWidth(), color: this.frameBorderColor() })
+    .shadow(this.cardShadow())
     .overlay(this.pressLayer())
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })

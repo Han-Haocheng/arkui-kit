@@ -39,7 +39,7 @@ export struct KitFormField {
         .backgroundColor(this.colors().surfaceContainerHigh)
         .borderRadius(AppTheme.radius.md)
         .border(this.error !== ''
-          ? { width: 1, color: this.colors().error }
+          ? { width: AppTheme.strokeWidth, color: this.colors().error }
           : { width: 0, color: this.colors().transparent })
         .enabled(this.isEnabled)
         .onChange((next: string) => {

@@ -446,6 +446,13 @@ export type KitStateRole = 'hover' | 'focus' | 'pressed' | 'dragged';
 const STATE_LAYER_OFF: number = 0;
 
 /**
+ * #49：发丝线宽（vp）。1vp 见方是**控件描边**的物理档：md3 的 elevation 只用阴影表达高度、
+ * divider 恒 0，token 里没有「1vp 描边」这一项（见 docs/facts/token-capability-fields.md §2.4），
+ * 故 md3 回落到这里；harmony-next 有 1vp 分割线，优先取 token（AppTheme.strokeWidth）。
+ */
+const HAIRLINE_VP: number = 1;
+
+/**
  * 交互透明度令牌（直接喂 `.opacity()`）：spec §8.3 K4 规定组件里不许出现 opacity 字面量，
  * 遮罩与禁用/按压态一律取 AppTheme.state.*。数值沿用 v0.2.0 组件内既有字面量，视觉零变更。
  */
@@ -1000,6 +1007,45 @@ export class AppTheme {
     if (name === 'standardAccelerate') { return AppTheme.resolveEasing(table.standardAccelerate); }
     if (name === 'standardDecelerate') { return AppTheme.resolveEasing(table.standardDecelerate); }
     return AppTheme.resolveEasing(table.standard);
+  }
+
+  /**
+   * #49：控件描边线宽（vp）。风格定义了 1vp 分割线（elevation divider.width>0，如 harmony-next）就用它，
+   * 否则回落到发丝线（md3：elevation 只用阴影，divider 恒 0）。组件里因此不再出现 `width: 1` 字面量。
+   */
+  static get strokeWidth(): number {
+    const w: number = AppTheme.elevation.level1.divider.width;
+    return w > 0 ? w : HAIRLINE_VP;
+  }
+
+  /** #49：该档的分割线宽（0 = 不画；无阴影风格用它代替阴影表达层级）。 */
+  static levelDividerWidth(level: KitElevationLevel): number {
+    return level.divider.width;
+  }
+
+  /**
+   * #49：该档分割线的颜色。elevation 段不分明暗，token 只存角色名，色按传入的色表现算——
+   * 组件传 `this.colors()`（读过 @StorageProp('md3.revision')）才能在切明暗时重建。
+   */
+  static dividerColorIn(divider: KitDividerToken, scheme: KitColorScheme): string {
+    if (divider.color === '' || divider.color.charAt(0) === '#') {
+      return divider.color;
+    }
+    if (divider.color === 'outlineVariant') {
+      return scheme.outlineVariant;
+    }
+    if (divider.color === 'outline') {
+      return scheme.outline;
+    }
+    if (divider.color === 'onSurface') {
+      return scheme.onSurface;
+    }
+    return divider.color;
+  }
+
+  /** #49：该档的阴影。radius=0 的无阴影风格画不出投影，层级改由 levelN.divider 表达。 */
+  static levelShadow(level: KitElevationLevel): ShadowOptions {
+    return { radius: level.radius, color: level.color, offsetY: level.offsetY };
   }
 
   /**
