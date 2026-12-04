@@ -3,7 +3,9 @@
  * check-pr-hygiene.mjs —— PR 卫生门禁：关联 issue、分支命名、提交信息（conventional commit）。
  *
  * 三种模式（按环境自动选，不靠参数）：
- *   - pull_request（GITHUB_EVENT_NAME=pull_request）：PR body 必须含 Closes #N 或 Refs #N；
+ *   - pull_request（GITHUB_EVENT_NAME=pull_request）：PR body 必须含 issue 关联——GitHub 官方关闭关键词
+ *     （close/closes/closed、fix/fixes/fixed、resolve/resolves/resolved，大小写不敏感、关键词后允许冒号与标点）
+ *     后跟 #N，或本仓沿用的 Refs #N；没有关键词的裸 #87 不算关联（#98）；
  *     分支名（head.ref）必须匹配 ^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$；
  *     PR 标题必须匹配 conventional commit（squash 后 main 上的提交信息就是 PR 标题）。
  *   - push（GITHUB_EVENT_NAME=push）：逐条校验 event.commits 的首行；分支名同样校验，
@@ -29,7 +31,10 @@ const COMMIT_RE = /^(feat|fix|refactor|docs|ci|chore|perf|test)(\(.+\))?!?: .+/;
 const BREAKING_RE = /^(feat|fix|refactor|docs|ci|chore|perf|test)(\(.+\))?!: .+/;
 // 双向下标之二：CHANGELOG 的 ### Breaking 段标题（下一个一到四级标题即结束该段）。
 const BREAKING_HEADING_RE = /^###\s+Breaking(\s|$)/;
-const ISSUE_RE = /(?:^|\s)(?:Closes|Refs)\s+#\d+/;
+// issue 关联（#98）：对齐 GitHub 官方关闭关键词——close/closes/closed、fix/fixes/fixed、
+// resolve/resolves/resolved，大小写不敏感；关键词后允许冒号与前后标点（`关掉了，Closes: #87。` 也算）。
+// 判据不放宽成「任意 #N 即关联」：`无关文本 #87` 没有关键词，仍然不算关联。
+const ISSUE_RE = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\b[\s:：,，、;；]*#\d+/i;
 const PROTECTED = new Set(['main', 'master']);
 
 function git(args) {
@@ -162,7 +167,8 @@ try {
     const body = pr.body || '';
     const title = pr.title || '';
     addCheck('issue-link', ISSUE_RE.test(body),
-      'PR body 必须含 Closes #N 或 Refs #N（关联 issue，合并后自动关闭）');
+      'PR body 必须含关闭关键词 + #N（close/closes/closed、fix/fixes/fixed、resolve/resolves/resolved，'
+      + '大小写不敏感、允许冒号）或 Refs #N——合并后自动关闭所关联的 issue；没有关键词的裸 #N 不算关联');
     checkBranch();
     checkCommits([title], 'commits');
     addCheck('breaking-bang', true,
