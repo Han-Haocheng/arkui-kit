@@ -8,6 +8,15 @@
 
 ### Added
 
+- **状态层 alpha + 弹性曲线按 token 消费（#48，0.10.0 → 0.11.0）**：`state.overlayMode` 与 `motion.easing` 的分支只在 theme 里判一次，组件只说「哪一档 / 哪条曲线」。
+  - theme 新增 `AppTheme.stateLayerColor(role, base)` / `AppTheme.stateLayerOpacity(role, active)`：`overlayMode='opacity'`（md3）**原样回传基色与旧透明度**——
+    md3 下属性值与 0.10.0 逐字相同（这就是「未设新字段即走旧分支」的零变更保证）；`'alpha'`（harmony-next）改用 `state.<role>Color`（自带 alpha 的 ARGB）叠色，透明度 1/0。
+  - 组件侧 `curve:` 一律改走 `AppTheme.easing(name)`（组件内 `curves.*` 直连 = 0），spring 由 theme 用 `curves.springMotion(response, dampingFraction)` 构造；
+    涉及 `KitButton` / `KitCard` / `KitCheckbox` / `KitRadio` / `KitSwitch` / `KitSlider` / `KitChip` / `KitListItem` / `KitMenu` / `KitSnackbar` / `KitDrawer` / `KitSideSheet` / `KitProgress` / `KitNavigationBar` / `KitNavigationRail`。
+  - 状态层消费点全部改为 `AppTheme.stateLayer*`（含 `KitMenu` 的 pressed > hover > selected 三档）；`disabled` 仍为整节点 `.opacity(state.disabledContent)`，
+    **只做近似**（不是鸿蒙的容器/内容分层），登记在 `docs/facts/token-capability-fields.md` §3。
+  - **门禁加固**：`scripts/check-kit-tokens.mjs` 增加状态叠法静态不变式——`opacity` 风格四档叠色必须为空、`alpha` 风格四档必须非空、**默认风格必须 `opacity`**。
+  - 文档：spec 新增 §2.11 并同步 §2.8；事实页新增 §3 已知差异。API 兼容新增（只加 theme 静态方法）——按 0.x minor 走 0.11.0。
 - **五组能力字段 schema：字体族 / spring 曲线 / 状态叠色 / 分割线（#47，0.9.0 → 0.10.0）**：把 issue #32 裁决里「token 表达不了」的四类差异做成**通用 token 字段**，
   两套风格同键集，组件在 #48 / #49 才消费（本笔 `kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动）。
   - `typography.<role>.fontFamily`（15 档）：两套风格均 `""`——组件不调用 `fontFamily` 即走系统默认（鸿蒙默认已是 HarmonyOS Sans）；

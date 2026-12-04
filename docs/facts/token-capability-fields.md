@@ -66,7 +66,15 @@ fetched: 2026-12-05
 所以 token 只存**颜色角色名** `outlineVariant`：`elevation` 段不分明暗，实际色由 `AppTheme.dividerColor()`
 按当前明暗现算。
 
-## 3 复核命令与期望
+## 3 消费后的已知差异（#48 落地）
+
+| 项 | 官方口径 | 本仓现状 | 影响 |
+|---|---|---|---|
+| 状态层叠法 | 鸿蒙给的是 `interactive_hover #0C000000` / `interactive_pressed #19000000` 这类**带 alpha 的色叠加**；`interactive_focus` 是实色 `#0A59F7`（见 §2.3） | `overlayMode='alpha'` 时按 `AppTheme.stateLayerColor()` 取 token 叠色、`stateLayerOpacity()` 回 1/0；`md3` 仍走「色 × opacity」旧路径 | 焦点层 = `focusColor` 与 `state.focus`(0.098) 组合是**本仓口径**，官方 `interactive_focus` 本身不是半透明叠加（非权威） |
+| 禁用态 | 官方语义色表给 `interactive_*` 三档，**未给禁用叠色**；MD3 侧是 disabled container 12% / content 38% 两档 | 仍是**整节点** `.opacity(state.disabledContent)`（0.38），不叠 `disabledContainer` 的分层合成 | `disabled` 的容器比 MD3 口径更淡：只做近似，不用 12% 容器层去乘宿主底色；组件里不出现 0.12/0.38 字面量 |
+| spring 曲线 | 官方动效属性表 Elastic 档 Response 0.555 / DampingFraction 0.53（`animation-attributes-0000001797117229`） | `AppTheme.easing(name)` 用 `curves.springMotion(0.555, 0.53)` 还原 `ICurve`，10 条曲线共用这一组参数 | 其余加速/减速曲线官方「无法判定」，不按曲线名给不同弹簧 |
+
+## 4 复核命令与期望
 
 ```bash
 node scripts/check-kit-tokens.mjs                     # 期望 PASS，且打出 key-set 一致：基准=md3 keys=... 两风格 ✓

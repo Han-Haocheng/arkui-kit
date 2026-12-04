@@ -53,7 +53,7 @@ export struct KitDrawer {
   private panelTransition(): TransitionEffect {
     const param: AnimateParam = {
       duration: AppTheme.motionDuration(AppTheme.motion.duration.medium1),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     };
     if (this.isModal) {
       return TransitionEffect.OPACITY.animation(param).combine(TransitionEffect.translate({
@@ -112,7 +112,7 @@ export struct KitDrawer {
             .opacity(AppTheme.state.scrimSheet)
             .transition(TransitionEffect.OPACITY.animation({
               duration: AppTheme.motionDuration(AppTheme.motion.duration.medium1),
-              curve: AppTheme.motion.easing.standard
+              curve: AppTheme.easing('standard')
             }))
             .onClick(() => {
               this.onClose();

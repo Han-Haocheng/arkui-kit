@@ -78,6 +78,8 @@ export {
   KitState,
   // #47 能力字段：状态叠法 / 分割线 / spring easing（组件在 #48 / #49 消费）
   KitStateOverlayMode,
+  // #48：状态层档位（组件只说档位，叠法由 theme 按 overlayMode 分发）
+  KitStateRole,
   KitDividerToken,
   KitElevationLevel,
   KitSpringSpec,

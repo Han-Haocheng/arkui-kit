@@ -8,7 +8,7 @@
  * 热区：整条高 48（size.touch.min），轨道视觉高 4，滑块 24。
  * 几何：全部由 spacing 组合（轨道 4 / 滑块 24 / 热区 48），本文件无字面色值、无裸 opacity。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
 
 @Component
 export struct KitSlider {
@@ -77,14 +77,22 @@ export struct KitSlider {
     return (this.ratio() * 100) + '%';
   }
 
+  /** 叠哪一档：拖拽 = pressed，hover = hover（#48 起叠法由 theme 按 overlayMode 分发）。 */
+  private layerRole(): KitStateRole {
+    return this.dragging ? 'pressed' : 'hover';
+  }
+
+  private layerColor(): string {
+    return AppTheme.stateLayerColor(this.layerRole(), this.colors().onSurface);
+  }
+
   private layerOpacity(): number {
     if (this.disabled) {
       return 0;
     }
-    if (this.dragging) {
-      return AppTheme.state.pressed;
-    }
-    return this.hovered ? AppTheme.state.hover : 0;
+    return this.dragging
+      ? AppTheme.stateLayerOpacity('pressed', true)
+      : AppTheme.stateLayerOpacity('hover', this.hovered);
   }
 
   private clampX(x: number, size: number): number {
@@ -149,7 +157,7 @@ export struct KitSlider {
       Circle()
         .width(this.touchMin())
         .height(this.touchMin())
-        .fill(this.colors().onSurface)
+        .fill(this.layerColor())
         .opacity(this.layerOpacity())
         .position({ x: this.ringX(), y: 0 })
         .hitTestBehavior(HitTestMode.None)

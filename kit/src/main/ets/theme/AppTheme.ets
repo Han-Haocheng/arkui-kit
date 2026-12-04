@@ -437,6 +437,15 @@ export type Md3Motion = KitMotion;
 export type KitStateOverlayMode = 'opacity' | 'alpha';
 
 /**
+ * 状态层档位（#48）：组件只说「叠哪一档」，怎么叠由 theme 按 state.overlayMode 决定——
+ * 组件里不出现风格判断，也不直接读 overlayMode。
+ */
+export type KitStateRole = 'hover' | 'focus' | 'pressed' | 'dragged';
+
+/** 状态层「未激活」的透明度：两种叠法下都是 0（不可见）。 */
+const STATE_LAYER_OFF: number = 0;
+
+/**
  * 交互透明度令牌（直接喂 `.opacity()`）：spec §8.3 K4 规定组件里不许出现 opacity 字面量，
  * 遮罩与禁用/按压态一律取 AppTheme.state.*。数值沿用 v0.2.0 组件内既有字面量，视觉零变更。
  */
@@ -919,6 +928,54 @@ export class AppTheme {
   /** 交互透明度（遮罩 / 禁用 / 按压）：组件里唯一允许喂 `.opacity()` 的来源（spec §8.3 K4）。 */
   static get state(): KitState {
     return AppTheme.style === 'md3' ? STATE : HARMONY_NEXT_STATE;
+  }
+
+  /**
+   * #48 状态层叠色。两种叠法二选一，判断只在 theme 里做一次：
+   *   - overlayMode='opacity'（md3 老路径）：原样返回调用方给的基色 base，由 `.opacity()` 乘出 alpha，
+   *     视觉与 v0.9.0 逐像素一致（这就是「未设新字段即走旧分支」的零变更保证）；
+   *   - overlayMode='alpha'（harmony-next）：返回 token 的 `state.<role>Color`（自带 alpha 的 ARGB），
+   *     基色不参与计算——鸿蒙是「色叠加」而不是「色 × 节点透明度」。
+   */
+  static stateLayerColor(role: KitStateRole, base: string): string {
+    const st: KitState = AppTheme.state;
+    if (st.overlayMode !== 'alpha') {
+      return base;
+    }
+    if (role === 'hover') {
+      return st.hoverColor;
+    }
+    if (role === 'focus') {
+      return st.focusColor;
+    }
+    if (role === 'dragged') {
+      return st.draggedColor;
+    }
+    return st.pressedColor;
+  }
+
+  /**
+   * #48 状态层透明度。'opacity' → 该档透明度（未激活 0）；'alpha' → 激活即 1（alpha 已在颜色里）、未激活 0。
+   * 两种叠法都只动状态层这一层，不给宿主节点改透明度（spec §8.3 K4）；disabled 仍是整节点近似，见事实页。
+   */
+  static stateLayerOpacity(role: KitStateRole, active: boolean): number {
+    const st: KitState = AppTheme.state;
+    if (st.overlayMode === 'alpha') {
+      return active ? 1 : STATE_LAYER_OFF;
+    }
+    if (!active) {
+      return STATE_LAYER_OFF;
+    }
+    if (role === 'hover') {
+      return st.hover;
+    }
+    if (role === 'focus') {
+      return st.focus;
+    }
+    if (role === 'dragged') {
+      return st.dragged;
+    }
+    return st.pressed;
   }
 
   /** motion.easing 的 token 原值（#47）：md3 = cubic-bezier 字符串，harmony-next = spring 对象。 */

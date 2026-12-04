@@ -9,7 +9,7 @@
  * 热区：外层 Row 最小高 size.touch.min(48vp)，chip 视觉高 32（spacing.xxl）可小于热区（spec §4.0 ①）。
  * 几何：全部由 spacing / radius 组合，本文件无字面色值、无裸 opacity、无像素字面量。
  */
-import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, Md3ColorScheme } from '../theme/AppTheme';
 
 /** 芯片变体。数值枚举为了清单/快照稳定，与 KitButtonVariant 同口径（spec §4.0）。 */
 export enum KitChipVariant {
@@ -71,25 +71,30 @@ export struct KitChip {
     return this.isOn() ? this.colors().onSecondaryContainer : this.colors().onSurface;
   }
 
-  /** 状态层颜色：选中芯片叠在容器色上，未选中叠在透明底上。 */
+  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 按 overlayMode 分发）。 */
+  private layerRole(): KitStateRole {
+    return this.pressed ? 'pressed' : 'hover';
+  }
+
+  /** 状态层基色：选中芯片叠在容器色上，未选中叠在透明底上；alpha 叠法下基色不参与（取 token 叠色）。 */
   private layerColor(): string {
-    return this.isOn() ? this.colors().onSecondaryContainer : this.colors().onSurface;
+    const base: string = this.isOn() ? this.colors().onSecondaryContainer : this.colors().onSurface;
+    return AppTheme.stateLayerColor(this.layerRole(), base);
   }
 
   private layerOpacity(): number {
     if (!this.isEnabled) {
       return 0;
     }
-    if (this.pressed) {
-      return AppTheme.state.pressed;
-    }
-    return this.hovered ? AppTheme.state.hover : 0;
+    return this.pressed
+      ? AppTheme.stateLayerOpacity('pressed', true)
+      : AppTheme.stateLayerOpacity('hover', this.hovered);
   }
 
   private pressIn(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.pressed = true;
     });
@@ -98,7 +103,7 @@ export struct KitChip {
   private pressOut(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standardDecelerate
+      curve: AppTheme.easing('standardDecelerate')
     }, () => {
       this.pressed = false;
     });

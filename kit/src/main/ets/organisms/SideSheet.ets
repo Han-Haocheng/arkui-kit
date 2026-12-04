@@ -78,7 +78,7 @@ export struct KitSideSheet {
   private panelTransition(): TransitionEffect {
     const param: AnimateParam = {
       duration: AppTheme.motionDuration(AppTheme.motion.duration.medium1),
-      curve: AppTheme.motion.easing.emphasizedDecelerate
+      curve: AppTheme.easing('emphasizedDecelerate')
     };
     if (this.isModal) {
       return TransitionEffect.OPACITY.animation(param).combine(TransitionEffect.translate({
@@ -137,7 +137,7 @@ export struct KitSideSheet {
             .opacity(AppTheme.state.scrimSheet)
             .transition(TransitionEffect.OPACITY.animation({
               duration: AppTheme.motionDuration(AppTheme.motion.duration.medium1),
-              curve: AppTheme.motion.easing.emphasizedDecelerate
+              curve: AppTheme.easing('emphasizedDecelerate')
             }))
             .onClick(() => {
               this.onClose();

@@ -100,7 +100,7 @@ export struct KitButton {
   private pressIn(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.pressed = true;
     });
@@ -109,7 +109,7 @@ export struct KitButton {
   private pressOut(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.motion.easing.standardDecelerate
+      curve: AppTheme.easing('standardDecelerate')
     }, () => {
       this.pressed = false;
     });
@@ -127,8 +127,8 @@ export struct KitButton {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor(this.colors().onSurface)
-      .opacity(this.pressed && this.interactive() ? AppTheme.state.pressed : 0)
+      .backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))
+      .opacity(AppTheme.stateLayerOpacity('pressed', this.pressed && this.interactive()))
       .borderRadius(AppTheme.radius.full)
       .hitTestBehavior(HitTestMode.None)
   }

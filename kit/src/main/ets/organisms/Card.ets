@@ -46,7 +46,7 @@ export struct KitCard {
   private pressIn(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
-      curve: AppTheme.motion.easing.standard
+      curve: AppTheme.easing('standard')
     }, () => {
       this.pressed = true;
     });
@@ -55,7 +55,7 @@ export struct KitCard {
   private pressOut(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
-      curve: AppTheme.motion.easing.standardDecelerate
+      curve: AppTheme.easing('standardDecelerate')
     }, () => {
       this.pressed = false;
     });
@@ -73,8 +73,8 @@ export struct KitCard {
     Column()
       .width('100%')
       .height('100%')
-      .backgroundColor(this.colors().onSurface)
-      .opacity(this.pressed && this.isEnabled ? AppTheme.state.pressed : 0)
+      .backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))
+      .opacity(AppTheme.stateLayerOpacity('pressed', this.pressed && this.isEnabled))
       .borderRadius(AppTheme.radius.lg)
       .hitTestBehavior(HitTestMode.None)
   }

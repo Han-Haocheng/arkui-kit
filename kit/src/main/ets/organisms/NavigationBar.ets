@@ -85,12 +85,14 @@ export struct KitNavigationBar {
     return index === this.selectedIndex ? KitTextTone.OnSurface : KitTextTone.OnSurfaceVariant;
   }
 
-  /** 状态层透明度：pressed > 无；禁用项不叠层（spec §2.8：不给整节点改 opacity）。 */
+  /** 状态层是否激活：仅按压中，禁用项不叠层（spec §2.8：不给整节点改 opacity）。 */
+  private layerActive(item: KitNavItem, index: number): boolean {
+    return !this.itemDisabled(item) && this.pressedIndex === index;
+  }
+
+  /** 状态层透明度：md3 = 色 × 该档透明度，叠色模式 = 色自带 alpha（#48）。 */
   private layerOpacity(item: KitNavItem, index: number): number {
-    if (this.itemDisabled(item)) {
-      return 0;
-    }
-    return this.pressedIndex === index ? AppTheme.state.pressed : 0;
+    return AppTheme.stateLayerOpacity('pressed', this.layerActive(item, index));
   }
 
   /** 读屏文案：label + 角标条数 + 选中语义（选中不能只靠颜色表达，spec §4.0 可访问性③）。 */
@@ -156,11 +158,11 @@ export struct KitNavigationBar {
       .justifyContent(FlexAlign.Center)
       .alignItems(HorizontalAlign.Center)
 
-      if (this.layerOpacity(item, index) > 0) {
+      if (this.layerActive(item, index)) {
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor(this.colors().onSurface)
+          .backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))
           .opacity(this.layerOpacity(item, index))
           .hitTestBehavior(HitTestMode.None)
       }
