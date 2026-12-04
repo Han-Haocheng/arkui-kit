@@ -17,7 +17,9 @@
  * 事件：只上报 onSelect(index)，选中态由调用方回写（H3）。热区：item 撑满容器高 80vp（≥48）。
  * 几何全部由 spacing 组合，无字面色值 / 无裸 opacity。
  */
-import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 import { KitIcon } from '../atoms/Icon';
 import { KitBadge } from '../atoms/Badge';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
@@ -37,6 +39,8 @@ export struct KitNavigationBar {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
   /** 按压中的 item 下标（-1 = 无）：只驱动状态层，不参与选中。 */
   @State pressedIndex: number = -1;
+  /** 键盘焦点落在哪个 item（-1 = 不在本件上）：焦点环与 focus 状态层读它。 */
+  @State focusedIndex: number = -1;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
   private colors(): KitColorScheme {
@@ -85,14 +89,22 @@ export struct KitNavigationBar {
     return index === this.selectedIndex ? KitTextTone.OnSurface : KitTextTone.OnSurfaceVariant;
   }
 
-  /** 状态层是否激活：仅按压中，禁用项不叠层（spec §2.8：不给整节点改 opacity）。 */
+  /** 状态层档位（#92）：按压 > 键盘焦点 > 无（与 Menu 同优先级）。 */
+  private layerRole(item: KitNavItem, index: number): KitStateRole {
+    if (this.pressedIndex === index) {
+      return 'pressed';
+    }
+    return this.focusedIndex === index ? 'focus' : 'hover';
+  }
+
+  /** 状态层是否激活：按压中或键盘焦点在该项，禁用项不叠层（spec §2.8：不给整节点改 opacity）。 */
   private layerActive(item: KitNavItem, index: number): boolean {
-    return !this.itemDisabled(item) && this.pressedIndex === index;
+    return !this.itemDisabled(item) && (this.pressedIndex === index || this.focusedIndex === index);
   }
 
   /** 状态层透明度：md3 = 色 × 该档透明度，叠色模式 = 色自带 alpha（#48）。 */
   private layerOpacity(item: KitNavItem, index: number): number {
-    return AppTheme.stateLayerOpacity('pressed', this.layerActive(item, index));
+    return AppTheme.stateLayerOpacity(this.layerRole(item, index), this.layerActive(item, index));
   }
 
   /** 读屏文案：label + 角标条数 + 选中语义（选中不能只靠颜色表达，spec §4.0 可访问性③）。 */
@@ -107,6 +119,23 @@ export struct KitNavigationBar {
       return text + '，已禁用';
     }
     return index === this.selectedIndex ? text + '，已选中' : text;
+  }
+
+  /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onSelect(index)。 */
+  private handleKey(event: KeyEvent, index: number): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (!this.itemDisabled(this.items[index])) {
+        this.onSelect(index);
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
   }
 
   @Builder
@@ -162,8 +191,13 @@ export struct KitNavigationBar {
         Column()
           .width('100%')
           .height('100%')
-          .backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))
+          .backgroundColor(AppTheme.stateLayerColor(this.layerRole(item, index), this.colors().onSurface))
           .opacity(this.layerOpacity(item, index))
+          // 焦点环（#92）：内侧 1vp primary 描边，由父级圆角 clip 收边；未聚焦宽度 0，不占位。
+          .border({
+            width: focusRingWidth(this.focusedIndex === index && !this.itemDisabled(item), 0),
+            color: focusRingColor(this.focusedIndex === index && !this.itemDisabled(item), this.colors(), this.colors().transparent)
+          })
           .hitTestBehavior(HitTestMode.None)
       }
     }
@@ -174,6 +208,19 @@ export struct KitNavigationBar {
     .clip(true)
     .opacity(this.itemDisabled(item) ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText(item, index))
+    // 键盘基线（#92）：禁用项不进焦点链；焦点变化回写 focusedIndex。
+    .focusable(!this.itemDisabled(item))
+    .onFocus(() => {
+      this.focusedIndex = index;
+    })
+    .onBlur(() => {
+      if (this.focusedIndex === index) {
+        this.focusedIndex = -1;
+      }
+    })
+    .onKeyEvent((event: KeyEvent) => {
+      return this.handleKey(event, index);
+    })
     .onTouch((event: TouchEvent) => {
       if (this.itemDisabled(item)) {
         return;

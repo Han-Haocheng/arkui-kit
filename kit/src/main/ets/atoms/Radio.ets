@@ -10,6 +10,8 @@
  * 热区 ≥ size.touch.min（48vp）：圆点 20 是视觉尺寸，晕圈把热区撑到 48。
  */
 import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 @Component
 export struct KitRadio {
@@ -26,6 +28,8 @@ export struct KitRadio {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
   @State pressed: boolean = false;
   @State hovered: boolean = false;
+  /** 键盘焦点（#92）：焦点环与 focus 状态层读它。 */
+  @State focused: boolean = false;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -57,9 +61,12 @@ export struct KitRadio {
     return this.value === this.selectedValue;
   }
 
-  /** 叠哪一档：按压 > hover（#48 起叠法由 theme 由 theme 分发）。 */
+  /** 叠哪一档：按压 > 键盘焦点 > hover（#92 把焦点并入同一档，与 Menu 同优先级）。 */
   private layerRole(): KitStateRole {
-    return this.pressed ? 'pressed' : 'hover';
+    if (this.pressed) {
+      return 'pressed';
+    }
+    return this.focused ? 'focus' : 'hover';
   }
 
   private layerColor(): string {
@@ -70,9 +77,30 @@ export struct KitRadio {
     if (!this.interactive()) {
       return 0;
     }
-    return this.pressed
-      ? AppTheme.stateLayerOpacity('pressed', true)
-      : AppTheme.stateLayerOpacity('hover', this.hovered);
+    if (this.pressed) {
+      return AppTheme.stateLayerOpacity('pressed', true);
+    }
+    if (this.focused) {
+      return AppTheme.stateLayerOpacity('focus', true);
+    }
+    return AppTheme.stateLayerOpacity('hover', this.hovered);
+  }
+
+  /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onChange（组语义由调用方的 selectedValue 决定）。 */
+  private handleKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (this.interactive()) {
+        this.onChange(this.value);
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
   }
 
   private pressIn(): void {
@@ -142,6 +170,22 @@ export struct KitRadio {
     .justifyContent(FlexAlign.Start)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())
+    // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
+    .focusable(this.interactive())
+    .onFocus(() => {
+      this.focused = true;
+    })
+    .onBlur(() => {
+      this.focused = false;
+    })
+    .onKeyEvent((event: KeyEvent) => {
+      return this.handleKey(event);
+    })
+    // 焦点环（#92）：内侧 1vp primary 描边；未聚焦宽度 0，不占位、不改行高。
+    .border({
+      width: focusRingWidth(this.focused && this.interactive(), 0),
+      color: focusRingColor(this.focused && this.interactive(), this.colors(), this.colors().transparent)
+    })
     .onHover((isHover: boolean) => {
       if (this.interactive()) {
         this.hovered = isHover;

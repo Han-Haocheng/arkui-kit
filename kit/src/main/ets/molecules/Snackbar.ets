@@ -8,6 +8,8 @@
  * 约定：颜色、圆角、字号、间距、阴影、动效全部取自 AppTheme，本文件无字面色值 / 裸 opacity / 像素字面量。
  */
 import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 @Component
 export struct KitSnackbar {
@@ -24,6 +26,8 @@ export struct KitSnackbar {
   onHide: () => void = () => {};
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** 动作按钮的键盘焦点（#92）：焦点环读它；容器本身不进焦点链。 */
+  @State actionFocused: boolean = false;
   private timerId: number = -1;
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
@@ -72,6 +76,21 @@ export struct KitSnackbar {
     }
   }
 
+  /** 键盘基线（#92）：动作按钮的 Enter / Space / DPAD 中键等同点击，走既有 onAction。 */
+  private handleActionKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      this.onAction();
+      event.stopPropagation();
+      return true;
+    }
+    return false;
+  }
+
   build() {
     // 底部贴边：本组件自带 Bottom 对齐的 Stack，宿主把它放进页面根 Stack 的最后一个子节点即可。
     Stack({ alignContent: Alignment.Bottom }) {
@@ -98,6 +117,22 @@ export struct KitSnackbar {
             .justifyContent(FlexAlign.Center)
             .borderRadius(AppTheme.radius.full)
             .accessibilityText(this.actionLabel)
+            // 键盘基线（#92）：动作按钮补焦点链（容器 Snackbar 自己不抢焦点）。
+            .focusable(true)
+            .onFocus(() => {
+              this.actionFocused = true;
+            })
+            .onBlur(() => {
+              this.actionFocused = false;
+            })
+            .onKeyEvent((event: KeyEvent) => {
+              return this.handleActionKey(event);
+            })
+            // 焦点环（#92）：内侧 1vp primary 描边（胶囊）；未聚焦宽度 0，不占位。
+            .border({
+              width: focusRingWidth(this.actionFocused, 0),
+              color: focusRingColor(this.actionFocused, this.colors(), this.colors().transparent)
+            })
             .onClick(() => {
               this.onAction();
             })

@@ -62,6 +62,15 @@
 
 ### Accessibility
 
+- **17 个可点组件补键盘焦点基线（#92，Closes #92）**：把 #89 在 `KitMenu` 里验证过的键盘/焦点写法铺到基线登记的 17 个缺口，`scripts/a11y-touch-baseline.json` 的 `keyboard` 条目 17 → 0、`meta.entriesCeiling` 17 → 0（stale 规则要求同笔删条目）；第 13 道门禁读数 `known=0 keyboard=0/0 baseline=0/0`。**没有新增 prop / 事件、没有改既有回调契约**，故版本仍为 0.16.0（不 bump）。
+  - **每个可点元素补 `.focusable(...)`**（禁用 / 不可交互时为 false，不进 Tab 停靠点）：Button / Checkbox / Radio / Slider / Switch / Chip / FormField 输入框 / ListItem / SearchField 输入框 + 清除键 / SegmentedControl / Snackbar 动作按钮 / Card / NavigationBar / NavigationRail / TopBar 返回键。Tabs 是容器：显式 `.focusable(true)`，焦点落在原生页签项（官方口径「TabContent 与 TabBar 之间的走焦只支持方向键」），不另造键位、不抢页签的箭头键。
+  - **需要键位语义的按 MD3 补 `.onKeyEvent(...)`**：Enter / Space / 数字键盘 Enter / DPAD 中键等同点击、走既有回调（Button→`onTap`、Checkbox / Radio / Switch→`onChange`、Chip→`onTap` / `onToggle`、ListItem→`onItemTap`、SegmentedControl→`onSelect`、Snackbar→`onAction`、Card→`onTap`、NavigationBar / NavigationRail→`onSelect`、TopBar→`onBack`）；只在按下沿处理，消费后 `stopPropagation()`。Slider 按 MD3 滑块键位：← / ↓ 减一档、→ / ↑ 加一档、Home / End 跳两端，只走既有 `onChange` + `onChangeEnd`。FormField / SearchField 的输入框键位（输入、光标、提交）走平台原生，组件只声明可获焦。
+  - **焦点环抽成 theme 层可复用入口**：新增 `kit/src/main/ets/theme/FocusRing.ets`（`focusRingWidth(focused, keep)` / `focusRingColor(focused, scheme, keep)`，不导出到 `Index.ets`），复用 #89 的「focus 状态层（`AppTheme.stateLayerColor('focus', …)` + `stateLayerOpacity('focus', …)`）+ 盒内 `AppTheme.strokeWidth` 1vp `primary` 描边」口径；17 处只接 `onFocus` / `onBlur`，不复制宽度与色值，**没有新增字面色值 / 像素字面量**；组件目录仍不直连 `curves.` / `ImmersiveStyle`（门禁 10 PASS）。
+  - **没有走「排除可点元素」的豁免**：Card 与 Snackbar 的目标分别是「可点卡片」与「动作按钮」，都是真实可点元素，按原判据补焦点链；`docs/ci.md` 的可点元素判定规则不变。
+  - **门禁 11 的 consumer 行号随源码位移同笔同步**（`scripts/check-a11y-contrast.mjs` 的 PAIRS consumers 15 处），保持「注册的消费点仍在原位」这条防腐烂断言。
+  - **变异自测**：删掉任一已补的 `.focusable(...)`（如 `KitButton` 的）→ 门禁 13 rc=1 并点名该元素；还原 → `PASS … keyboard=0/0`、rc=0。
+  - **人测点（未测，本笔禁止设备操作）**：17 个组件的 Tab 顺序、焦点环观感、2in1 外接键盘下的键位手感、读屏播报顺序只能真机 / 模拟器人测，本次未做。
+
 - **补齐 accessibilityText 与 48vp 热区（#69，Closes #69）**：把第 13 道门禁的 `known=24` 全部清掉（a11y 15 条 + size 9 条），`scripts/a11y-touch-baseline.json` 条目清零、`meta.entriesCeiling` 24 → 0，`--strict` 与默认输出都变成 `fail=0`。
   - **15 个可点元素补 `accessibilityText`**：`KitButton`（标签 + 禁用 / 加载中）、`KitCheckbox`（标签 + 选中 / 部分选中 / 禁用）、`KitRadio`（标签 + 选中 / 禁用）、`KitSlider`（滑块 + 当前值 + 范围）、`KitChip`（标签 + filter 选中 / 禁用）、`KitFormField`（标签 → 占位文案，错误态带错误文案）、`KitListItem`（标题 + 副标题 + 尾部 + 选中 / 禁用）、`KitMenu`（逐项标签 + 选中 / 禁用）、`KitSearchField` 输入框（占位文案即名字）与清除键（`清除`）、`KitSegmentedControl`（分段标签 + 选中 / 禁用）、`KitSnackbar` 动作键（动作文案）、`KitCard`（调用方给的名字 / `卡片` + 状态）、`KitTabs`（当前页签 + 总数）、`KitTopBar` 返回键（`返回` / `返回，已不可用`）。写法与既有的 `Switch` / `NavigationBar` / `NavigationRail` 一致：本文件 private `a11yText(...)` 拼字符串，链上只挂一个 `.accessibilityText(...)`。
   - **SearchField 输入框 32vp（真不达标）**：`.height(AppTheme.spacing.xxl)` 换成 `.constraintSize({ minHeight: this.touchMin() })`（48vp）——外层 48vp 胶囊的高度、文本位置与配色一律不动，输入框自身背景透明，**不新增视觉高度**；清除键补 `constraintSize({ minWidth / minHeight: touchMin() })` + `justifyContent(Center)`，热区从图标大小扩到 48×48。

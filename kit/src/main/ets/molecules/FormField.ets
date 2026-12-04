@@ -4,6 +4,7 @@
  * 四态：normal / focused / error（error 非空时显示错误文案）/ disabled。
  */
 import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
 @Component
@@ -18,6 +19,8 @@ export struct KitFormField {
   onChange: (value: string) => void = () => {};
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** 键盘焦点（#92）：输入框原生光标之外补一圈可见的聚焦描边。 */
+  @State focused: boolean = false;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -58,11 +61,23 @@ export struct KitFormField {
         .caretColor(this.colors().primary)
         .backgroundColor(this.colors().surfaceContainerHigh)
         .borderRadius(AppTheme.radius.md)
-        .border(this.error !== ''
-          ? { width: AppTheme.strokeWidth, color: this.colors().error }
-          : { width: 0, color: this.colors().transparent })
+        // 焦点环（#92）：错误态优先（错误红框不能被焦点覆盖），否则聚焦时内侧 1vp primary 描边。
+        .border({
+          width: this.error !== '' ? AppTheme.strokeWidth : focusRingWidth(this.focused, 0),
+          color: this.error !== ''
+            ? this.colors().error
+            : focusRingColor(this.focused, this.colors(), this.colors().transparent)
+        })
         .enabled(this.isEnabled)
         .accessibilityText(this.a11yText())
+        .focusable(this.isEnabled)
+        // 键盘基线（#92）：TextInput 原生可获焦，这里显式声明禁用态不可获焦；键位（输入 / 光标）走平台原生，不另造回调。
+        .onFocus(() => {
+          this.focused = true;
+        })
+        .onBlur(() => {
+          this.focused = false;
+        })
         .onChange((next: string) => {
           this.onChange(next);
         })

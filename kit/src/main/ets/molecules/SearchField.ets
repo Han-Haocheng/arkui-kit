@@ -4,6 +4,8 @@
  * 四态：normal / focused（TextInput 原生光标）/ filled（有值显示清除）/ disabled。
  */
 import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { KeyCode } from '@kit.InputKit';
+import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 import { KitIcon } from '../atoms/Icon';
 import { KitTextTone } from '../atoms/Text';
 
@@ -18,6 +20,10 @@ export struct KitSearchField {
   onClear: () => void = () => {};
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** 输入框键盘焦点（#92）：胶囊容器画一圈可见的聚焦描边。 */
+  @State inputFocused: boolean = false;
+  /** 清除键键盘焦点（#92）：焦点环画在清除键自身上。 */
+  @State clearFocused: boolean = false;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -37,6 +43,23 @@ export struct KitSearchField {
     return text;
   }
 
+  /** 键盘基线（#92）：清除键的 Enter / Space / DPAD 中键等同点击，走既有 onClear。 */
+  private handleClearKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const key: number = event.keyCode;
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (this.isEnabled) {
+        this.onClear();
+      }
+      event.stopPropagation();
+      return true;
+    }
+    return false;
+  }
+
   build() {
     Row({ space: AppTheme.spacing.sm }) {
       KitIcon({ glyph: '⌕', iconSize: AppTheme.spacing.lg, tone: KitTextTone.OnSurfaceVariant })
@@ -51,6 +74,14 @@ export struct KitSearchField {
         .backgroundColor(this.colors().transparent)
         .enabled(this.isEnabled)
         .accessibilityText(this.a11yText())
+        // 键盘基线（#92）：TextInput 原生可获焦，显式声明禁用态不可获焦；输入 / 光标键位走平台原生。
+        .focusable(this.isEnabled)
+        .onFocus(() => {
+          this.inputFocused = true;
+        })
+        .onBlur(() => {
+          this.inputFocused = false;
+        })
         .onChange((next: string) => {
           this.onChange(next);
         })
@@ -64,6 +95,23 @@ export struct KitSearchField {
         .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
         .justifyContent(FlexAlign.Center)
         .accessibilityText('清除')
+        // 键盘基线（#92）：清除键是可点元素，补焦点链与 Enter / Space 触发。
+        .focusable(this.isEnabled)
+        .onFocus(() => {
+          this.clearFocused = true;
+        })
+        .onBlur(() => {
+          this.clearFocused = false;
+        })
+        .onKeyEvent((event: KeyEvent) => {
+          return this.handleClearKey(event);
+        })
+        // 焦点环（#92）：内侧 1vp primary 描边（圆形，与清除键的胶囊热区一致）。
+        .border({
+          width: focusRingWidth(this.clearFocused && this.isEnabled, 0),
+          color: focusRingColor(this.clearFocused && this.isEnabled, this.colors(), this.colors().transparent)
+        })
+        .borderRadius(AppTheme.radius.full)
         .onClick(() => {
           this.onClear();
         })
@@ -73,6 +121,11 @@ export struct KitSearchField {
     .height(AppTheme.spacing.xxl + AppTheme.spacing.lg)
     .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg })
     .backgroundColor(this.colors().surfaceContainerHigh)
+    // 焦点环（#92）：输入框聚焦时整个胶囊画内侧 1vp primary 描边（失焦宽度 0）。
+    .border({
+      width: focusRingWidth(this.inputFocused && this.isEnabled, 0),
+      color: focusRingColor(this.inputFocused && this.isEnabled, this.colors(), this.colors().transparent)
+    })
     .borderRadius(AppTheme.radius.full)
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
   }
