@@ -4,9 +4,10 @@
  * 为什么换载体：自绘 Stack 面板挂 systemMaterial 官方不生效；弹窗类（含 CustomDialog）是官方
  * 「全页面」生效位（见 docs/facts/harmony-immersive-constraints.md §1）。
  *
- * 对外 props 契约不变（visible / title / message / confirmLabel / cancelLabel / onConfirm / onCancel，
- * 另加可选 material）：内部把自绘面板换成 CustomDialogController + @CustomDialog 面板，调用方不用改。
- * 材质只在这个官方载体上设；生效 = AppMaterial.allows(material)（**与风格无关**，两套风格下都能开）。
+ * 对外 props 契约不变（visible / title / message / confirmLabel / cancelLabel / onConfirm / onCancel；
+ * #40 起不再有 material prop）：内部把自绘面板换成 CustomDialogController + @CustomDialog 面板，调用方不用改。
+ * 材质只在这个官方载体上设，且**在生效位自动生效**：组件内固定角色 ULTRA_THICK（弹窗需强遮挡背景，官方档位建议见
+ * docs/facts/harmony-immersive-constraints.md §5）；总关 → Material.empty（显式关）、设备不支持 → undefined。
  * 不生效时回落 token 外观（surfaceContainerHigh 底 / radius.xl 圆角，走控制器选项的 backgroundColor + cornerRadius）。
  *
  * 四态：hidden / visible / confirm / cancel（按钮各自回调）。
@@ -15,6 +16,9 @@ import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { KitButton, KitButtonVariant } from '../atoms/Button';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
+
+/** KitDialog 的固定材质角色：弹窗要强遮挡背景，取最厚的 ULTRA_THICK。 */
+const KIT_DIALOG_MATERIAL_ROLE: MaterialRole = MaterialRole.UltraThick;
 
 /**
  * 面板本体：@CustomDialog 是官方弹窗生效位，材质只在控制器选项上设（见 KitDialog.aboutToAppear）。
@@ -73,8 +77,6 @@ export struct KitDialog {
   @Prop message: string = '';
   @Prop confirmLabel: string = '确定';
   @Prop cancelLabel: string = '取消';
-  /** 弹窗材质档位；默认 None = 纯 token 外观。是否真生效由 AppMaterial.allows() 决定。 */
-  @Prop material: MaterialRole = MaterialRole.None;
 
   onConfirm: () => void = () => {};
   onCancel: () => void = () => {};
@@ -106,7 +108,8 @@ export struct KitDialog {
       customStyle: false,
       backgroundColor: this.colors().surfaceContainerHigh,
       cornerRadius: AppTheme.radius.xl,
-      systemMaterial: AppMaterial.allows(this.material) ? AppMaterial.resolve(this.material, false) : undefined,
+      // 总关时必须显式传 Material.empty（ENABLE/DEFAULT 下弹窗默认就出材质，不设关不掉）；设备不支持 → undefined。
+      systemMaterial: AppMaterial.resolve(KIT_DIALOG_MATERIAL_ROLE, false),
       // 点击遮罩 / 返回键关闭：按「取消」语义回写调用方（程序化 close() 不触发 cancel）。
       cancel: () => {
         this.onCancel();

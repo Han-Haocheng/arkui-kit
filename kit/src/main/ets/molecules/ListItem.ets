@@ -5,7 +5,6 @@
  * 约定：颜色、字号、间距全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
 export struct KitListItem {
@@ -16,8 +15,6 @@ export struct KitListItem {
   @Prop showDivider: boolean = true;
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
-  /** 保留仅为 API 兼容：正文组件材质不生效，取值不影响外观。 */
-  @Prop material: MaterialRole = MaterialRole.Regular;
 
   onItemTap: () => void = () => {};
 

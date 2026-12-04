@@ -5,7 +5,6 @@
  * 约定：高度、字号、颜色、阴影全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
 export struct KitTopBar {
@@ -14,8 +13,6 @@ export struct KitTopBar {
   @Prop backEnabled: boolean = true;
   @Prop elevated: boolean = false;
   @Prop busy: boolean = false;
-  /** 保留仅为 API 兼容：本组件是正文自绘栏而非 Navigation 标题栏，材质不生效；取值不影响外观。 */
-  @Prop material: MaterialRole = MaterialRole.Regular;
 
   onBack: () => void = () => {};
   @BuilderParam actions: () => void = this.emptyActions;

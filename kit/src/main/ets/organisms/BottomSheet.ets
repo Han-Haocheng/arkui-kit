@@ -4,9 +4,11 @@
  * 为什么换载体：自绘 Stack 面板挂 systemMaterial 官方不生效——生效位只有弹窗类/弹窗接口/
  * Slider·Toggle·Select，以及 Navigation 标题栏与横向 Tabs 底栏（docs/facts/harmony-immersive-constraints.md §1）。
  *
- * 对外 props 契约不变（visible / title / content / onClose，另加可选 material）；调用方无需改，
+ * 对外 props 契约不变（visible / title / content / onClose；#40 起不再有 material prop）；调用方无需改，
  * 只是遮罩点击与下拉关闭都统一经 onDisappear 回写 onClose。
- * 材质生效 = AppMaterial.allows(material)（**与风格无关**：两套风格下都能开；本目录不许出现风格 id 判断）。
+ * 材质**在生效位自动生效**：组件内固定角色 THICK（需遮挡背景，官方档位建议见
+ * docs/facts/harmony-immersive-constraints.md §5），实例由 AppMaterial.resolve() 决定
+ * （总关 → Material.empty、设备不支持 → undefined）；**与风格无关**，本目录不许出现风格 id 判断。
  *
  * 四态：hidden / visible / dragging（系统拖拽条）/ disabled（由调用方决定不置 visible）。
  */
@@ -15,12 +17,13 @@ import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
+/** KitBottomSheet 的固定材质角色：半模态是「需遮背景的浮层」，取 THICK。 */
+const KIT_BOTTOM_SHEET_MATERIAL_ROLE: MaterialRole = MaterialRole.Thick;
+
 @Component
 export struct KitBottomSheet {
   @Prop visible: boolean = false;
   @Prop title: string = '';
-  /** 面板材质档位；默认 None = 纯 token 外观。是否真生效由 AppMaterial.allows() 决定。 */
-  @Prop material: MaterialRole = MaterialRole.None;
   onClose: () => void = () => {};
   @BuilderParam content: () => void = this.emptyContent;
 
@@ -34,9 +37,13 @@ export struct KitBottomSheet {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
-  /** 材质只在这个官方载体上设：bindSheet 属「半模态转场」，是官方全页面生效位。 */
+  /**
+   * 材质只在这个官方载体上设：bindSheet 属「半模态转场」，是官方全页面生效位。
+   * 不 gate 在 allows() 上：总关时必须显式传 Material.empty——DEFAULT / ENABLE 下 bindSheet 默认就出材质，
+   * 不设该选项（undefined）关不掉（#40 的根因）。设备不支持时 resolve 返回 undefined，等价于不设。
+   */
   private materialOrUndefined(): uiMaterial.Material | undefined {
-    return AppMaterial.allows(this.material) ? AppMaterial.resolve(this.material, false) : undefined;
+    return AppMaterial.resolve(KIT_BOTTOM_SHEET_MATERIAL_ROLE, false);
   }
 
   @Builder

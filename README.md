@@ -552,6 +552,8 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 ## 10 系统材质与光感（HarmonyOS 7 / API 26）
 
 **材质是全局能力，与风格无关**：`md3` 与 `harmony-next` 下都能开，风格只决定底色 / 圆角 / 字阶（裁决见 `docs/decisions/0005-immersive-material-is-global.md`）。
+**组件不提供 `material` prop**（0.8.0 破坏性变更，裁决见 `docs/decisions/0006-material-auto-at-effective-positions.md`）：
+材质在官方生效位按组件内固定角色**自动生效**，调用方不传材质参数。
 `kit/src/main/ets/theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成**全局策略 + 解析器**：
 
 ```ts
@@ -561,30 +563,35 @@ AppMaterial.level(): uiMaterial.MaterialLevel             // EXQUISITE(0) / GENT
 AppMaterial.state(): uiMaterial.MaterialState             // 系统开关读数：DEFAULT / ENABLE / DISABLE
 AppMaterial.allows(role): boolean                         // 唯一生效判定 = 开 && 支持 && role !== None
 AppMaterial.resolve(role: MaterialRole, interactive: boolean): uiMaterial.Material | undefined
+// 总开关关 → uiMaterial.Material.empty（显式关掉生效位上的系统默认材质）；设备不支持 → undefined
 ```
 
-用法（组件侧只用 `allows()` 判生效位，不写风格分支）：
+用法（组件侧只用 `allows()` 判生效位，不写风格分支；**组件没有任何 material 参数**）：
 
 ```ts
-import { AppMaterial, MaterialRole } from '@arkui-kit/md3';
+import { AppMaterial } from '@arkui-kit/md3';
 
-KitTabs({ material: MaterialRole.Regular });        // barFloatingStyle.systemMaterial
-KitBottomSheet({ material: MaterialRole.Regular }); // bindSheet + SheetOptions.systemMaterial
-KitDialog({ material: MaterialRole.Regular });      // @CustomDialog + DialogOptions.systemMaterial
+KitTabs({ tabs: this.tabs, activeIndex: this.tabIndex });       // 自动 Thin → barFloatingStyle.systemMaterial
+KitBottomSheet({ visible: this.sheetOpen, title: '操作' });      // 自动 Thick → SheetOptions.systemMaterial
+KitDialog({ visible: this.dialogOpen, title: '删除这条记录？' }); // 自动 UltraThick → CustomDialogControllerOptions.systemMaterial
+AppMaterial.setEnabled(false);                                  // 总关：三处都回落 token 外观
 Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 ```
 
 生效位（官方口径，取证见 `docs/facts/harmony-immersive-constraints.md`）：
 
-| 官方生效位 | 本仓组件 | 材质挂在 |
-|---|---|---|
-| 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `barFloatingStyle.systemMaterial` |
-| 半模态转场 | `KitBottomSheet` | `SheetOptions.systemMaterial` |
-| 弹窗类（CustomDialog） | `KitDialog` | `CustomDialogControllerOptions.systemMaterial` |
-| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 应用级开启后系统自动出材质，组件侧无 prop |
-| Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | 不提供 prop |
+| 官方生效位 | 本仓组件 | 固定角色 | 材质挂在 |
+|---|---|---|---|
+| 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `Thin` | `barFloatingStyle.systemMaterial` |
+| 半模态转场 | `KitBottomSheet` | `Thick` | `SheetOptions.systemMaterial` |
+| 弹窗类（CustomDialog） | `KitDialog` | `UltraThick` | `CustomDialogControllerOptions.systemMaterial` |
+| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 系统决定 | 应用级开启后系统自动出材质，组件侧无 prop |
+| Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | — | 不提供 prop |
 
-**不提供 material prop**：`KitTopBar` / `KitCard` / `KitNavigationBar`——存在却 no-op 的假 prop 比没有更糟（`docs/decisions/0003-immersive-material-support-matrix.md`）。
+**总关**：`AppMaterial.setEnabled(false)` → `resolve()` 返回 `uiMaterial.Material.empty`；`KitTabs` 例外（`barFloatingStyle.systemMaterial`
+收不了 `Material.empty`），改为不设 `barFloatingStyle`。
+**没有任何组件提供 `material` prop**：`KitTopBar` / `KitCard` / `KitListItem` / `KitEmptyState` 的 no-op prop 已随 0.8.0 删除
+——存在却 no-op 的假 prop 比没有更糟（`docs/decisions/0003-immersive-material-support-matrix.md`）。
 
 ### 10.1 角色映射（`MaterialRole` → `uiMaterial.ImmersiveStyle`）
 
@@ -595,7 +602,7 @@ Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 | `Regular = 3` | `REGULAR` | 常规内容区、页签背板、弹窗 |
 | `Thick = 4` | `THICK` | 需要强调层次的浮层 |
 | `UltraThick = 5` | `ULTRA_THICK` | 强遮挡背景的浮层 |
-| `None = 0` | `uiMaterial.Material.empty` | 组件级关闭材质（默认值） |
+| `None = 0` | `uiMaterial.Material.empty` | 显式关闭材质（总关时 `resolve()` 返回它） |
 
 档位语义取自官方 `arkts-apis-uimaterial` 的 `ImmersiveStyle` 与 `arkts-immersive-light-sense-constraints` 的选档建议；
 `material.lightEffect.color` = `#66FFFFFF`：interactive 材质的光感反馈色（作为 `ImmersiveOptions.lightEffect.color` 传入）。
@@ -603,6 +610,8 @@ Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 ### 10.2 降级规则
 
 - `AppMaterial.supported() === false`：`resolve()` 返回 `undefined`，组件**不挂材质**，继续用 token 背景/描边/阴影（组件里 `materialOn()` 就是这个判据）。
+- `AppMaterial.setEnabled(false)`（总关）：`resolve()` 返回 `uiMaterial.Material.empty`——不是「不设」，因为 DEFAULT / ENABLE 下
+  `bindSheet` 与弹窗**默认就出材质**，只有显式 `empty` 才关得掉；`KitTabs` 例外，走「不设 `barFloatingStyle`」。
 - 设备算力档位由系统决定：高/中算力（EXQUISITE/GENTLE）走 `materialFilter + shadow`；低算力（SMOOTH）改走 `backgroundColor / borderColor / borderWidth / shadow`。两种档位都不要**同时**硬设 `backgroundColor` 与 `systemMaterial`，组件已按 `materialOn()` 分支：材质生效 → 背景透明且不画 token 描边；未生效 → 原 token 外观。
 - `colorInvert` 恒为 `false`：它只对 `$r('sys.color.*')` 这类特殊资源生效，我们的 token 是字面色（`#RRGGBB`），开了既无效果又会误导，所以固定关闭。
 - 材质只在组件层级生效；Button / Loading 不加材质（按钮材质会干扰按压态与 loading 反馈）。

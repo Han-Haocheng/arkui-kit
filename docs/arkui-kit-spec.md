@@ -244,7 +244,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 结论：`harmony-next` 是**数值对齐**而非「原味鸿蒙」——五项表达不了的差异需组件级批次单独做，不计入本流程失败。
 
-### 3.3 材质生效范围与全局策略（#34）
+### 3.3 材质生效范围与全局策略（#34 / #40）
 
 材质（沉浸光感 / `systemMaterial`）是**全局能力**，与风格正交：`md3` 与 `harmony-next` 下都必须能开，
 风格只决定底色 / 圆角 / 字阶。组件里**不许出现风格判断**（判定命令：
@@ -252,6 +252,11 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 唯一生效判定收口在 `AppMaterial.allows(role)` = `isEnabled() && supported() && role !== MaterialRole.None`；
 组件侧不许自己拼条件，也不许在 `build()` 里 `new uiMaterial.ImmersiveMaterial(...)`。
+
+**组件不提供 `material` prop**（#40，破坏性 0.8.0）：`material` 是个关不掉的旋钮——`DEFAULT` / `ENABLE` 下
+`bindSheet` 与弹窗**默认就出材质**，`MaterialRole.None` 只是「不表态」，要真关必须显式传 `uiMaterial.Material.empty`
+（`@ohos.arkui.uiMaterial.d.ts` 的 `MaterialState` 三态与 `Material.empty`）。所以材质只在官方生效位**自动生效**，
+角色由组件内固定，调用方不传材质参数。
 
 | 能力 | API | 说明 |
 |---|---|---|
@@ -261,17 +266,23 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 系统开关 | `AppMaterial.state()` | `getMaterialInfo().state`；DISABLE 时连组件级设置也无效 |
 | 生效判定 | `AppMaterial.allows(role)` | 上述 AND 组件角色 |
 
-生效位与承载（官方约束见 `docs/facts/harmony-immersive-constraints.md`，裁决见 `docs/decisions/0005-immersive-material-is-global.md`）：
+生效位与承载（官方约束见 `docs/facts/harmony-immersive-constraints.md`，裁决见 `docs/decisions/0005-immersive-material-is-global.md`
+与 `docs/decisions/0006-material-auto-at-effective-positions.md`）：
 
-| 官方生效位 | 本仓组件 | 材质挂在 |
-|---|---|---|
-| 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `barFloatingStyle.systemMaterial` |
-| 半模态转场 | `KitBottomSheet` | `SheetOptions.systemMaterial` |
-| 弹窗类（CustomDialog） | `KitDialog` | `CustomDialogControllerOptions.systemMaterial` |
-| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 应用级开启后系统自动出材质，组件侧无 prop |
-| Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | 不提供 prop |
+| 官方生效位 | 本仓组件 | 固定角色 | 材质挂在 |
+|---|---|---|---|
+| 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `Thin` | `barFloatingStyle.systemMaterial` |
+| 半模态转场 | `KitBottomSheet` | `Thick` | `SheetOptions.systemMaterial` |
+| 弹窗类（CustomDialog） | `KitDialog` | `UltraThick` | `CustomDialogControllerOptions.systemMaterial` |
+| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 系统决定 | 应用级开启后系统自动出材质，组件侧无 prop |
+| Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | — | 不提供 prop |
 
-**不提供 material prop 的组件**：`KitTopBar` / `KitCard` / `KitNavigationBar`——存在却 no-op 的假 prop 比没有更糟（决策 0003）。
+**总关**：`AppMaterial.setEnabled(false)` → `AppMaterial.resolve()` 返回 `uiMaterial.Material.empty`——这才是真正的关
+（显式关掉生效位上系统默认会出的材质）。`KitTabs` 例外：`barFloatingStyle.systemMaterial` 的类型是 `ImmersiveMaterial`，
+收不了 `Material.empty`，改为「不设 `barFloatingStyle`」。
+**全部组件都没有 `material` prop**：`KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 原来那 4 个 no-op prop 已删
+（存在却 no-op 的假 prop 比没有更糟，决策 0003）；一致性以 `kit/Index.ets` 的 `MATERIAL_SUPPORT` 与
+`node scripts/facts-report.mjs --json` 现算为准。
 **叠层约束**：材质层不许用进布局的叠层节点，需要叠层一律 `.overlay()`（#33）。
 
 ---
@@ -323,7 +334,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.4 Dialog（对话框）
 
-> **材质（#34）**：`material: MaterialRole = MaterialRole.None`，生效判定 `AppMaterial.allows(material)`；载体是官方 `@CustomDialog`，材质设在 `CustomDialogControllerOptions.systemMaterial`（§3.3）。实际 props 以 `kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
+> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `UltraThick`，材质在官方 `@CustomDialog` 载体上自动生效（`CustomDialogControllerOptions.systemMaterial`，§3.3）。实际 props 以 `kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
@@ -336,7 +347,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.5 BottomSheet（半模态）
 
-> **材质（#34）**：`material: MaterialRole = MaterialRole.None`，生效判定 `AppMaterial.allows(material)`；载体是真 `bindSheet`，材质设在 `SheetOptions.systemMaterial`（§3.3）。实际 props 以 `kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
+> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thick`，材质在真 `bindSheet` 上自动生效（`SheetOptions.systemMaterial`，§3.3）。实际 props 以 `kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
@@ -349,7 +360,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.6 Tabs（页签容器）
 
-> **材质（#34）**：`material: MaterialRole = MaterialRole.None`，生效判定 `AppMaterial.allows(material)`；材质设在 `barFloatingStyle.systemMaterial`，且 `BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件必须同时满足（§3.3）。
+> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thin`，材质设在 `barFloatingStyle.systemMaterial` 并自动生效，且 `BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件必须同时满足（§3.3）。
 
 | 字段 | 值 |
 |---|---|

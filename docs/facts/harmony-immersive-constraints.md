@@ -70,19 +70,22 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 
 ## 6. 这条约束如何落到本仓
 
-裁决见 `docs/decisions/0003-immersive-material-support-matrix.md`（生效位口径）与
-`docs/decisions/0005-immersive-material-is-global.md`（材质是**全局能力**，与风格正交）：**只在官方生效位暴露材质，
-不可承载的组件不提供 prop**。
+裁决见 `docs/decisions/0003-immersive-material-support-matrix.md`（生效位口径）、
+`docs/decisions/0005-immersive-material-is-global.md`（材质是**全局能力**，与风格正交）与
+`docs/decisions/0006-material-auto-at-effective-positions.md`（**在生效位自动生效，组件不再有 material prop**）：
+只在官方生效位出材质，组件侧没有可关的 prop。
 
-截至 #34（2026-12-04）的承载位：
+截至 #40（2026-12-05）的承载位（角色由组件内固定，调用方不传参数）：
 
-| 官方生效位 | 本仓组件 | 载体 |
-|---|---|---|
-| 横向 Tabs 底部 TabBar（三条件） | `KitTabs` | `barFloatingStyle.systemMaterial` |
-| 半模态转场 | `KitBottomSheet` | `bindSheet` + `SheetOptions.systemMaterial` |
-| 弹窗类（CustomDialog） | `KitDialog` | `@CustomDialog` + `CustomDialogControllerOptions.systemMaterial` |
-| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 应用级开启后系统自动出材质，组件侧无 prop |
+| 官方生效位 | 本仓组件 | 固定角色 | 载体 |
+|---|---|---|---|
+| 横向 Tabs 底部 TabBar（三条件） | `KitTabs` | `Thin` | `barFloatingStyle.systemMaterial` |
+| 半模态转场 | `KitBottomSheet` | `Thick` | `bindSheet` + `SheetOptions.systemMaterial` |
+| 弹窗类（CustomDialog） | `KitDialog` | `UltraThick` | `@CustomDialog` + `CustomDialogControllerOptions.systemMaterial` |
+| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 系统决定 | 应用级开启后系统自动出材质，组件侧无 prop |
 
-`KitTopBar` / `KitCard` / `KitNavigationBar` 不提供 material prop（正文位设置不生效）。
-本仓哪些组件承载了材质、哪些登记为空数组，仍以 `node scripts/facts-report.mjs --json` 与
+**没有任何组件提供 material prop**（`KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 的 no-op prop 已在 #40 删除）。
+真正的总关是 `AppMaterial.setEnabled(false)`：`resolve()` 返回 `uiMaterial.Material.empty`（显式关掉生效位上系统默认会的材质）；
+`KitTabs` 例外，走「不设 `barFloatingStyle`」。
+本仓哪些组件承载了材质、各自登记什么角色，仍以 `node scripts/facts-report.mjs --json` 的 `materialSupport.entries` 与
 `kit/Index.ets` 的 `MATERIAL_SUPPORT` 现算值为准，不写死在本页。

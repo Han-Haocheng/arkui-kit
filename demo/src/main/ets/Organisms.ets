@@ -5,7 +5,7 @@
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize, MaterialRole } from '@arkui-kit/md3';
+import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize } from '@arkui-kit/md3';
 import { KitNavItem } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
@@ -152,8 +152,6 @@ export struct OrganismsPage {
             KitTabs({
               tabs: this.tabs,
               activeIndex: this.tabSelected,
-              // 材质档位：是否真生效由 AppMaterial（supported && isEnabled）决定，关掉即回落 token 外观。
-              material: MaterialRole.Regular,
               onTabChange: (index: number) => {
                 this.tabSelected = index;
               },
@@ -305,8 +303,6 @@ export struct OrganismsPage {
       KitBottomSheet({
         visible: this.sheetOpen,
         title: '操作',
-        // 材质档位：#34 起载体是真 bindSheet，材料在官方生效位上真出；关掉总开关即回落 token 外观。
-        material: MaterialRole.Regular,
         content: this.sheetContent,
         onClose: () => {
           this.sheetOpen = false;
@@ -318,8 +314,6 @@ export struct OrganismsPage {
         message: '删除后无法恢复。',
         confirmLabel: '删除',
         cancelLabel: '取消',
-        // 材质档位：#34 起载体是 @CustomDialog，材质由系统弹窗容器承载。
-        material: MaterialRole.Regular,
         onConfirm: () => {
           this.dialogOpen = false;
         },
