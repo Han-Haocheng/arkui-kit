@@ -75,6 +75,16 @@
   - **新增发布构建开关**：`scripts/build.sh` 支持 `BUILD_MODE=release`（等价 `-p buildMode=release`，只作用于 kit HAR；`demo` HAP 仍 debug），非法值 exit 2；`docs/ci.md` §5/§6、`CONTRIBUTING.md` §5、`README.md` §9 同步。
   - **变异自测**：`types` 改成 `IndexMissing.d.ets` → rc=1 并点名文件不存在；`main` 改成 `IndexMissing.ets` → rc=1（源清单 + 包内两处）；还原后 rc=0、`git diff` 干净。不真发布、不打 tag、不改依赖、不改 API，版本号不动。
 
+### Fixed
+
+- **`scripts/build.sh` 补齐第 4、5 道门禁并加集合一致性校验（#104，Closes #104）**：实测本地 `bash scripts/build.sh` 只跑 **13 道**静态门禁，缺第 4 道 `check-json-validity`（`.github/scripts/`）与第 5 道 `check-doc-paths`（`.github/scripts/`）——而 CI 跑全部 15 道。`#102` 就是这么白红一轮的：实现者写了句反引号路径，本地全绿，推到 CI 才被第 5 道判红。本笔把「本地静态门禁集合 == CI 集合」从口头约定变成可判不变量，**仍是 16 道**（补齐既有编号，不新增第 17 道）。
+  - **补齐两道，顺序与 `ci.yml` 一致**：`check-layer-deps` 之后、「色板生成块漂移」之前插入第 4 道 `node "$REPO_ROOT/.github/scripts/check-json-validity.mjs"` 与第 5 道 `node "$REPO_ROOT/.github/scripts/check-doc-paths.mjs"`——即 token → imports → layer-deps → **json-validity** → **doc-paths** → schemes → facts-version → pr-hygiene → …；1/5 段现在跑满 15 道。
+  - **分段描述与实跑数对齐**：1/5 段标题从「1/5 门禁（1–15 道）」改成「1/5 静态门禁（第 1–15 道，共 15 道）」，并写明段号 `1/5`…`5/5` 是**构建阶段**、不是门禁编号（第 16 道在 3/5 段、HAR 落盘之后跑）；1–6 道的行首注释补上编号，便于与 `ci.yml` 的 `gate N/16` 对照。
+  - **新增机械校验 `scripts/check-gate-parity.mjs`**（不编号、不算一道门禁，放在 1/5 段最后一行）：按「行首 `node ` + 仓内 `.mjs` 路径」解析 build.sh 与 `.github/workflows/ci.yml` 调用的脚本清单，两边集合必须逐项相等，不等即 `FAIL` 并点名缺在哪一侧（「CI 调用了但 build.sh 没跑」/「build.sh 调用了但 CI 没跑」）；另判两条——被调用的脚本必须真实存在、build.sh 里「第 1–N 道」的 N 必须等于实跑静态数（加门禁忘改描述也红）。白名单是棘轮、只两条：第 16 道 `check-package.mjs`（判据输入是构建产物，CI 只 SKIP）与本校验自身，条目一旦不再「只在一侧」即判过期。
+  - **变异自测真跑**：从 build.sh 删掉第 5 道 `check-doc-paths` → `node scripts/check-gate-parity.mjs` rc=1、`problems=2`，点名「CI 调用了但 build.sh 没跑：`.github/scripts/check-doc-paths.mjs`（`.github/workflows/ci.yml:98`）」+「分段描述写第 1–15 道，但实跑静态门禁是 14 道」；还原 → rc=0、`PASS check-gate-parity build=17 ci=15 static=15 declared=15 exempt=2`，`git diff` 只剩本笔改动。
+  - **`docs/ci.md` 新增 §1.1「集合不变量」**：写清不变量本身、为什么要有它（#102 实例）、**第 16 道本地独有**（判据输入是 `out/har/*.har`，CI 无 hvigor 不构建）、校验的判法（含白名单棘轮）、以及「分段描述必须同数」；§6 的「对账发现与处置 ②」补一句该欠账已由 #104 销账。
+  - **范围**：只动 `scripts/build.sh`（补两道 + 一段集合校验 + 注释）、新增 `scripts/check-gate-parity.mjs`、`docs/ci.md`、`CHANGELOG.md`；判据一字未改、组件与 token 未动、不 bump 版本（仍 0.16.0）。16 道门禁 + `bash scripts/build.sh` 全绿。
+
 ### Breaking
 
 - **删除 10 个超期的 `Md3*` 类型别名（#71，Closes #71；`0.14.0` → `0.15.0`）**：`ar-deprecation-policy` 裁决「立即删除」（10 个全删，不续期、不冻结）。10 个 `export type Md3* = Kit*;` 纯别名连同它们的 `@deprecated` JSDoc 一起从 `kit/src/main/ets/theme/AppTheme.ets` 移除（原第 84–434 行区间），`kit/Index.ets` 的 10 个导出项同笔删掉。
