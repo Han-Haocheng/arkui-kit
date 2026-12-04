@@ -26,7 +26,7 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 23 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 26 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
@@ -219,7 +219,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ---
 
-## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件 + #14 增补 4 个反馈与菜单 = 23 个）
+## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件 + #14 增补 4 个反馈与菜单 + #15 增补 3 个导航与进度 = 26 个）
 
 ### 4.0 统一约定
 
@@ -430,8 +430,37 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
   （点选只上报 `onSelect`，`show` 由调用方置 false）；分隔线画 `KitDivider`，不另造线。
 - `KitChip` `selected` 只对 filter 生效，assist 传了也不生效（不给「存在却无效」的假态）。
 
+### 4.18 导航与进度（#15 增补：NavigationRail / NavigationBar / Progress）
+
+| 名称 | 层 | props | 状态 |
+|---|---|---|---|
+| `KitNavigationRail` | organisms | `items: KitNavItem[] = []`；`selectedIndex: number = 0`；`isExpanded: boolean = false`（折叠档 80vp / 展开档 256vp）；`showLabels: boolean = true`（false 时 label 只进读屏）；`isEnabled: boolean = true`；`onSelect(index)` | normal / pressed（state layer）/ disabled（逐项或整件）/ selected（pill=`secondaryContainer`、图标=`onSecondaryContainer`、label=`onSurface`） |
+| `KitNavigationBar` | organisms | `items: KitNavItem[] = []`（3–5 项，组件不硬校验）；`selectedIndex: number = 0`；`showLabels: boolean = true`；`isEnabled: boolean = true`；`onSelect(index)`；容器高 80vp、pill 64×32 | 同上 |
+| `KitProgress` | organisms | `value: number = 0`（0..1，越界夹紧）；`type: KitProgressType = Linear`（Linear / LinearIndeterminate / Ring）；`strokeWidth: number = 0`（0 = token `spacing.xs`=4）；`boxSize: number = 0`（0 = token 48，仅 Ring 用） | normal / 不确定循环（`AppTheme.reduceMotion` 为真时退化为静态条）；**无 disabled / 无 loading**——进度是只读展示，不存在禁用语义，不造假态 |
+
+`KitNavItem`（纯数据，导航条与导航栏共用，不是组件）：`{ label；symbol?（系统符号）；glyph?（文本字形，`symbol` 缺省时生效）；badge?（>0 才显示）；badgeDot?；disabled? }`。
+
+三条边界（本批最容易混用的地方）：
+
+- **NavigationBar ≠ Tabs**：Tabs 是「同一页内切内容」（有内容槽、会换可见内容区）；NavigationBar 是「切顶层目的地」
+  （**不收内容槽**、不切换内容、只回调 `onSelect`）。把导航栏当 Tabs 用（塞内容槽）会让「当前页」与「当前内容」
+  两份状态打架；把 Tabs 当导航栏用会让页面壳被内容槽掏空。两者刻意不给对方的能力。
+- **Progress ≠ Spinner**：`KitSpinner` 只做不确定的**圆形**（系统 `LoadingProgress`，承载不了 `value`）；
+  `KitProgress` 的 Ring 档是**确定的圆形**、Linear 两档是线性进度。不确定的圆形继续用 `KitSpinner`，
+  不拿 Progress 拼转圈。三档合成一个 `type` 枚举而不是 `type + indeterminate` 两个 prop，是为了不给
+  「对 Ring 无效」的 `indeterminate` 留一个存在却 no-op 的假 prop。
+- **都不实现路由**：点选只上报 `onSelect(index)`，选中态由调用方回写（H3 禁组件持跨页状态）；
+  目的地页面怎么打开（Navigation 栈 / router / 状态驱动）不属组件职责（§4.0 禁业务耦合）。
+
+计量口径（重要，别当成 token 对拍）：rail 80/256vp、rail pill 56×32、bar 高 80vp / pill 64×32、
+progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格值，不是 md.sys token**。
+`@material/web@2.5.0` 不含 navigation rail / navigation bar 组件，也没有进度组件的 token 文件
+（该包内这些路径实测 404），故本批**不对拍上游 token 表**，也不把这些数塞进 `tokens`（tokens 只收 md.sys 系统级档位）。
+几何一律由 `spacing` 组合：80 = `xxl×2 + lg`、256 = `xxl×8`、56 = `xxl + xl`、32 = `xxl`、64 = `xxl×2`、48 = `xl×2`、4 = `xs`；
+三个文件无字面色值 / 无裸 opacity / 无裸像素。
+
 > 组件数：**15**（Button / Card / ListItem / Dialog / BottomSheet / Tabs / SearchBar / EmptyState / Loading / Toast / Badge / Switch / Slider / Segmented / TopBar）；
-> #13 增补的 4 个输入控件见 §4.16，#14 增补的 4 个反馈与菜单见 §4.17，契约组件合计 **23** 个。
+> #13 增补的 4 个输入控件见 §4.16，#14 增补的 4 个反馈与菜单见 §4.17，#15 增补的 3 个导航与进度见 §4.18，契约组件合计 **26** 个。
 
 ---
 
@@ -528,7 +557,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ## 8 验收
 
-> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 6 / organisms 6；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、23 个组件与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
+> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 10 / organisms 9；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、26 个契约组件（`scripts/facts-report.mjs` 现算 30 个 struct，含 4 个 internal 原子）与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
 
 ### 8.1 视觉快照点
 

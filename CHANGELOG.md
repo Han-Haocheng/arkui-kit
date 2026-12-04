@@ -18,6 +18,21 @@
 
 ### Added
 
+- **新增三个导航与进度有机体（#15）**：`KitNavigationRail` / `KitNavigationBar` / `KitProgress`
+  （`kit/src/main/ets/organisms/{NavigationRail,NavigationBar,Progress}.ets` + 两件共用的纯数据类型 `organisms/NavItem.ets`，
+  `kit/Index.ets` 具名导出，契约组件 23 → 26；`node scripts/facts-report.mjs --json` 现算 struct 27 → 30）。
+  - `KitNavigationRail`：M3 竖向导航条，折叠档 80vp / 展开档 256vp（`isExpanded`），图标 + label（`showLabels` 可隐）、
+    选中指示 pill 取 `secondaryContainer`、逐项 `badge` / `badgeDot`；80/256/56×32/24 是 **M3 组件级规格值**而非 `md.sys` token
+    （`@material/web@2.5.0` 不含 navigation rail/bar 组件、无进度组件 token 文件，该包内这些路径实测 404），故本批不与上游 token 对拍。
+  - `KitNavigationBar`：M3 底部导航栏（3–5 项），容器高 80vp、选中 pill 64×32、label 可显隐；**不收内容槽**——
+    与 `KitTabs`（同页切内容）的边界写进 spec §4.18 与 README §5.16，避免两者互相当对方用。
+  - `KitProgress`：线性确定 / 线性不确定 / 环形确定三档合成一个 `type` 枚举，不给「对 Ring 无效」的假 `indeterminate` prop；
+    不确定档只用 `animateTo(iterations:-1)` 平移片段（不动 width，spec §5.2），`AppTheme.reduceMotion` 为真时不启动循环。
+    现有 `KitSpinner` **保留不动**：它专做不确定的**圆形**，与 Ring 档（确定的圆形）的边界见 spec §4.18。
+  - 三者状态层一律叠 `onSurface`@`AppTheme.state.*`，禁用取 `state.disabledContent`，热区 ≥ `size.touch.min`(48vp)，
+    **不实现路由**（只回调 `onSelect`），三个文件无字面色值 / 无裸 opacity / 无裸像素；demo `Organisms` 页加三块展示（6 → 9 个），
+    Home 导航与页头计数同步，README §5.15–§5.17 与 §6 四态矩阵补 3 行。
+  - token 数值零变更，`kit/oh-package.json5` 版本不动（`check-kit-tokens` 的 sha256 不受影响）。
 - **新增四个反馈与菜单分子（#14）**：`KitSnackbar` / `KitTooltip` / `KitMenu` / `KitChip`
   （`kit/src/main/ets/molecules/{Snackbar,Tooltip,Menu,Chip}.ets`，`kit/Index.ets` 具名导出，契约组件 19 → 23）。
   - `KitSnackbar`：M3 轻提示（`inverseSurface` 底 + `inverseOnSurface` 字、可选动作按钮、`duration` 毫秒后自动消失，

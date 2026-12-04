@@ -1,0 +1,233 @@
+/**
+ * KitNavigationRail —— MD3 竖向导航条（organisic 层）：图标 + 可选 label + 选中指示 pill + 角标。
+ *
+ * 定位：顶层「去哪」的常驻入口（与 KitNavigationBar 二选一，宽屏用本件、窄屏用底部栏）。
+ * 与 KitTabs 的边界：Tabs 是「同一页内切内容」（有内容槽、有滚动条、会切换可见区），
+ * 本件是「切顶层目的地」（**不收内容槽**、不切换、只回调 onSelect）；两者不能互相替代，见 spec §4.18。
+ *
+ * 计量（M3 组件级规格，非 md.sys token）：折叠档宽 80vp、展开档 256vp；选中指示 pill 56×32；
+ * 图标 24vp；label 取 label-small。material-web 2.5.0 不含 navigation rail 组件（实测 404），
+ * 故这四项是 M3 导航条规格值而非上游 token 值，本文件不据此声称与 token 表对拍过。
+ *
+ * 四态：normal / pressed（叠一层 onSurface@state.pressed 的状态层）/ disabled（逐项或整件）/
+ * selected（pill=secondaryContainer、图标=onSecondaryContainer、label=onSurface）。
+ * 事件：只上报 onSelect(index)，选中态由调用方回写（H3：组件不持跨页状态）。不实现路由。
+ * 热区：每个 item 高 ≥ size.touch.min(48vp)；几何全部由 spacing 组合，无字面色值 / 无裸 opacity。
+ */
+import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
+import { KitIcon } from '../atoms/Icon';
+import { KitBadge } from '../atoms/Badge';
+import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
+import { KitNavItem } from './NavItem';
+
+@Component
+export struct KitNavigationRail {
+  @Prop items: KitNavItem[] = [];
+  @Prop selectedIndex: number = 0;
+  /** 展开档（256vp，item 变成「pill + label」横排）；false = 折叠档 80vp（图标在上、label 在下）。 */
+  @Prop isExpanded: boolean = false;
+  /** 折叠档是否显示 label：false 时 label 只进读屏文案（仍可访问，不留装饰性空白）。 */
+  @Prop showLabels: boolean = true;
+  /** 整件禁用：变淡且全部 item 不派发 onSelect。 */
+  @Prop isEnabled: boolean = true;
+
+  onSelect: (index: number) => void = () => {};
+
+  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** 按压中的 item 下标（-1 = 无）：只驱动状态层，不参与选中。 */
+  @State pressedIndex: number = -1;
+
+  /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
+  private colors(): Md3ColorScheme {
+    return AppTheme.scheme(this.kitThemeRevision);
+  }
+
+  /** 触控下限 48（size.touch.min），也是 item 的最小高度。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
+  /** 折叠档 80vp（spacing 组合，不写裸像素）；展开档 256vp。 */
+  private railWidth(): number {
+    return this.isExpanded ? AppTheme.spacing.xxl * 8 : AppTheme.spacing.xxl * 2 + AppTheme.spacing.lg;
+  }
+
+  /** 选中指示 pill 56×32（M3 navigation rail active indicator）。 */
+  private indicatorWidth(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.xl;
+  }
+
+  private indicatorHeight(): number {
+    return AppTheme.spacing.xxl;
+  }
+
+  private itemDisabled(item: KitNavItem): boolean {
+    return item.disabled === true || !this.isEnabled;
+  }
+
+  private hasBadge(item: KitNavItem): boolean {
+    if (item.badgeDot === true) {
+      return true;
+    }
+    return item.badge !== undefined && item.badge > 0;
+  }
+
+  private pillColor(index: number): string {
+    return index === this.selectedIndex ? this.colors().secondaryContainer : this.colors().transparent;
+  }
+
+  private iconTone(index: number): KitTextTone {
+    return index === this.selectedIndex ? KitTextTone.OnSecondaryContainer : KitTextTone.OnSurfaceVariant;
+  }
+
+  private labelTone(index: number): KitTextTone {
+    return index === this.selectedIndex ? KitTextTone.OnSurface : KitTextTone.OnSurfaceVariant;
+  }
+
+  /** 状态层透明度：pressed > 无；禁用项不叠层（spec §2.8：不给整节点改 opacity）。 */
+  private layerOpacity(item: KitNavItem, index: number): number {
+    if (this.itemDisabled(item)) {
+      return 0;
+    }
+    return this.pressedIndex === index ? AppTheme.state.pressed : 0;
+  }
+
+  /** 读屏文案：label + 角标条数 + 选中语义（选中不能只靠颜色表达，spec §4.0 可访问性③）。 */
+  private a11yText(item: KitNavItem, index: number): string {
+    let text: string = item.label;
+    if (item.badgeDot === true) {
+      text = text + '，有新内容';
+    } else if (item.badge !== undefined && item.badge > 0) {
+      text = text + '，' + String(item.badge) + ' 条未读';
+    }
+    if (this.itemDisabled(item)) {
+      return text + '，已禁用';
+    }
+    return index === this.selectedIndex ? text + '，已选中' : text;
+  }
+
+  @Builder
+  indicator(item: KitNavItem, index: number) {
+    Stack({ alignContent: Alignment.Center }) {
+      // 选中指示 pill：选中才填 secondaryContainer，未选 transparent（不留半透明中间态）
+      Row()
+        .width(this.indicatorWidth())
+        .height(this.indicatorHeight())
+        .backgroundColor(this.pillColor(index))
+        .borderRadius(AppTheme.radius.full)
+      // 图标 + 角标（角标落在图标框右上角，不再叠一层绝对像素偏移）
+      Stack({ alignContent: Alignment.TopEnd }) {
+        if (item.symbol !== undefined) {
+          KitIcon({
+            symbol: item.symbol,
+            iconSize: AppTheme.spacing.xl,
+            tone: this.iconTone(index)
+          })
+        } else {
+          KitIcon({
+            glyph: item.glyph !== undefined ? item.glyph : '',
+            iconSize: AppTheme.spacing.xl,
+            tone: this.iconTone(index)
+          })
+        }
+        if (this.hasBadge(item)) {
+          KitBadge({
+            count: item.badge !== undefined ? item.badge : 0,
+            dot: item.badgeDot === true
+          })
+        }
+      }
+    }
+    .width(this.indicatorWidth())
+    .height(this.indicatorHeight())
+  }
+
+  @Builder
+  itemOf(item: KitNavItem, index: number) {
+    Stack({ alignContent: Alignment.Start }) {
+      if (this.isExpanded) {
+        Row({ space: AppTheme.spacing.md }) {
+          this.indicator(item, index)
+          if (this.showLabels) {
+            KitText({
+              content: item.label,
+              textScale: KitTextScale.LabelSmall,
+              tone: this.labelTone(index),
+              maxTextLines: 1
+            })
+          }
+        }
+        .width('100%')
+        .height(this.touchMin())
+        .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md, top: 0, bottom: 0 })
+        .alignItems(VerticalAlign.Center)
+      } else {
+        Column({ space: AppTheme.spacing.xs }) {
+          this.indicator(item, index)
+          if (this.showLabels) {
+            KitText({
+              content: item.label,
+              textScale: KitTextScale.LabelSmall,
+              tone: this.labelTone(index),
+              maxTextLines: 1
+            })
+          }
+        }
+        .width('100%')
+        .constraintSize({ minHeight: this.touchMin() })
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+      }
+
+      // MD3 状态层：按压时叠一层 onSurface@state.pressed（不整体改透明度）
+      if (this.layerOpacity(item, index) > 0) {
+        Column()
+          .width('100%')
+          .height('100%')
+          .backgroundColor(this.colors().onSurface)
+          .opacity(this.layerOpacity(item, index))
+          .hitTestBehavior(HitTestMode.None)
+      }
+    }
+    .width('100%')
+    .borderRadius(AppTheme.radius.lg)
+    .clip(true)
+    .opacity(this.itemDisabled(item) ? AppTheme.state.disabledContent : 1)
+    .accessibilityText(this.a11yText(item, index))
+    .onTouch((event: TouchEvent) => {
+      if (this.itemDisabled(item)) {
+        return;
+      }
+      if (event.type === TouchType.Down) {
+        this.pressedIndex = index;
+      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+        this.pressedIndex = -1;
+      }
+    })
+    .onClick(() => {
+      if (this.itemDisabled(item)) {
+        return;
+      }
+      this.onSelect(index);
+    })
+  }
+
+  build() {
+    Column({ space: AppTheme.spacing.xs }) {
+      ForEach(this.items, (item: KitNavItem, index: number) => {
+        this.itemOf(item, index)
+      }, (item: KitNavItem, index: number) => index.toString() + ':' + item.label)
+    }
+    .width(this.railWidth())
+    .height('100%')
+    .padding({
+      left: AppTheme.spacing.xs,
+      right: AppTheme.spacing.xs,
+      top: AppTheme.spacing.md,
+      bottom: AppTheme.spacing.md
+    })
+    .backgroundColor(this.colors().surface)
+    .alignItems(HorizontalAlign.Center)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
+  }
+}

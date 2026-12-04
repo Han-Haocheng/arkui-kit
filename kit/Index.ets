@@ -9,7 +9,7 @@
 import { MaterialRole } from './src/main/ets/theme/AppMaterial';
 
 // v0.4.0（breaking）：契约组件 struct 与组件级枚举由 Md3* 改为 Kit*；Md3* 只剩 theme 类型别名（@deprecated，v0.5.0 起移除）。
-// ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 = 23 个）----
+// ---- L2 契约组件（spec §4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度 = 26 个）----
 export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
 export { KitBadge, KitBadgeTone } from './src/main/ets/atoms/Badge';
 export { KitSpinner, KitSpinnerSize } from './src/main/ets/atoms/Spinner';
@@ -35,6 +35,12 @@ export { KitTopBar } from './src/main/ets/organisms/TopBar';
 export { KitTabs } from './src/main/ets/organisms/Tabs';
 export { KitBottomSheet } from './src/main/ets/organisms/BottomSheet';
 export { KitDialog } from './src/main/ets/organisms/Dialog';
+// 导航与进度（#15）：不实现路由，只回调 onSelect；选中态与进度值由调用方回写（H3）。
+// KitNavItem 是竖向导航条与底部导航栏共用的纯数据类型（不是组件，不计入组件数）。
+export { KitNavigationRail } from './src/main/ets/organisms/NavigationRail';
+export { KitNavigationBar } from './src/main/ets/organisms/NavigationBar';
+export { KitProgress, KitProgressType } from './src/main/ets/organisms/Progress';
+export { KitNavItem } from './src/main/ets/organisms/NavItem';
 
 // ---- L1 主题（token 的只读映射，含切换入口）----
 export {

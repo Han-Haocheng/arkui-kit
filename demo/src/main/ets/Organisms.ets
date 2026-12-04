@@ -1,11 +1,12 @@
 /**
- * OrganismsPage —— demo 的 ORGANISMS 页正文（6 个有机体：TopBar / Card / SectionList / Tabs /
- * BottomSheet / Dialog）。
+ * OrganismsPage —— demo 的 ORGANISMS 页正文（9 个有机体：TopBar / Card / SectionList / Tabs /
+ * NavigationRail / NavigationBar / Progress / BottomSheet / Dialog）。
  *
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, MaterialRole } from '@arkui-kit/md3';
+import { AppTheme, Md3ColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize, MaterialRole } from '@arkui-kit/md3';
+import { KitNavItem } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 /** 卡片正文：只用原子组合，自带 @StorageProp 保证切主题刷新。 */
@@ -50,6 +51,14 @@ export struct OrganismsPage {
     { title: '今天', items: ['语音记录 · 12:40', '离线缓存已更新'] },
     { title: '更早', items: ['发现 3 个待合并条目'] }
   ];
+  /** 导航条 / 导航栏共用的一份目标数据（glyph 演示避开系统符号表依赖；真实宿主给 symbol）。 */
+  private navItems: KitNavItem[] = [
+    { label: '记录', glyph: '◉', badge: 3 },
+    { label: '发现', glyph: '✦', badgeDot: true },
+    { label: '我的', glyph: '☺' }
+  ];
+  @State railIndex: number = 0;
+  @State barIndex: number = 1;
 
   private colors(): Md3ColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -93,7 +102,7 @@ export struct OrganismsPage {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        DemoPageHeader({ title: 'Organisms · 6 个' })
+        DemoPageHeader({ title: 'Organisms · 9 个' })
         Scroll() {
           Column({ space: AppTheme.spacing.lg }) {
             KitText({ content: 'TopBar · 返回式（页内示例，非页面页头）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -130,6 +139,52 @@ export struct OrganismsPage {
               },
               content: this.tabContent
             })
+
+            KitText({ content: 'NavigationRail · 折叠档 80vp（isExpanded=true → M3 展开档 256vp）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            Row({ space: AppTheme.spacing.md }) {
+              KitNavigationRail({
+                items: this.navItems,
+                selectedIndex: this.railIndex,
+                onSelect: (index: number) => {
+                  this.railIndex = index;
+                }
+              })
+              Column({ space: AppTheme.spacing.xs }) {
+                KitText({ content: '内容区（由调用方放）', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
+                KitText({ content: '导航条只回答「去哪」：不收内容槽、不切内容、只回调 onSelect。', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+              }
+              .layoutWeight(1)
+              .height('100%')
+              .padding(AppTheme.spacing.md)
+              .justifyContent(FlexAlign.Center)
+              .alignItems(HorizontalAlign.Start)
+            }
+            .width('100%')
+            .height(200)
+            .borderRadius(AppTheme.radius.lg)
+            .backgroundColor(this.colors().surfaceContainerLowest)
+
+            KitText({ content: 'NavigationBar · 底部导航（3–5 项；与 KitTabs 的差别：Tabs 切内容、这里切顶层目的地）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            KitNavigationBar({
+              items: this.navItems,
+              selectedIndex: this.barIndex,
+              onSelect: (index: number) => {
+                this.barIndex = index;
+              }
+            })
+
+            KitText({ content: 'Progress · 线性确定 / 线性不确定 / 环形确定（不确定的圆形仍用 KitSpinner）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            Column({ space: AppTheme.spacing.md }) {
+              KitProgress({ value: 0.4, type: KitProgressType.Linear })
+              KitProgress({ type: KitProgressType.LinearIndeterminate })
+              Row({ space: AppTheme.spacing.lg }) {
+                KitProgress({ value: 0.65, type: KitProgressType.Ring })
+                KitSpinner({ spinnerSize: KitSpinnerSize.Large })
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
 
             KitText({ content: 'BottomSheet / Dialog', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             Row({ space: AppTheme.spacing.md }) {
