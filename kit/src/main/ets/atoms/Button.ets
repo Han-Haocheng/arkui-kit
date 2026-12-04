@@ -1,5 +1,5 @@
 /**
- * KitButton —— MD3 按钮（filled / tonal / outlined / text）。
+ * KitButton —— MD3 按钮（filled / tonal / outlined / text / elevated）。
  *
  * 四态：normal / pressed（状态层叠加 + 按压缩放，时长取 motion.duration.short2）/ disabled / loading。
  * 约定：颜色、圆角、字号、间距、动效全部取自 AppTheme，本文件不写字面量颜色/圆角/字号。
@@ -11,7 +11,12 @@ export enum KitButtonVariant {
   Filled = 0,
   Tonal = 1,
   Outlined = 2,
-  Text = 3
+  Text = 3,
+  /**
+   * 官方 elevated：容器 surfaceContainerLow、文字 primary、无描边、常驻 1 档阴影（hover 抬到 2 档）。
+   * 追加在末尾，既有四个成员的数值不动（0.x 的 API 兼容新增，见 CHANGELOG 0.9.0）。
+   */
+  Elevated = 4
 }
 
 @Component
@@ -32,6 +37,11 @@ export struct KitButton {
     return AppTheme.scheme(this.kitThemeRevision);
   }
   @State pressed: boolean = false;
+  /**
+   * 只有 elevated 需要 hover 档（官方 hover 抬到 2 档）；其余变体无阴影，不做状态跟踪。
+   * 官方 focus 与 rest 同为 1 档、pressed 亦为 1 档，故不另挂 focus / pressed 的阴影状态。
+   */
+  @State hovered: boolean = false;
 
   private container(): string {
     if (this.variant === KitButtonVariant.Filled) {
@@ -39,6 +49,9 @@ export struct KitButton {
     }
     if (this.variant === KitButtonVariant.Tonal) {
       return this.colors().secondaryContainer;
+    }
+    if (this.variant === KitButtonVariant.Elevated) {
+      return this.colors().surfaceContainerLow;
     }
     return this.colors().transparent;
   }
@@ -62,6 +75,26 @@ export struct KitButton {
 
   private interactive(): boolean {
     return this.isEnabled && !this.loading;
+  }
+
+  /**
+   * elevated 的交互态阴影（官方 elevated-styles.css 五档：rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0）。
+   * 颜色取 `AppTheme.elevation.levelN.color` —— 即 `md-sys-color-shadow` 按官方 elevation-styles.css 的
+   * `opacity: .3` 预乘后的值（见 docs/facts/md3-button-elevation-and-outline.md §1），不写裸色值。
+   * 非 elevated 与 disabled 一律走 `level0`（radius 0 / offsetY 0 / 全透明色）这个「零阴影」档，不写裸 0。
+   */
+  private elevationShadow(): ShadowOptions {
+    if (this.variant !== KitButtonVariant.Elevated || !this.isEnabled) {
+      return {
+        radius: AppTheme.elevation.level0.radius,
+        color: AppTheme.elevation.level0.color,
+        offsetY: AppTheme.elevation.level0.offsetY
+      };
+    }
+    const level = this.hovered && !this.pressed
+      ? AppTheme.elevation.level2
+      : AppTheme.elevation.level1;
+    return { radius: level.radius, color: level.color, offsetY: level.offsetY };
   }
 
   private pressIn(): void {
@@ -130,6 +163,7 @@ export struct KitButton {
     .border(this.showBorder()
       ? { width: 1, color: this.colors().outline }
       : { width: 0, color: this.colors().transparent })
+    .shadow(this.elevationShadow())
     .overlay(this.pressLayer())
     .scale(this.pressed && this.interactive() ? { x: 0.98, y: 0.98 } : { x: 1, y: 1 })
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
@@ -146,6 +180,12 @@ export struct KitButton {
     .onClick(() => {
       if (this.interactive()) {
         this.onTap();
+      }
+    })
+    /** 只有 elevated 需要 hover 档；其余变体无阴影，不去改状态免得白重建。 */
+    .onHover((isHover: boolean) => {
+      if (this.variant === KitButtonVariant.Elevated) {
+        this.hovered = isHover;
       }
     })
   }

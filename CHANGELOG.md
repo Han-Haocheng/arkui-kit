@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`KitButton` 补 `Elevated` 变体（#38，0.8.0 → 0.9.0）**：`KitButtonVariant` 末尾追加 `Elevated = 4`（既有四档数值不动，API 兼容新增）。
+  容器 `surfaceContainerLow`、文字 `primary`、无描边；`.shadow()` 按**交互态**取档——rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0，
+  阴影色取 `md-sys-color-shadow` 按官方 `opacity: .3` 预乘的 `AppTheme.elevation.levelN.color`，非 elevated 与 disabled 走 `level0` 零阴影档；
+  不新增字面量、不新增布局节点（ArkUI `.shadow()` 不参与测量，`check-layout-stability` 仍 PASS），状态层仍是恒挂 `.overlay()`。
+  官方档位与描边层序取证见 `docs/facts/md3-button-elevation-and-outline.md`。
+  **可见性**：本仓 `elevation.level1` 与 `level2` 同值（radius 2 / offsetY 1 / `#4D000000`），hover 的 2↔1 切换不产生肉眼差异；
+  触屏无 hover 时 `elevated` 与 `filled` 只差一层 1 档弱阴影。
+
 ### Breaking
 
 - **删除组件 `material` prop，沉浸光感改按官方生效位自动生效（#40，0.7.0 → 0.8.0）**：本条取代本段 #34 登记的 `material` prop 行为。

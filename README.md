@@ -244,7 +244,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | prop | 类型 | 默认 | 说明 |
 |---|---|---|---|
 | `label` | string | `''` | 按钮文字 |
-| `variant` | KitButtonVariant | Filled | Filled / Tonal / Outlined / Text |
+| `variant` | KitButtonVariant | Filled | Filled / Tonal / Outlined / Text / Elevated |
 | `isEnabled` | boolean | true | 禁用态（半透明、不响应） |
 | `loading` | boolean | false | 加载态（左侧转圈、不响应点击） |
 | `fullWidth` | boolean | false | 撑满父宽（minWidth 100%） |

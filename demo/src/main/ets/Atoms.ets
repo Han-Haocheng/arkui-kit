@@ -38,7 +38,7 @@ export struct AtomsPage {
           KitText({ content: 'BodyMedium 14/20', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
           KitText({ content: 'LabelSmall 11/16', textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
 
-          KitText({ content: 'Button · 四变体 + loading/disabled', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitText({ content: 'Button · 五变体 + loading/disabled', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Row({ space: AppTheme.spacing.sm }) {
             KitButton({ label: 'Filled', variant: KitButtonVariant.Filled })
             KitButton({ label: 'Tonal', variant: KitButtonVariant.Tonal })
@@ -47,6 +47,12 @@ export struct AtomsPage {
           Row({ space: AppTheme.spacing.sm }) {
             KitButton({ label: 'Outlined', variant: KitButtonVariant.Outlined })
             KitButton({ label: 'Text', variant: KitButtonVariant.Text })
+          }
+          .width('100%')
+          KitText({ content: 'Elevated · 常驻 1 档阴影，悬停 2 档', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          Row({ space: AppTheme.spacing.sm }) {
+            KitButton({ label: 'Elevated', variant: KitButtonVariant.Elevated })
+            KitButton({ label: 'Elevated disabled', variant: KitButtonVariant.Elevated, isEnabled: false })
           }
           .width('100%')
           KitButton({ label: 'Loading', variant: KitButtonVariant.Filled, loading: true, fullWidth: true })
