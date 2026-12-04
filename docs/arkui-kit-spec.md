@@ -302,11 +302,12 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 | 字段 | 值 |
 |---|---|
-| props | `text: string = ''`；`icon?: ResourceStr`；`variant: 'filled' \| 'tonal' \| 'outlined' \| 'text' = 'filled'`；`size: 'sm' \| 'md' \| 'lg' = 'md'`；`loading: boolean = false`；`disabled: boolean = false`。`text` 与 `icon` 同时为空 → 渲染期 FAIL（不静默出空按钮） |
+| props | `text: string = ''`；`icon?: ResourceStr`；`variant: 'filled' \| 'tonal' \| 'outlined' \| 'text' \| 'elevated' = 'filled'`；`size: 'sm' \| 'md' \| 'lg' = 'md'`；`loading: boolean = false`；`disabled: boolean = false`。`text` 与 `icon` 同时为空 → 渲染期 FAIL（不静默出空按钮） |
+| 变体 | 五档：`filled` / `tonal` / `outlined` / `text` / `elevated`（0.9.0 新增，#38）。`elevated` 官方口径 = 容器 `surfaceContainerLow`、文字 `primary`、无描边。枚举 `KitButtonVariant.Elevated = 4` 追加在末尾，既有四档数值不动 |
 | 事件 | `onClick(): void`；`onLongPress?: () => void`（缺省不挂手势，避免抢占 onClick） |
 | 状态 | normal / pressed（状态层 `state.pressed`，120ms）/ disabled（内容 0.38、容器 0.12，不派发事件）/ loading（保留原宽度，内置 16vp 转圈，不派发点击） |
 | 尺寸档 | sm=`size.control.sm` / md=`size.control.md` / lg=`size.control.lg`；横向内边距 `space.md`/`space.lg`/`space.xl`；圆角 `shape.full` |
-| 阴影 | **四变体静止态官方均无阴影**（`filled` / `tonal` 仅 hover 抬到 1 档、pressed 回 0；`outlined` / `text` 全程零阴影），故本版不挂 `.shadow()` 是对的；`elevated` 官方常驻 1 档、本版**不在变体集**（能力项，见 #38）。官方档位与描边层序取证见 `docs/facts/md3-button-elevation-and-outline.md` |
+| 阴影 | 官方五变体按**交互态**取档（取证见 `docs/facts/md3-button-elevation-and-outline.md` §1）：`filled` / `tonal` rest 0、hover 1、pressed 0；`outlined` / `text` 全程零阴影；`elevated` rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0。本版只给 `elevated` 挂 `.shadow()`（全文件单处调用），非 elevated 与 disabled 走 `elevation.level0` 零阴影档；阴影色取 `md-sys-color-shadow` 按官方 `opacity: .3` 预乘的值（`AppTheme.elevation.levelN.color`），无裸色值 / 裸数字。**注意本仓 `level1` 与 `level2` 同值**（radius 2 / offsetY 1 / `#4D000000`），hover 的 2↔1 切换肉眼不可见；触屏无 hover 时 `elevated` 与 `filled` 只差一层 1 档弱阴影。`.shadow()` 不参与 ArkUI 测量，`check-layout-stability` 仍 PASS |
 | 可访问性 | 触控区 ≥48（sm 档外扩）；`accessibilityText` 缺省取 `text`；disabled 仍要可被读屏说明原因（`accessibilityDescription`） |
 | 禁业务耦合 | 不得内置图标语义（如自动加「收藏」星）、不得内含路由、不得按业务状态改变文案 |
 
@@ -666,7 +667,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 
 | 组件 | 变体/尺寸取样 | 状态取样 | 张数（×2 主题） |
 |---|---|---|---|
-| Button | filled-lg / tonal-md / outlined-md / text-sm | normal、disabled、loading | 4 × 3 = 12 |
+| Button | filled-lg / tonal-md / outlined-md / text-sm / elevated-md | normal、disabled、loading | 5 × 3 = 15 |
 | Card | elevation 0 / 1 / 3 | normal、selected | 3 × 2 = 6 |
 | ListItem | 单行 / 双行 / 带 trailing | normal、selected、disabled | 3 × 3 = 9 |
 | Dialog | 无 body / 有 body | normal、confirmEnabled=false | 2 × 2 = 4 |
@@ -684,7 +685,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 
 判据（每张）：① 两种主题都拍；② 组件边界在快照里的位置与 gallery 固定布局一致（同 route 同坐标，便于肉眼 diff）；③ 大字模式下（系统字体 200%）至少重新拍一次 Button / ListItem / TopBar 三张，确认不截断。
 
-> **elevation 档位覆盖现状（2026-12-04 登记）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但全仓调用点仅覆盖 `level1`（`organisms/Card.ets:93`、`organisms/TopBar.ets:89`）与 `level2`（`organisms/Card.ets:88`、`organisms/TopBar.ets:84`）；`level0/3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
+> **elevation 档位覆盖现状（2026-12-05 更新）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但生产组件的 `.shadow()` 调用点只有三处：`atoms/Button.ets:166`（elevated 按交互态取 `level1` / `level2`，disabled 与非 elevated 走 `level0` 零阴影档）、`organisms/Card.ets:94`、`organisms/TopBar.ets:74`；`level3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
 
 > **未验收项登记（2026-12-04）**：Spinner、Badge error 色阶、Dialog、Material 三档、HarmonyShowcase 系统组件 5 类未纳入本批实测矩阵，**不记为已验收**，留待下一批。
 
