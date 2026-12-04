@@ -4,6 +4,41 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
+## [0.7.0] - 2026-12-04
+
+### Added
+
+- **第二套风格 `harmony-next`（鸿蒙 NEXT 风格，#16）**：多风格模板的验证实例。`kit/oh-package.json5` 0.6.0 → 0.7.0、
+  `kit/BuildProfile.ets` 的 `HAR_VERSION` 同版本；新增 `kit/src/main/ets/tokens/styles/harmony-next.tokens.json`
+  （键集与 md3 一致：50 色角色 / `radius` 7 / `spacing` 6 / `typography` 15 / `elevation` 6 / `motion` 16+10 / `state` 8），
+  `kit/src/main/ets/tokens/styles.index.json` 登记为 `["md3","harmony-next"]`，`tokens.hash` 每风格一条。
+  - **组件零改动**：`kit/src/main/ets/{atoms,molecules,organisms}` 相对 main 为 0 行改动——这是本 issue 的判据；
+    `theme/` 允许改（tokens 不随包发布，`AppTheme.ets` 是手工镜像常量，只改 JSON 取不到新值）。
+  - **不声明色板子维度**：本风格不写 `schemes` 段；`scripts/gen-schemes.mjs --check` 只吃 default 风格，
+    因此「无 schemes 的风格」能被正常跳过——这本身就是多风格抽象的验证点。
+  - **颜色**：以官方 `sys.color.brand` = `#0A59F7`（明）/ `#317AF7`（暗）为种子用 MCU 生成 50 角色（与 md3 同法），
+    再按官方语义色表覆盖能明确对应的角色：`primary`/`surfaceTint` = brand；`background`/`surface` = `background_primary`；
+    `onSurface` = `font_primary`；`onSurfaceVariant` = `font_secondary`；`outline` = `font_tertiary`；
+    `outlineVariant` = `comp_divider`；`surfaceContainer*` = `background_secondary`/`tertiary`/`fourth`；
+    `error` = warning `#E84026`/`#D94838`；`tertiary` = confirm `#64BB5C`/`#5BA854`；`surfaceBright`（暗）= `background_fourth`。
+    容器色与 `*Fixed` 档由对应色族 tone 派生（官方无容器色）。生成器 `scripts/gen-harmony-next-tokens.mjs` 可重跑。
+  - **存疑**：官方全量表 Dark 列 `background_primary` = `#E5E5E5`，与正文「黑色」及 `comp_background_focus`(dark)=`#000000`、
+    `comp_common_contrary`(dark)=`#000000` 矛盾；本仓暗色取 `#000000`，登记在 `docs/facts/harmony-next-upstream.md`。
+  - **圆角**：官方 4/8/16/20/32 → `xs/sm/md/lg/xl` = 4/8/16/20/32（`none` 0、`full` 9999）。
+  - **字阶**：官方 15 档替换 md3 数值（Display 56/48/38 Light、Title 30/24/20 Bold、Subtitle 18/16/14 Medium、
+    Body 16/14/12、Caption 12/10 Medium；第 15 档 `labelSmall` 复取 10）；角色名保持 md3 的 15 个。
+    行高与字距官方未定义，按字号 1.15–1.4 给出并标注非权威。
+  - **间距**：官方 `Padding_levelN ≈ 2N vp` → 4/8/12/16/24/32（与 md3 同值，只把口径改成官方来源）。
+  - **elevation**：官方无 shadow 数值档（Z 轴由沉浸光感材质 + 1px 分割线表达）→ 六档全 0 偏移 / 0 半径。
+  - **motion**：16 档归并到官方 100/150/200/300/350；`easing.standard` = `cubic-bezier(0.40,0,0.20,1.00)`、
+    `standardDecelerate` = `(0,0,0.40,1.00)`，其余 8 条按同族取值（官方未定义）。
+  - **state**：`hover` 0.047（0x0C/255）、`pressed` 0.098（0x19/255）；其余官方未定义项沿用既有值并标注。
+  - `AppTheme`：`KitStyleId = 'md3' | 'harmony-next'`，`styleIds` 两值，`color` / `radius` / `spacing` / `typography` /
+    `elevation` / `motion` / `material` / `state` 按 `AppTheme.style` 分发；`KitTheme` 的 `style` prop 生效；
+    demo 设置面板「风格」从只读改为可切换（`demo.style` 经各页 KitTheme({ style }) 下发）。
+  - **token 表达不了、需组件级适配的五项（本轮只登记，不改组件）**：模糊材质 5 档 / 弹性 spring / 字体族 /
+    阴影→材质分层 / 状态层 alpha 合成（鸿蒙带 alpha 叠加 vs MD3 opacity 乘色）。
+    文档：`docs/arkui-kit-spec.md` §3.1/§3.2、README §4.7/§4.8、`docs/facts/harmony-next-upstream.md`。
 ## [0.6.0] - 2026-12-04
 
 ### Changed
