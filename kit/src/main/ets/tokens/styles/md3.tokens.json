@@ -570,91 +570,106 @@
       "size": 57,
       "lineHeight": 64,
       "tracking": -0.25,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "displayMedium": {
       "size": 45,
       "lineHeight": 52,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "displaySmall": {
       "size": 36,
       "lineHeight": 44,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "headlineLarge": {
       "size": 32,
       "lineHeight": 40,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "headlineMedium": {
       "size": 28,
       "lineHeight": 36,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "headlineSmall": {
       "size": 24,
       "lineHeight": 32,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "titleLarge": {
       "size": 22,
       "lineHeight": 28,
       "tracking": 0,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "titleMedium": {
       "size": 16,
       "lineHeight": 24,
       "tracking": 0.15,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "titleSmall": {
       "size": 14,
       "lineHeight": 20,
       "tracking": 0.1,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "bodyLarge": {
       "size": 16,
       "lineHeight": 24,
       "tracking": 0.5,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "bodyMedium": {
       "size": 14,
       "lineHeight": 20,
       "tracking": 0.25,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "bodySmall": {
       "size": 12,
       "lineHeight": 16,
       "tracking": 0.4,
-      "weight": 400
+      "weight": 400,
+      "fontFamily": ""
     },
     "labelLarge": {
       "size": 14,
       "lineHeight": 20,
       "tracking": 0.1,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "labelMedium": {
       "size": 12,
       "lineHeight": 16,
       "tracking": 0.5,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     },
     "labelSmall": {
       "size": 11,
       "lineHeight": 16,
       "tracking": 0.5,
-      "weight": 500
+      "weight": 500,
+      "fontFamily": ""
     }
   },
   "elevation": {
@@ -662,37 +677,61 @@
       "radius": 0,
       "offsetY": 0,
       "opacity": 0,
-      "color": "#00000000"
+      "color": "#00000000",
+      "divider": {
+        "width": 0,
+        "color": "outlineVariant"
+      }
     },
     "level1": {
       "radius": 2,
       "offsetY": 1,
       "opacity": 0.3,
-      "color": "#4D000000"
+      "color": "#4D000000",
+      "divider": {
+        "width": 0,
+        "color": "outlineVariant"
+      }
     },
     "level2": {
       "radius": 2,
       "offsetY": 1,
       "opacity": 0.3,
-      "color": "#4D000000"
+      "color": "#4D000000",
+      "divider": {
+        "width": 0,
+        "color": "outlineVariant"
+      }
     },
     "level3": {
       "radius": 3,
       "offsetY": 1,
       "opacity": 0.3,
-      "color": "#4D000000"
+      "color": "#4D000000",
+      "divider": {
+        "width": 0,
+        "color": "outlineVariant"
+      }
     },
     "level4": {
       "radius": 3,
       "offsetY": 2,
       "opacity": 0.3,
-      "color": "#4D000000"
+      "color": "#4D000000",
+      "divider": {
+        "width": 0,
+        "color": "outlineVariant"
+      }
     },
     "level5": {
       "radius": 4,
       "offsetY": 4,
       "opacity": 0.3,
-      "color": "#4D000000"
+      "color": "#4D000000",
+      "divider": {
+        "width": 0,
+        "color": "outlineVariant"
+      }
     }
   },
   "motion": {
@@ -748,6 +787,11 @@
     "disabledContainer": 0.12,
     "disabledContent": 0.38,
     "scrimSheet": 0.32,
-    "scrimDialog": 0.4
+    "scrimDialog": 0.4,
+    "overlayMode": "opacity",
+    "hoverColor": "",
+    "focusColor": "",
+    "pressedColor": "",
+    "draggedColor": ""
   }
 }

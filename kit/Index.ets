@@ -75,7 +75,15 @@ export {
   Md3Curves,
   KitMaterialTokens,
   Md3MaterialTokens,
-  KitState
+  KitState,
+  // #47 能力字段：状态叠法 / 分割线 / spring easing（组件在 #48 / #49 消费）
+  KitStateOverlayMode,
+  KitDividerToken,
+  KitElevationLevel,
+  KitSpringSpec,
+  KitSpringCurve,
+  KitEasingToken,
+  KitEasingTokens
 } from './src/main/ets/theme/AppTheme';
 export { AppMaterial, MaterialRole } from './src/main/ets/theme/AppMaterial';
 // 主题切换动效 provider（组件形式）：animateTo 包裹 AppTheme.setMode，见 theme/KitTheme.ets 头注释。

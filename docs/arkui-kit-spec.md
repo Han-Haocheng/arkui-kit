@@ -123,7 +123,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 | `type.label.md` | 12 / 16 / 0.5 | 小按钮、密集列表 |
 | `type.label.sm` | 11 / 16 / 0.5 | Badge、角标 |
 
-15 档与官方逐档对齐：size / lineHeight / tracking 取官方 rem 值按 1rem = 16fp 换算（tracking 即 `letterSpacing` 用值），weight 取官方 `md-ref-typeface` 的 regular(400) / medium(500)。字号必须走 fp 以跟随系统字体缩放（对应 `ui-props-mapping` 的 `sp→fp`，[ui-props-mapping.md:17](../../../rules/ui-props-mapping.md)），禁止 vp 写字号。
+15 档与官方逐档对齐：size / lineHeight / tracking 取官方 rem 值按 1rem = 16fp 换算（tracking 即 `letterSpacing` 用值），weight 取官方 `md-ref-typeface` 的 regular(400) / medium(500)。每档另有 `fontFamily`（#47，见 §2.10）：两套风格均为 `''`。字号必须走 fp 以跟随系统字体缩放（对应 `ui-props-mapping` 的 `sp→fp`，[ui-props-mapping.md:17](../../../rules/ui-props-mapping.md)），禁止 vp 写字号。
 
 ### 2.5 字重
 
@@ -149,6 +149,8 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 数值逐档取自官方 `elevation/internal/_elevation.scss`（v0_192）的 key shadow `box-shadow: 0 <offsetY>px <blur>px 0` 与 `opacity: 0.3`；本地 `color` 用 `#4D000000`（0.3×255≈77=0x4D）预乘 alpha 后直接喂 ArkUI `.shadow()`。官方另有一层 ambient 阴影（level1 `0 1px 3px 1px` … level5 `0 8px 12px 6px`），ArkUI 单次 `.shadow()` 只承载一层，本版只落 key shadow，ambient 登记为后续项。
 
+每档另有 `divider: { width, color }`（#47，见 §2.10）：`md3` `width: 0`（不画），`harmony-next` `width: 1` + `outlineVariant`（= 官方 `comp_divider`）。
+
 ### 2.7 动效（时长与曲线）
 
 | token | 值 | 用途 |
@@ -163,6 +165,9 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 **不得在组件里内联 `cubic-bezier(...)` 或 `duration: 200`**；确实需要弹性/强调曲线时，先加 `motion.easing.*` token 并改本节（单独立项），不许就地写。
 
+`motion.easing.<name>` 是**联合类型**（#47，见 §2.10）：`md3` 存 cubic-bezier 字符串，`harmony-next` 存 `{ spring: { response: 0.555, dampingFraction: 0.53 } }`；
+取用统一走 `AppTheme.easing(name)`（返回 `string | ICurve`，直接喂 `AnimateParam.curve`）。
+
 ### 2.8 状态层与禁用
 
 | token | 值 | 用途 |
@@ -173,6 +178,8 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 | `state.dragged` | 0.16 | 拖拽叠加 |
 | `state.disabledContainer` | 0.12 | 禁用态容器透明度 |
 | `state.disabledContent` | 0.38 | 禁用态文字/图标透明度 |
+| `state.overlayMode` | `'opacity'`（md3）/ `'alpha'`（harmony-next） | 状态层叠法（#47，见 §2.10） |
+| `state.hoverColor` / `focusColor` / `pressedColor` / `draggedColor` | md3 `''`；harmony-next `#0C000000` / `#0A59F7` / `#19000000` / `#19000000` | 叠色（仅 `overlayMode='alpha'` 时读） |
 
 前四条逐条取自官方 `_md-sys-state.scss`（v0_192）；禁用两档官方 state 表不设，按 MD3 规范 disabled container 12% / content 38%。状态层实现为「叠一层 onColor、透明度取 token」，不得给组件单独写死 `opacity(0.5)` 之类的数；`state.pressed` 是**叠加层**透明度，禁止直接当整节点 `.opacity()` 用。状态层**必须用 `.overlay()` 恒挂**（`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail` 已改）：不得写成进布局的叠层子节点——`Stack` 里放 `width('100%')` / `height('100%')` 子节点会让父子尺寸互决，按压时把父容器撑大、挤开邻居（#33；这类写法由 `scripts/check-layout-stability.mjs` 拦）。`state.scrimSheet`(0.32) / `state.scrimDialog`(0.4) 是本地扩展（官方 state 表无 scrim），保留并单独登记。
 
@@ -191,6 +198,22 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 | `size.bar` | 56 | TopBar 高 |
 | `size.tab` | 48 | Tabs 条高 |
 | `size.stroke` | 1 | 描边/分割线宽 |
+
+### 2.10 五组能力字段（#47：只加 schema，不改组件）
+
+`md3` 与 `harmony-next` 两张 token 表**同键集**，新增四组（共五处）能力字段；#47 只加字段，组件在 #48 / #49 才消费，
+本笔 `kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动。
+
+| 字段 | md3（中性默认值） | harmony-next | 语义 / 消费口径 |
+|---|---|---|---|
+| `typography.<role>.fontFamily` | `""`（15 档全空串） | `""` | 空串 = 不调用 `fontFamily`，走系统默认（鸿蒙默认即 HarmonyOS Sans）；非内置字族需 `registerFont` + 字体文件，本笔不引入 |
+| `motion.easing.<name>` | 原样 cubic-bezier 字符串 | `{ spring: { response: 0.555, dampingFraction: 0.53 } }` | `AppTheme.easing(name)` 返回 `string \| ICurve`，两边都能直接喂 `AnimateParam.curve` |
+| `state.overlayMode` | `"opacity"` | `"alpha"` | `opacity` = 只读 `state.hover/focus/pressed/dragged` 透明度；`alpha` = 用叠色自身 alpha |
+| `state.<role>Color` | `""` | `hover #0C000000` / `pressed·dragged #19000000` / `focus #0A59F7` | 官方 `interactive_hover` / `interactive_pressed` / `interactive_focus` 色值 |
+| `elevation.levelN.divider` | `{ width: 0, color: "outlineVariant" }` | `{ width: 1, color: "outlineVariant" }` | md3 不画；harmony-next 1vp（`outlineVariant` = 官方 `comp_divider`；elevation 段不分明暗，色由 `AppTheme.dividerColor()` 现算） |
+
+`schemaVersion` 仍为 2。键集一致性由 `scripts/check-kit-tokens.mjs` 断言守住：除可选的 `schemes` 段外，
+所有风格的结构键路径必须与默认风格完全相同、`schemaVersion` 必须相同；`motion.easing` 下只比键名、不比值形状（联合类型）。
 
 ---
 
@@ -219,7 +242,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 3.1 新增一套风格的步骤（以 `harmony-next` 为模板）
 
-1) `kit/src/main/ets/tokens/styles/<id>.tokens.json`：schemaVersion 2 + `name`/`style` 与索引 id 一致；键集与 md3 相同（50 色角色 / `radius` 7 / `spacing` 6 / `typography` 15（含 tracking）/ `elevation` 6 / `motion` 16 duration + 10 easing / `state` 8）；`schemes` 段可选——**不声明色板子维度的风格**由 `scripts/gen-schemes.mjs --check` 自动跳过（它只吃 default 风格）；
+1) `kit/src/main/ets/tokens/styles/<id>.tokens.json`：schemaVersion 2 + `name`/`style` 与索引 id 一致；键集与 md3 相同（50 色角色 / `radius` 7 / `spacing` 6 / `typography` 15（含 tracking 与 `fontFamily`）/ `elevation` 6（含 `divider`）/ `motion` 16 duration + 10 easing（可为 spring 对象）/ `state` 8 + `overlayMode` 与四档叠色）；`schemes` 段可选——**不声明色板子维度的风格**由 `scripts/gen-schemes.mjs --check` 自动跳过（它只吃 default 风格）；键集不一致由 `scripts/check-kit-tokens.mjs` 断言拦截；
 2) `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 追加 id；
 3) `tokens.hash` 追加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
 4) `kit/src/main/ets/theme/AppTheme.ets`：加该风格的 `export const <STYLE>_COLOR` + 各段常量（参照 `scripts/gen-harmony-next-tokens.mjs` 的生成块），`KitStyleId` 加 id，`STYLE_IDS` 加 id，`AppTheme.color/radius/spacing/typography/elevation/motion/material/state` getter 按 `AppTheme.style` 分发；
@@ -240,7 +263,8 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | elevation | 6 档 key shadow | 6 档全 0 | 官方无 shadow 数值档（材质 + 1px 分割线表达 Z 轴） |
 | motion | 16 档 50–1000ms、10 曲线 | 归并到 100/150/200/300/350 + `(0.40,0,0.20,1.00)` / `(0,0,0.40,1.00)` | 官方动效属性表 |
 | state | 0.08/0.12/0.12/0.16 | `hover 0.047`、`pressed 0.098` | 官方 `interactive_hover` #0C / `interactive_pressed` #19 的 alpha |
-| token 表达不了（需组件级适配） | — | 模糊材质 5 档 / 弹性 spring / 字体族 / 阴影→材质分层 / 状态层 alpha 合成 | 逐项登记在 `docs/facts/harmony-next-upstream.md` |
+| 能力字段（#47 已进 schema，组件消费见 #48 / #49） | `fontFamily ''`、`easing` 字符串、`overlayMode 'opacity'`、`divider.width 0` | `fontFamily ''`、`easing` spring 对象、`overlayMode 'alpha'` + 叠色、`divider.width 1` | 字段语义与默认值口径见 §2.10 / `docs/facts/token-capability-fields.md` |
+| 仍不进 token 的能力 | — | 模糊材质 5 档（走全局 `AppMaterial`）、阴影→材质分层 | 逐项登记在 `docs/facts/harmony-next-upstream.md` |
 
 结论：`harmony-next` 是**数值对齐**而非「原味鸿蒙」——五项表达不了的差异需组件级批次单独做，不计入本流程失败。
 

@@ -12,6 +12,8 @@
 | `docs/facts/md3-upstream-v0_192.md` | material-web@v0_192 | 2026-12-04 | MD3 官方 token 值：49 色角色 / 15 typescale（含 tracking 与 weight）/ 12 shape / 6 elevation 与阴影几何 / 16 duration + 10 easing / 4 state layer + disabled 两档 |
 | `docs/facts/harmony-immersive-constraints.md` | harmonyos-next@api26 | 2026-12-04 | 沉浸光感：生效区域三类、Tabs 三条件、metadata 仅 entry、Button 仅组件级、level 与低算力退化 |
 | `docs/facts/md3-button-elevation-and-outline.md` | material-web@2.5.0 | 2026-12-05 | 按钮五变体 elevation 档位（filled·tonal 0/1/0/0/0、elevated 1/2/1/1/0、outlined·text 无）、描边与状态层层序、`.shadow()`+`.clip(true)` 不裁自身阴影 |
+| `docs/facts/harmony-next-upstream.md` | harmonyos-design-guides@2026-12 | 2026-12-04 | 鸿蒙 NEXT 上游取值：50 项语义色全表、圆角/字阶/间距/动效官方值、官方值→MD3 角色映射、存疑登记 |
+| `docs/facts/token-capability-fields.md` | material-web@v0_192 | 2026-12-05 | 五组能力字段（fontFamily / spring easing / state 叠色 / divider）的语义与 md3 中性默认值 |
 
 ## 怎么加一页
 

@@ -11,7 +11,9 @@
  *   1) 索引可解析；styles 非空、无重复；default 必在 styles 里；
  *   2) 每个 style 的 token 文件存在、可解析，且文件内 name 与索引 id 一致（防索引指向错文件）；
  *   3) tokens.hash 每个 style 恰好一条条目、路径指向该 style 的 token 文件，sha256 与文件一致；
- *   4) tokens.hash 里没有索引之外的孤儿条目（风格删掉后 hash 也必须删）。
+ *   4) tokens.hash 里没有索引之外的孤儿条目（风格删掉后 hash 也必须删）；
+ *   5) 跨风格键集一致（#47）：除可选的 schemes 段外，所有风格的 token 键路径集合必须与默认风格相同，
+ *      schemaVersion 也要相同——某风格少一个键时 AppTheme 会静默拿到 undefined，只比 hash 拦不住。
  *
  * 不一致说明数值源变了，必须（1）bump kit/oh-package.json5 的 version，（2）在 CHANGELOG 写清改了什么，
  * （3）确认后再更新 tokens.hash —— 避免「token 改了、包版本没动」的静默分叉。
@@ -30,6 +32,35 @@ const KIT_PKG = join(ROOT, 'kit/oh-package.json5');
 
 function sha256(p) {
   return createHash('sha256').update(readFileSync(p)).digest('hex');
+}
+
+/**
+ * 联合类型的取值位置（#47 起 `motion.easing.<name>` 允许 string | { spring }）：
+ * 这些节点下只比「键名是否齐全」，不展开值的形状——否则 md3 的字符串叶子与 harmony-next 的 spring 对象
+ * 会被判成「一方缺键、一方多键」，这恰恰是 schema 设计上允许的两种写法。
+ */
+const UNION_PATHS = new Set(['motion.easing']);
+
+/** 收集 token 表的结构键路径（叶子与嵌套对象都算，空对象记一条）；用于跨风格键集比对（#47）。 */
+function keyPaths(value, prefix, out) {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    const keys = Object.keys(value);
+    if (keys.length === 0) {
+      out.push(prefix);
+      return out;
+    }
+    for (const key of keys) {
+      const child = prefix === '' ? key : prefix + '.' + key;
+      if (UNION_PATHS.has(prefix)) {
+        out.push(child);
+        continue;
+      }
+      keyPaths(value[key], child, out);
+    }
+    return out;
+  }
+  out.push(prefix);
+  return out;
 }
 
 /** tokens.hash：一行一条 `<sha256>  <相对路径>`；允许 # 注释行与空行。 */
@@ -70,6 +101,7 @@ try {
   const version = versionMatch ? versionMatch[1] : 'unknown';
   const seen = new Set();
   const perStyle = [];
+  const parsed = new Map();
 
   for (const id of styles) {
     const rel = 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
@@ -93,6 +125,7 @@ try {
       problems.push(id + '：token 文件内 style=' + String(tokens.style) + ' 与索引 id 不一致');
     }
     item.actual = sha256(abs);
+    parsed.set(id, tokens);
     if (item.recorded === null) {
       problems.push(id + '：tokens.hash 缺该风格的条目（' + rel + '）');
     } else if (item.recorded !== item.actual) {
@@ -103,6 +136,39 @@ try {
     }
     seen.add(rel);
     perStyle.push(item);
+  }
+
+  // 5) 键集一致（#47 加固）：所有风格的结构键路径必须与默认风格完全相同。
+  //    只校验「同名同层」不够——某风格少一个键时 AppTheme 会静默拿到 undefined，所以逐条比路径。
+  //    `schemes` 是每风格可选的色板子维度（spec §3.1），不参与比对。
+  const keySetOf = (tokens) => {
+    const out = [];
+    for (const key of Object.keys(tokens)) {
+      if (key === 'schemes') continue;
+      keyPaths(tokens[key], key, out);
+    }
+    return out.sort();
+  };
+  const referenceId = parsed.has(index.default) ? index.default : styles.find((id) => parsed.has(id));
+  const referenceKeys = referenceId !== undefined ? keySetOf(parsed.get(referenceId)) : [];
+  const referenceSet = new Set(referenceKeys);
+  const keySet = { reference: referenceId !== undefined ? referenceId : null, keys: referenceKeys.length, perStyle: [] };
+  if (referenceId === undefined) {
+    problems.push('跨风格键集比对无法进行：没有可解析的 token 表');
+  }
+  for (const id of styles) {
+    if (!parsed.has(id)) continue;
+    const own = keySetOf(parsed.get(id));
+    const ownSet = new Set(own);
+    const missing = referenceKeys.filter((k) => !ownSet.has(k));
+    const extra = own.filter((k) => !referenceSet.has(k));
+    keySet.perStyle.push({ style: id, keys: own.length, missing: missing.length, extra: extra.length });
+    for (const k of missing.slice(0, 20)) problems.push(id + '：键集缺 ' + k + '（基准 ' + referenceId + '）');
+    for (const k of extra.slice(0, 20)) problems.push(id + '：键集多 ' + k + '（基准 ' + referenceId + '）');
+    if (parsed.get(id).schemaVersion !== parsed.get(referenceId).schemaVersion) {
+      problems.push(id + '：schemaVersion=' + String(parsed.get(id).schemaVersion)
+        + ' 与 ' + referenceId + '=' + String(parsed.get(referenceId).schemaVersion) + ' 不一致');
+    }
   }
 
   for (const path of recorded.keys()) {
@@ -120,6 +186,7 @@ try {
     default: index.default,
     styles,
     version,
+    keySet,
     perStyle,
     problems
   };
@@ -136,6 +203,8 @@ if (process.argv.includes('--json')) {
 } else if (result.ok) {
   console.log('PASS check-kit-tokens styles=[' + result.styles.join(',') + '] default=' + result.default
     + ' version=' + result.version + ' ' + result.perStyle.map((s) => s.style + '=' + s.actual.slice(0, 12)).join(' '));
+  console.log('PASS key-set 一致：基准=' + result.keySet.reference + ' keys=' + result.keySet.keys
+    + ' ' + result.keySet.perStyle.map((s) => s.style + '=' + s.keys + (s.missing + s.extra === 0 ? '✓' : '✗')).join(' '));
 } else if (result.error) {
   console.error('FAIL check-kit-tokens: ' + result.error);
 } else {
