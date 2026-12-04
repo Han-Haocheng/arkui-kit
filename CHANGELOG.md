@@ -28,6 +28,13 @@
     不满足时整块回落 token 外观（实色 `surfaceContainer` 背板 + 主色指示条），不出半透明中间态。
   - `kit/Index.ets` 新增材质支持矩阵 `MATERIAL_SUPPORT`：`KitTabs` 登记五档；`KitBottomSheet` / `KitDialog` 登记空数组
     （本批不承载，改真 `bindSheet` / 系统弹窗后再分批）。
+- **新增四个输入控件原子（#13）**：`KitSwitch` / `KitCheckbox` / `KitRadio` / `KitSlider`
+  （`kit/src/main/ets/atoms/{Switch,Checkbox,Radio,Slider}.ets`，`kit/Index.ets` 具名导出，契约组件 15 → 19）。
+  - 状态层统一「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（spec §2.8）；
+    禁用态取 `state.disabledContent`，几何全部由 spacing 组合，四个文件无字面色值 / 无裸 opacity。
+  - 热区一律 ≥ `size.touch.min`(48vp)；`KitRadio` 取受控单点（同一 `selectedValue` 即一组），不新增 `KitRadioGroup`，
+    保持「一个组件文件一个 export struct」。demo `Atoms` 页加四个展示块（含 disabled / indeterminate 示例）。
+  - token 数值零变更，`kit/oh-package.json5` 版本不动（`check-kit-tokens` 的 sha256 不受影响）。
 
 ## [0.4.0] - 2026-12-04
 

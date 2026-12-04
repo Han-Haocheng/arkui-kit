@@ -28,7 +28,7 @@ struct Home {
   @StorageLink('demo.scheme') scheme: Md3SchemeId = 'default';
 
   private routes: DemoRoute[] = [
-    { label: 'Atoms · 7 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 骨架', url: 'pages/Atoms' },
+    { label: 'Atoms · 11 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 骨架 / 开关 / 复选 / 单选 / 滑块', url: 'pages/Atoms' },
     { label: 'Molecules · 6 个', desc: '列表行 / 空态 / 搜索框 / 卡片头 / 表单字段 / 分段控制', url: 'pages/Molecules' },
     { label: 'Organisms · 6 个', desc: '顶栏 / 卡片 / 分区列表 / 页签 / 底部弹层 / 对话框', url: 'pages/Organisms' },
     { label: 'Elevation · 6 档', desc: 'level0-5 阶梯 + TOKEN / ELEVATION 取证日志', url: 'pages/Elevation' }

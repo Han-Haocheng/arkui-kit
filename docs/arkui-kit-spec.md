@@ -26,7 +26,7 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 15 个基础组件（§4）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 19 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
@@ -219,7 +219,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ---
 
-## 4 组件清单与契约（15 个）
+## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件）
 
 ### 4.0 统一约定
 
@@ -397,7 +397,23 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 可访问性 | 标题为页面标题语义；每个图标 `accessibilityText` 取 label；返回键文案固定「返回」 |
 | 禁业务耦合 | **必须是自定义 Row，不得改用 Navigation 的标题栏**（patterns 明确「不套 Navigation 顶栏」，见 §7-⑦）；不得内置搜索/菜单业务逻辑 |
 
-> 组件数：**15**（Button / Card / ListItem / Dialog / BottomSheet / Tabs / SearchBar / EmptyState / Loading / Toast / Badge / Switch / Slider / Segmented / TopBar）。
+### 4.16 输入控件（#13 增补：Switch / Checkbox / Radio / Slider）
+
+| 名称 | 层 | 变体 | 状态 |
+|---|---|---|---|
+| `KitSwitch` | atoms | 开 / 关（受控 `checked`） | normal / hover / pressed（state layer）/ disabled |
+| `KitCheckbox` | atoms | 勾选 / 未勾 / 中间态 `indeterminate` | normal / hover / pressed（state layer）/ disabled |
+| `KitRadio` | atoms | 选中 / 未选（受控 `selectedValue`，不设 RadioGroup） | normal / hover / pressed（state layer）/ disabled |
+| `KitSlider` | atoms | 连续 / 步进（`step`），`onChangeEnd` 供持久化 | normal / dragging / hover（handle state layer）/ disabled |
+
+四者的共性口径：状态层一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
+禁用态取 `state.disabledContent`；热区一律 ≥ `size.touch.min`(48vp)（§4.0 可访问性①）；事件只上报意图，状态由调用方回写（H3）。
+`KitRadio` 取「受控单点」而非 `KitRadioGroup`：H3 禁止组件持有跨页状态，组语义由调用方把同一 `selectedValue` 传给组内各项组成；
+将来若需要组内方向键轮转，再单独加 `KitRadioGroup`（组只转发事件、仍不持状态）。
+
+> 组件数：**15**（Button / Card / ListItem / Dialog / BottomSheet / Tabs / SearchBar / EmptyState / Loading / Toast / Badge / Switch / Slider / Segmented / TopBar）；
+> #13 增补的 4 个输入控件见 §4.16，契约组件合计 **19** 个。
+
 ---
 
 ## 5 动效规范
@@ -493,7 +509,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ## 8 验收
 
-> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 7 / molecules 6 / organisms 6；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、19 个组件与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
+> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 6 / organisms 6；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、23 个组件与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
 
 ### 8.1 视觉快照点
 
