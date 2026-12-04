@@ -5,7 +5,6 @@
  * 约定：颜色、圆角、阴影全部取自 AppTheme。
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
-import { MaterialRole } from '../theme/AppMaterial';
 
 export enum KitCardVariant {
   Filled = 0,
@@ -18,8 +17,6 @@ export struct KitCard {
   @Prop variant: KitCardVariant = KitCardVariant.Filled;
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
-  /** 保留仅为 API 兼容：正文组件材质不生效（系统仅支持标题栏 / Tabs barFloatingStyle / 弹窗 / Slider·Toggle·Select），取值不影响外观。 */
-  @Prop material: MaterialRole = MaterialRole.Regular;
   @BuilderParam content: () => void = this.emptyContent;
 
   onTap: () => void = () => {};

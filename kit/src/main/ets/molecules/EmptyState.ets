@@ -6,7 +6,6 @@
  */
 import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { KitButton, KitButtonVariant } from '../atoms/Button';
-import { MaterialRole } from '../theme/AppMaterial';
 
 @Component
 export struct KitEmptyState {
@@ -16,8 +15,6 @@ export struct KitEmptyState {
   @Prop actionLabel: string = '';
   @Prop compact: boolean = false;
   @Prop isEnabled: boolean = true;
-  /** 保留仅为 API 兼容：正文组件材质不生效，取值不影响外观。 */
-  @Prop material: MaterialRole = MaterialRole.UltraThin;
 
   onAction: () => void = () => {};
 

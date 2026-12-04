@@ -10,6 +10,7 @@
 | `docs/decisions/0003-immersive-material-support-matrix.md` | 沉浸光感只在官方生效位暴露，不可承载的组件不提供 prop | #11 |
 | `docs/decisions/0004-multi-style-template.md` | 本仓定位是多风格模板，不为单一消费方裁剪 | #12、#16 |
 | `docs/decisions/0005-immersive-material-is-global.md` | 沉浸光感是全局能力（与风格正交），只在官方生效位暴露 | #34 |
+| `docs/decisions/0006-material-auto-at-effective-positions.md` | 沉浸光感在官方生效位自动生效，组件不再有 material prop | #40 |
 
 ## 什么时候该新建一条
 

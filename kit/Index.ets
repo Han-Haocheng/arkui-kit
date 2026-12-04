@@ -89,10 +89,11 @@ export { KitSkeletonBar } from './src/main/ets/atoms/SkeletonBar'; // internal
 
 // ---- 材质支持矩阵（沉浸光感）----
 /**
- * 一条材质登记：组件名 + 实际支持的材质档位 + 生效方式。
+ * 一条材质登记：组件名 + 组件内固定材质角色 + 生效方式。
  *
- * 判据是「组件真的承载系统材质」：不满足「组件在系统材质生效区域内」的组件登记空数组，
- * 也**不提供 material prop**——存在却 no-op 的假 prop 比不支持更糟，一致性靠这张表，不靠注释约定。
+ * 判据是「组件真的承载系统材质」：在官方生效区域内的组件登记它实际使用的单一角色，材质**自动生效**；
+ * 不在生效区域的组件登记空数组。任何组件都**不提供 material prop**（#40：DEFAULT / ENABLE 下 bindSheet 与弹窗
+ * 默认就出材质，prop 只能「不表态」，要真关必须传 Material.empty），一致性靠这张表，不靠注释约定。
  */
 export class MaterialSupport {
   name: string;
@@ -106,30 +107,18 @@ export class MaterialSupport {
   }
 }
 
-/** 组件 → 实际支持的材质档位（空数组 = 本批不承载，宿主不必传 material）。 */
+/** 组件 → 组件内固定材质角色（空数组 = 不在官方生效位，不出材质；全部组件都无 material prop）。 */
 export const MATERIAL_SUPPORT: MaterialSupport[] = [
   new MaterialSupport('KitTabs', [
-    MaterialRole.UltraThin,
-    MaterialRole.Thin,
-    MaterialRole.Regular,
-    MaterialRole.Thick,
-    MaterialRole.UltraThick
-  ], '真 Tabs + barFloatingStyle.systemMaterial；BarPosition.End / vertical(false) / barOverlap(true) 三条件同时满足才生效'),
+    MaterialRole.Thin
+  ], '自动生效'),
   new MaterialSupport('KitBottomSheet', [
-    MaterialRole.UltraThin,
-    MaterialRole.Thin,
-    MaterialRole.Regular,
-    MaterialRole.Thick,
-    MaterialRole.UltraThick
-  ], '真 bindSheet 载体（半模态转场）+ SheetOptions.systemMaterial；全页面生效（#34）'),
+    MaterialRole.Thick
+  ], '自动生效'),
   new MaterialSupport('KitDialog', [
-    MaterialRole.UltraThin,
-    MaterialRole.Thin,
-    MaterialRole.Regular,
-    MaterialRole.Thick,
     MaterialRole.UltraThick
-  ], '官方 @CustomDialog 载体 + CustomDialogControllerOptions.systemMaterial；全页面生效（#34）'),
-  // 本批不承载：自绘面板挂材质无效，需先改真 bindSheet / 系统侧板。
+  ], '自动生效'),
+  // 仍不承载：自绘面板挂材质官方不生效，需先改真 bindSheet / 系统侧板（#40 起如此，拆单处理）。
   new MaterialSupport('KitDrawer', [], '待分批：自绘面板，改真 bindSheet 后才生效'),
   new MaterialSupport('KitSideSheet', [], '待分批：自绘面板，改真 bindSheet(SheetType.SIDE) 后才生效')
 ];

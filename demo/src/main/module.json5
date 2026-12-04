@@ -9,7 +9,11 @@
     "installationFree": false,
     "pages": "$profile:main_pages",
     // 沉浸光感（Immersive Material）应用级开关：仅 entry module 生效，取值 default / enable / disable。
-    // 缺这一项时 getMaterialInfo().state=DEFAULT，材质不生效（材质底板不会被模糊）。
+    // 三态语义（@ohos.arkui.uiMaterial.d.ts 的 MaterialState，68-115 行）：
+    //   DEFAULT（缺省）= 只有弹窗 / Toast / AlphabetIndexer 在未设底色·模糊·阴影时默认开，其余组件要应用自己开；
+    //   ENABLE = 再默认开 bindSheet / Select / Toggle / Menu / Slider / SegmentButton / Chip 等；
+    //   DISABLE = 全部禁，组件级 systemMaterial 也一律无效。
+    // 底部页签不在这两档的默认清单里：即使 ENABLE 也须组件侧设 barFloatingStyle（本库 KitTabs 已设）。
     "metadata": [
       {
         "name": "ohos.arkui.UIMaterial.state",

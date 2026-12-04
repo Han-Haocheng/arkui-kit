@@ -10,7 +10,8 @@
  *   node scripts/facts-report.mjs --json     机器可读（贴 issue / PR body 用）
  *
  * 输出（--json）：{ ok, version, harVersion, layers:[{layer, files, components, count}],
- *                   layerOrder, styles, tokens:{...按风格...}, materialSupport, generatedAt }
+ *                   layerOrder, styles, tokens:{...按风格...},
+ *                   materialSupport:{ found, declaredAt, entries:[{name, roles, via}] }, generatedAt }
  * 不写任何文件；本脚本本身不是门禁，读失败才 exit 1。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -87,14 +88,27 @@ function tokenStats(styleId) {
   };
 }
 
-/** 材质支持矩阵是「本仓现状」，直接从桶里抓登记表（不猜）。 */
+/**
+ * 材质支持矩阵是「本仓现状」，直接从桶里抓登记表（不猜）。
+ * #40 起登记项是「组件名 + 组件内固定角色 + via」：三项生效位组件的 via 必须为「自动生效」（组件无 material prop）。
+ */
 function materialSupportOf() {
   if (!existsSync(BARREL)) return null;
   const text = readFileSync(BARREL, 'utf8');
-  const at = text.indexOf('MATERIAL_SUPPORT');
+  const at = text.indexOf('export const MATERIAL_SUPPORT');
   if (at < 0) return null;
-  const head = text.slice(at, at + 40).split('=')[0].trim();
-  return { found: true, declaredAt: 'kit/Index.ets', snippet: head };
+  const tail = text.slice(at);
+  const entries = [];
+  const entryRe = /new MaterialSupport\(\s*'([^']*)'\s*,\s*\[([^\]]*)\]\s*,\s*'([^']*)'/g;
+  let m;
+  while ((m = entryRe.exec(tail)) !== null) {
+    const roles = [];
+    const roleRe = /MaterialRole\.(\w+)/g;
+    let r;
+    while ((r = roleRe.exec(m[2])) !== null) roles.push(r[1]);
+    entries.push({ name: m[1], roles, via: m[3] });
+  }
+  return { found: true, declaredAt: 'kit/Index.ets', entries };
 }
 
 let report;
@@ -146,7 +160,14 @@ if (process.argv.includes('--json')) {
       + ' elevation=' + t.elevation + ' motion=' + t.motionDuration + '+' + t.motionEasing
       + ' state=' + t.state + ' radius=' + t.radius + ' spacing=' + t.spacing);
   }
-  console.log('  材质支持矩阵：' + (report.materialSupport ? 'kit/Index.ets MATERIAL_SUPPORT' : '未找到'));
+  const mats = report.materialSupport && Array.isArray(report.materialSupport.entries) ? report.materialSupport.entries : null;
+  if (mats === null) {
+    console.log('  材质支持矩阵：未找到');
+  } else {
+    for (const e of mats) {
+      console.log('  材质[' + e.name + '] roles=' + (e.roles.length ? e.roles.join('/') : '-') + ' via=' + e.via);
+    }
+  }
 } else {
   console.error('FAIL facts-report: ' + report.error);
 }

@@ -6,9 +6,11 @@
  * 材质才生效（官方原文：应用级 ENABLE 不会让底部页签默认出材质，必须显式设 barFloatingStyle）。
  * 自绘 Tab 栏永远挂不上材质，故只换内部实现；对外 props（tabs / activeIndex / onTabChange / content）不变。
  *
- * 材质生效 = AppMaterial.allows(material)（总开关 && 设备支持 && material !== None；**与风格无关**，
- * 两套风格下都能开；本目录不许出现风格 id 判断）。任一不满足就整块回落 token 外观（surfaceContainer 实色背板 + 主色指示条），
- * 不做「背板半透明、内容不透明」的中间态。
+ * 材质**在生效位自动生效**（#40）：组件内固定角色 THIN（轻量浮起，官方档位建议见
+ * docs/facts/harmony-immersive-constraints.md §5），调用方**不再传 material prop**；
+ * 生效判定 = AppMaterial.allows(KIT_TABS_MATERIAL_ROLE)（总开关 && 设备支持；**与风格无关**，
+ * 两套风格下都能开；本目录不许出现风格 id 判断）。任一不满足就整块回落 token 外观
+ * （surfaceContainer 实色背板 + 主色指示条），不做「背板半透明、内容不透明」的中间态。
  *
  * 四态：normal / active / inactive / disabled（由调用方决定是否响应）。
  */
@@ -17,12 +19,13 @@ import { AppTheme, Md3ColorScheme } from '../theme/AppTheme';
 import { AppMaterial, MaterialRole } from '../theme/AppMaterial';
 import { KitText, KitTextScale, KitTextTone } from '../atoms/Text';
 
+/** KitTabs 的固定材质角色：轻量浮起用 THIN（官方档位建议见 docs/facts/harmony-immersive-constraints.md §5）。 */
+const KIT_TABS_MATERIAL_ROLE: MaterialRole = MaterialRole.Thin;
+
 @Component
 export struct KitTabs {
   @Prop tabs: string[] = [];
   @Prop activeIndex: number = 0;
-  /** 页签背板材质；默认 None = 纯 token 外观。只有 AppMaterial 生效时才会真正挂上材质。 */
-  @Prop material: MaterialRole = MaterialRole.None;
   /**
    * 盒子高度（vp）：真 Tabs 必须有界高度，旧的自绘 Column 是按内容自适应的。
    * 默认 360 按「内容区 + 底部页签栏」估算，调用方可按需覆盖。
@@ -46,11 +49,13 @@ export struct KitTabs {
   }
 
   /**
-   * 材质是否真正生效：交给全局策略 AppMaterial.allows()，组件侧不再自己拼条件。
+   * 材质是否真正生效：交给全局策略 AppMaterial.allows()，角色是组件内固定的 KIT_TABS_MATERIAL_ROLE。
    * 只有 true 才设 barFloatingStyle；false 一律走 token 外观，避免背板留半透明底。
+   * 总关时这里必为 false——必须走「不设 barFloatingStyle」而不是 Material.empty：
+   * barFloatingStyle.systemMaterial 的类型是 ImmersiveMaterial，收不了 Material.empty。
    */
   private materialOn(): boolean {
-    return AppMaterial.allows(this.material);
+    return AppMaterial.allows(KIT_TABS_MATERIAL_ROLE);
   }
 
   /** 悬浮页签样式：仅在材质生效时带 systemMaterial；否则返回 undefined = 不设该属性（回非悬浮外观）。 */
@@ -58,7 +63,7 @@ export struct KitTabs {
     if (!this.materialOn()) {
       return undefined;
     }
-    const made: uiMaterial.ImmersiveMaterial | undefined = AppMaterial.resolveImmersive(this.material, false);
+    const made: uiMaterial.ImmersiveMaterial | undefined = AppMaterial.resolveImmersive(KIT_TABS_MATERIAL_ROLE, false);
     if (made === undefined) {
       return undefined;
     }

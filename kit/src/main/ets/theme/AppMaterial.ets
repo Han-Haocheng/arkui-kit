@@ -10,11 +10,17 @@
  *   AppMaterial.state(): uiMaterial.MaterialState         // 系统应用级开关读数（DEFAULT / ENABLE / DISABLE）
  *   AppMaterial.setEnabled(on) / isEnabled(): boolean      // 应用级材质总开关（宿主可为省电/用户偏好整体关闭；默认开）
  *   AppMaterial.allows(role): boolean                      // 唯一生效判定：开 && 支持 && role !== None
- *   AppMaterial.resolve(role, interactive): Material | undefined  // 不生效返回 undefined；None 返回 Material.empty
+ *   AppMaterial.resolve(role, interactive): Material | undefined  // 总关/None 返回 Material.empty；设备不支持返回 undefined
  *
  * 组件用法（不要直接在 build 里 new，也不要自己拼三条件判定）：
- *   .systemMaterial(AppMaterial.resolve(this.material, true))
- *   组件侧一律 `AppMaterial.allows(this.material)` 判生效位，不出现风格判断。
+ *   组件内固定默认角色（KitTabs=Thin / KitBottomSheet=Thick / KitDialog=UltraThick），调用方**不传材质参数**（#40）：
+ *   .systemMaterial(AppMaterial.resolve(KIT_XXX_MATERIAL_ROLE, true))
+ *   组件侧一律 `AppMaterial.allows(role)` 判生效位，不出现风格判断。
+ *
+ * 总关：`setEnabled(false)` 时 resolve() 返回 uiMaterial.Material.empty——这才是真正的关：
+ * DEFAULT / ENABLE 下 bindSheet 与弹窗**默认就出材质**，`MaterialRole.None` 只是「不表态」（见
+ * @ohos.arkui.uiMaterial.d.ts 的 MaterialState 三态与 Material.empty）。唯一例外是 KitTabs：
+ * `barFloatingStyle.systemMaterial` 收不了 Material.empty，改为「不设 barFloatingStyle」。
  *
  * 降级：resolve 返回 undefined 时组件必须回到 token 外观（背景/描边/阴影），见各组件 materialOn()。
  */
@@ -38,8 +44,9 @@ export class AppMaterial {
   private static supportedCache: boolean | undefined = undefined;
   private static levelCache: uiMaterial.MaterialLevel | undefined = undefined;
   /**
-   * 应用级材质总开关。默认 true：组件能否出材质由各自的 material 决定（默认 None，即默认不出）。
-   * 宿主可为「省电 / 用户关掉透明效果 / 低算力设备」把它整体关掉，关掉后所有组件一律回落 token 外观。
+   * 应用级材质总开关。默认 true：生效位组件按各自固定角色出材质（#40 起调用方不再传 prop）。
+   * 宿主可为「省电 / 用户关掉透明效果 / 低算力设备」把它整体关掉：关掉后 resolve() 返回 Material.empty
+   * （显式关掉生效位上系统默认会出的材质），组件回落 token 外观。
    */
   private static enabled: boolean = true;
 
@@ -56,7 +63,8 @@ export class AppMaterial {
 
   /**
    * 应用级材质开关（不改系统 metadata，只改本库判定）。
-   * 关掉后 resolve()/resolveImmersive() 一律返回 undefined，组件回落 token 外观。
+   * 关掉后 resolve() 返回 uiMaterial.Material.empty（生效位上的系统默认材质也被显式关掉），
+   * resolveImmersive() 返回 undefined（KitTabs 据此不设 barFloatingStyle）。
    */
   static setEnabled(on: boolean): void {
     AppMaterial.enabled = on;
@@ -68,7 +76,7 @@ export class AppMaterial {
   }
 
   /**
-   * 全局策略的唯一生效判定：「总开关开 && 设备支持 && 组件把角色设成了非 None」。
+   * 全局策略的唯一生效判定：「总开关开 && 设备支持 && 角色非 None」。
    * 所有承载材质的组件都必须走这一个方法，不要各自拼三条件——否则改动会漏。
    * 注意：这里**不出现任何风格判断**；材质与风格无关，风格只决定底色/圆角/字阶。
    */
@@ -117,15 +125,19 @@ export class AppMaterial {
 
   /**
    * 解析材质实例：
+   *   - 总开关关 → uiMaterial.Material.empty（显式关掉生效位上的系统默认材质，这才是真正的总关）
    *   - None → uiMaterial.Material.empty（组件级关闭）
-   *   - 设备不支持 → undefined（调用方回落 token 外观）
+   *   - 设备不支持 → undefined（可设置但无效果，调用方回落 token 外观）
    *   - 其余 → 缓存命中或新建 ImmersiveMaterial
    */
   static resolve(role: MaterialRole, interactive: boolean): uiMaterial.Material | undefined {
+    if (!AppMaterial.isEnabled()) {
+      return uiMaterial.Material.empty;
+    }
     if (role === MaterialRole.None) {
       return uiMaterial.Material.empty;
     }
-    if (!AppMaterial.allows(role)) {
+    if (!AppMaterial.supported()) {
       return undefined;
     }
     const key = String(role) + (interactive ? ':i' : ':s');

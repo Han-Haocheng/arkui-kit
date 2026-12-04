@@ -6,6 +6,23 @@
 
 ## [Unreleased]
 
+### Breaking
+
+- **删除组件 `material` prop，沉浸光感改按官方生效位自动生效（#40，0.7.0 → 0.8.0）**：本条取代本段 #34 登记的 `material` prop 行为。
+  `material` 是个**关不掉的旋钮**——`DEFAULT` / `ENABLE` 下 `bindSheet` 与弹窗**默认就出材质**，`material = None` 只是「不表态」，
+  要真关必须显式传 `uiMaterial.Material.empty`（`@ohos.arkui.uiMaterial.d.ts` 的 `Material.empty`，465-482 行），
+  所以 prop 表达不了全局策略。
+  - **改前**：`KitTabs` / `KitBottomSheet` / `KitDialog` 有可选 `material: MaterialRole = MaterialRole.None`（默认不出材质）；
+    `KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 另有 4 个 no-op `material`（取值不影响外观，却自称 API 兼容）。
+  - **改后**：上述 **7 个 `material` prop 全部删除**；生效位组件在组件内固定默认角色——`KitTabs`=`MaterialRole.Thin`（轻量浮起）、
+    `KitBottomSheet`=`MaterialRole.Thick`、`KitDialog`=`MaterialRole.UltraThick`（需遮挡背景）；材质由全局策略自动生效。
+  - **调用方迁移**：把 `material: MaterialRole.Xxx,` 那一行删掉即可，其余 props / 事件 / 内容槽都不变；不删会编译报「无此参数」。
+  - **总关**：`AppMaterial.setEnabled(false)` → `AppMaterial.resolve()` 返回 `uiMaterial.Material.empty`
+    （生效位上的系统默认材质也被显式关掉）。`KitTabs` 例外：`barFloatingStyle.systemMaterial` 收不了 `Material.empty`，
+    改为「不设 `barFloatingStyle`」。
+  - `kit/Index.ets` 的 `MATERIAL_SUPPORT`：三项保留，`roles` 改为组件内实际使用的单一角色，`via` 改为「自动生效」。
+  - 决策记录 `docs/decisions/0006-material-auto-at-effective-positions.md`（回链 #40；0005 只增不改）。
+
 ### Changed
 
 - **沉浸光感改为全局能力并补齐生效位（#34）**：材质与风格**正交**——`md3` 与 `harmony-next` 下都能开，风格只决定底色 / 圆角 / 字阶；

@@ -14,7 +14,7 @@
  *
  * 页面壳在 demo/src/main/ets/pages/Material.ets；route 名 pages/Material。
  */
-import { AppMaterial, AppTheme, KitBottomSheet, KitButton, KitButtonVariant, KitDialog, KitSlider, KitStyleId, KitSwitch, KitTabs, KitText, KitTextScale, KitTextTone, MaterialRole, Md3ColorScheme } from '@arkui-kit/md3';
+import { AppMaterial, AppTheme, KitBottomSheet, KitButton, KitButtonVariant, KitDialog, KitSlider, KitStyleId, KitSwitch, KitTabs, KitText, KitTextScale, KitTextTone, Md3ColorScheme } from '@arkui-kit/md3';
 import { uiMaterial } from '@kit.ArkUI';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
@@ -136,7 +136,6 @@ export struct MaterialPage {
           KitTabs({
             tabs: this.tabs,
             activeIndex: this.tabSelected,
-            material: MaterialRole.Regular,
             onTabChange: (index: number) => {
               this.tabSelected = index;
             },
@@ -204,7 +203,6 @@ export struct MaterialPage {
       KitBottomSheet({
         visible: this.sheetOpen,
         title: '操作',
-        material: MaterialRole.Regular,
         onClose: () => {
           this.sheetOpen = false;
         },
@@ -216,7 +214,6 @@ export struct MaterialPage {
         message: '删除后无法恢复。',
         confirmLabel: '删除',
         cancelLabel: '取消',
-        material: MaterialRole.Regular,
         onConfirm: () => {
           this.dialogOpen = false;
         },
