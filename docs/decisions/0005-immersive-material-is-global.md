@@ -10,7 +10,7 @@
   `md3` 与 `harmony-next` 下都必须能开材质；风格只决定底色 / 圆角 / 字阶；
 - 材质只挂在**官方生效位**上：横向 Tabs 底部 TabBar（三条件）、`bindSheet` 半模态、
   官方弹窗（`CustomDialogControllerOptions.systemMaterial`）、Slider / Toggle / Select；
-- 正文位组件（`KitTopBar` / `KitCard` / `KitNavigationBar`）**不提供 material prop**。
+- 正文位组件（`KitTopBar` / `KitCard` / `KitNavigationBar`）**不提供 `material` prop**。
 
 ## 背景
 
@@ -35,8 +35,9 @@
   （`visible` 仍单向驱动、`content` 仍由 `@BuilderParam` 注入、`onClose` / `onConfirm` / `onCancel` 语义不变），
   **调用方不需要改代码**；变化在内部——浮层由系统渲染、宿主节点 0 尺寸、遮罩点击与下拉关闭统一经系统回调回写。
 - `kit/Index.ets` 的 `MATERIAL_SUPPORT` 矩阵：`KitBottomSheet` / `KitDialog` 从空数组改为五档全支持。
-- demo 恢复一块可见的「系统材质」演示（`demo/src/main/ets/pages/Material.ets`），只摆官方生效位，
-  同屏显示 `state()` / `level()` / `supported()` / `isEnabled()`；两套风格下都能开。
+- demo 的材质演示**不单设页面**（#41 删除独立 Material 页）：开关与 `state()` / `level()` / `supported()` / `isEnabled()`
+  读数并入页头齿轮面板（`demo/src/main/ets/shared/DemoPageHeader.ets`）的「沉浸光感（全局）」区块，
+  官方生效位分散在 Atoms / Organisms 页；两套风格下都能开。
 - 材质层不许用进布局的叠层节点，需要叠层一律 `.overlay()`（#33 的教训）。
 
 ## 回链

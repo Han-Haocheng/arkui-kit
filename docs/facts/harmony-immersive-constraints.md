@@ -72,7 +72,7 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 
 裁决见 `docs/decisions/0003-immersive-material-support-matrix.md`（生效位口径）、
 `docs/decisions/0005-immersive-material-is-global.md`（材质是**全局能力**，与风格正交）与
-`docs/decisions/0006-material-auto-at-effective-positions.md`（**在生效位自动生效，组件不再有 material prop**）：
+`docs/decisions/0006-material-auto-at-effective-positions.md`（**在生效位自动生效，组件不再有 `material` prop**）：
 只在官方生效位出材质，组件侧没有可关的 prop。
 
 截至 #40（2026-12-05）的承载位（角色由组件内固定，调用方不传参数）：
@@ -84,7 +84,7 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 | 弹窗类（CustomDialog） | `KitDialog` | `UltraThick` | `@CustomDialog` + `CustomDialogControllerOptions.systemMaterial` |
 | Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 系统决定 | 应用级开启后系统自动出材质，组件侧无 prop |
 
-**没有任何组件提供 material prop**（`KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 的 no-op prop 已在 #40 删除）。
+**没有任何组件提供 `material` prop**（`KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 的 no-op prop 已在 #40 删除）。
 真正的总关是 `AppMaterial.setEnabled(false)`：`resolve()` 返回 `uiMaterial.Material.empty`（显式关掉生效位上系统默认会的材质）；
 `KitTabs` 例外，走「不设 `barFloatingStyle`」。
 本仓哪些组件承载了材质、各自登记什么角色，仍以 `node scripts/facts-report.mjs --json` 的 `materialSupport.entries` 与

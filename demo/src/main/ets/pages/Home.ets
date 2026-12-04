@@ -33,7 +33,6 @@ struct Home {
     { label: 'Atoms · 11 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 骨架 / 开关 / 复选 / 单选 / 滑块', url: 'pages/Atoms' },
     { label: 'Molecules · 10 个', desc: '列表行 / 空态 / 搜索框 / 卡片头 / 表单字段 / 分段控制 / 芯片 / 轻提示 / 气泡 / 菜单', url: 'pages/Molecules' },
     { label: 'Organisms · 11 个', desc: '顶栏 / 卡片 / 分区列表 / 页签 / 导航条 / 导航栏 / 进度 / 抽屉 / 侧板 / 底部弹层 / 对话框', url: 'pages/Organisms' },
-    { label: 'Material · 6 生效位', desc: '沉浸光感（全局能力，#34）：Tabs 底栏 / bindSheet / 弹窗 / Slider·Toggle·Select + state·level·supported·enabled 读数', url: 'pages/Material' },
     { label: 'Elevation · 6 档', desc: 'level0-5 阶梯 + TOKEN / ELEVATION 取证日志', url: 'pages/Elevation' }
   ];
 
@@ -70,7 +69,7 @@ struct Home {
         Scroll() {
           Column({ space: AppTheme.spacing.md }) {
             KitText({
-              content: '按种类分页：每个种类一个 route；页头右上角齿轮打开全局设置（主题 / 减少动效 / 系统材质 / 色板）。',
+              content: '按种类分页：每个种类一个 route；页头右上角齿轮打开全局设置（主题模式 / 风格 / 色板 / 减少动效 / 沉浸光感）。',
               textScale: KitTextScale.BodyMedium,
               tone: KitTextTone.OnSurfaceVariant
             })

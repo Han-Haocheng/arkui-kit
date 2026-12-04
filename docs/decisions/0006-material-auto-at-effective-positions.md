@@ -1,4 +1,4 @@
-# 0006 沉浸光感在官方生效位自动生效，组件不再有 material prop
+# 0006 沉浸光感在官方生效位自动生效，组件不再有 `material` prop
 
 ## 决定
 
@@ -42,7 +42,7 @@
 
 ## 回链
 
-- issue #40（沉浸光感按官方生效位自动生效，删除组件 material prop）
+- issue #40（沉浸光感按官方生效位自动生效，删除组件 `material` prop）
 - `docs/decisions/0005-immersive-material-is-global.md`（材质是全局能力，本条的上级；只增不改）
 - `docs/decisions/0003-immersive-material-support-matrix.md`（生效位口径）
 - `docs/facts/harmony-immersive-constraints.md`（官方约束取证页）
