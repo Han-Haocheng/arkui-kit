@@ -30,7 +30,7 @@ struct Home {
   private routes: DemoRoute[] = [
     { label: 'Atoms · 11 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 骨架 / 开关 / 复选 / 单选 / 滑块', url: 'pages/Atoms' },
     { label: 'Molecules · 10 个', desc: '列表行 / 空态 / 搜索框 / 卡片头 / 表单字段 / 分段控制 / 芯片 / 轻提示 / 气泡 / 菜单', url: 'pages/Molecules' },
-    { label: 'Organisms · 9 个', desc: '顶栏 / 卡片 / 分区列表 / 页签 / 导航条 / 导航栏 / 进度 / 底部弹层 / 对话框', url: 'pages/Organisms' },
+    { label: 'Organisms · 11 个', desc: '顶栏 / 卡片 / 分区列表 / 页签 / 导航条 / 导航栏 / 进度 / 抽屉 / 侧板 / 底部弹层 / 对话框', url: 'pages/Organisms' },
     { label: 'Elevation · 6 档', desc: 'level0-5 阶梯 + TOKEN / ELEVATION 取证日志', url: 'pages/Elevation' }
   ];
 

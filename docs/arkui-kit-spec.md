@@ -26,7 +26,7 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 26 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / 28 个基础组件（§4 的 15 个 + #13 增补的 4 个输入控件 + #14 增补的 4 个反馈与菜单 + #15 增补的 3 个导航与进度 + #28 增补的 2 个抽屉与侧板）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
@@ -219,7 +219,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ---
 
-## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件 + #14 增补 4 个反馈与菜单 + #15 增补 3 个导航与进度 = 26 个）
+## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件 + #14 增补 4 个反馈与菜单 + #15 增补 3 个导航与进度 + #28 增补 2 个抽屉与侧板 = 28 个）
 
 ### 4.0 统一约定
 
@@ -459,8 +459,30 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 几何一律由 `spacing` 组合：80 = `xxl×2 + lg`、256 = `xxl×8`、56 = `xxl + xl`、32 = `xxl`、64 = `xxl×2`、48 = `xl×2`、4 = `xs`；
 三个文件无字面色值 / 无裸 opacity / 无裸像素。
 
+### 4.19 抽屉与侧板（#28 增补：Drawer / SideSheet）
+
+| 名称 | 层 | props | 状态 |
+|---|---|---|---|
+| `KitDrawer` | organisms | `open: boolean = false`（@Prop 受控）；`isModal: boolean = false`（false = 标准常驻、true = 模态 scrim + 滑入）；`title: string = ''`（空串不出标题行）；`content: @BuilderParam`；`onClose()` | hidden（`open:false`）/ 标准常驻（无遮罩，宿主放进 Row）/ 模态遮罩（`scrim`@`state.scrimSheet`）/ 模态滑入（`motion.duration.medium1` + `motion.easing.standard`） |
+| `KitSideSheet` | organisms | `open: boolean = false`；`isModal: boolean = false`；`title: string = ''`；`sheetWidth: number = 0`（0 = 默认 320，夹紧到 [240, 400]）；`content: @BuilderParam`；`onClose()` | hidden / 标准常驻右侧（无遮罩、无投影）/ 模态遮罩（`state.scrimSheet`）/ 模态滑入（`medium1` + `emphasizedDecelerate`） |
+
+两条计量口径（都是**官方行为/尺寸规范，不是 md.sys token**，故不进 tokens 表）：
+
+- `KitDrawer` 宽度**只有一档 360vp**：M3 navigation drawer specs 的 Container width = 360dp、Container shape = 0,16,16,0dp；
+  material-web v0_192 的 `labs/navigationdrawer/internal/_navigation-drawer.scss` 同样写 `container-width: 360px`、
+  `container-shape: 0 16px 16px 0`、`transition: 0.25s` + standard easing。故**不提供宽度入参**（H4）——
+  官方只给一个宽度，多一档就是没有出处的假档。
+- `KitSideSheet` 宽度**可配但有官方上限**：M3 side sheets specs 只给 Max-width 400dp、Margins (when detached) 16dp、
+  Start/end padding 24dp，**未给固定宽度**；`@material/web@2.5.0` 实测无 side sheet 组件与 token 文件（包内 side-sheet 文件 0 个）。
+  三段取值：默认 320 / 下限 240 / 上限 400（官方 Max-width 硬夹紧）。**默认与下限是按行为规范自行定档**，不是上游值。
+
+两者都不实现路由、不收导航数据：内容槽由宿主注入，关闭只上报 `onClose`（H3）；模态遮罩整块承接点击关闭；
+热区由内容槽保证 ≥ `size.touch.min`(48vp)。几何一律 spacing 组合：360 = `xxl×11+sm`、320 = `xxl×10`、
+240 = `xxl×7+lg`、400 = `xxl×12+lg`；两个文件无字面色值 / 无裸 opacity / 无裸像素。
+
 > 组件数：**15**（Button / Card / ListItem / Dialog / BottomSheet / Tabs / SearchBar / EmptyState / Loading / Toast / Badge / Switch / Slider / Segmented / TopBar）；
-> #13 增补的 4 个输入控件见 §4.16，#14 增补的 4 个反馈与菜单见 §4.17，#15 增补的 3 个导航与进度见 §4.18，契约组件合计 **26** 个。
+> #13 增补的 4 个输入控件见 §4.16，#14 增补的 4 个反馈与菜单见 §4.17，#15 增补的 3 个导航与进度见 §4.18，
+> #28 增补的 2 个抽屉与侧板见 §4.19，契约组件合计 **28** 个。
 
 ---
 
@@ -557,7 +579,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 
 ## 8 验收
 
-> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 10 / organisms 9；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、26 个契约组件（`scripts/facts-report.mjs` 现算 30 个 struct，含 4 个 internal 原子）与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
+> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 10 / organisms 11；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、28 个契约组件（`scripts/facts-report.mjs` 现算 32 个 struct，含 4 个 internal 原子）与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
 
 ### 8.1 视觉快照点
 
