@@ -22,6 +22,12 @@
 
 ### Changed
 
+- **门禁 8 的 issue-link 解析对齐 GitHub 官方关闭关键词（#98，Closes #98）**：此前 `ISSUE_RE = /(?:^|\s)(?:Closes|Refs)\s+#\d+/` 只认首字母大写的 `Closes` / `Refs`，且要求关键词前是行首或空白——比 GitHub 严：`closes #87`、`Closes: #87`、`关掉了，Closes #87。` 全红（#87 就因此白红过一轮，body 里 `Closes #86` 前是中文句号）。本笔把它对齐官方口径，**仍是 16 道**（改第 8 道判据，不新增第 17 道）。
+  - **关键词族**：`close`/`closes`/`closed`、`fix`/`fixes`/`fixed`、`resolve`/`resolves`/`resolved`（GitHub 用来关闭 issue 的三组关键词），正则加 `i` 大小写不敏感；关键词后允许冒号与逗号/顿号/分号等前后标点（`Closes: #87`、`关掉了，Closes #87。` 都算）；本仓另沿用 `Refs #N` 作非关闭关联。
+  - **判据没有放宽成「任意 `#N` 即关联」**：`\b` 词边界与「关键词必须紧邻 `#N`」两条都保留——`无关文本 #87`、`prefix #87` 依然判 `ok=false`，合成用例里专门留了这两条反例。
+  - **六条合成 PR body 实测**（`GITHUB_EVENT_NAME=pull_request` + 合成 `GITHUB_EVENT_PATH`，取 `--json` 的 `checks[issue-link].ok`）：`closes #98` / `Closes: #98` / `关掉了，Closes #87。` / `Fixes #98` / `fixes #99` / `Closes #98` **全 `true`**；`无关文本 #87` 仍 `false`（另测 `Closed #98` / `resolved #100` / `Refs #98` = `true`）。
+  - **范围**：只动 `scripts/check-pr-hygiene.mjs`（`ISSUE_RE` + 头部注释 + `issue-link` 的失败文案）与 `docs/ci.md`（门禁 8 行、§4.1 模式表）；分支名 / conventional commit / `breaking-bang` 三维一字未改，不 bump 版本（仍 0.16.0）。16 道门禁 + `bash scripts/build.sh` 全绿。
+
 - **§4.10 Toast 判定并入 `KitSnackbar`（#90，Closes #90）**：spec 契约里唯一一条整组件 `planned`（`grep -rn KitToast kit/` = 0）收口——先判边界再动手，结论是**不该新增组件**。
   - **边界判定（新增还是 superseded）**：§4.10 原契约（`KitToastController` + 覆盖层宿主 + `actionText` / `onAction`、`inverseSurface` 底 + `inverseOnSurface` 字、底部落位、`duration` 到时自动消失、容器不进焦点链）与 §4.17 `KitSnackbar` **逐条同构**，差别只在「有没有动作」这一**用法**；`KitSnackbar` 传 `actionLabel: ''` 就是纯轻提示。上游依据：Material 3 组件清单没有 Toast、只有 [Snackbar](https://m3.material.io/components/snackbar/overview)；Android 官方 [`Toast`](https://developer.android.com/reference/android/widget/Toast) 页也明写「Snackbars are preferred for brief messages while the app is in the foreground」。故 **superseded**，不为清掉一个 `planned` 硬造重复件。
   - **spec 改法**：§4.10 改成 `superseded by KitSnackbar`——原契约到现用 props 的逐条映射表（`controller.show` → `show` + `message` + `duration`、`actionText`/`onAction` → `actionLabel`/`onAction`、`onDismiss` → `onHide`、宿主挂载位置、播报与焦点口径）+ 一段 `actionLabel: ''` 的用法；§0.1 删掉 `KitToast` 行并写明为何不登记；§1、§4 标题、§2 色/动效引用、§6.2 模式承载、§8 截图矩阵里的 Toast 一并归到 Snackbar。
