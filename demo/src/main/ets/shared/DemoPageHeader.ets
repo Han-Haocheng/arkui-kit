@@ -8,7 +8,8 @@
  *                       KitTabs 页签背板（真 Tabs + barFloatingStyle），面板同时显示 getMaterialInfo() 读数
  *   demo.scheme         色板（default / green / blue / orange，默认 default）——各页根的 KitTheme({ scheme })
  *                       消费它并负责过渡，与 demo.themeMode 正交
- *   （只读）风格        读数取 AppTheme.style，当前只有 md3；第二套风格未实现（spec TBD-8）
+ *   demo.style          风格（md3 / harmony-next，默认 md3）——各页根的 KitTheme({ style }) 消费它；
+ *                       换风格 = 换整张 token 表，组件契约不动（第二套 = 鸿蒙 NEXT，数值对齐官方档）
  *
  * 面板本身不调 animateTo：主题过渡统一交给页面根的 KitTheme({ mode })。
  * 为什么齿轮与面板单独成一个子组件（DemoSettingsButton），而不是写在 DemoPageHeader 的 @Builder 里：
@@ -20,12 +21,18 @@
  * 页面壳 pages/*.ets 允许 import 它，pages/ 之间互不 import。
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
-import { AppTheme, AppMaterial, KitButton, KitButtonVariant, Md3ColorScheme, Md3SchemeId, KitIcon, KitText, KitTextScale, KitTextTone, Md3ThemeMode, KitTopBar } from '@arkui-kit/md3';
+import { AppTheme, AppMaterial, KitButton, KitButtonVariant, Md3ColorScheme, Md3SchemeId, KitStyleId, KitIcon, KitText, KitTextScale, KitTextTone, Md3ThemeMode, KitTopBar } from '@arkui-kit/md3';
 import { uiMaterial } from '@kit.ArkUI';
 
 /** 主题模式三选一（数组顺序即面板顺序）。 */
 interface ThemeOption {
   mode: Md3ThemeMode;
+  label: string;
+}
+
+/** 风格选项（面板展示用）：id 与 label 同值，顺序取 AppTheme.styleIds。 */
+interface StyleOption {
+  id: KitStyleId;
   label: string;
 }
 
@@ -45,6 +52,8 @@ export struct DemoSettingsButton {
   @StorageLink('demo.systemMaterial') systemMaterialOn: boolean = true;
   /** 面板写入的唯一色板来源；各页根的 KitTheme({ scheme }) 消费它并负责过渡。 */
   @StorageLink('demo.scheme') scheme: Md3SchemeId = 'default';
+  /** 面板写入的唯一风格来源；各页根的 KitTheme({ style }) 消费它并负责过渡。 */
+  @StorageLink('demo.style') demoStyle: KitStyleId = 'md3';
   @State showSettings: boolean = false;
 
   private colors(): Md3ColorScheme {
@@ -72,7 +81,17 @@ export struct DemoSettingsButton {
     return 0;
   }
 
-  /** 当前风格读数（只读展示）；由上面的 @StorageProp('md3.revision') 驱动刷新。 */
+  /** 风格选项：与 AppTheme.styleIds 同源同序，面板不手写第二份列表。 */
+  private styleOptions(): StyleOption[] {
+    const ids: KitStyleId[] = AppTheme.styleIds;
+    const options: StyleOption[] = [];
+    for (let i = 0; i < ids.length; i++) {
+      options.push({ id: ids[i], label: ids[i] });
+    }
+    return options;
+  }
+
+  /** 当前风格读数；由上面的 @StorageProp('md3.revision') 驱动刷新。 */
   private styleText(): string {
     return 'style=' + AppTheme.style + '  available=' + AppTheme.styleIds.join('/');
   }
@@ -161,7 +180,8 @@ export struct DemoSettingsButton {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      // 4 色板：四套静态色板可选，与明暗正交；过渡交给各页根的 KitTheme({ scheme })
+      // 4 色板：四套静态色板可选，与明暗正交；只在 md3 风格下有效（harmony-next 不声明色板子维度）
+      if (this.demoStyle === 'md3') {
       Column({ space: AppTheme.spacing.sm }) {
         KitText({ content: '色板', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
         Select(this.schemeOptions())
@@ -177,12 +197,25 @@ export struct DemoSettingsButton {
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
+      }
 
-      // 5 风格：只读展示（当前只有 md3 一套，第二套风格未实现）
+      // 5 风格：两套可切（md3 / harmony-next）；换风格 = 换整张 token 表，组件契约不动
       Column({ space: AppTheme.spacing.sm }) {
         KitText({ content: '风格', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+        Row({ space: AppTheme.spacing.sm }) {
+          ForEach(this.styleOptions(), (item: StyleOption) => {
+            KitButton({
+              label: item.label,
+              variant: this.demoStyle === item.id ? KitButtonVariant.Filled : KitButtonVariant.Outlined,
+              onTap: () => {
+                this.demoStyle = item.id;
+              }
+            })
+          }, (item: StyleOption) => item.id)
+        }
+        .width('100%')
         KitText({ content: this.styleText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
-        KitText({ content: '第二套风格未实现（spec TBD-8）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+        KitText({ content: '只换 token 表（色 / 圆角 / 字阶 / 间距 / 动效），atoms|molecules|organisms 零改动', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)

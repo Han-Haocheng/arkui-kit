@@ -200,7 +200,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值。两套，不多不少。
 
-**风格（style）与色板（palette）是两个维度**：风格是设计语言，彼此独立——`MD3`（本 kit 唯一实现的风格）与**鸿蒙默认风格**（HarmonyOS Design，由系统组件承载：Button/Toggle/Tabs 自带样式、品牌色 `sys.color.brand` = `#0A59F7`（明）/ `#317AF7`（暗）、系统圆角与动效曲线）是**两套不同风格**，不是同一风格的两种配色。色板是同一风格内部的配色变体：MD3 支持换 source color，故本 kit 在 MD3 风格下提供 `default`（紫）/ `green` / `blue` / `orange` 四套色板，它们**不是**风格。**换风格 = 换 token 表 + theme 映射表**（组件契约不动）；**换色板 = 换 token 的 `scheme` 段**（同样不动组件）。鸿蒙默认风格当前未实现（见 §9 TBD-8）。品牌色官方值出处：`design-guides/color-0000001776857164`《系统基础与语义 Token 全量表》（2026-12-04 取证）。另：`#007DFF` 是 TextInput 光标/手柄的默认值，**不是**品牌色。
+**风格（style）与色板（palette）是两个维度**：风格是设计语言，彼此独立——`md3`（第一套，Material 3）与 `harmony-next`（第二套，鸿蒙 NEXT 风格）是**两套不同风格**，不是同一风格的两种配色。`harmony-next` 于 v0.7.0 落地（issue #16），做法是**只换 token 表 + theme 映射表**：`kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动。色板是同一风格内部的配色变体：MD3 支持换 source color，故本 kit 在 MD3 风格下提供 `default`（紫）/ `green` / `blue` / `orange` 四套色板，它们**不是**风格。**换风格 = 换 token 表 + theme 映射表**（组件契约不动）；**换色板 = 换 token 的 `scheme` 段**（同样不动组件）。`harmony-next` 做到的是**数值对齐**（色 / 圆角 / 字阶 / 间距 / 动效曲线），视觉骨架仍是 MD3；五项 token 表达不了的差异登记在 §3.2。品牌色官方值出处：`design-guides/color-0000001776857164`《系统基础与语义 Token 全量表》（2026-12-04 取证）。另：`#007DFF` 是 TextInput 光标/手柄的默认值，**不是**品牌色。
 
 | 项 | 规定 |
 |---|---|
@@ -210,12 +210,39 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 切换点 | **唯一入口**：`AppTheme.setMode`（`kit/src/main/ets/theme/AppTheme.ets`）写入 `AppStorage('md3.revision')`，组件经 `@StorageProp('md3.revision')` 感知并只读 `AppTheme` 常量；不读系统色、不读 `colorMode` |
 | mode 来源 | 两种：跟随系统（默认）/ 应用内显式选择（设置项写入 preferences 后由根节点调用 `AppTheme.setMode`）。组件层零分支 |
 | 资源落地 | token 值落在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 light/dark 两段；不使用 `resources/` 下的颜色/尺寸资源文件（仓库中不存在） |
-| 换风格（第二种风格） | 新增一张 `kit/src/main/ets/tokens/styles/<id>.tokens.json` + 登记进 `kit/src/main/ets/tokens/styles.index.json`（含 `tokens.hash` 的一条条目），再补 theme 映射表；**不改 atoms/molecules/organisms**。若必须改组件才能换风格，说明组件里漏了 token，按 H1 违规处理（鸿蒙默认风格见 §9 TBD-8，未实现） |
+| 换风格（新增一套） | 五步：① 加 `kit/src/main/ets/tokens/styles/<id>.tokens.json`（键集必须与 md3 一致；`schemes` 色板子维度可选）；② 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles`；③ `tokens.hash` 加一条 `<sha256>  <路径>`；④ `kit/src/main/ets/theme/AppTheme.ets` 加该风格镜像常量块并让 getter 按 `AppTheme.style` 分发（tokens 不随包发布，只改 JSON 取不到新值）；⑤ bump 版本 + CHANGELOG + 八道门禁 + `bash scripts/build.sh`。**不改 atoms/molecules/organisms**，违者按 H1 处理（`harmony-next` 是本流程的第一个实例，见 §3.1 / §3.2） |
 | 换色板（同风格内） | 只换 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `scheme` 段（`default` 紫 / `green` / `blue` / `orange` 四套，即 MD3 换 source color 的变体）；组件、契约与 theme 映射均不动 |
 
 实现注记（本文件不写实现，只记录核验要求）：现实现不用 `WithTheme` / `ColorMode` 枚举，实际用 `AppStorage` + `@StorageProp('md3.revision')`；落地前做一个「两主题切换」最小页验证，**未实测前不得在文档或注释里断言某 API 可用**；**真机双主题实测仍未做（见 TBD-2）**。
 
 分页 demo（home 导航 + atoms / molecules / organisms / material / elevation 五页）必须能一键切 light/dark，用作 §8.1 快照的两套主题来源。
+
+### 3.1 新增一套风格的步骤（以 `harmony-next` 为模板）
+
+1) `kit/src/main/ets/tokens/styles/<id>.tokens.json`：schemaVersion 2 + `name`/`style` 与索引 id 一致；键集与 md3 相同（50 色角色 / `radius` 7 / `spacing` 6 / `typography` 15（含 tracking）/ `elevation` 6 / `motion` 16 duration + 10 easing / `state` 8）；`schemes` 段可选——**不声明色板子维度的风格**由 `scripts/gen-schemes.mjs --check` 自动跳过（它只吃 default 风格）；
+2) `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 追加 id；
+3) `tokens.hash` 追加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
+4) `kit/src/main/ets/theme/AppTheme.ets`：加该风格的 `export const <STYLE>_COLOR` + 各段常量（参照 `scripts/gen-harmony-next-tokens.mjs` 的生成块），`KitStyleId` 加 id，`STYLE_IDS` 加 id，`AppTheme.color/radius/spacing/typography/elevation/motion/material/state` getter 按 `AppTheme.style` 分发；
+5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `tokens.hash`，跑八道门禁 + `bash scripts/build.sh`；
+6) **`atoms|molecules|organisms` 必须 0 行改动**——这是「换风格 = 换 token 表」的判据。
+
+### 3.2 两风格差异表（`md3` vs `harmony-next`）
+
+| 组 | `md3` | `harmony-next` | 口径 / 出处 |
+|---|---|---|---|
+| 色板子维度 | `default`/`green`/`blue`/`orange` | 无（`schemes` 段不声明） | 色板只在 `style='md3'` 下有效 |
+| 主色/品牌 | M3 baseline `#6750A4` | `primary`/`surfaceTint` = `#0A59F7`（明）/ `#317AF7`（暗） | 官方 `sys.color.brand` |
+| 背景/文本 | M3 中性档 | `background`/`surface`=`background_primary`；`onSurface`=`font_primary`；`onSurfaceVariant`=`font_secondary`；`outline`=`font_tertiary`；`outlineVariant`=`comp_divider` | 《系统基础与语义 Token 全量表》 |
+| 语义色 | `error` 固定 M3 红 | `error` = warning `#E84026`/`#D94838`；`tertiary` = confirm `#64BB5C`/`#5BA854` | 官方一级警示色 / 确认色；容器与 fixed 档由对应色族 tone 派生 |
+| 圆角 | 0/4/8/12/16/28/9999 | 0/4/8/16/20/32/9999 | 官方档 4/8/16/20/32 → xs/sm/md/lg/xl |
+| 字阶 | M3 15 档 | 15 档 56/48/38 · 30/24/20 · 18/16/14 · 16/14/12 · 12/10/10，字重 Light/Bold/Medium/Regular | 官方字号+字重；行高/字距**官方未定义**（非权威） |
+| 间距 | 4/8/12/16/24/32 | 同值 | 官方 4/8 网格、`Padding_levelN ≈ 2N vp`、手机屏幕边距 16 |
+| elevation | 6 档 key shadow | 6 档全 0 | 官方无 shadow 数值档（材质 + 1px 分割线表达 Z 轴） |
+| motion | 16 档 50–1000ms、10 曲线 | 归并到 100/150/200/300/350 + `(0.40,0,0.20,1.00)` / `(0,0,0.40,1.00)` | 官方动效属性表 |
+| state | 0.08/0.12/0.12/0.16 | `hover 0.047`、`pressed 0.098` | 官方 `interactive_hover` #0C / `interactive_pressed` #19 的 alpha |
+| token 表达不了（需组件级适配） | — | 模糊材质 5 档 / 弹性 spring / 字体族 / 阴影→材质分层 / 状态层 alpha 合成 | 逐项登记在 `docs/facts/harmony-next-upstream.md` |
+
+结论：`harmony-next` 是**数值对齐**而非「原味鸿蒙」——五项表达不了的差异需组件级批次单独做，不计入本流程失败。
 
 ---
 
@@ -697,7 +724,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | TBD-5 | kit 落地进度 | **kit 已 HAR 化，demo 为消费方**（`demo/oh-package.json5` → `"@arkui-kit/md3": "file:../kit"`）；`scripts/check-kit-tokens.mjs` 与 §8.3 token 检查、§8.2 ui-check 用例仍缺 | 补检查脚本与 ui-check 用例；设备侧自动验收已停（用户接管点击与样式测试） |
 | TBD-7 | HAR 化 | 包形态已建（`@arkui-kit/md3` 0.1.0），尚未发布 ohpm；`check-kit-imports` 已建，`check-kit-tokens` 未建（见 TBD-5） | 发布前确认 `kit/Index.ets` 具名导出完整、两侧 `useNormalizedOHMUrl` 均开启；发布后改按版本号依赖 |
 | TBD-6 | 组件与 Top50 的对齐关系 | 本文 15 个基础件 ≠ Top50 全量 | 每落一个 Top50 组件就在 `ui-component-contracts.md` 的「ArkUI 目标组件」格回填 `kit/<Name>`，形成单向映射 |
-| TBD-8 | 鸿蒙默认风格（HarmonyOS Design） | **未实现**：本 kit 只实现 MD3 风格；鸿蒙风格由系统组件承载（Button/Toggle/Tabs 自带样式、品牌色 `sys.color.brand` = `#0A59F7`（明）/ `#317AF7`（暗）、系统圆角与动效曲线），属另一套设计语言，**不是** MD3 换色板 | 要原味鸿蒙风格应直接用系统组件；或用 kit 做第二套「包装系统组件」的实现（如 `KitButton` 内部用系统 `Button` + `ThemeControl`），属独立工作量，本轮不做 |
+| TBD-8 | 鸿蒙 NEXT 风格（HarmonyOS Design） | **已实现为第二套风格 `harmony-next`（v0.7.0 / issue #16）**：色/圆角/字阶/间距/动效曲线按官方档换表，`AppTheme.setStyle('harmony-next')` 可切，`atoms|molecules|organisms` **0 行改动**；仍是「数值对齐」，视觉骨架是 MD3 | 五项 token 表达不了的差异（模糊材质 5 档 / spring / 字体族 / 阴影→材质分层 / 状态层 alpha 合成）需组件级适配，另开批次；「原味鸿蒙」仍是直接用系统组件 |
 
 > **实测注记**：2026-12-04 模拟器实测（OpenHarmony-7.0.0.105 / API 26，hdc 127.0.0.1:5555）：`AppTheme.elevation` 六档 `{radius,offsetY,color}` 在页面打印值与 tokens 逐档相等；同页 light/dark 切换即时生效。**CLI 侧签名不可复用 DevEco 的 keyPassword/storePassword（私有加密串），装包走 SDK 公开调试链（`OpenHarmony.p12`）现签 profile 并重绑 bundle。**
 

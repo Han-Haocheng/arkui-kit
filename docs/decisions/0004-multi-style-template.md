@@ -21,3 +21,9 @@
 
 - issue #12（tokens 补全 MD3 权威档位）
 - issue #16（第二套风格 harmony-next，token-only 验证多风格抽象）
+
+## 落地（2026-12-04）
+
+- `harmony-next` 以 v0.7.0 落地（issue #16）：只加 token 表 + `AppTheme` 镜像表，`atoms|molecules|organisms` **0 行改动**；
+  该风格不声明 `schemes` 段（色板只在 md3 下有效），`gen-schemes --check` 能正常跳过它。
+- 结论：多风格抽象成立——换风格 = 换整张 token 表 + theme 分发；剩下的五项差异是「token 表达不了」，需组件级批次。

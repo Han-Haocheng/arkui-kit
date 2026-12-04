@@ -96,10 +96,11 @@ export type Md3SchemeId = 'default' | 'green' | 'blue' | 'orange';
 export type KitSchemeId = Md3SchemeId;
 
 /**
- * 风格 id（类型中性）。'md3' 是本包唯一实现的风格：新增风格 = 新 token 表 + theme 映射表，组件契约不动。
- * 不要在这里加色板 id —— 色板是同一风格内的配色变体（见 Md3SchemeId / KitSchemeId）。
+ * 风格 id（类型中性）：'md3'（第一套）与 'harmony-next'（鸿蒙 NEXT 风格，第二套，token-only 数值对齐）。
+ * 新增风格 = 新 token 表 + theme 映射表，组件契约不动；不要在这里加色板 id ——
+ * 色板是同一风格内的配色变体（见 Md3SchemeId / KitSchemeId），只在 style='md3' 下有效。
  */
-export type KitStyleId = 'md3';
+export type KitStyleId = 'md3' | 'harmony-next';
 
 // ==== gen-schemes:begin（由 scripts/gen-schemes.mjs 生成，勿手改）====
 /** 一套色板：id + light/dark 两张 48 语义色表（+ scrim/shadow/transparent 扩展）。 */
@@ -418,6 +419,123 @@ const KEY_SYSTEM_DARK: string = 'md3.systemDark';
 /** 'md3.reduceMotion'：宿主把「减少动效」写进来，动效时长降级为 0。 */
 const KEY_REDUCE_MOTION: string = 'md3.reduceMotion';
 
+// ==== harmony-next:begin（由 scripts/gen-harmony-next-tokens.mjs 生成，勿手改）====
+/** 一套风格的明暗两张色表（harmony-next 不声明色板子维度，故只有一套）。 */
+export interface KitStyleColors {
+  light: KitColorScheme;
+  dark: KitColorScheme;
+}
+
+/** harmony-next 的 50 角色 x 明暗两表（官方语义色覆盖 + 品牌种子派生）。 */
+export const HARMONY_NEXT_COLOR: KitStyleColors = {
+  light: {
+    primary: '#0A59F7', onPrimary: '#FFFFFF', primaryContainer: '#DCE1FF', onPrimaryContainer: '#00164E',
+    inversePrimary: '#B5C4FF', secondary: '#595E72', onSecondary: '#FFFFFF', secondaryContainer: '#DEE1F9',
+    onSecondaryContainer: '#161B2C', tertiary: '#64BB5C', onTertiary: '#FFFFFF', tertiaryContainer: '#ADF4A0',
+    onTertiaryContainer: '#002202', error: '#E84026', onError: '#FFFFFF', errorContainer: '#FFDAD3',
+    onErrorContainer: '#3F0300', background: '#FFFFFF', onBackground: '#E5000000', surface: '#FFFFFF',
+    onSurface: '#E5000000', surfaceVariant: '#E5E5EA', onSurfaceVariant: '#99000000', surfaceTint: '#0A59F7',
+    surfaceDim: '#F1F3F5', surfaceBright: '#FFFFFF', surfaceContainerLowest: '#FFFFFF', surfaceContainerLow: '#F1F3F5',
+    surfaceContainer: '#F1F3F5', surfaceContainerHigh: '#E5E5EA', surfaceContainerHighest: '#D1D1D6', inverseSurface: '#2F3036',
+    inverseOnSurface: '#F1F0F7', outline: '#66000000', outlineVariant: '#33000000', primaryFixed: '#DCE1FF',
+    primaryFixedDim: '#B5C4FF', onPrimaryFixed: '#00164E', onPrimaryFixedVariant: '#274190', secondaryFixed: '#DEE1F9',
+    secondaryFixedDim: '#C2C5DD', onSecondaryFixed: '#161B2C', onSecondaryFixedVariant: '#414659', tertiaryFixed: '#ADF4A0',
+    tertiaryFixedDim: '#92D787', onTertiaryFixed: '#002202', onTertiaryFixedVariant: '#0F5212', scrim: '#000000',
+    shadow: '#000000', transparent: '#00000000'
+  },
+  dark: {
+    primary: '#317AF7', onPrimary: '#FFFFFF', primaryContainer: '#17448F', onPrimaryContainer: '#D9E2FF',
+    inversePrimary: '#355CA8', secondary: '#BFC6DC', onSecondary: '#293042', secondaryContainer: '#404659',
+    onSecondaryContainer: '#DBE2F9', tertiary: '#5BA854', onTertiary: '#FFFFFF', tertiaryContainer: '#0E5212',
+    onTertiaryContainer: '#ADF4A1', error: '#D94838', onError: '#FFFFFF', errorContainer: '#7D2B21',
+    onErrorContainer: '#FFDAD5', background: '#000000', onBackground: '#E5FFFFFF', surface: '#000000',
+    onSurface: '#E5FFFFFF', surfaceVariant: '#202224', onSurfaceVariant: '#99FFFFFF', surfaceTint: '#317AF7',
+    surfaceDim: '#191A1C', surfaceBright: '#2E3033', surfaceContainerLowest: '#000000', surfaceContainerLow: '#191A1C',
+    surfaceContainer: '#191A1C', surfaceContainerHigh: '#202224', surfaceContainerHighest: '#2E3033', inverseSurface: '#E2E2E9',
+    inverseOnSurface: '#2F3036', outline: '#66FFFFFF', outlineVariant: '#33FFFFFF', primaryFixed: '#D9E2FF',
+    primaryFixedDim: '#AFC6FF', onPrimaryFixed: '#001944', onPrimaryFixedVariant: '#17448F', secondaryFixed: '#DBE2F9',
+    secondaryFixedDim: '#BFC6DC', onSecondaryFixed: '#141B2C', onSecondaryFixedVariant: '#404659', tertiaryFixed: '#ADF4A1',
+    tertiaryFixedDim: '#92D787', onTertiaryFixed: '#002202', onTertiaryFixedVariant: '#0E5212', scrim: '#000000',
+    shadow: '#000000', transparent: '#00000000'
+  }
+};
+
+/** 圆角：官方档 4/8/16/20/32 → xs/sm/md/lg/xl（full 9999 保留，none 0）。 */
+const HARMONY_NEXT_RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 16, lg: 20, xl: 32, full: 9999 };
+
+/** 间距：4/8 网格，官方 Padding_levelN 约 2N vp（level2/4/6/8/12/16 → xs…xxl）。 */
+const HARMONY_NEXT_SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+
+/** 字阶：官方 15 档字号/字重；行高与字距官方未定义（按字号 1.15-1.4 档给出，非权威）。 */
+const HARMONY_NEXT_TYPOGRAPHY: KitTypography = {
+  displayLarge: { size: 56, lineHeight: 64, tracking: 0, weight: 300 },
+  displayMedium: { size: 48, lineHeight: 56, tracking: 0, weight: 300 },
+  displaySmall: { size: 38, lineHeight: 46, tracking: 0, weight: 300 },
+  headlineLarge: { size: 30, lineHeight: 38, tracking: 0, weight: 700 },
+  headlineMedium: { size: 24, lineHeight: 32, tracking: 0, weight: 700 },
+  headlineSmall: { size: 20, lineHeight: 28, tracking: 0, weight: 700 },
+  titleLarge: { size: 18, lineHeight: 26, tracking: 0, weight: 500 },
+  titleMedium: { size: 16, lineHeight: 24, tracking: 0, weight: 500 },
+  titleSmall: { size: 14, lineHeight: 22, tracking: 0, weight: 500 },
+  bodyLarge: { size: 16, lineHeight: 24, tracking: 0, weight: 400 },
+  bodyMedium: { size: 14, lineHeight: 22, tracking: 0, weight: 400 },
+  bodySmall: { size: 12, lineHeight: 20, tracking: 0, weight: 400 },
+  labelLarge: { size: 12, lineHeight: 18, tracking: 0, weight: 500 },
+  labelMedium: { size: 10, lineHeight: 16, tracking: 0, weight: 500 },
+  labelSmall: { size: 10, lineHeight: 16, tracking: 0, weight: 500 }
+};
+
+/** 阴影：官方无数值档，六档全 0（Z 轴由材质与分割线表达）。 */
+const HARMONY_NEXT_ELEVATION: KitElevation = {
+  level0: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
+  level1: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
+  level2: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
+  level3: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
+  level4: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' },
+  level5: { radius: 0, offsetY: 0, opacity: 0, color: '#00000000' }
+};
+
+/** 材质角色名：与 md3 同键集，五档光感由 AppMaterial 承载。 */
+const HARMONY_NEXT_MATERIAL: KitMaterialTokens = {
+  lightEffectColor: '#66FFFFFF',
+  applyShadow: true
+};
+
+/** 状态层：官方 hover/pressed 的 alpha 档（0.047 / 0.098）；其余官方未定义（非权威）。 */
+const HARMONY_NEXT_STATE: KitState = {
+  hover: 0.047,
+  focus: 0.098,
+  pressed: 0.098,
+  dragged: 0.098,
+  disabledContainer: 0.12,
+  disabledContent: 0.38,
+  scrimSheet: 0.32,
+  scrimDialog: 0.4
+};
+
+/** 动效：官方时长 100/150/200/300/350 → 16 档按最近档归并；曲线取官方标准/减速两条。 */
+const HARMONY_NEXT_MOTION: KitMotion = {
+  duration: {
+    short1: 100, short2: 100, short3: 150, short4: 200,
+    medium1: 200, medium2: 300, medium3: 350, medium4: 350,
+    long1: 350, long2: 350, long3: 350, long4: 350,
+    extraLong1: 350, extraLong2: 350, extraLong3: 350, extraLong4: 350
+  },
+  easing: {
+    emphasized: curves.cubicBezierCurve(0.4, 0, 0.2, 1),
+    emphasizedAccelerate: curves.cubicBezierCurve(0.4, 0, 1, 1),
+    emphasizedDecelerate: curves.cubicBezierCurve(0, 0, 0.4, 1),
+    legacy: curves.cubicBezierCurve(0.4, 0, 0.2, 1),
+    legacyAccelerate: curves.cubicBezierCurve(0.4, 0, 1, 1),
+    legacyDecelerate: curves.cubicBezierCurve(0, 0, 0.4, 1),
+    linear: curves.cubicBezierCurve(0, 0, 1, 1),
+    standard: curves.cubicBezierCurve(0.4, 0, 0.2, 1),
+    standardAccelerate: curves.cubicBezierCurve(0.4, 0, 1, 1),
+    standardDecelerate: curves.cubicBezierCurve(0, 0, 0.4, 1)
+  }
+};
+// ==== harmony-next:end ====
+
 const RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
 const SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 const TYPOGRAPHY: KitTypography = {
@@ -460,7 +578,7 @@ const STATE: KitState = {
   scrimDialog: 0.4
 };
 /** 已实现的风格 id（顺序 = 面板展示顺序）；新增风格要同时加 tokens/styles/<id>.tokens.json 与索引。 */
-const STYLE_IDS: KitStyleId[] = ['md3'];
+const STYLE_IDS: KitStyleId[] = ['md3', 'harmony-next'];
 const MOTION: KitMotion = {
   duration: {
     short1: 50, short2: 100, short3: 150, short4: 200,
@@ -644,8 +762,14 @@ export class AppTheme {
     return AppStorage.get<boolean>(KEY_SYSTEM_DARK) ?? false;
   }
 
-  /** 当前颜色 = (风格 → 色板 × 明暗) 查表；三者各自独立，色板只在 style='md3' 下参与。 */
+  /**
+   * 当前颜色 = (风格 → 色板 × 明暗) 查表；三者各自独立，色板只在 style='md3' 下参与。
+   * harmony-next 不声明色板子维度，直接读它自己的明暗两表。
+   */
   static get color(): KitColorScheme {
+    if (AppTheme.style !== 'md3') {
+      return AppTheme.isDark ? HARMONY_NEXT_COLOR.dark : HARMONY_NEXT_COLOR.light;
+    }
     const table = AppTheme.tableOf(AppTheme.schemeId);
     return AppTheme.isDark ? table.dark : table.light;
   }
@@ -658,33 +782,34 @@ export class AppTheme {
     return revision < 0 ? AppTheme.tableOf(AppTheme.schemeId).dark : AppTheme.color;
   }
 
+  /** 圆角：按当前风格查表（换风格 = 换整张表，组件读法不变）。 */
   static get radius(): KitRadius {
-    return RADIUS;
+    return AppTheme.style === 'md3' ? RADIUS : HARMONY_NEXT_RADIUS;
   }
 
   static get spacing(): KitSpacing {
-    return SPACING;
+    return AppTheme.style === 'md3' ? SPACING : HARMONY_NEXT_SPACING;
   }
 
   static get typography(): KitTypography {
-    return TYPOGRAPHY;
+    return AppTheme.style === 'md3' ? TYPOGRAPHY : HARMONY_NEXT_TYPOGRAPHY;
   }
 
   static get elevation(): KitElevation {
-    return ELEVATION;
+    return AppTheme.style === 'md3' ? ELEVATION : HARMONY_NEXT_ELEVATION;
   }
 
   static get motion(): KitMotion {
-    return MOTION;
+    return AppTheme.style === 'md3' ? MOTION : HARMONY_NEXT_MOTION;
   }
 
   static get material(): KitMaterialTokens {
-    return MATERIAL;
+    return AppTheme.style === 'md3' ? MATERIAL : HARMONY_NEXT_MATERIAL;
   }
 
   /** 交互透明度（遮罩 / 禁用 / 按压）：组件里唯一允许喂 `.opacity()` 的来源（spec §8.3 K4）。 */
   static get state(): KitState {
-    return STATE;
+    return AppTheme.style === 'md3' ? STATE : HARMONY_NEXT_STATE;
   }
 
   /** 动效时长：reduceMotion 时一律 0ms（组件仍走同一条代码路径，只是不播动画）。 */
