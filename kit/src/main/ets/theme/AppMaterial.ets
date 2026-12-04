@@ -14,7 +14,7 @@
 import { uiMaterial } from '@kit.ArkUI';
 import { AppTheme } from './AppTheme';
 
-/** 材质角色：与 tokens/md3.tokens.json 的 material.roles 一一对应。 */
+/** 材质角色：与 tokens/styles/md3.tokens.json 的 material.roles 一一对应。 */
 export enum MaterialRole {
   /** 组件级关闭材质（uiMaterial.Material.empty）。 */
   None = 0,

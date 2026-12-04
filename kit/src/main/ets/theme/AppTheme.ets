@@ -1,5 +1,5 @@
 /**
- * AppTheme —— MD3 主题入口（tokens/md3.tokens.json 的 ArkTS 只读映射）。
+ * AppTheme —— MD3 主题入口（tokens/styles/md3.tokens.json 的 ArkTS 只读映射）。
  *
  * 约定：
  *   - 颜色/圆角/间距/字号/阴影/动效全部来自 token，组件里不许再写字面量；
@@ -10,6 +10,10 @@
  *     二者各自 bump 'md3.revision'；AppTheme.color = SCHEMES[schemeId][isDark ? dark : light]。
  *   - 四套色板（default / green / blue / orange）是 tokens.schemes 的静态预生成表，构建期编译进
  *     常量（见下方 gen-schemes 生成块），不做运行时 seed 派生，tokens 不随包发布。
+ *   - 风格（style）是第三个维度：'md3' 是唯一已实现的风格（KitStyleId）。setStyle(id) 写
+ *     'md3.style' 并 bump 'md3.revision'；色板只在 style='md3' 下有效（其它风格回落自己的默认色板）。
+ *     换风格同样只换 token 表 + theme 映射表，组件契约不动。
+ *   - 透明度不许写字面量（spec §8.3 K4）：遮罩与禁用/按压态一律取 AppTheme.state.*。
  *   - 要过渡动画用 AppTheme.setModeAnimated(uiContext, mode) 或 KitTheme provider：平台没有
  *     「主题切换专用动画」，animateTo 只对闭包内的状态变化插值，所以 setMode 必须包进闭包。
  *   - tokens 改动后本文件的常量要同步（1:1 对应，README 的 token 表是校验口径）；
@@ -23,7 +27,7 @@ export enum Md3ThemeMode {
   System = 2
 }
 
-export interface Md3ColorScheme {
+export interface KitColorScheme {
   primary: string;
   onPrimary: string;
   primaryContainer: string;
@@ -77,10 +81,25 @@ export interface Md3ColorScheme {
 }
 
 /**
+ * @deprecated 旧名，仅为过渡保留；新代码用 `KitColorScheme`。
+ * 「类型中性化」本轮只加 Kit* 类型名，组件名与 token 键名不动（rename 单独 PR）。
+ */
+export type Md3ColorScheme = KitColorScheme;
+
+/**
  * 色板 id。风格（style）与色板（palette）是两件事：MD3 是唯一实现的风格，四套色板都是 MD3 风格
  * 自带的颜色；不要在这里加「另一种风格」的 id。
  */
 export type Md3SchemeId = 'default' | 'green' | 'blue' | 'orange';
+
+/** 色板 id 的类型中性别名（与 Md3SchemeId 同一值集）；新代码用这个名字。 */
+export type KitSchemeId = Md3SchemeId;
+
+/**
+ * 风格 id（类型中性）。'md3' 是本包唯一实现的风格：新增风格 = 新 token 表 + theme 映射表，组件契约不动。
+ * 不要在这里加色板 id —— 色板是同一风格内的配色变体（见 Md3SchemeId / KitSchemeId）。
+ */
+export type KitStyleId = 'md3';
 
 // ==== gen-schemes:begin（由 scripts/gen-schemes.mjs 生成，勿手改）====
 /** 一套色板：id + light/dark 两张 48 语义色表（+ scrim/shadow/transparent 扩展）。 */
@@ -230,7 +249,7 @@ export const SCHEMES: Md3SchemeEntry[] = [
 ];
 // ==== gen-schemes:end ====
 
-export interface Md3Radius {
+export interface KitRadius {
   none: number;
   xs: number;
   sm: number;
@@ -240,7 +259,10 @@ export interface Md3Radius {
   full: number;
 }
 
-export interface Md3Spacing {
+/** @deprecated 旧名，用 `KitRadius`。 */
+export type Md3Radius = KitRadius;
+
+export interface KitSpacing {
   xs: number;
   sm: number;
   md: number;
@@ -249,51 +271,92 @@ export interface Md3Spacing {
   xxl: number;
 }
 
-export interface Md3TypeScale {
+/** @deprecated 旧名，用 `KitSpacing`。 */
+export type Md3Spacing = KitSpacing;
+
+export interface KitTypeScale {
   size: number;
   lineHeight: number;
   weight: number;
 }
 
-export interface Md3Typography {
-  labelSmall: Md3TypeScale;
-  bodyMedium: Md3TypeScale;
-  titleMedium: Md3TypeScale;
-  titleLarge: Md3TypeScale;
-  headlineSmall: Md3TypeScale;
+/** @deprecated 旧名，用 `KitTypeScale`。 */
+export type Md3TypeScale = KitTypeScale;
+
+export interface KitTypography {
+  labelSmall: KitTypeScale;
+  bodyMedium: KitTypeScale;
+  titleMedium: KitTypeScale;
+  titleLarge: KitTypeScale;
+  headlineSmall: KitTypeScale;
 }
 
-export interface Md3Shadow {
+/** @deprecated 旧名，用 `KitTypography`。 */
+export type Md3Typography = KitTypography;
+
+export interface KitShadow {
   radius: number;
   offsetY: number;
   color: string;
 }
 
-export interface Md3Elevation {
-  level0: Md3Shadow;
-  level1: Md3Shadow;
-  level2: Md3Shadow;
-  level3: Md3Shadow;
-  level4: Md3Shadow;
-  level5: Md3Shadow;
+/** @deprecated 旧名，用 `KitShadow`。 */
+export type Md3Shadow = KitShadow;
+
+export interface KitElevation {
+  level0: KitShadow;
+  level1: KitShadow;
+  level2: KitShadow;
+  level3: KitShadow;
+  level4: KitShadow;
+  level5: KitShadow;
 }
 
-export interface Md3Curves {
+/** @deprecated 旧名，用 `KitElevation`。 */
+export type Md3Elevation = KitElevation;
+
+export interface KitCurves {
   standard: Curve;
   decelerate: Curve;
   accelerate: Curve;
 }
 
-export interface Md3MaterialTokens {
+/** @deprecated 旧名，用 `KitCurves`。 */
+export type Md3Curves = KitCurves;
+
+export interface KitMaterialTokens {
   lightEffectColor: string;
   applyShadow: boolean;
 }
 
-export interface Md3Motion {
+/** @deprecated 旧名，用 `KitMaterialTokens`。 */
+export type Md3MaterialTokens = KitMaterialTokens;
+
+export interface KitMotion {
   instant: number;
   short: number;
   medium: number;
-  curves: Md3Curves;
+  curves: KitCurves;
+}
+
+/** @deprecated 旧名，用 `KitMotion`。 */
+export type Md3Motion = KitMotion;
+
+/**
+ * 交互透明度令牌（直接喂 `.opacity()`）：spec §8.3 K4 规定组件里不许出现 opacity 字面量，
+ * 遮罩与禁用/按压态一律取 AppTheme.state.*。数值沿用 v0.2.0 组件内既有字面量，视觉零变更。
+ */
+export interface KitState {
+  /** 禁用态整体透明度（Button / Card / ListItem / TopBar）。 */
+  disabled: number;
+  /** 弱化禁用态（EmptyState / SearchField / SegmentedControl）。 */
+  disabledContent: number;
+  /** 按压态透明度（Button）。 */
+  pressed: number;
+  /** BottomSheet 遮罩不透明度（MD3 bottom sheet scrim，原组件内字面量 0.32）。 */
+  scrimSheet: number;
+  /** Dialog 遮罩不透明度（MD3 dialog scrim，原组件内字面量 0.4）。 */
+  scrimDialog: number;
 }
 
 /** 'md3.revision'：主题版本号。setMode / setScheme / setSystemDark / setReduceMotion 都会 +1。 */
@@ -302,21 +365,23 @@ const KEY_REVISION: string = 'md3.revision';
 const KEY_MODE: string = 'md3.themeMode';
 /** 'md3.scheme'：AppStorage 里存 Md3SchemeId 字符串（'default' 起手）。 */
 const KEY_SCHEME: string = 'md3.scheme';
+/** 'md3.style'：AppStorage 里存 KitStyleId 字符串（'md3' 起手，当前唯一实现的风格）。 */
+const KEY_STYLE: string = 'md3.style';
 /** 'md3.systemDark'：宿主把系统深色开关写进来（System 模式下用它）。 */
 const KEY_SYSTEM_DARK: string = 'md3.systemDark';
 /** 'md3.reduceMotion'：宿主把「减少动效」写进来，动效时长降级为 0。 */
 const KEY_REDUCE_MOTION: string = 'md3.reduceMotion';
 
-const RADIUS: Md3Radius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
-const SPACING: Md3Spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-const TYPOGRAPHY: Md3Typography = {
+const RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
+const SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+const TYPOGRAPHY: KitTypography = {
   labelSmall: { size: 11, lineHeight: 16, weight: 500 },
   bodyMedium: { size: 14, lineHeight: 20, weight: 400 },
   titleMedium: { size: 16, lineHeight: 24, weight: 500 },
   titleLarge: { size: 22, lineHeight: 28, weight: 400 },
   headlineSmall: { size: 24, lineHeight: 32, weight: 400 }
 };
-const ELEVATION: Md3Elevation = {
+const ELEVATION: KitElevation = {
   level0: { radius: 0, offsetY: 0, color: '#00000000' },
   level1: { radius: 1, offsetY: 1, color: '#0A000000' },
   level2: { radius: 3, offsetY: 2, color: '#1F000000' },
@@ -324,11 +389,20 @@ const ELEVATION: Md3Elevation = {
   level4: { radius: 8, offsetY: 4, color: '#29000000' },
   level5: { radius: 12, offsetY: 6, color: '#33000000' }
 };
-const MATERIAL: Md3MaterialTokens = {
+const MATERIAL: KitMaterialTokens = {
   lightEffectColor: '#66FFFFFF',
   applyShadow: true
 };
-const MOTION: Md3Motion = {
+const STATE: KitState = {
+  disabled: 0.5,
+  disabledContent: 0.6,
+  pressed: 0.88,
+  scrimSheet: 0.32,
+  scrimDialog: 0.4
+};
+/** 已实现的风格 id（顺序 = 面板展示顺序）；新增风格要同时加 tokens/styles/<id>.tokens.json 与索引。 */
+const STYLE_IDS: KitStyleId[] = ['md3'];
+const MOTION: KitMotion = {
   instant: 120,
   short: 180,
   medium: 240,
@@ -336,8 +410,8 @@ const MOTION: Md3Motion = {
 };
 
 /**
- * 主题只读入口。所有 getter 都是纯读数，不做副作用；写状态只走 setMode / setScheme /
- * setSystemDark / setReduceMotion。
+ * 主题只读入口。所有 getter 都是纯读数，不做副作用；写状态只走 setStyle / setMode / setScheme /
+ * setSystemDark / setReduceMotion。风格（style）、色板（scheme）、明暗（mode）三者正交。
  * 组件里统一这样接：
  *   @StorageProp('md3.revision') kitThemeRevision: number = 0;
  *   ... AppTheme.color.primary ... AppTheme.radius.lg ...
@@ -347,6 +421,7 @@ export class AppTheme {
   static readonly revisionKey: string = KEY_REVISION;
   static readonly modeKey: string = KEY_MODE;
   static readonly schemeKey: string = KEY_SCHEME;
+  static readonly styleKey: string = KEY_STYLE;
   static readonly systemDarkKey: string = KEY_SYSTEM_DARK;
   static readonly reduceMotionKey: string = KEY_REDUCE_MOTION;
 
@@ -362,6 +437,16 @@ export class AppTheme {
    */
   static setScheme(id: Md3SchemeId): void {
     AppStorage.setOrCreate<string>(KEY_SCHEME, AppTheme.normalizeScheme(id));
+    AppTheme.bump();
+  }
+
+  /**
+   * 唯一风格切换点：'md3'（当前唯一实现的风格）。
+   * 写 'md3.style' 后 bump 'md3.revision'，订阅者重建并重取 AppTheme.color 与各 token 表。
+   * 换风格 = 换 token 表 + theme 映射表，组件契约不动；色板只在 style='md3' 下有效。
+   */
+  static setStyle(id: KitStyleId): void {
+    AppStorage.setOrCreate<string>(KEY_STYLE, AppTheme.normalizeStyle(id));
     AppTheme.bump();
   }
 
@@ -425,8 +510,28 @@ export class AppTheme {
       : raw === Md3ThemeMode.Light ? Md3ThemeMode.Light : Md3ThemeMode.System;
   }
 
-  /** 当前色板 id（AppStorage 里没有或值非法时回 default）。 */
+  /** 当前风格 id（AppStorage 里没有或值非法时回 'md3'）。 */
+  static get style(): KitStyleId {
+    const raw = AppStorage.get<string>(KEY_STYLE);
+    if (raw === undefined) {
+      return STYLE_IDS[0];
+    }
+    return AppTheme.normalizeStyle(raw);
+  }
+
+  /** 可选风格 id 列表（面板下拉按这个顺序渲染）。 */
+  static get styleIds(): KitStyleId[] {
+    return STYLE_IDS;
+  }
+
+  /**
+   * 当前色板 id（AppStorage 里没有或值非法时回 default）。
+   * 色板只属于 MD3 风格：style !== 'md3' 时一律回 SCHEME_IDS[0]，避免换风格后组件查到别的风格的色板。
+   */
   static get schemeId(): Md3SchemeId {
+    if (AppTheme.style !== 'md3') {
+      return SCHEME_IDS[0];
+    }
     const raw = AppStorage.get<string>(KEY_SCHEME);
     if (raw === undefined) {
       return SCHEME_IDS[0];
@@ -466,8 +571,8 @@ export class AppTheme {
     return AppStorage.get<boolean>(KEY_SYSTEM_DARK) ?? false;
   }
 
-  /** 当前颜色 = (色板 × 明暗) 查表；色板与明暗各自独立。 */
-  static get color(): Md3ColorScheme {
+  /** 当前颜色 = (风格 → 色板 × 明暗) 查表；三者各自独立，色板只在 style='md3' 下参与。 */
+  static get color(): KitColorScheme {
     const table = AppTheme.tableOf(AppTheme.schemeId);
     return AppTheme.isDark ? table.dark : table.light;
   }
@@ -476,37 +581,52 @@ export class AppTheme {
    * 组件内取色：必须把 @StorageProp('md3.revision') 的值传进来。
    * 组件 build 里用 this.colors() 而不是 AppTheme.color，否则状态变量没被读取，切主题不会重建。
    */
-  static scheme(revision: number): Md3ColorScheme {
+  static scheme(revision: number): KitColorScheme {
     return revision < 0 ? AppTheme.tableOf(AppTheme.schemeId).dark : AppTheme.color;
   }
 
-  static get radius(): Md3Radius {
+  static get radius(): KitRadius {
     return RADIUS;
   }
 
-  static get spacing(): Md3Spacing {
+  static get spacing(): KitSpacing {
     return SPACING;
   }
 
-  static get typography(): Md3Typography {
+  static get typography(): KitTypography {
     return TYPOGRAPHY;
   }
 
-  static get elevation(): Md3Elevation {
+  static get elevation(): KitElevation {
     return ELEVATION;
   }
 
-  static get motion(): Md3Motion {
+  static get motion(): KitMotion {
     return MOTION;
   }
 
-  static get material(): Md3MaterialTokens {
+  static get material(): KitMaterialTokens {
     return MATERIAL;
+  }
+
+  /** 交互透明度（遮罩 / 禁用 / 按压）：组件里唯一允许喂 `.opacity()` 的来源（spec §8.3 K4）。 */
+  static get state(): KitState {
+    return STATE;
   }
 
   /** 动效时长：reduceMotion 时一律 0ms（组件仍走同一条代码路径，只是不播动画）。 */
   static motionDuration(base: number): number {
     return AppTheme.reduceMotion ? 0 : base;
+  }
+
+  /** 风格 id 归一：非法值一律回 'md3'，避免 AppStorage 里被写进脏值后查不到表。 */
+  private static normalizeStyle(raw: string): KitStyleId {
+    for (let i = 0; i < STYLE_IDS.length; i++) {
+      if (STYLE_IDS[i] === raw) {
+        return STYLE_IDS[i];
+      }
+    }
+    return STYLE_IDS[0];
   }
 
   /** 色板 id 归一：非法值一律回 default，避免 AppStorage 里被写进脏值后查不到表。 */
@@ -539,4 +659,5 @@ export class AppTheme {
 // 否则会出现「切主题后个别组件重取颜色、页面整体不重建」的假更新（真机实测）。
 AppStorage.setOrCreate<number>(KEY_MODE, Md3ThemeMode.System);
 AppStorage.setOrCreate<string>(KEY_SCHEME, 'default');
+AppStorage.setOrCreate<string>(KEY_STYLE, STYLE_IDS[0]);
 AppStorage.setOrCreate<number>(KEY_REVISION, 0);

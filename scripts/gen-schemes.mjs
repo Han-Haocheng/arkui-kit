@@ -11,6 +11,9 @@
  *   node scripts/gen-schemes.mjs --check    只校验（不联网）：tokens ↔ AppTheme 生成块是否漂移
  *   node scripts/gen-schemes.mjs --json     --check 的机器可读输出
  *
+ * 输入固定为风格索引（kit/src/main/ets/tokens/styles.index.json）里 default 那张 token 表：
+ * 色板是「同一风格内的配色变体」，多风格时只有默认风格的 token 表参与色板生成/校验。
+ *
  * 依赖：@material/material-color-utilities 装到仓外/out 下的临时目录（默认 out/.gen-schemes/deps，
  * out/ 已 gitignore，不进仓、不进 HAR）。可覆盖的环境变量：
  *   GEN_SCHEMES_DEPS        依赖目录
@@ -36,7 +39,11 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TOKENS_PATH = join(ROOT, 'kit/src/main/ets/tokens/md3.tokens.json');
+const INDEX_PATH = join(ROOT, 'kit/src/main/ets/tokens/styles.index.json');
+/** 风格索引（styles.index.json）：色板生成/校验只吃 default 风格那张 token 表。 */
+const STYLES_INDEX = JSON.parse(readFileSync(INDEX_PATH, 'utf8'));
+const TOKENS_REL = 'kit/src/main/ets/tokens/styles/' + STYLES_INDEX.default + '.tokens.json';
+const TOKENS_PATH = join(ROOT, TOKENS_REL);
 const THEME_PATH = join(ROOT, 'kit/src/main/ets/theme/AppTheme.ets');
 const MCU_PKG = '@material/material-color-utilities';
 const MCU_VERSION = '0.4.0';
@@ -333,7 +340,7 @@ function check() {
     schemes: schemes ? Object.keys(schemes) : [],
     roles: roles.length,
     perSchemeRoles: schemes ? Object.fromEntries(Object.keys(schemes).map((id) => [id, MODES.map((m) => Object.keys(schemes[id][m] || {}).length)])) : {},
-    tokens: 'kit/src/main/ets/tokens/md3.tokens.json',
+    tokens: TOKENS_REL,
     theme: 'kit/src/main/ets/theme/AppTheme.ets',
     problems
   };
@@ -366,7 +373,7 @@ async function generate() {
     console.log('  ' + id.padEnd(8) + ' seed=' + t.seed + '  light.primary=' + t.light.primary
       + ' light.onPrimary=' + t.light.onPrimary + '  dark.primary=' + t.dark.primary + ' dark.onPrimary=' + t.dark.onPrimary);
   }
-  console.log('写回：kit/src/main/ets/tokens/md3.tokens.json · kit/src/main/ets/theme/AppTheme.ets');
+  console.log('写回：' + TOKENS_REL + ' · kit/src/main/ets/theme/AppTheme.ets');
   console.log('下一步：bump kit/oh-package.json5 version、记 CHANGELOG、更新 tokens.hash，再跑 scripts/build.sh');
 }
 

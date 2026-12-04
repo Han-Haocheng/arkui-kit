@@ -112,7 +112,7 @@ export struct Md3Button {
     .border(this.showBorder()
       ? { width: 1, color: this.colors().outline }
       : { width: 0, color: this.colors().transparent })
-    .opacity(this.isEnabled ? (this.pressed ? 0.88 : 1) : 0.5)
+    .opacity(this.isEnabled ? (this.pressed ? AppTheme.state.pressed : 1) : AppTheme.state.disabled)
     .scale(this.pressed && this.interactive() ? { x: 0.98, y: 0.98 } : { x: 1, y: 1 })
     .onTouch((event: TouchEvent) => {
       if (!this.interactive()) {

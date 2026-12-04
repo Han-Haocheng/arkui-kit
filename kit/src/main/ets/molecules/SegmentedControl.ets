@@ -49,6 +49,6 @@ export struct Md3SegmentedControl {
     .padding(AppTheme.spacing.xs)
     .backgroundColor(this.colors().surfaceContainer)
     .borderRadius(AppTheme.radius.full)
-    .opacity(this.isEnabled ? 1 : 0.6)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
   }
 }

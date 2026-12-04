@@ -27,18 +27,33 @@ export { Md3Dialog } from './src/main/ets/organisms/Dialog';
 export {
   AppTheme,
   Md3ThemeMode,
+  // 风格/色板 id：Kit* 为类型中性名，Md3* 保留为过渡别名（v0.4.0 rename 后移除）
+  KitStyleId,
+  KitSchemeId,
   Md3SchemeId,
   Md3SchemeEntry,
+  // token 表类型：Kit* 为准，Md3* 是 @deprecated 别名
+  KitColorScheme,
   Md3ColorScheme,
+  KitRadius,
   Md3Radius,
+  KitSpacing,
   Md3Spacing,
+  KitTypography,
   Md3Typography,
+  KitTypeScale,
   Md3TypeScale,
+  KitElevation,
   Md3Elevation,
+  KitShadow,
   Md3Shadow,
+  KitMotion,
   Md3Motion,
+  KitCurves,
   Md3Curves,
-  Md3MaterialTokens
+  KitMaterialTokens,
+  Md3MaterialTokens,
+  KitState
 } from './src/main/ets/theme/AppTheme';
 export { AppMaterial, MaterialRole } from './src/main/ets/theme/AppMaterial';
 // 主题切换动效 provider（组件形式）：animateTo 包裹 AppTheme.setMode，见 theme/KitTheme.ets 头注释。

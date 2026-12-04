@@ -15,7 +15,8 @@ kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
   Index.ets                 # 桶：对外 API 显式具名导出（export * 禁用）
   module.json5  oh-package.json5  hvigorfile.ts  build-profile.json5
   src/main/ets/
-    tokens/md3.tokens.json   # 唯一数值源：颜色/圆角/间距/字号/阴影/动效/材质
+    tokens/styles.index.json      # 风格索引：{"default":"md3","styles":["md3"]}（换风格先登记这里）
+    tokens/styles/md3.tokens.json # 唯一数值源（每个风格一张表）：颜色/圆角/间距/字号/阴影/动效/材质/透明度
     theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
     theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
     atoms/                   # 原子（7）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar
@@ -51,20 +52,24 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 | 访问 | 类型 | 说明 |
 |---|---|---|
-| `AppTheme.color` | `Md3ColorScheme` | 当前一套颜色（**48 项语义色 + shadow/transparent，共 50 键**，见 §4.1） |
-| `AppTheme.radius` | `Md3Radius` | `none/xs/sm/md/lg/xl/full` |
-| `AppTheme.spacing` | `Md3Spacing` | `xs/sm/md/lg/xl/xxl` = 4/8/12/16/24/32 |
-| `AppTheme.typography` | `Md3Typography` | 五档字号，每档 `{size, lineHeight, weight}` |
-| `AppTheme.elevation` | `Md3Elevation` | **`level0..5`** = `{radius, offsetY, color}` |
-| `AppTheme.motion` | `Md3Motion` | `instant/short/medium`（120/180/240ms）+ 三条 `curves` |
+| `AppTheme.color` | `KitColorScheme` | 当前一套颜色（**48 项语义色 + shadow/transparent，共 50 键**，见 §4.1） |
+| `AppTheme.radius` | `KitRadius` | `none/xs/sm/md/lg/xl/full` |
+| `AppTheme.spacing` | `KitSpacing` | `xs/sm/md/lg/xl/xxl` = 4/8/12/16/24/32 |
+| `AppTheme.typography` | `KitTypography` | 五档字号，每档 `{size, lineHeight, weight}` |
+| `AppTheme.elevation` | `KitElevation` | **`level0..5`** = `{radius, offsetY, color}` |
+| `AppTheme.motion` | `KitMotion` | `instant/short/medium`（120/180/240ms）+ 三条 `curves` |
+| `AppTheme.state` | `KitState` | **透明度唯一来源**：`disabled` / `disabledContent` / `pressed` / `scrimSheet` / `scrimDialog`（K4：组件里不许写 `opacity` 字面量） |
+| `AppTheme.style` / `AppTheme.styleIds` | `KitStyleId` / `KitStyleId[]` | 当前风格（目前只有 `'md3'`）与可选风格列表 |
 | `AppTheme.isDark` | `boolean` | 当前是否深色（System 模式看 `md3.systemDark`） |
-| `AppTheme.setMode / setSystemDark / setReduceMotion` | 方法 | 唯一的写入口：切主题、同步系统色、减少动效 |
-| `AppTheme.scheme(revision)` | `Md3ColorScheme` | **组件内必用**：传入 `@StorageProp('md3.revision')` 的值再取色（建立重建依赖） |
+| `AppTheme.setStyle / setMode / setScheme / setSystemDark / setReduceMotion` | 方法 | 唯一的写入口：换风格、切主题、换色板、同步系统色、减少动效 |
+| `AppTheme.scheme(revision)` | `KitColorScheme` | **组件内必用**：传入 `@StorageProp('md3.revision')` 的值再取色（建立重建依赖） |
 | `AppTheme.motionDuration(ms)` | `number` | 动效时长包装：`reduceMotion` 时返回 0 |
 
-写入口只有三个，getter 全部无副作用；组件里不要直接读 `AppStorage` 的 `md3.*`，用上面的只读面。
+写入口只有五个（`setStyle` / `setMode` / `setScheme` / `setSystemDark` / `setReduceMotion`），getter 全部无副作用；组件里不要直接读 `AppStorage` 的 `md3.*`，用上面的只读面。
 
-**风格 vs 色板（两个维度）**：本 kit 只实现 **MD3** 一种风格；**鸿蒙默认风格**（系统组件自带样式 + 品牌色 `#007DFF` / `sys.color.brand` + 系统圆角与动效曲线）是另一套设计语言，**未实现**（§9 TBD-8）。MD3 内部可换色板（`default` 紫 / `green` / `blue` / `orange`）——换色板只换 tokens 的 `scheme` 段；换风格才换 token 表 + theme 映射表，组件契约不动。
+**类型名**：v0.3.0 起对外类型统一为 `Kit*`（`KitColorScheme` / `KitRadius` / `KitElevation` / `KitState` …），`Md3*` 保留为 `@deprecated` 别名，组件 rename 完成后再删。
+
+**风格 vs 色板（两个维度）**：风格维度的入口是 `AppTheme.setStyle('md3')`（v0.3.0 落地，目前只有 `'md3'`），**色板只在 `style='md3'` 下有效**；本 kit 只实现 **MD3** 一种风格；**鸿蒙默认风格**（系统组件自带样式 + 品牌色 `#007DFF` / `sys.color.brand` + 系统圆角与动效曲线）是另一套设计语言，**未实现**（§9 TBD-8）。MD3 内部可换色板（`default` 紫 / `green` / `blue` / `orange`）——换色板只换 tokens 的 `scheme` 段；换风格才换 token 表 + theme 映射表，组件契约不动。
 
 ## 4 Token 表
 
@@ -311,7 +316,7 @@ Md3Card({ material: MaterialRole.Thick, content: this.body });   // 组件内部
 Text('supported=' + AppMaterial.supported() + ' level=' + AppMaterial.level())
 ```
 
-### 10.1 角色映射（tokens/md3.tokens.json → material.roles）
+### 10.1 角色映射（tokens/styles/md3.tokens.json → material.roles）
 
 | 角色 | ImmersiveStyle | 典型用途 |
 |---|---|---|

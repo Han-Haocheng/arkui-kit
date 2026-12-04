@@ -72,6 +72,6 @@ export struct Md3EmptyState {
     })
     .alignItems(HorizontalAlign.Center)
     .justifyContent(FlexAlign.Center)
-    .opacity(this.isEnabled ? 1 : 0.6)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
   }
 }

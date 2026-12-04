@@ -4,7 +4,7 @@
 
 ## 检查项（逐条勾，别整段删）
 
-- [ ] **token**：改了 `kit/src/main/ets/tokens/md3.tokens.json` → 已 bump `kit/oh-package.json5` 的 version、已更新 `tokens.hash`、已写 CHANGELOG；`node scripts/check-kit-tokens.mjs --json` 本地为绿
+- [ ] **token**：改了 `kit/src/main/ets/tokens/styles/<id>.tokens.json`（并按需登记 `kit/src/main/ets/tokens/styles.index.json`）→ 已 bump `kit/oh-package.json5` 的 version、已按风格更新 `tokens.hash`、已写 CHANGELOG；`node scripts/check-kit-tokens.mjs --json` 本地为绿
 - [ ] **导入**：只从 `@arkui-kit/md3` 导入，没有 `@arkui-kit/md3/atoms/...` 这类深路径，也没有相对路径引用 kit 源码；`node scripts/check-kit-imports.mjs --json` 本地为绿
 - [ ] **文档路径**：改了文件名 / 目录后，README、docs、ATOMIC 里引用的仓内路径已同步存在；`node .github/scripts/check-doc-paths.mjs --json` 本地为绿
 - [ ] **构建**：已跑过 `scripts/build.sh`，构建通过且 ArkTS:ERROR 为 0（CI 不构建，这一步只能自己跑）

@@ -39,7 +39,7 @@ export struct Md3TopBar {
             .fontSize(AppTheme.typography.titleLarge.size)
             .lineHeight(AppTheme.typography.titleLarge.lineHeight)
             .fontColor(this.backEnabled ? this.colors().onSurface : this.colors().onSurfaceVariant)
-            .opacity(this.backEnabled ? 1 : 0.5)
+            .opacity(this.backEnabled ? 1 : AppTheme.state.disabled)
             .padding({
               left: AppTheme.spacing.md,
               right: AppTheme.spacing.md,

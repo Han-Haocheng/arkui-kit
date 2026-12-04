@@ -1,19 +1,30 @@
 #!/usr/bin/env node
 /**
- * check-kit-tokens.mjs —— 构建前门禁：token 数值真源的 sha256 必须与仓内 tokens.hash 一致。
+ * check-kit-tokens.mjs —— 构建前门禁：按 styles.index.json 逐风格校验 token 数值真源。
  *
- * tokens.hash 记录已确认的 kit/src/main/ets/tokens/md3.tokens.json；不一致说明数值源变了，
- * 必须（1）bump kit/oh-package.json5 的 version，（2）在 CHANGELOG 写清改了什么，
+ * 结构（v0.3.0 起，风格维度落地）：
+ *   kit/src/main/ets/tokens/styles.index.json        索引：{"default":"md3","styles":["md3"]}
+ *   kit/src/main/ets/tokens/styles/<id>.tokens.json  每个风格一张 token 表
+ *   tokens.hash                                      每个 style 一条：<sha256>  <仓内相对路径>
+ *
+ * 校验项：
+ *   1) 索引可解析；styles 非空、无重复；default 必在 styles 里；
+ *   2) 每个 style 的 token 文件存在、可解析，且文件内 name 与索引 id 一致（防索引指向错文件）；
+ *   3) tokens.hash 每个 style 恰好一条条目、路径指向该 style 的 token 文件，sha256 与文件一致；
+ *   4) tokens.hash 里没有索引之外的孤儿条目（风格删掉后 hash 也必须删）。
+ *
+ * 不一致说明数值源变了，必须（1）bump kit/oh-package.json5 的 version，（2）在 CHANGELOG 写清改了什么，
  * （3）确认后再更新 tokens.hash —— 避免「token 改了、包版本没动」的静默分叉。
  * 用法：node scripts/check-kit-tokens.mjs [--json]；退出码 0=PASS / 1=FAIL。
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TOKENS = join(ROOT, 'kit/src/main/ets/tokens/md3.tokens.json');
+const TOKENS_DIR = join(ROOT, 'kit/src/main/ets/tokens');
+const INDEX_FILE = join(TOKENS_DIR, 'styles.index.json');
 const HASH_FILE = join(ROOT, 'tokens.hash');
 const KIT_PKG = join(ROOT, 'kit/oh-package.json5');
 
@@ -21,18 +32,100 @@ function sha256(p) {
   return createHash('sha256').update(readFileSync(p)).digest('hex');
 }
 
+/** tokens.hash：一行一条 `<sha256>  <相对路径>`；允许 # 注释行与空行。 */
+function readHashFile() {
+  const entries = new Map();
+  const lines = readFileSync(HASH_FILE, 'utf8').split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const parts = line.split(/\s+/);
+    if (parts.length < 2) throw new Error('tokens.hash 第 ' + (i + 1) + ' 行格式错（应为 <sha256>  <路径>）');
+    let path = parts[1];
+    if (path.startsWith('./')) path = path.slice(2);
+    if (entries.has(path)) throw new Error('tokens.hash 路径重复：' + path);
+    entries.set(path, parts[0].toLowerCase());
+  }
+  return entries;
+}
+
 let result;
 try {
-  if (!existsSync(TOKENS)) throw new Error('missing ' + TOKENS);
+  if (!existsSync(INDEX_FILE)) throw new Error('missing ' + INDEX_FILE + '（风格索引是 token 校验的入口）');
   if (!existsSync(HASH_FILE)) throw new Error('missing tokens.hash（先确认 token 后写入 sha256）');
-  const actual = sha256(TOKENS);
-  const recorded = readFileSync(HASH_FILE, 'utf8').trim().split(/\s+/)[0];
+
+  const index = JSON.parse(readFileSync(INDEX_FILE, 'utf8'));
+  const styles = Array.isArray(index.styles) ? index.styles : [];
+  const problems = [];
+  if (styles.length === 0) problems.push('styles.index.json 的 styles 为空');
+  if (new Set(styles).size !== styles.length) problems.push('styles.index.json 的 styles 有重复项');
+  if (typeof index.default !== 'string' || index.default === '') {
+    problems.push('styles.index.json 缺 default');
+  } else if (!styles.includes(index.default)) {
+    problems.push('styles.index.json 的 default（' + index.default + '）不在 styles 里');
+  }
+
+  const recorded = readHashFile();
   const versionMatch = readFileSync(KIT_PKG, 'utf8').match(/"version"\s*:\s*"([^"]+)"/);
   const version = versionMatch ? versionMatch[1] : 'unknown';
-  const ok = actual === recorded;
-  result = { ok, tokens: 'kit/src/main/ets/tokens/md3.tokens.json', actual, recorded, version };
-  if (!ok) {
-    result.hint = 'token 数值已变：先 bump kit/oh-package.json5 的 version（当前 ' + version + '）并在 CHANGELOG 登记，确认后更新 tokens.hash';
+  const seen = new Set();
+  const perStyle = [];
+
+  for (const id of styles) {
+    const rel = 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
+    const abs = join(ROOT, rel);
+    const item = { style: id, tokens: rel, actual: '', recorded: recorded.get(rel) || null, ok: false };
+    if (!existsSync(abs)) {
+      problems.push(id + '：token 文件缺失 ' + rel);
+      perStyle.push(item);
+      continue;
+    }
+    let tokens;
+    try {
+      tokens = JSON.parse(readFileSync(abs, 'utf8'));
+    } catch (error) {
+      problems.push(id + '：token 文件不是合法 JSON（' + String(error && error.message ? error.message : error) + '）');
+      perStyle.push(item);
+      continue;
+    }
+    if (tokens.name !== id) problems.push(id + '：token 文件内 name=' + String(tokens.name) + ' 与索引 id 不一致');
+    if (tokens.style !== undefined && tokens.style !== id) {
+      problems.push(id + '：token 文件内 style=' + String(tokens.style) + ' 与索引 id 不一致');
+    }
+    item.actual = sha256(abs);
+    if (item.recorded === null) {
+      problems.push(id + '：tokens.hash 缺该风格的条目（' + rel + '）');
+    } else if (item.recorded !== item.actual) {
+      item.ok = false;
+      problems.push(id + '：sha256 不一致 actual=' + item.actual + ' recorded=' + item.recorded);
+    } else {
+      item.ok = true;
+    }
+    seen.add(rel);
+    perStyle.push(item);
+  }
+
+  for (const path of recorded.keys()) {
+    if (seen.has(path)) continue;
+    if (!path.startsWith('kit/src/main/ets/tokens/styles/')) {
+      problems.push('tokens.hash 含非风格条目路径：' + path);
+    } else {
+      problems.push('tokens.hash 含索引之外的孤儿条目：' + path);
+    }
+  }
+
+  result = {
+    ok: problems.length === 0,
+    index: relative(ROOT, INDEX_FILE).split('\\').join('/'),
+    default: index.default,
+    styles,
+    version,
+    perStyle,
+    problems
+  };
+  if (!result.ok) {
+    result.hint = 'token 数值已变：先 bump kit/oh-package.json5 的 version（当前 ' + version + '）并在 CHANGELOG 登记，'
+      + '确认后按风格更新 tokens.hash；新增风格需同时加 styles.index.json 与 tokens/styles/<id>.tokens.json';
   }
 } catch (error) {
   result = { ok: false, error: String(error && error.message ? error.message : error) };
@@ -41,11 +134,13 @@ try {
 if (process.argv.includes('--json')) {
   console.log(JSON.stringify(result, null, 2));
 } else if (result.ok) {
-  console.log('PASS check-kit-tokens sha256=' + result.actual + ' version=' + result.version);
+  console.log('PASS check-kit-tokens styles=[' + result.styles.join(',') + '] default=' + result.default
+    + ' version=' + result.version + ' ' + result.perStyle.map((s) => s.style + '=' + s.actual.slice(0, 12)).join(' '));
 } else if (result.error) {
   console.error('FAIL check-kit-tokens: ' + result.error);
 } else {
-  console.error('FAIL check-kit-tokens sha256 不一致 actual=' + result.actual + ' recorded=' + result.recorded);
-  console.error('  ' + result.hint);
+  console.error('FAIL check-kit-tokens'); 
+  for (const p of result.problems) console.error('  - ' + p);
+  if (result.hint) console.error('  ' + result.hint);
 }
 process.exit(result.ok ? 0 : 1);
