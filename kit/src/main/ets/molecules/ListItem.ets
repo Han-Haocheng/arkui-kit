@@ -123,6 +123,6 @@ export struct Md3ListItem {
       }
     }
     .width('100%')
-    .opacity(this.isEnabled ? 1 : 0.5)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabled)
   }
 }

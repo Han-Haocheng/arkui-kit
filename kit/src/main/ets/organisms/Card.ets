@@ -87,7 +87,7 @@ export struct Md3Card {
         color: this.colors().transparent,
         offsetY: AppTheme.elevation.level1.offsetY
       })
-    .opacity(this.isEnabled ? 1 : 0.5)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabled)
     .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })
     .onTouch((event: TouchEvent) => {
       if (!this.isEnabled) {

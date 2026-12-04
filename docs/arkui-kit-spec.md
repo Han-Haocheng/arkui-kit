@@ -19,7 +19,7 @@
 | 项 | 规格（本文） | 现实现（根目录，2026-12-04） | 处置 |
 |---|---|---|---|
 | 对外 API 形态 | 对外只有 `AppTheme.color.primary` 这类常量与类型（包外无 `kit.*` 字面量可指） | `AppTheme.color.primary` 等常量 + 具名导出类型（`kit/src/main/ets/theme/AppTheme.ets`，17 个组件引用） | 口径统一为 HAR 对外 API，契约用词不改 |
-| 颜色角色集 | §2.1 20 角色，组件消费最小集 | `kit/src/main/ets/tokens/md3.tokens.json` **48** 语义色 + shadow/transparent（每段 50 键） | 包内 tokens 为超集，对外只经 `AppTheme.color.*` 暴露 §2.1 的 20 个角色 |
+| 颜色角色集 | §2.1 20 角色，组件消费最小集 | `kit/src/main/ets/tokens/styles/md3.tokens.json` **48** 语义色 + shadow/transparent（每段 50 键） | 包内 tokens 为超集，对外只经 `AppTheme.color.*` 暴露 §2.1 的 20 个角色 |
 
 ## 1 分层与依赖方向
 
@@ -45,7 +45,7 @@
 
 ## 2 Tokens 草案（L0）
 
-命名与资源键规则：token 逻辑名 `kit.<族>.<名>`；**色值真源 = `kit/src/main/ets/tokens/md3.tokens.json`**，代码侧以 `AppTheme.color.<角色>` 常量消费（如 `AppTheme.color.primary`）；`$r(...)` 资源方案不使用（全仓无 `resources/`），禁止一个 token 有多个别名。
+命名与资源键规则：token 逻辑名 `kit.<族>.<名>`；**色值真源 = `kit/src/main/ets/tokens/styles/md3.tokens.json`**，代码侧以 `AppTheme.color.<角色>` 常量消费（如 `AppTheme.color.primary`）；`$r(...)` 资源方案不使用（全仓无 `resources/`），禁止一个 token 有多个别名。
 
 ### 2.1 颜色（语义角色，20 个）
 
@@ -53,23 +53,23 @@
 
 | 角色 | 用途 | light / dark 取值 |
 |---|---|---|
-| `primary` / `onPrimary` | 主行动、选中态 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `primaryContainer` / `onPrimaryContainer` | 弱主行动（tonal 按钮、选中卡片） | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `secondary` / `onSecondary` | 次行动 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `tertiary` / `onTertiary` | 强调（Badge 等） | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `error` / `onError` | 破坏性行动、错误 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `surface` / `onSurface` | 页面底、正文 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `surfaceVariant` / `onSurfaceVariant` | 次级容器、辅助文案 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `surfaceContainer` | 卡片、Sheet、Dialog 底 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `outline` / `outlineVariant` | 边框、分割线 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `inverseSurface` / `inverseOnSurface` | Toast、反色提示 | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
-| `scrim` | 遮罩（Dialog/Sheet 背板） | 见 `kit/src/main/ets/tokens/md3.tokens.json` |
+| `primary` / `onPrimary` | 主行动、选中态 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `primaryContainer` / `onPrimaryContainer` | 弱主行动（tonal 按钮、选中卡片） | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `secondary` / `onSecondary` | 次行动 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `tertiary` / `onTertiary` | 强调（Badge 等） | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `error` / `onError` | 破坏性行动、错误 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `surface` / `onSurface` | 页面底、正文 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `surfaceVariant` / `onSurfaceVariant` | 次级容器、辅助文案 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `surfaceContainer` | 卡片、Sheet、Dialog 底 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `outline` / `outlineVariant` | 边框、分割线 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `inverseSurface` / `inverseOnSurface` | Toast、反色提示 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `scrim` | 遮罩（Dialog/Sheet 背板） | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
 
 tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、surfaceTint 1 项），组件消费最小集为本表；surfaceTint 已入 tokens 但**当前 0 个组件消费点，不进本表最小集**；§0 中「tokens 为超集」的登记项据此成立。
 
 规则：
 
-- 色值只在 `kit/src/main/ets/tokens/md3.tokens.json`（`color.light` / `color.dark` 两段）出现；组件经 `AppTheme` 常量消费（如 `AppTheme.color.primary`），组件内不出现色值字面量、也不出现 `$r('app.color.…')`。
+- 色值只在 `kit/src/main/ets/tokens/styles/md3.tokens.json`（`color.light` / `color.dark` 两段）出现；组件经 `AppTheme` 常量消费（如 `AppTheme.color.primary`），组件内不出现色值字面量、也不出现 `$r('app.color.…')`。
 - 对比度按 WCAG 2.1 AA：正文 ≥4.5:1，大字（≥18.66fp 粗体 / ≥24fp）与非文本 UI ≥3:1；两套主题各自成立，不靠「暗色下差不多」放过。
 - 不新增「品牌色」「渐变」类 token：需要渐变时由调用方在容器上叠加，组件不内置。
 
@@ -195,12 +195,14 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 | 项 | 规定 |
 |---|---|
-| 组织 | 单一文件 `kit/src/main/ets/tokens/md3.tokens.json` 内 `color.light` / `color.dark` 两段，键集合必须完全相同（缺键 = 构建失败，不许回落到 light） |
+| 组织 | 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准（`{"default":"md3","styles":["md3"]}`）；每个风格一张 `kit/src/main/ets/tokens/styles/<id>.tokens.json`，单张表内 `color.light` / `color.dark` 两段，键集合必须完全相同（缺键 = 构建失败，不许回落到 light） |
+| 风格维度（style） | 唯一入口 `AppTheme.setStyle(id)`（写 `AppStorage('md3.style')` 并 bump `md3.revision`），`AppTheme.style` / `AppTheme.styleIds` 只读面；`style` / `scheme` / `mode` 三者正交。**色板只在 `style='md3'` 下有效**：其它风格下 `schemeId` 回 `default`，避免换风格后查到别的风格的色板 |
+| 遮罩与状态透明度 | MD3 的遮罩不透明度（bottom sheet `0.32` / dialog `0.4`）与禁用/按压态透明度落在 token 的 `state` 段，对外经 `AppTheme.state.*` 消费（`disabled` / `disabledContent` / `pressed` / `scrimSheet` / `scrimDialog`）；组件内不许出现 `opacity(0.32)` 这类字面量（§8.3 K4） |
 | 切换点 | **唯一入口**：`AppTheme.setMode`（`kit/src/main/ets/theme/AppTheme.ets`）写入 `AppStorage('md3.revision')`，组件经 `@StorageProp('md3.revision')` 感知并只读 `AppTheme` 常量；不读系统色、不读 `colorMode` |
 | mode 来源 | 两种：跟随系统（默认）/ 应用内显式选择（设置项写入 preferences 后由根节点调用 `AppTheme.setMode`）。组件层零分支 |
-| 资源落地 | token 值落在 `kit/src/main/ets/tokens/md3.tokens.json` 的 light/dark 两段；不使用 `resources/` 下的颜色/尺寸资源文件（仓库中不存在） |
-| 换风格（第二种风格） | 新增一套 token 表 + theme 映射表，换 `AppTheme` 默认表；**不改 atoms/molecules/organisms**。若必须改组件才能换风格，说明组件里漏了 token，按 H1 违规处理（鸿蒙默认风格见 §9 TBD-8，未实现） |
-| 换色板（同风格内） | 只换 `kit/src/main/ets/tokens/md3.tokens.json` 的 `scheme` 段（`default` 紫 / `green` / `blue` / `orange` 四套，即 MD3 换 source color 的变体）；组件、契约与 theme 映射均不动 |
+| 资源落地 | token 值落在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 light/dark 两段；不使用 `resources/` 下的颜色/尺寸资源文件（仓库中不存在） |
+| 换风格（第二种风格） | 新增一张 `kit/src/main/ets/tokens/styles/<id>.tokens.json` + 登记进 `kit/src/main/ets/tokens/styles.index.json`（含 `tokens.hash` 的一条条目），再补 theme 映射表；**不改 atoms/molecules/organisms**。若必须改组件才能换风格，说明组件里漏了 token，按 H1 违规处理（鸿蒙默认风格见 §9 TBD-8，未实现） |
+| 换色板（同风格内） | 只换 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `scheme` 段（`default` 紫 / `green` / `blue` / `orange` 四套，即 MD3 换 source color 的变体）；组件、契约与 theme 映射均不动 |
 
 实现注记（本文件不写实现，只记录核验要求）：现实现不用 `WithTheme` / `ColorMode` 枚举，实际用 `AppStorage` + `@StorageProp('md3.revision')`；落地前做一个「两主题切换」最小页验证，**未实测前不得在文档或注释里断言某 API 可用**；**真机双主题实测仍未做（见 TBD-2）**。
 
@@ -512,7 +514,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 判据（每张）：① 两种主题都拍；② 组件边界在快照里的位置与 gallery 固定布局一致（同 route 同坐标，便于肉眼 diff）；③ 大字模式下（系统字体 200%）至少重新拍一次 Button / ListItem / TopBar 三张，确认不截断。
 
-> **elevation 档位覆盖现状（2026-12-04 登记）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但全仓调用点仅覆盖 `level1`（`organisms/Card.ets:93`、`organisms/TopBar.ets:89`）与 `level2`（`organisms/Card.ets:88`、`organisms/TopBar.ets:84`）；`level0/3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
+> **elevation 档位覆盖现状（2026-12-04 登记）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但全仓调用点仅覆盖 `level1`（`organisms/Card.ets:93`、`organisms/TopBar.ets:89`）与 `level2`（`organisms/Card.ets:88`、`organisms/TopBar.ets:84`）；`level0/3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
 
 > **未验收项登记（2026-12-04）**：Spinner、Badge error 色阶、Dialog、Material 三档、HarmonyShowcase 系统组件 5 类未纳入本批实测矩阵，**不记为已验收**，留待下一批。
 
@@ -568,7 +570,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | K1 颜色 | `#[0-9a-fA-F]{3,8}\b`、`0x[0-9a-fA-F]{6,8}\b`、`Color\.[A-Z][A-Za-z]+` | 只许引用 `AppTheme.color.<角色>` 常量；不得出现色值字面量，也不得出现 `$r('app.color.…')`（`Color.Transparent` 也不许，改用 `surface` 加透明度 token） |
 | K2 尺寸/字号 | `(?<![A-Za-z0-9_$])(width|height|size|padding|margin|space|fontSize|fontWeight|borderRadius|gap)\s*[(:]\s*-?\d+(\.\d+)?` | 只许 token 或档位；`width('100%')` 走白名单 |
 | K3 动效 | `cubic-bezier\(`、`\d+\s*ms\b`、`duration\s*[(:]\s*\d+` | 只许 `motion.duration.*` 与 `motion.curve.standard` |
-| K4 透明度 | `opacity\s*[(:]\s*0?\.\d+` | 只许 `state.*` token |
+| K4 透明度 | `opacity\s*[(:]\s*0?\.\d+` | 只许 `state.*` token（即 token 的 `state` 段 → `AppTheme.state.<名>`：`disabled` / `disabledContent` / `pressed` / `scrimSheet` / `scrimDialog`） |
 | K5 业务词 | 组件目录内的中文业务词（书、章节、收藏、播放、书架、目录、阅读、下载、缓存） | 词表维护在 kit 根 `forbid-words.txt`（随 `scripts/` 一起建，见 TBD-5），命中需在注释里写明「这是示例文案」才放行 |
 
 白名单字面量（K1-K4 都不判）：`0`、`1`、`-1`、`'100%'`、`100%`；纯注释行与纯类型声明行不判 K3（其中不含实际动效取值）。
@@ -621,7 +623,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | M3 颜色角色（角色名，不取色值） | <https://m3.material.io/styles/color/roles>（写本文时实测 HTTP 200） |
 | M3 动效 token（standard easing `cubic-bezier(0.2, 0, 0, 1)`） | <https://m3.material.io/styles/motion/easing-and-duration/tokens-specs>（实测 HTTP 200） |
 
-关于 M3 色值与 type scale：**色值真源 = `tokens/md3.tokens.json`**（`color.light` / `color.dark` 两段，共 **48** 个语义色，含 fixed 12 项、surfaceContainer 五级、surfaceTint），本文只固定角色名与语义、不抄色值；type scale 数值取自 M3 公开规范，对比度按 §2.1 的 WCAG 规则在 tokens 上验。
+关于 M3 色值与 type scale：**色值真源 = `tokens/styles/md3.tokens.json`**（`color.light` / `color.dark` 两段，共 **48** 个语义色，含 fixed 12 项、surfaceContainer 五级、surfaceTint），本文只固定角色名与语义、不抄色值；type scale 数值取自 M3 公开规范，对比度按 §2.1 的 WCAG 规则在 tokens 上验。
 
 
 

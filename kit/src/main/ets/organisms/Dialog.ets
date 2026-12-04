@@ -31,7 +31,7 @@ export struct Md3Dialog {
           .width('100%')
           .height('100%')
           .backgroundColor(this.colors().scrim)
-          .opacity(0.4)
+          .opacity(AppTheme.state.scrimDialog)
         Column({ space: AppTheme.spacing.md }) {
           Md3Text({ content: this.title, textScale: Md3TextScale.TitleLarge, tone: Md3TextTone.OnSurface })
           if (this.message !== '') {

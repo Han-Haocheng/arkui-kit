@@ -1,6 +1,7 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "md3",
+  "style": "md3",
   "source": "Material 3 baseline ColorScheme（androidx.compose.material3 ColorLightTokens/ColorDarkTokens 与 PaletteTokens，androidx-main，2026-12-04 核对）：48 个语义色 + shadow/transparent 扩展；radius/spacing/type/elevation/motion/material 为本地令牌。",
   "color": {
     "light": {
@@ -644,5 +645,12 @@
       "color": "#66FFFFFF"
     },
     "applyShadow": true
+  },
+  "state": {
+    "disabled": 0.5,
+    "disabledContent": 0.6,
+    "pressed": 0.88,
+    "scrimSheet": 0.32,
+    "scrimDialog": 0.4
   }
 }

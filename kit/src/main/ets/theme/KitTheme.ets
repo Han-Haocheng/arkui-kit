@@ -13,12 +13,14 @@
  *   }
  * 只改 mode：@Watch 触发一次过渡，内容子树靠 @StorageProp('md3.revision') 重取颜色。
  * 改 scheme（色板）同理：只换四套色板之一，与 mode 正交，两者各自触发一次过渡。
+ * 改 style（风格）同理：'md3' 是当前唯一实现的风格，换风格 = 换 token 表 + theme 映射表，
+ * 组件契约不动；与 mode / scheme 三个维度正交（色板只在 style='md3' 下有效）。
  *
  * V1 / V2：animateTo 与状态管理 V2 有已知不兼容（V2 下动画闭包里「改动前的额外修改」不生效）。
  * kit 目前是 V1（@StorageProp + 模块级常量），这里按 V1 落地；V2 消费方请改用 animateToImmediately，
  * 或在 provider 内自持 @State 只动画自己的状态。
  */
-import { AppTheme, Md3SchemeId, Md3ThemeMode } from './AppTheme';
+import { AppTheme, KitStyleId, Md3SchemeId, Md3ThemeMode } from './AppTheme';
 
 @Component
 export struct KitTheme {
@@ -29,6 +31,11 @@ export struct KitTheme {
    * 变化时由 @Watch 下发 AppTheme.setScheme（包进 animateTo 时与 mode 走同一条过渡路径）。
    */
   @Prop @Watch('onSchemeChange') scheme: Md3SchemeId = 'default';
+  /**
+   * 目标风格（当前只有 'md3'）。与 scheme / mode 正交：只换 token 表，不动色板与明暗。
+   * 变化时由 @Watch 下发 AppTheme.setStyle，与 mode / scheme 走同一条过渡路径。
+   */
+  @Prop @Watch('onStyleChange') style: KitStyleId = 'md3';
   /** false = 直接 setMode 不包闭包；「减少动效」另有 AppTheme.motionDuration 归零兜底。 */
   @Prop animate: boolean = true;
   /** 过渡时长，缺省取 motion.short（180ms）；可覆盖，减少动效开启时内部一律归 0。 */
@@ -43,13 +50,31 @@ export struct KitTheme {
   @State fadeAlpha: number = 1;
 
   aboutToAppear(): void {
-    // 首帧对齐：AppStorage 里的当前模式/色板与 prop 不一致时先无动画地对齐，避免首屏播一次过渡。
+    // 首帧对齐：AppStorage 里的当前风格/模式/色板与 prop 不一致时先无动画地对齐，避免首屏播一次过渡。
+    if (AppTheme.style !== this.style) {
+      AppTheme.setStyle(this.style);
+    }
     if (AppTheme.schemeId !== this.scheme) {
       AppTheme.setScheme(this.scheme);
     }
     if (AppTheme.mode !== this.mode) {
       AppTheme.setMode(this.mode);
     }
+  }
+
+  private onStyleChange(propName: string): void {
+    const next: KitStyleId = this.style;
+    if (!this.animate) {
+      AppTheme.setStyle(next);
+      return;
+    }
+    // 与 onModeChange 同一套路：状态写入必须发生在闭包内，属性变化才会被本次 animateTo 记为动画起点。
+    this.getUIContext().animateTo({
+      duration: AppTheme.motionDuration(this.duration),
+      curve: this.curve
+    }, () => {
+      AppTheme.setStyle(next);
+    });
   }
 
   private onSchemeChange(propName: string): void {

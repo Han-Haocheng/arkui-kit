@@ -1,8 +1,39 @@
 # CHANGELOG
 
-版本口径：`tokens.hash` 记录已确认的 `kit/src/main/ets/tokens/md3.tokens.json` 的 sha256；
-token 数值一变，必须同时 bump `kit/oh-package.json5` 的 version 并在此登记
-（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
+版本口径：`tokens.hash` **每个风格一条** sha256 条目（路径 `kit/src/main/ets/tokens/styles/<id>.tokens.json`），
+风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
+`kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
+
+## [0.3.0] - 2026-12-04
+
+### Added
+- **风格维度（style）**：`AppTheme.setStyle(id)` 写 `AppStorage('md3.style')` 并复用 `md3.revision` bump；
+  `AppTheme.style` / `AppTheme.styleIds` 只读面；`KitTheme` 新增 `@Prop style: KitStyleId = 'md3'`
+  （`@Watch('onStyleChange')`，与 `mode` / `scheme` 共用同一条 animateTo 过渡路径，首帧无动画对齐）。
+  `style` / `scheme` / `mode` 三者正交：**色板只在 `style='md3'` 下有效**（其它风格 `schemeId` 回 `default`）。
+- **token 目录化**：token 真源迁到 `kit/src/main/ets/tokens/styles/md3.tokens.json`，新增风格索引
+  `kit/src/main/ets/tokens/styles.index.json`（`{"default":"md3","styles":["md3"]}`）；`tokens.hash` 改为每风格一条条目。
+- **scrim / state token**：新增 `state` 段（`disabled 0.5` / `disabledContent 0.6` / `pressed 0.88` /
+  `scrimSheet 0.32` / `scrimDialog 0.4`），对外经 `AppTheme.state.*` 消费。语义：MD3 的 bottom sheet / dialog
+  遮罩不透明度不再是组件内字面量，`BottomSheet.ets` 的 `opacity(0.32)` 与 `Dialog.ets` 的 `opacity(0.4)` 改为取 token
+  （数值不变，视觉零变更）；同时清掉 Button / Card / ListItem / EmptyState / SearchField / SegmentedControl / TopBar
+  的禁用/按压态透明度字面量，满足 spec §8.3 K4。
+- **类型中性化**：对外类型改为 `Kit*`（`KitColorScheme` / `KitRadius` / `KitSpacing` / `KitTypography` /
+  `KitTypeScale` / `KitShadow` / `KitElevation` / `KitMotion` / `KitCurves` / `KitMaterialTokens` / `KitState` /
+  `KitStyleId` / `KitSchemeId`），`Md3*` 全部保留为 `@deprecated` 类型别名（组件名与 token 键名本轮不动）。
+
+### Changed
+- `scripts/check-kit-tokens.mjs` 改为**按 `styles.index.json` 逐风格校验**：索引可解析、styles 非空无重复、
+  `default ∈ styles`；每个风格 token 文件存在且 `name`/`style` 与索引 id 一致；`tokens.hash` 每风格恰好一条且 sha256 相符、
+  无索引之外的孤儿条目。
+- `scripts/gen-schemes.mjs` 的输入改为「索引里 `default` 风格那张 token 表」；`schemes.default ↔ color` 逐键相等的
+  `--check` 断言与 `error/scrim/shadow/transparent` 四套一致断言**保持不变**，仍在 `scripts/build.sh` 里跑。
+- `kit/oh-package.json5` version `0.2.0` → `0.3.0`（token 真源结构变更，门禁要求 bump）。
+
+### Notes
+- **breaking**：token 文件路径变化（`tokens/md3.tokens.json` → `tokens/styles/md3.tokens.json`），消费方若直接读该路径需同步；
+  经 `AppTheme` 消费的 API 全部向后兼容（`Md3*` 类型名仍可用）。
+- **设备视觉待用户自测**：light/dark × 四套色板的切换视觉无回归需在真机/模拟器上过一眼（本仓 CI 不构建）。
 
 ## [0.2.0] - 2026-12-04
 

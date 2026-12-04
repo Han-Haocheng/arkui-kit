@@ -55,6 +55,6 @@ export struct Md3SearchField {
     .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg })
     .backgroundColor(this.colors().surfaceContainerHigh)
     .borderRadius(AppTheme.radius.full)
-    .opacity(this.isEnabled ? 1 : 0.6)
+    .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
   }
 }

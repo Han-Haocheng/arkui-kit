@@ -30,7 +30,7 @@ export struct Md3BottomSheet {
           .width('100%')
           .height('100%')
           .backgroundColor(this.colors().scrim)
-          .opacity(0.32)
+          .opacity(AppTheme.state.scrimSheet)
           .onClick(() => {
             this.onClose();
           })
