@@ -305,6 +305,8 @@ export struct OrganismsPage {
       KitBottomSheet({
         visible: this.sheetOpen,
         title: '操作',
+        // 材质档位：#34 起载体是真 bindSheet，材料在官方生效位上真出；关掉总开关即回落 token 外观。
+        material: MaterialRole.Regular,
         content: this.sheetContent,
         onClose: () => {
           this.sheetOpen = false;
@@ -316,6 +318,8 @@ export struct OrganismsPage {
         message: '删除后无法恢复。',
         confirmLabel: '删除',
         cancelLabel: '取消',
+        // 材质档位：#34 起载体是 @CustomDialog，材质由系统弹窗容器承载。
+        material: MaterialRole.Regular,
         onConfirm: () => {
           this.dialogOpen = false;
         },

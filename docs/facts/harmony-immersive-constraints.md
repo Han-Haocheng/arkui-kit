@@ -70,5 +70,19 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 
 ## 6. 这条约束如何落到本仓
 
-裁决见 `docs/decisions/0003-immersive-material-support-matrix.md`：**只在官方生效位暴露材质，不可承载的组件不提供 prop**。
-`KitTabs` 是唯一落地的承载者（`KitBottomSheet` / `KitDialog` 登记为空数组，等改真 `bindSheet` / 系统弹窗后再分批）。
+裁决见 `docs/decisions/0003-immersive-material-support-matrix.md`（生效位口径）与
+`docs/decisions/0005-immersive-material-is-global.md`（材质是**全局能力**，与风格正交）：**只在官方生效位暴露材质，
+不可承载的组件不提供 prop**。
+
+截至 #34（2026-12-04）的承载位：
+
+| 官方生效位 | 本仓组件 | 载体 |
+|---|---|---|
+| 横向 Tabs 底部 TabBar（三条件） | `KitTabs` | `barFloatingStyle.systemMaterial` |
+| 半模态转场 | `KitBottomSheet` | `bindSheet` + `SheetOptions.systemMaterial` |
+| 弹窗类（CustomDialog） | `KitDialog` | `@CustomDialog` + `CustomDialogControllerOptions.systemMaterial` |
+| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 应用级开启后系统自动出材质，组件侧无 prop |
+
+`KitTopBar` / `KitCard` / `KitNavigationBar` 不提供 material prop（正文位设置不生效）。
+本仓哪些组件承载了材质、哪些登记为空数组，仍以 `node scripts/facts-report.mjs --json` 与
+`kit/Index.ets` 的 `MATERIAL_SUPPORT` 现算值为准，不写死在本页。

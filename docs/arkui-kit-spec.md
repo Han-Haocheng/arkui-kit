@@ -244,6 +244,36 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 结论：`harmony-next` 是**数值对齐**而非「原味鸿蒙」——五项表达不了的差异需组件级批次单独做，不计入本流程失败。
 
+### 3.3 材质生效范围与全局策略（#34）
+
+材质（沉浸光感 / `systemMaterial`）是**全局能力**，与风格正交：`md3` 与 `harmony-next` 下都必须能开，
+风格只决定底色 / 圆角 / 字阶。组件里**不许出现风格判断**（判定命令：
+`grep -rn 'harmony-next\|style()' kit/src/main/ets/{atoms,molecules,organisms}` 必须为 0 命中）。
+
+唯一生效判定收口在 `AppMaterial.allows(role)` = `isEnabled() && supported() && role !== MaterialRole.None`；
+组件侧不许自己拼条件，也不许在 `build()` 里 `new uiMaterial.ImmersiveMaterial(...)`。
+
+| 能力 | API | 说明 |
+|---|---|---|
+| 总开关 | `AppMaterial.setEnabled(on)` / `isEnabled()` | 宿主可整体关闭（省电 / 用户偏好），默认开 |
+| 设备支持 | `AppMaterial.supported()` | `uiMaterial.isImmersiveMaterialSupported()` 缓存 |
+| 算力档 | `AppMaterial.level()` | EXQUISITE / GENTLE / SMOOTH，由设备决定、不可设 |
+| 系统开关 | `AppMaterial.state()` | `getMaterialInfo().state`；DISABLE 时连组件级设置也无效 |
+| 生效判定 | `AppMaterial.allows(role)` | 上述 AND 组件角色 |
+
+生效位与承载（官方约束见 `docs/facts/harmony-immersive-constraints.md`，裁决见 `docs/decisions/0005-immersive-material-is-global.md`）：
+
+| 官方生效位 | 本仓组件 | 材质挂在 |
+|---|---|---|
+| 横向 Tabs 底部 TabBar（`BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件同时满足） | `KitTabs` | `barFloatingStyle.systemMaterial` |
+| 半模态转场 | `KitBottomSheet` | `SheetOptions.systemMaterial` |
+| 弹窗类（CustomDialog） | `KitDialog` | `CustomDialogControllerOptions.systemMaterial` |
+| Slider / Toggle / Select | `KitSlider` / `KitSwitch` / 系统 `Select` | 应用级开启后系统自动出材质，组件侧无 prop |
+| Navigation / NavDestination 标题栏 | —（`KitTopBar` 是正文自绘栏） | 不提供 prop |
+
+**不提供 material prop 的组件**：`KitTopBar` / `KitCard` / `KitNavigationBar`——存在却 no-op 的假 prop 比没有更糟（决策 0003）。
+**叠层约束**：材质层不许用进布局的叠层节点，需要叠层一律 `.overlay()`（#33）。
+
 ---
 
 ## 4 组件清单与契约（15 个 + #13 增补 4 个输入控件 + #14 增补 4 个反馈与菜单 + #15 增补 3 个导航与进度 + #28 增补 2 个抽屉与侧板 = 28 个）
@@ -292,6 +322,8 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.4 Dialog（对话框）
 
+> **材质（#34）**：`material: MaterialRole = MaterialRole.None`，生效判定 `AppMaterial.allows(material)`；载体是官方 `@CustomDialog`，材质设在 `CustomDialogControllerOptions.systemMaterial`（§3.3）。实际 props 以 `kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
+
 | 字段 | 值 |
 |---|---|
 | props | **`controller`（必填）**：由 kit 提供的 `KitDialogController`（`open/close`）；**不提供 `show: boolean`**（受控布尔不可直译，既有契约已判，见 §7-③）；`title?: string`；`text?: string`；`body?`：`@Builder` 槽；`confirmText: string = '确定'`；`dismissText: string = '取消'`；`confirmEnabled: boolean = true`；`dismissible: boolean = true`（返回键/点遮罩） |
@@ -303,6 +335,8 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.5 BottomSheet（半模态）
 
+> **材质（#34）**：`material: MaterialRole = MaterialRole.None`，生效判定 `AppMaterial.allows(material)`；载体是真 `bindSheet`，材质设在 `SheetOptions.systemMaterial`（§3.3）。实际 props 以 `kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
+
 | 字段 | 值 |
 |---|---|
 | props | **`controller`（必填）**：`KitSheetController`；**`detent: 'medium' \| 'large' = 'medium'`（只两档）**；`title?: string`；`startAction?: ResourceStr`；`endAction?: ResourceStr`；`gesturesEnabled: boolean = true`；`content`：`@Builder` 槽（必填） |
@@ -313,6 +347,8 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 禁业务耦合 | 不承接跨弹层队列/仲裁、不做窗口级注册表（既有契约判定不可自动，见 §7-④）；不得内置媒体控制、歌词、画布 |
 
 ### 4.6 Tabs（页签容器）
+
+> **材质（#34）**：`material: MaterialRole = MaterialRole.None`，生效判定 `AppMaterial.allows(material)`；材质设在 `barFloatingStyle.systemMaterial`，且 `BarPosition.End` + `barOverlap(true)` + `vertical(false)` 三条件必须同时满足（§3.3）。
 
 | 字段 | 值 |
 |---|---|

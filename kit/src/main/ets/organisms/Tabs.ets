@@ -6,8 +6,8 @@
  * 材质才生效（官方原文：应用级 ENABLE 不会让底部页签默认出材质，必须显式设 barFloatingStyle）。
  * 自绘 Tab 栏永远挂不上材质，故只换内部实现；对外 props（tabs / activeIndex / onTabChange / content）不变。
  *
- * 材质生效 = 三条件 AND：AppMaterial.supported() && AppMaterial.isEnabled() && material !== None。
- * 任一不满足就整块回落 token 外观（surfaceContainer 实色背板 + 主色指示条），
+ * 材质生效 = AppMaterial.allows(material)（总开关 && 设备支持 && material !== None；**与风格无关**，
+ * 两套风格下都能开；本目录不许出现风格 id 判断）。任一不满足就整块回落 token 外观（surfaceContainer 实色背板 + 主色指示条），
  * 不做「背板半透明、内容不透明」的中间态。
  *
  * 四态：normal / active / inactive / disabled（由调用方决定是否响应）。
@@ -46,11 +46,11 @@ export struct KitTabs {
   }
 
   /**
-   * 材质是否真正生效：三条件 AND。
+   * 材质是否真正生效：交给全局策略 AppMaterial.allows()，组件侧不再自己拼条件。
    * 只有 true 才设 barFloatingStyle；false 一律走 token 外观，避免背板留半透明底。
    */
   private materialOn(): boolean {
-    return AppMaterial.supported() && AppMaterial.isEnabled() && this.material !== MaterialRole.None;
+    return AppMaterial.allows(this.material);
   }
 
   /** 悬浮页签样式：仅在材质生效时带 systemMaterial；否则返回 undefined = 不设该属性（回非悬浮外观）。 */
