@@ -211,6 +211,9 @@ export struct MoleculesPage {
                 onSelect: (index: number) => {
                   this.menuChoice = index;
                   this.menuShow = false;
+                },
+                onClose: () => {
+                  this.menuShow = false;
                 }
               })
             }
