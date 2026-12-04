@@ -50,6 +50,17 @@ fetched: 2026-12-05
 读法：**四个 md 变体（filled / tonal / outlined / text）静止态都没有阴影**；`filled` 与 `tonal` 只在 hover 抬到 1 档、
 pressed 又回 0，`outlined` / `text` 全程零阴影；常驻阴影的只有 `elevated`（hover 2 档）。
 
+### 1.1 容器色与文字色（同文件 `elevated-styles.css`，2026-12-05 取证）
+
+```css
+--_container-color: var(--md-elevated-button-container-color, var(--md-sys-color-surface-container-low, #f7f2fa));
+--_container-shadow-color: var(--md-elevated-button-container-shadow-color, var(--md-sys-color-shadow, #000));
+--_label-text-color: var(--md-elevated-button-label-text-color, var(--md-sys-color-primary, #6750a4));
+```
+
+读法：`elevated` 的容器是 `surface-container-low`、文字是 `primary`、阴影色是 `md-sys-color-shadow`，
+与 `filled`（容器 `primary`、文字 `on-primary`）**不是同一套角色**——所以「只给 filled 加一层阴影」不等于 elevated。
+
 ## 2. 描边与状态层的层序（按下为什么「描边像变暗」）
 
 `button.js` 的 `render()` 固定这组兄弟节点，顺序即绘制顺序（先写的在底层）：
