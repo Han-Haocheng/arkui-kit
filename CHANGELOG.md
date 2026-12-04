@@ -23,6 +23,15 @@
 
 ### Changed
 
+- **错误语义换消费角色，消除 error 对比度不达标（#59，0.12.0 → 0.13.0，Closes #59）**：官方 `error` / `errorContainer` 色值一律不动，改的是「哪个角色配哪个底」——错误**文本**与非文本**图形**分开取角色，门禁 `known` 从 5 条降到 2 条。
+  - **`KitText` tone=error / `FormField` 错误文案 → `onErrorContainer`**（原 `error`）：官方 `error` 当 12sp 正文只有 4.04:1（light）/ 4.26:1（dark），AA 差 0.46 / 0.24；改后落在 surface 上 17.15:1 / 16.24:1（md3 15.45:1 / 14.62:1）。`KitTextTone` 追加 `OnErrorContainer = 6`（只加成员，不改既有数值）。
+  - **`KitBadge` 错误调计数 → `errorContainer` 底 + `onErrorContainer` 字**（原 `error` 底 + `KitTextTone.OnPrimary` 字）：Badge 的 LabelSmall 12sp 是正文口径，原配对 4.04 / 4.26 不达 4.5；改后 13.25:1 / 7.25:1（md3 12.77:1 / 7.17:1）。
+  - **Badge 圆点保留官方 `error`**：dot 是非文本图形（WCAG 1.4.11，3.0 门槛），4.04 / 4.26 已达标；而 `errorContainer` 落在 surface 上只有 1.2 左右，圆点会看不见——所以组件里把「容器色 / 计数文本色」与「圆点色」拆成 `containerColor()` / `dotColor()` / `labelTone()` 三个入口。
+  - **门禁口径跟着消费类拆**：`PAIRS` 的 `error/surface` 拆成 `error/surface#graphic`（图标、Badge 圆点，3.0 硬判，4.04 / 4.26 通过）与新增的 `onErrorContainer/surface`（错误文本，4.5）；`onError/error` 与 `error/surface` 的基线条目按 #58 的「无 consumer / stale 必须删除」规则删除，`meta.entriesCeiling` 5 → 2。
+  - **实测**：默认 `pairs=120 fail=0 known=2 skipped=3 excluded=4 composition=22`（`known` 只剩 `onPrimary/primary` dark 3.99 与 `outline/surface#control` light 2.85；`skipped` 3 条：`onTertiary/tertiary`、`onError/error`（no-consumer）、`outline/surface#decorative`）；`--strict` 下 `fail=2`（原 5）。
+  - **只人测的边界**：本笔只换角色配对，真实观感（浅色错误框、深色卡片底、模糊材质上的错误文案）仍只能设备实测；本笔未做设备操作。
+  - 版本 `0.12.0` → `0.13.0`（组件可见配色行为变更 + `KitTextTone` 加成员 → 0.x minor）；`HAR_VERSION` 与 demo lock 同步；spec §2.1、`docs/ci.md` 门禁 11 状态同步；`docs/facts/` 的角色映射是上游口径（色值未改），无需改动。
+
 - **对比度门禁口径收窄 + 基线加固 + ADR 0007（#58，Closes #58）**：第 11 道门禁从「28 对一视同仁」改成「按消费点定判定对象」，基线从 7 条缩到 5 条，能力边界落成裁决。
   - **口径收窄**：`PAIRS` 每对强制登记 `consumers[{path,line,usage}]`（缺字段即 FAIL，注册的行还必须真的引用该 token 名，防「consumer 搬走了还挂着」）；`consumers` 为空 = 显式声明「无消费点」，该对照常算但不达标时降级 `skipped(no-consumer)`、不进 `known`。`onTertiary/tertiary`（light 2.39 / dark 2.93）按此移出判定（`grep -rn 'tertiary' kit/src/main/ets --include=*.ets` 在非 `theme/` 目录 0 命中）。
   - **`outline/surface` 按消费类拆两条**（阈值都是 3.0）：`outline/surface#decorative`（outlined Button / Chip 描边，文本标签已标识 → 1.4.11 豁免，进 `skipped(decorative-boundary)`）与 `outline/surface#control`（Checkbox / Radio 未选中框、Switch off track 是唯一可达性线索 → 硬判，light 2.85 保留 `known`）。

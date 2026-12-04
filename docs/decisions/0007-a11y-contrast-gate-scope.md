@@ -71,3 +71,16 @@
 - `docs/ci.md` §3「挡不住什么」（本 ADR 的七类不可算项与之同源）
 - `docs/decisions/0004-multi-style-template.md`（多风格定位，本门禁的存在理由）
 - `scripts/check-a11y-contrast.mjs`（口径的可执行实现，脚本头注释与本 ADR 必须同步）
+
+## 追加（#59，2026-12-05）
+
+#59 换错误语义的消费角色（官方色值一律不动）后，本 ADR 的「默认输出」与「基线条目」两段数字随之收敛。
+此处**只追加现状、不改上文的历史记录**：
+
+- 默认输出变为 `pairs=120 fail=0 known=2 skipped=3 excluded=4 composition=22`（30 对 × 2 风格 × 明暗）；
+  `--strict` 下 `fail=2`。`error/surface` 按「非文本图形 / 错误文本」拆成 `error/surface#graphic`
+  （3.0，图标与 Badge 圆点，4.04 / 4.26 通过）与 `onErrorContainer/surface`（4.5，错误文本，17.15 / 16.24）。
+- 基线从 5 条缩到 2 条（`onPrimary/primary` dark 3.99、`outline/surface#control` light 2.85），
+  `meta.entriesCeiling` 5 → 2；`onError/error`（4.04 / 4.26）与 `error/surface`（4.04）已无正文消费点，
+  按 `skipped(no-consumer)` 移出判定 —— #58 的「无 consumer / stale 必须删除」规则由此兑现。
+- 这条追加不改变门禁的能力边界：它仍然只判 token 层静态可算对，真实观感仍只能人测。
