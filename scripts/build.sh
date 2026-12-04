@@ -45,7 +45,8 @@ node "$REPO_ROOT/scripts/check-a11y-contrast.mjs"
 # 源码改了没重跑 scripts/gen-api-docs.mjs、文档被手改、或源码声明数 != 文档表行数，即 FAIL 并指出文件与缺失项。
 node "$REPO_ROOT/scripts/gen-api-docs.mjs" --check
 # a11y 触控热区门禁（第 13 道）：可点元素（链上有 onClick/onTouch/onChange/onSubmit 的元素）的源码声明尺寸必须 >= 48vp，
-# 且必须自带 accessibilityText / accessibilityDescription；已知缺口走 scripts/a11y-touch-baseline.json 棘轮（只许缩小）。
+# 必须自带 accessibilityText / accessibilityDescription，且必须键盘可达（#89：链上 .focusable(...) 或 .onKeyEvent(...)，
+# 否则记 kind: 'keyboard' 缺口）；已知缺口走 scripts/a11y-touch-baseline.json 棘轮（只许缩小，stale 转红）。
 node "$REPO_ROOT/scripts/check-a11y-touch.mjs"
 # 发布治理门禁（第 14 道）：HAR_VERSION / kit oh-package.version / CHANGELOG 顶部版本锚（+ demo lock、docs/api 标注）必须相等；
 # semver 单调不降；源码 @deprecated 条数 == DEPRECATIONS.md 登记行数。过期废弃项（10 个 Md3* 别名）默认只 warn，--strict 转 FAIL。

@@ -25,6 +25,7 @@
 | 名称 | 签名 | 说明 |
 | --- | --- | --- |
 | `onSelect` | `(index: number) => void` | — |
+| `onClose` | `() => void` | Esc 的关闭上报（受控：组件不自行隐藏，调用方收到后把 show 置 false）。 |
 
 ## 最小调用示例
 
@@ -39,7 +40,8 @@ struct Demo {
       anchorX: 0,
       anchorY: 0,
       minMenuWidth: 0,
-      onSelect: () => {}
+      onSelect: () => {},
+      onClose: () => {}
     })
   }
 }
@@ -47,4 +49,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `pressedIndex` / `hoverIndex`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitThemeRevision` / `pressedIndex` / `hoverIndex` / `focusedIndex` / `focusKeyPrefix`）属实现细节，不是对外 API，故不列入上表。

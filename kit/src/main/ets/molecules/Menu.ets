@@ -6,11 +6,17 @@
  * 不引入第二套容器色（不把 selected 做成另一种底色）、不给整节点改 opacity（spec §2.8）。
  * 定位口径：`anchorX` / `anchorY` 由调用方给（宿主从 onAreaChange 取锚点坐标），组件只做
  * `.position()` 落位，不做屏幕边缘碰撞探测；显隐由受控 `show` 驱动，点选只上报 onSelect。
- * 禁业务耦合：不实现路由 / 页面跳转 / 关闭策略，关闭由调用方把 show 置 false（spec §4.0）。
+ * 禁业务耦合：不实现路由 / 页面跳转 / 关闭策略，关闭由调用方把 show 置 false（spec §4.0）；
+ * Esc 也只**上报** onClose，不代调用方改 show —— 受控组件不自持关闭状态（与 Drawer / SideSheet 的 onClose 同形）。
+ * 键盘语义（#89，对齐 MD3 menu / APG 的 menu 键位）：逐项 .focusable(...)，↑↓ 逐项移动（跳过禁用项、不环绕）、
+ * Home / End 跳首末、Enter / Space / 数字键盘 Enter / DPAD 中键触发 onSelect、Esc 退出焦点并上报 onClose。
+ * 焦点环 = focus 状态层（state.focus）+ 盒子内 1vp 描边（AppTheme.strokeWidth；md3 的 divider 恒 0，
+ * 1vp 控件描边由 AppTheme 的发丝线回落提供），两处都取现有 token，无新增字面色值 / 像素字面量。
  * 约定：颜色、圆角、间距、字号、阴影全部取自 AppTheme，本文件无字面色值 / 裸 opacity / 像素字面量。
  */
 import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 import { KitDivider } from '../atoms/Divider';
+import { KeyCode } from '@kit.InputKit';
 
 /** 一条菜单项：纯数据，渲染期只读；不给 @Builder 槽（菜单不放任意内容，避免出现「可选却塌」的结构）。 */
 export interface KitMenuItem {
@@ -24,6 +30,14 @@ export interface KitMenuItem {
   divider?: boolean;
 }
 
+/**
+ * 焦点 key 的实例序号（#89）：同一页可能挂多个 KitMenu，focusController.requestFocus 按**页内唯一**的 key
+ * 定位，故每个实例在 aboutToAppear 取一个号做前缀。用类静态字段而不是模块级可变变量，ArkTS 里更稳。
+ */
+class MenuFocusSequencer {
+  static next: number = 0;
+}
+
 @Component
 export struct KitMenu {
   @Prop show: boolean = false;
@@ -35,10 +49,21 @@ export struct KitMenu {
   @Prop minMenuWidth: number = 0;
 
   onSelect: (index: number) => void = () => {};
+  /** Esc 的关闭上报（受控：组件不自行隐藏，调用方收到后把 show 置 false）。 */
+  onClose: () => void = () => {};
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
   @State pressedIndex: number = -1;
   @State hoverIndex: number = -1;
+  /** 键盘焦点落在哪一项（-1 = 焦点不在菜单上）：焦点环、focus 状态层与键位语义都读它。 */
+  @State focusedIndex: number = -1;
+  /** 本实例的焦点 key 前缀；aboutToAppear 取号，见 MenuFocusSequencer。 */
+  private focusKeyPrefix: string = '';
+
+  aboutToAppear(): void {
+    MenuFocusSequencer.next += 1;
+    this.focusKeyPrefix = 'kit-menu-' + MenuFocusSequencer.next;
+  }
 
   /** 读版本号建立 UI 依赖：ArkUI 只重建读过状态变量的元素，光靠静态 getter 切主题不会刷新。 */
   private colors(): KitColorScheme {
@@ -60,13 +85,124 @@ export struct KitMenu {
     return item === undefined || item.disabled === true;
   }
 
-  /** 逐项状态层档位：pressed > hover > selected（常驻 hover 档），禁用项无状态层。 */
+  /** 焦点标识：focusController.requestFocus 按组件 id 定位（.id(...)），前缀保证同页多实例不撞。 */
+  private focusKey(index: number): string {
+    return this.focusKeyPrefix + '-item-' + index;
+  }
+
+  /** 首 / 末个可选中的项（跳过禁用项）；没有可选项时 -1。 */
+  private boundaryIndex(fromEnd: boolean): number {
+    if (fromEnd) {
+      for (let index: number = this.items.length - 1; index >= 0; index--) {
+        if (!this.isItemDisabled(index)) {
+          return index;
+        }
+      }
+      return -1;
+    }
+    for (let index: number = 0; index < this.items.length; index++) {
+      if (!this.isItemDisabled(index)) {
+        return index;
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * ↑↓ 逐项移动：跳过禁用项，到头**不环绕**（两端交给 Home / End；环绕会让「再按一下 ↓ 回到第一项」，
+   * 2in1 上很难判断当前在哪一项）。
+   */
+  private stepFocus(from: number, delta: number): void {
+    let index: number = from;
+    for (let guard: number = 0; guard < this.items.length; guard++) {
+      index += delta;
+      if (index < 0 || index >= this.items.length) {
+        return;
+      }
+      if (!this.isItemDisabled(index)) {
+        this.moveFocusTo(index);
+        return;
+      }
+    }
+  }
+
+  /** 落焦点：先改状态（焦点环立刻跟着走），再让系统焦点跟上；键位语义不依赖 requestFocus 成功。 */
+  private moveFocusTo(index: number): void {
+    if (index < 0 || index >= this.items.length || this.isItemDisabled(index)) {
+      return;
+    }
+    this.focusedIndex = index;
+    try {
+      this.getUIContext().getFocusController().requestFocus(this.focusKey(index));
+    } catch (error) {
+      // 尚未上树 / 祖先不可聚焦：焦点环已按 focusedIndex 渲染，键位语义照常。
+    }
+  }
+
+  /** 键位分发：返回 true = 已消费（外层同时 stopPropagation，别让默认焦点遍历再走一遍）。 */
+  private dispatchKey(event: KeyEvent, index: number): boolean {
+    const key: number = event.keyCode;
+    const active: number = this.focusedIndex >= 0 ? this.focusedIndex : index;
+    if (key === KeyCode.KEYCODE_DPAD_DOWN) {
+      this.stepFocus(active, 1);
+      return true;
+    }
+    if (key === KeyCode.KEYCODE_DPAD_UP) {
+      this.stepFocus(active, -1);
+      return true;
+    }
+    if (key === KeyCode.KEYCODE_MOVE_HOME) {
+      this.moveFocusTo(this.boundaryIndex(false));
+      return true;
+    }
+    if (key === KeyCode.KEYCODE_MOVE_END) {
+      this.moveFocusTo(this.boundaryIndex(true));
+      return true;
+    }
+    if (key === KeyCode.KEYCODE_ENTER || key === KeyCode.KEYCODE_NUMPAD_ENTER ||
+      key === KeyCode.KEYCODE_DPAD_CENTER || key === KeyCode.KEYCODE_SPACE) {
+      if (!this.isItemDisabled(active)) {
+        this.onSelect(active);
+      }
+      return true;
+    }
+    if (key === KeyCode.KEYCODE_ESCAPE) {
+      this.focusedIndex = -1;
+      this.pressedIndex = -1;
+      this.hoverIndex = -1;
+      try {
+        this.getUIContext().getFocusController().clearFocus();
+      } catch (error) {
+        // 焦点已不在树上：清态即可。
+      }
+      this.onClose();
+      return true;
+    }
+    return false;
+  }
+
+  /** 键盘语义（#89）：只在按下沿处理，松开沿原样放过。 */
+  private handleKey(event: KeyEvent, index: number): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const consumed: boolean = this.dispatchKey(event, index);
+    if (consumed) {
+      event.stopPropagation();
+    }
+    return consumed;
+  }
+
+  /** 逐项状态层档位：pressed > focus > hover > selected（常驻 hover 档），禁用项无状态层。 */
   private layerRole(index: number): KitStateRole | undefined {
     if (this.isItemDisabled(index)) {
       return undefined;
     }
     if (this.pressedIndex === index) {
       return 'pressed';
+    }
+    if (this.focusedIndex === index) {
+      return 'focus';
     }
     if (this.hoverIndex === index) {
       return 'hover';
@@ -103,6 +239,12 @@ export struct KitMenu {
       .height('100%')
       .backgroundColor(this.layerColor(index))
       .opacity(this.layerOpacity(index))
+      // 焦点环（#89）：画在盒子**内**的 1vp 描边 —— 父级 Column 是 clip(true)，外描边会在左右被裁掉；
+      // 未聚焦时宽度取 0，不占位、不改行高，也不进布局测量。
+      .border({
+        width: this.focusedIndex === index ? AppTheme.strokeWidth : 0,
+        color: this.colors().primary
+      })
       .hitTestBehavior(HitTestMode.None)
   }
 
@@ -152,6 +294,20 @@ export struct KitMenu {
             .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
             .opacity(item.disabled === true ? AppTheme.state.disabledContent : 1)
             .accessibilityText(this.a11yText(item))
+            // 键盘基线（#89）：禁用项不进焦点链；焦点变化回写 focusedIndex，焦点环与 focus 状态层才有得读。
+            .focusable(!this.isItemDisabled(index))
+            .id(this.focusKey(index))
+            .onFocus(() => {
+              this.focusedIndex = index;
+            })
+            .onBlur(() => {
+              if (this.focusedIndex === index) {
+                this.focusedIndex = -1;
+              }
+            })
+            .onKeyEvent((event: KeyEvent) => {
+              return this.handleKey(event, index);
+            })
             .onHover((isHover: boolean) => {
               this.hoverIndex = isHover ? index : -1;
             })
