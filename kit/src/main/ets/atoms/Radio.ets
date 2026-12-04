@@ -93,6 +93,17 @@ export struct KitRadio {
     });
   }
 
+  /** 读屏语义：可见标签 + 单选状态；标签是 ResourceStr 时取字符串形态（$r 资源标签由系统聚合兜底）。 */
+  private a11yText(): string {
+    const name: string = typeof this.label === 'string' ? this.label : '';
+    const state: string = this.selected() ? '已选中' : '未选中';
+    let text: string = name !== '' ? name + '，' + state : state;
+    if (this.disabled) {
+      text = text + '，已禁用';
+    }
+    return text;
+  }
+
   build() {
     Row({ space: AppTheme.spacing.sm }) {
       Stack({ alignContent: Alignment.Center }) {
@@ -130,6 +141,7 @@ export struct KitRadio {
     .constraintSize({ minHeight: this.touchMin() })
     .justifyContent(FlexAlign.Start)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
+    .accessibilityText(this.a11yText())
     .onHover((isHover: boolean) => {
       if (this.interactive()) {
         this.hovered = isHover;

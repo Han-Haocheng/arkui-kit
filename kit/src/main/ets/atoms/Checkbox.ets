@@ -91,6 +91,17 @@ export struct KitCheckbox {
     });
   }
 
+  /** 读屏语义：可见标签 + 复选状态；标签是 ResourceStr 时取字符串形态（$r 资源标签由系统聚合兜底）。 */
+  private a11yText(): string {
+    const name: string = typeof this.label === 'string' ? this.label : '';
+    let state: string = this.indeterminate ? '部分选中' : (this.checked ? '已选中' : '未选中');
+    let text: string = name !== '' ? name + '，' + state : state;
+    if (this.disabled) {
+      text = text + '，已禁用';
+    }
+    return text;
+  }
+
   build() {
     Row({ space: AppTheme.spacing.sm }) {
       Stack({ alignContent: Alignment.Center }) {
@@ -138,6 +149,7 @@ export struct KitCheckbox {
     .constraintSize({ minHeight: this.touchMin() })
     .justifyContent(FlexAlign.Start)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
+    .accessibilityText(this.a11yText())
     .onHover((isHover: boolean) => {
       if (this.interactive()) {
         this.hovered = isHover;

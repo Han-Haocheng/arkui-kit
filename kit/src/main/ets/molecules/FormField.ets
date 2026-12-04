@@ -23,6 +23,20 @@ export struct KitFormField {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
+  /** 读屏语义：标签优先，其次占位文案；错误态把错误文案一起播报。 */
+  private a11yText(): string {
+    let text: string = this.label !== '' ? this.label : this.placeholder;
+    if (text === '') {
+      text = '输入框';
+    }
+    if (this.error !== '') {
+      text = text + '，错误：' + this.error;
+    } else if (!this.isEnabled) {
+      text = text + '，已禁用';
+    }
+    return text;
+  }
+
   build() {
     Column({ space: AppTheme.spacing.xs }) {
       if (this.label !== '') {
@@ -42,6 +56,7 @@ export struct KitFormField {
           ? { width: AppTheme.strokeWidth, color: this.colors().error }
           : { width: 0, color: this.colors().transparent })
         .enabled(this.isEnabled)
+        .accessibilityText(this.a11yText())
         .onChange((next: string) => {
           this.onChange(next);
         })

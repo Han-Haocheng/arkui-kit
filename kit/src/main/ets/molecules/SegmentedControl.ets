@@ -20,6 +20,19 @@ export struct KitSegmentedControl {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
+  /** 最小热区 48（size.touch.min）：分段项的可点区域下界，容器内边距 xs 另算。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
+  /** 读屏语义：分段标签 + 选中 / 禁用状态。 */
+  private a11yText(item: string, index: number): string {
+    if (!this.isEnabled) {
+      return item + '，已禁用';
+    }
+    return index === this.selectedIndex ? item + '，已选中' : item;
+  }
+
   build() {
     Row({ space: AppTheme.spacing.xs }) {
       ForEach(this.items, (item: string, index: number) => {
@@ -38,6 +51,9 @@ export struct KitSegmentedControl {
         })
         .backgroundColor(index === this.selectedIndex ? this.colors().secondaryContainer : this.colors().transparent)
         .borderRadius(AppTheme.radius.full)
+        .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
+        .justifyContent(FlexAlign.Center)
+        .accessibilityText(this.a11yText(item, index))
         .onClick(() => {
           if (this.isEnabled) {
             this.onSelect(index);

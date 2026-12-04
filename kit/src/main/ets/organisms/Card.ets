@@ -17,6 +17,11 @@ export struct KitCard {
   @Prop variant: KitCardVariant = KitCardVariant.Filled;
   @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
+  /**
+   * 读屏名字（可选）：卡片内容由 @BuilderParam 注入，组件看不到文字，名字只能由调用方给；
+   * 留空退回「卡片」+ 状态，保证可点区域不是无名节点（#69）。
+   */
+  @Prop accessibilityLabel: string = '';
   @BuilderParam content: () => void = this.emptyContent;
 
   onTap: () => void = () => {};
@@ -116,6 +121,23 @@ export struct KitCard {
     };
   }
 
+  /** 最小热区 48（size.touch.min）：卡片高度由注入内容撑开，这里写下界。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
+  /** 读屏语义：调用方给的名字（缺省「卡片」）+ 选中 / 禁用状态。 */
+  private a11yText(): string {
+    let text: string = this.accessibilityLabel !== '' ? this.accessibilityLabel : '卡片';
+    if (this.selected) {
+      text = text + '，已选中';
+    }
+    if (!this.isEnabled) {
+      text = text + '，已禁用';
+    }
+    return text;
+  }
+
   build() {
     Column() {
       this.content()
@@ -130,6 +152,8 @@ export struct KitCard {
     .overlay(this.pressLayer())
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })
+    .constraintSize({ minHeight: this.touchMin() })
+    .accessibilityText(this.a11yText())
     .onTouch((event: TouchEvent) => {
       if (!this.isEnabled) {
         return;

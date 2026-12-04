@@ -194,6 +194,7 @@ export struct KitNavigationRail {
       }
     }
     .width('100%')
+    .constraintSize({ minHeight: this.touchMin() })
     .overlay(this.itemLayer(item, index))
     .borderRadius(AppTheme.radius.lg)
     .clip(true)

@@ -121,6 +121,19 @@ export struct KitChip {
       .hitTestBehavior(HitTestMode.None)
   }
 
+  /** 读屏语义：标签 + 芯片状态（filter 的选中态 / 禁用态）；标签是 ResourceStr 时取字符串形态。 */
+  private a11yText(): string {
+    const name: string = typeof this.label === 'string' ? this.label : '';
+    let text: string = name;
+    if (this.isFilter() && this.selected) {
+      text = text !== '' ? text + '，已选中' : '已选中';
+    }
+    if (!this.isEnabled) {
+      text = text !== '' ? text + '，已禁用' : '已禁用';
+    }
+    return text;
+  }
+
   build() {
     Row() {
       Row({ space: AppTheme.spacing.xs }) {
@@ -148,6 +161,7 @@ export struct KitChip {
     .constraintSize({ minHeight: this.touchMin() })
     .alignItems(VerticalAlign.Center)
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
+    .accessibilityText(this.a11yText())
     .onHover((isHover: boolean) => {
       if (this.isEnabled) {
         this.hovered = isHover;

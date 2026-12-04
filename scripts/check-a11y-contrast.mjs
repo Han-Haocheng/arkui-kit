@@ -100,11 +100,11 @@ const PAIRS = [
   },
   {
     fg: 'onSurface', bg: 'surfaceContainer', min: TEXT, level: 'text', why: '卡片/面板正文',
-    consumers: [{ path: 'kit/src/main/ets/organisms/Card.ets', line: 43, usage: 'Card filled 容器底 surfaceContainer' }]
+    consumers: [{ path: 'kit/src/main/ets/organisms/Card.ets', line: 48, usage: 'Card filled 容器底 surfaceContainer' }]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerHigh', min: TEXT, level: 'text', why: '高层容器正文（菜单/对话框底）',
-    consumers: [{ path: 'kit/src/main/ets/molecules/FormField.ets', line: 39, usage: '输入框底 surfaceContainerHigh' }]
+    consumers: [{ path: 'kit/src/main/ets/molecules/FormField.ets', line: 53, usage: '输入框底 surfaceContainerHigh' }]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerHighest', min: TEXT, level: 'text', why: '最高层容器正文',
@@ -171,7 +171,7 @@ const PAIRS = [
     why: '错误文本色落在 surface（KitText tone=error / FormField 错误文案）：#59 起取 onErrorContainer',
     consumers: [
       { path: 'kit/src/main/ets/atoms/Text.ets', line: 69, usage: 'KitText tone=error 前景色' },
-      { path: 'kit/src/main/ets/molecules/FormField.ets', line: 49, usage: 'FormField 错误文案 LabelSmall' }
+      { path: 'kit/src/main/ets/molecules/FormField.ets', line: 64, usage: 'FormField 错误文案 LabelSmall' }
     ]
   },
   {
@@ -219,8 +219,8 @@ const PAIRS = [
     id: 'outline/surface#control', fg: 'outline', bg: 'surface', min: GRAPHIC, level: 'graphic',
     why: '控件边界（Checkbox / Radio 未选中框、Switch off track）：唯一可达性线索，按 1.4.11 硬判',
     consumers: [
-      { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 125, usage: 'Checkbox 未选中边框' },
-      { path: 'kit/src/main/ets/atoms/Radio.ets', line: 110, usage: 'Radio 未选中边框' },
+      { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 136, usage: 'Checkbox 未选中边框' },
+      { path: 'kit/src/main/ets/atoms/Radio.ets', line: 121, usage: 'Radio 未选中边框' },
       { path: 'kit/src/main/ets/atoms/Switch.ets', line: 101, usage: 'Switch off track' }
     ]
   },
@@ -238,7 +238,7 @@ const PAIRS = [
     fg: 'primary', bg: 'surface', min: GRAPHIC, level: 'graphic', why: '选中标记与图标（Checkbox 勾选色落在 surface）',
     consumers: [
       { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 73, usage: 'Checkbox 勾选框填充' },
-      { path: 'kit/src/main/ets/atoms/Slider.ets', line: 151, usage: 'Slider 已选轨道' }
+      { path: 'kit/src/main/ets/atoms/Slider.ets', line: 161, usage: 'Slider 已选轨道' }
     ]
   },
   {
