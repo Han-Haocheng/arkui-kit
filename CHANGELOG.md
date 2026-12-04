@@ -6,7 +6,17 @@
 
 ## [Unreleased]
 
-> 当前版本：0.13.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+> 当前版本：0.14.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+
+### Accessibility
+
+- **补齐 accessibilityText 与 48vp 热区（#69，Closes #69）**：把第 13 道门禁的 `known=24` 全部清掉（a11y 15 条 + size 9 条），`scripts/a11y-touch-baseline.json` 条目清零、`meta.entriesCeiling` 24 → 0，`--strict` 与默认输出都变成 `fail=0`。
+  - **15 个可点元素补 `accessibilityText`**：`KitButton`（标签 + 禁用 / 加载中）、`KitCheckbox`（标签 + 选中 / 部分选中 / 禁用）、`KitRadio`（标签 + 选中 / 禁用）、`KitSlider`（滑块 + 当前值 + 范围）、`KitChip`（标签 + filter 选中 / 禁用）、`KitFormField`（标签 → 占位文案，错误态带错误文案）、`KitListItem`（标题 + 副标题 + 尾部 + 选中 / 禁用）、`KitMenu`（逐项标签 + 选中 / 禁用）、`KitSearchField` 输入框（占位文案即名字）与清除键（`清除`）、`KitSegmentedControl`（分段标签 + 选中 / 禁用）、`KitSnackbar` 动作键（动作文案）、`KitCard`（调用方给的名字 / `卡片` + 状态）、`KitTabs`（当前页签 + 总数）、`KitTopBar` 返回键（`返回` / `返回，已不可用`）。写法与既有的 `Switch` / `NavigationBar` / `NavigationRail` 一致：本文件 private `a11yText(...)` 拼字符串，链上只挂一个 `.accessibilityText(...)`。
+  - **SearchField 输入框 32vp（真不达标）**：`.height(AppTheme.spacing.xxl)` 换成 `.constraintSize({ minHeight: this.touchMin() })`（48vp）——外层 48vp 胶囊的高度、文本位置与配色一律不动，输入框自身背景透明，**不新增视觉高度**；清除键补 `constraintSize({ minWidth / minHeight: touchMin() })` + `justifyContent(Center)`，热区从图标大小扩到 48×48。
+  - **8 条 `unresolved` 全部写成门禁可解析、平台强制的下界**：`KitListItem` / `KitMenu` / `KitNavigationRail` / `KitCard` / `KitTabs` 补 `.constraintSize({ minHeight: touchMin() })`（这几处高度本来就被内容撑到 >= 48，写下界不让门禁靠猜，渲染不变）；`KitSegmentedControl` 分段项与 `KitTopBar` 返回键补 `minWidth / minHeight: 48`（分段项另加居中）。
+  - **视觉变化如实登记（只能人测，本笔禁止设备操作）**：分段项高 24 → 48（控件整体 32 → 56vp）、返回键 37×44 → 48×48 是尺寸变更；其余五处只是把已有的高度下界写进声明。真实热区、读屏顺序与朗读内容、系统字号放大仍只能人测。
+  - **API 新增 1 个 prop**：`KitCard.accessibilityLabel`（可选，默认空串）——卡片内容由 `@BuilderParam` 注入、组件拿不到文字，名字只能调用方给，留空退回「卡片」+ 状态，不静默无声。属 API 新增 → 版本 `0.13.0` → `0.14.0`（`HAR_VERSION` / `oh-package.version` / demo lock / CHANGELOG 锚四处同步），`docs/api` 重生成（`props=131` → `132`）。
+  - 顺带把第 11 道对比度门禁的 consumer 注册行号跟着源码位移同步（Card / FormField / Checkbox / Radio / Slider 共 5 处），否则「consumer 行必须真的引用该对 token」那条会红成假账；门禁口径与阈值一律不动（仍 `fail=0 known=2`）。
 
 ### Added
 

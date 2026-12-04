@@ -44,7 +44,7 @@
 | 组件 | 契约 | props | slot | 事件 | 文档 |
 | --- | --- | --- | --- | --- | --- |
 | `KitBottomSheet` | 契约 | 2 | 1 | 1 | [kit-bottom-sheet.md](kit-bottom-sheet.md) |
-| `KitCard` | 契约 | 3 | 1 | 1 | [kit-card.md](kit-card.md) |
+| `KitCard` | 契约 | 4 | 1 | 1 | [kit-card.md](kit-card.md) |
 | `KitDialog` | 契约 | 5 | 0 | 2 | [kit-dialog.md](kit-dialog.md) |
 | `KitDrawer` | 契约 | 3 | 1 | 1 | [kit-drawer.md](kit-drawer.md) |
 | `KitNavigationBar` | 契约 | 4 | 0 | 1 | [kit-navigation-bar.md](kit-navigation-bar.md) |

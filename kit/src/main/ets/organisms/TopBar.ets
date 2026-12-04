@@ -50,6 +50,16 @@ export struct KitTopBar {
     };
   }
 
+  /** 最小热区 48（size.touch.min）：返回键原声明是 37×44，按 48 兜住热区（不改视觉字号/颜色）。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
+  /** 读屏语义：返回键 + 不可用状态。 */
+  private a11yText(): string {
+    return this.backEnabled ? '返回' : '返回，已不可用';
+  }
+
   build() {
     Column() {
       Row({ space: AppTheme.spacing.md }) {
@@ -65,6 +75,10 @@ export struct KitTopBar {
               top: AppTheme.spacing.sm,
               bottom: AppTheme.spacing.sm
             })
+            .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
+            .textAlign(TextAlign.Center)
+            .align(Alignment.Center)
+            .accessibilityText(this.a11yText())
             .onClick(() => {
               if (this.backEnabled && !this.busy) {
                 this.onBack();

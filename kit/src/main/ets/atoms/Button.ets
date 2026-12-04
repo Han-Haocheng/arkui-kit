@@ -150,6 +150,17 @@ export struct KitButton {
       .hitTestBehavior(HitTestMode.None)
   }
 
+  /** 读屏语义：可见标签 + 状态（禁用 / 加载中）；纯文本按钮也显式给名字，不靠子文本聚合。 */
+  private a11yText(): string {
+    if (!this.isEnabled) {
+      return this.label + '，已禁用';
+    }
+    if (this.loading) {
+      return this.label + '，加载中';
+    }
+    return this.label;
+  }
+
   build() {
     Row({ space: AppTheme.spacing.sm }) {
       if (this.loading) {
@@ -182,6 +193,7 @@ export struct KitButton {
     .overlay(this.pressLayer())
     .scale(this.pressed && this.interactive() ? { x: 0.98, y: 0.98 } : { x: 1, y: 1 })
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
+    .accessibilityText(this.a11yText())
     .onTouch((event: TouchEvent) => {
       if (!this.interactive()) {
         return;

@@ -133,6 +133,16 @@ export struct KitSlider {
     return this.snap(raw);
   }
 
+  /** 读屏语义：滑块 + 当前值 + 范围；拖动中用本地值，避免读屏播报滞后。 */
+  private a11yText(): string {
+    const current: number = this.dragging ? this.dragValue : this.value;
+    let text: string = '滑块，当前 ' + String(Math.round(current)) + '，范围 ' + String(this.min) + ' 到 ' + String(this.max);
+    if (this.disabled) {
+      text = text + '，已禁用';
+    }
+    return text;
+  }
+
   build() {
     Stack({ alignContent: Alignment.Start }) {
       // 未选轨迹
@@ -173,6 +183,7 @@ export struct KitSlider {
     .width('100%')
     .height(this.touchMin())
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
+    .accessibilityText(this.a11yText())
     .onAreaChange((oldValue: Area, newValue: Area) => {
       this.trackWidth = Number.parseFloat(newValue.width.toString());
     })

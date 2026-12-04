@@ -13,6 +13,7 @@
 | `variant` | `KitCardVariant` | `KitCardVariant.Filled` | `@Prop` | — |
 | `isEnabled` | `boolean` | `true` | `@Prop` | — |
 | `selected` | `boolean` | `false` | `@Prop` | — |
+| `accessibilityLabel` | `string` | `''` | `@Prop` | 读屏名字（可选）：卡片内容由 @BuilderParam 注入，组件看不到文字，名字只能由调用方给； 留空退回「卡片」+ 状态，保证可点区域不是无名节点（#69）。 |
 
 ## slot（`@BuilderParam`）
 
@@ -43,6 +44,7 @@ struct Demo {
       variant: KitCardVariant.Filled,
       isEnabled: true,
       selected: false,
+      accessibilityLabel: '示例',
       content: this.content,
       onTap: () => {}
     })

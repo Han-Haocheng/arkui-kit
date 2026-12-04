@@ -48,6 +48,29 @@ export struct KitListItem {
     });
   }
 
+  /** 最小热区 48（size.touch.min）：列表项高度本来由内容撑开，这里写下界，门禁与人都不用猜。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
+  /** 读屏语义：标题 + 副标题 + 尾部文案 + 选中 / 禁用状态。 */
+  private a11yText(): string {
+    let text: string = this.title !== '' ? this.title : '列表项';
+    if (this.subtitle !== '') {
+      text = text + '，' + this.subtitle;
+    }
+    if (this.trailing !== '') {
+      text = text + '，' + this.trailing;
+    }
+    if (this.selected) {
+      text = text + '，已选中';
+    }
+    if (!this.isEnabled) {
+      text = text + '，已禁用';
+    }
+    return text;
+  }
+
   build() {
     Column() {
       Row({ space: AppTheme.spacing.md }) {
@@ -96,6 +119,8 @@ export struct KitListItem {
         ? this.colors().secondaryContainer
         : (this.pressed ? this.colors().surfaceVariant : this.colors().transparent))
       .borderRadius(AppTheme.radius.lg)
+      .constraintSize({ minHeight: this.touchMin() })
+      .accessibilityText(this.a11yText())
       .onTouch((event: TouchEvent) => {
         if (!this.isEnabled) {
           return;

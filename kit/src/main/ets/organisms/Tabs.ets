@@ -92,6 +92,21 @@ export struct KitTabs {
     .alignItems(HorizontalAlign.Center)
   }
 
+  /** 最小热区 48（size.touch.min）：容器整体下界，页签栏高度由真 Tabs 自管。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
+  /** 读屏语义：当前页签 + 总数（切换走 onChange，不是点某个元素）。 */
+  private a11yText(): string {
+    const total: number = this.tabs.length;
+    if (total === 0) {
+      return '标签页';
+    }
+    const index: number = this.activeIndex >= 0 && this.activeIndex < total ? this.activeIndex : 0;
+    return '标签页，当前 ' + this.tabs[index] + '，共 ' + String(total) + ' 个';
+  }
+
   build() {
     Tabs({ barPosition: BarPosition.End, index: this.activeIndex }) {
       ForEach(this.tabs, (label: string, index: number) => {
@@ -116,6 +131,7 @@ export struct KitTabs {
     }
     .width('100%')
     .height(this.boxHeight)
+    .constraintSize({ minHeight: this.touchMin() })
     .barMode(BarMode.Fixed)
     // 旧实现只能点切换、不能左右滑，交互口径保持一致。
     .scrollable(false)
@@ -125,6 +141,7 @@ export struct KitTabs {
     // 材质关：用 token 实色背板，避免 barOverlap 露出内容形成半透明中间态。
     .barBackgroundColor(this.materialOn() ? Color.Transparent : this.colors().surfaceContainer)
     .barFloatingStyle(this.floatingStyle())
+    .accessibilityText(this.a11yText())
     .onChange((index: number) => {
       this.onTabChange(index);
     })

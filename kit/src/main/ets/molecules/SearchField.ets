@@ -23,18 +23,34 @@ export struct KitSearchField {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
+  /** 最小热区 48（size.touch.min）。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
+  /** 读屏语义：占位文案即搜索框名字；禁用态补播报。 */
+  private a11yText(): string {
+    let text: string = this.placeholder !== '' ? this.placeholder : '搜索框';
+    if (!this.isEnabled) {
+      text = text + '，已禁用';
+    }
+    return text;
+  }
+
   build() {
     Row({ space: AppTheme.spacing.sm }) {
       KitIcon({ glyph: '⌕', iconSize: AppTheme.spacing.lg, tone: KitTextTone.OnSurfaceVariant })
       TextInput({ text: this.value, placeholder: this.placeholder })
         .layoutWeight(1)
-        .height(AppTheme.spacing.xxl)
+        // #69：输入框自身热区撑到 48vp；外层 48vp 胶囊高度、文本位置与配色一律不动（输入框背景透明，不新增视觉高度）。
+        .constraintSize({ minHeight: this.touchMin() })
         .fontSize(AppTheme.typography.bodyMedium.size)
         .fontColor(this.colors().onSurface)
         .placeholderColor(this.colors().onSurfaceVariant)
         .caretColor(this.colors().primary)
         .backgroundColor(this.colors().transparent)
         .enabled(this.isEnabled)
+        .accessibilityText(this.a11yText())
         .onChange((next: string) => {
           this.onChange(next);
         })
@@ -45,6 +61,9 @@ export struct KitSearchField {
         Row() {
           KitIcon({ glyph: '✕', iconSize: AppTheme.spacing.md, tone: KitTextTone.OnSurfaceVariant })
         }
+        .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
+        .justifyContent(FlexAlign.Center)
+        .accessibilityText('清除')
         .onClick(() => {
           this.onClear();
         })

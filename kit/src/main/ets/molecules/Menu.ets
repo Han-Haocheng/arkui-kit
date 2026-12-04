@@ -106,6 +106,17 @@ export struct KitMenu {
       .hitTestBehavior(HitTestMode.None)
   }
 
+  /** 读屏语义：菜单项标签 + 选中 / 禁用状态。 */
+  private a11yText(item: KitMenuItem): string {
+    if (item.disabled === true) {
+      return item.label + '，已禁用';
+    }
+    if (item.selected === true) {
+      return item.label + '，已选中';
+    }
+    return item.label;
+  }
+
   build() {
     Stack() {
       if (this.show) {
@@ -138,7 +149,9 @@ export struct KitMenu {
             }
             .width('100%')
             .overlay(this.itemLayer(index))
+            .constraintSize({ minHeight: this.touchMin() })
             .opacity(item.disabled === true ? AppTheme.state.disabledContent : 1)
+            .accessibilityText(this.a11yText(item))
             .onHover((isHover: boolean) => {
               this.hoverIndex = isHover ? index : -1;
             })
