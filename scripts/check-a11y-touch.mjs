@@ -24,7 +24,13 @@
  *   判定：
  *     任一维度算出确定值 < 48            => FAIL(below)       —— 真不达标；
  *     两个维度都没有确定值               => known(unresolved) —— 源码声明层面不可判；
- *     一维算出 >= 48、另一维 flex/不可判  => 通过，但计入 unjudged（输出里如实报，不装成全判了）。
+ *     一维算出 >= 48、另一维 flex         => 通过，另一维记 parentDetermined（由父级/兄弟决定，
+ *                                           是明确的判定结果，不是「未判」）；
+ *     一维算出 >= 48、另一维 unresolved   => 通过，但计入 unjudged（静态不可判，只能人测）。
+ *   flex 为什么单列 parentDetermined：'100%' 与 .layoutWeight 的宽度本来就是父级或兄弟给的，
+ *   例如 KitButton 的 minWidth 是 `fullWidth ? '100%' : touchMin()`（条件分支含 100%）——
+ *   静态只能判到「跟随父级」。把它混在 unjudged 里会让人误读成「门禁没判完」，所以分开计数，
+ *   口径见 docs/ci.md 门禁 13。
  *   属性（@Prop/@State 字段）驱动的尺寸不计为确定值 —— 调用方可以传任意值，静态不可判。
  *
  * 已知缺口基线（scripts/a11y-touch-baseline.json，只许缩小的棘轮）：
@@ -46,7 +52,7 @@
  *   「源码声明的尺寸与标签齐了」，不代表真实手感达标。
  *
  * 用法：node scripts/check-a11y-touch.mjs [--json] [--strict]
- * 输出：targets=N fail=0 known=K skipped=S unjudged=U；失败逐条 path:line target。
+ * 输出：targets=N fail=0 known=K skipped=S unjudged=U parentDetermined=D；失败逐条 path:line target。
  * 退出码：0 = PASS / 1 = FAIL。
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -655,6 +661,7 @@ try {
   const failures = [];
   const known = [];
   const unjudged = [];
+  const parentDetermined = [];
   let defectTotal = 0;
   const defectKeys = new Set();
 
@@ -700,14 +707,21 @@ try {
     if (!target.hitNone && judged.length > 0 && judged.length < 2) {
       const judgedOk = judged.some((d) => d.value >= MIN_TOUCH);
       if (judgedOk) {
-        unjudged.push({
+        const open = [];
+        if (target.width.kind !== 'value') open.push({ axis: 'width', kind: target.width.kind });
+        if (target.height.kind !== 'value') open.push({ axis: 'height', kind: target.height.kind });
+        const row = {
           path: target.path,
           line: target.line,
           target: target.key.split('#')[1],
-          unjudged: [target.width.kind === 'value' ? null : 'width=' + target.width.kind,
-            target.height.kind === 'value' ? null : 'height=' + target.height.kind].filter(Boolean).join(','),
+          open: open,
+          unjudged: open.map((d) => d.axis + '=' + d.kind).join(','),
           judged: judged.map((d) => d.value + 'vp').join(' / ')
-        });
+        };
+        // flex = 由父级/兄弟决定（'100%' / layoutWeight）：明确的判定结果，单独计数；
+        // unresolved = 源码声明层面不可判，仍记 unjudged。
+        if (open.every((d) => d.kind === 'flex')) parentDetermined.push(row);
+        else unjudged.push(row);
       }
     }
   }
@@ -754,6 +768,7 @@ try {
     known: known.length,
     skipped: merged.length,
     unjudged: unjudged.length,
+    parentDetermined: parentDetermined.length,
     defects: defectTotal,
     baselineEntries: baseline.entries.length,
     baselineCeiling: baseline.meta ? baseline.meta.entriesCeiling : null,
@@ -763,6 +778,7 @@ try {
     knownTargets: known,
     skippedTargets: merged,
     unjudgedTargets: unjudged,
+    parentDeterminedTargets: parentDetermined,
     metaNotice: ceilingNotice || undefined,
     hint: failures.length === 0 ? undefined :
       '触控热区要 >= 48vp、可点元素要有 accessibilityText（本仓按 HarmonyOS 口径取 48，不是 WCAG 2.5.8 的 24）。' +
@@ -780,6 +796,7 @@ if (process.argv.includes('--json')) {
 } else if (result.ok) {
   console.log('PASS check-a11y-touch files=' + result.files + ' targets=' + result.targets +
     ' fail=0 known=' + result.known + ' skipped=' + result.skipped + ' unjudged=' + result.unjudged +
+    ' parentDetermined=' + result.parentDetermined +
     ' (strict=' + result.strict + ', minTouch=' + result.minTouch + 'vp, baseline=' +
     result.baselineEntries + '/' + result.baselineCeiling + ', nextReviewBy=' + result.nextReviewBy + ')');
   for (const row of result.knownTargets) {
@@ -790,6 +807,10 @@ if (process.argv.includes('--json')) {
     console.log('  skip   ' + row.path + ':' + row.line + ' ' + row.head + '/' + row.handler +
       ' 与同一元素上更早的处理器合并为同一个目标（不重复计数）');
   }
+  for (const row of result.parentDeterminedTargets) {
+    console.log('  parent  ' + row.path + ':' + row.line + ' ' + row.target + ' 已判 ' + row.judged +
+      '，另一维 ' + row.unjudged + '（由父级/兄弟决定，不是缺口也不是未判）');
+  }
   for (const row of result.unjudgedTargets) {
     console.log('  unjudged ' + row.path + ':' + row.line + ' ' + row.target + ' 已判 ' + row.judged +
       '，未判 ' + row.unjudged + '（静态不可判的那一维只能人测）');
@@ -799,7 +820,8 @@ if (process.argv.includes('--json')) {
   const header = result.targets === undefined
     ? 'FAIL check-a11y-touch'
     : 'FAIL check-a11y-touch targets=' + result.targets + ' fail=' + result.fail +
-      ' known=' + result.known + ' skipped=' + result.skipped + ' unjudged=' + result.unjudged;
+      ' known=' + result.known + ' skipped=' + result.skipped + ' unjudged=' + result.unjudged +
+      ' parentDetermined=' + result.parentDetermined;
   console.error(header);
   for (const row of result.failures || []) {
     const at = row.path ? row.path + (row.line ? ':' + row.line : '') : '?';

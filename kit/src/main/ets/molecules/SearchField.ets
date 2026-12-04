@@ -42,8 +42,8 @@ export struct KitSearchField {
       KitIcon({ glyph: '⌕', iconSize: AppTheme.spacing.lg, tone: KitTextTone.OnSurfaceVariant })
       TextInput({ text: this.value, placeholder: this.placeholder })
         .layoutWeight(1)
-        // #69：输入框自身热区撑到 48vp；外层 48vp 胶囊高度、文本位置与配色一律不动（输入框背景透明，不新增视觉高度）。
-        .constraintSize({ minHeight: this.touchMin() })
+        // #69 / #72：输入框自身热区撑到 48vp（宽 + 高）；外层 48vp 胶囊高度、文本位置与配色一律不动（输入框背景透明，不新增视觉高度）。
+        .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
         .fontSize(AppTheme.typography.bodyMedium.size)
         .fontColor(this.colors().onSurface)
         .placeholderColor(this.colors().onSurfaceVariant)

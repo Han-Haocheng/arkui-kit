@@ -93,7 +93,7 @@ export struct KitSnackbar {
                 .fontColor(this.colors().inversePrimary)
                 .maxLines(1)
             }
-            .constraintSize({ minHeight: this.touchMin() })
+            .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
             .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md, top: 0, bottom: 0 })
             .justifyContent(FlexAlign.Center)
             .borderRadius(AppTheme.radius.full)

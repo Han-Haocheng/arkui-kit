@@ -119,7 +119,7 @@ export struct KitListItem {
         ? this.colors().secondaryContainer
         : (this.pressed ? this.colors().surfaceVariant : this.colors().transparent))
       .borderRadius(AppTheme.radius.lg)
-      .constraintSize({ minHeight: this.touchMin() })
+      .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
       .accessibilityText(this.a11yText())
       .onTouch((event: TouchEvent) => {
         if (!this.isEnabled) {

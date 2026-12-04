@@ -98,6 +98,11 @@ export struct KitButton {
     return this.isEnabled && !this.loading;
   }
 
+  /** 最小热区 48（size.touch.min）：宽度下界；fullWidth 时该维仍是 100%（跟随父级）。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
   /**
    * elevated 的交互态阴影（官方 elevated-styles.css 五档：rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0）。
    * 颜色取 `AppTheme.elevation.levelN.color` —— 即 `md-sys-color-shadow` 按官方 elevation-styles.css 的
@@ -185,7 +190,7 @@ export struct KitButton {
       bottom: AppTheme.spacing.md
     })
     .height(AppTheme.spacing.xxl + AppTheme.spacing.lg)
-    .constraintSize({ minWidth: this.fullWidth ? '100%' : 0 })
+    .constraintSize({ minWidth: this.fullWidth ? '100%' : this.touchMin() })
     .borderRadius(AppTheme.radius.full)
     .backgroundColor(this.container())
     .border({ width: this.frameBorderWidth(), color: this.frameBorderColor() })

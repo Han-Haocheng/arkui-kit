@@ -158,7 +158,7 @@ export struct KitChip {
       .border({ width: this.isOn() ? 0 : 1, color: this.chipOutline() })
       .overlay(this.pressLayer())
     }
-    .constraintSize({ minHeight: this.touchMin() })
+    .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
     .alignItems(VerticalAlign.Center)
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .accessibilityText(this.a11yText())

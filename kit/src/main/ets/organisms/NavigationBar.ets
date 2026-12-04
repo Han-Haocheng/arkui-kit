@@ -169,7 +169,7 @@ export struct KitNavigationBar {
     }
     .layoutWeight(1)
     .height('100%')
-    .constraintSize({ minHeight: this.touchMin() })
+    .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
     .borderRadius(AppTheme.radius.lg)
     .clip(true)
     .opacity(this.itemDisabled(item) ? AppTheme.state.disabledContent : 1)
