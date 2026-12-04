@@ -2,7 +2,7 @@
 /**
  * check-doc-paths.mjs —— CI 轻门禁：文档里以反引号包裹的仓内相对路径必须真实存在。
  *
- * 扫描文件：README.md、ATOMIC.md、docs/*.md（按名字排序）。
+ * 扫描文件：README.md、ATOMIC.md、docs 目录下全部 .md（递归整棵 docs，含 docs/facts、docs/decisions、docs/snapshots）。
  * 只扫围栏代码块（三反引号行）之外的行内代码；围栏块里的代码不算路径声明。
  *
  * 判定为「仓内相对路径」的条件（全部满足才校验，否则跳过）：
@@ -32,17 +32,29 @@ function repoRoots() {
   return readdirSync(ROOT).filter((name) => !NOT_REPO_DIRS.has(name));
 }
 
+// docs/snapshots/ 是 .gitignore 的本地证据产物（截图页），不入库、不在 CI checkout 里；跳过它，本地与 CI 的扫描集合才一致。
+const DOCS_SKIP_DIRS = new Set(['snapshots']);
+
+function collectMarkdown(dir, prefix) {
+  const files = [];
+  for (const name of readdirSync(dir).sort()) {
+    const abs = join(dir, name);
+    const info = statSync(abs);
+    if (info.isDirectory()) {
+      if (DOCS_SKIP_DIRS.has(name)) continue;
+      files.push(...collectMarkdown(abs, prefix + name + '/'));
+    } else if (info.isFile() && name.endsWith('.md')) files.push(prefix + name);
+  }
+  return files;
+}
+
 function docFiles() {
   const files = [];
   for (const name of ['README.md', 'ATOMIC.md']) {
     if (existsSync(join(ROOT, name))) files.push(name);
   }
   const docsDir = join(ROOT, 'docs');
-  if (existsSync(docsDir) && statSync(docsDir).isDirectory()) {
-    for (const name of readdirSync(docsDir).sort()) {
-      if (name.endsWith('.md') && statSync(join(docsDir, name)).isFile()) files.push('docs/' + name);
-    }
-  }
+  if (existsSync(docsDir) && statSync(docsDir).isDirectory()) files.push(...collectMarkdown(docsDir, 'docs/'));
   return files;
 }
 

@@ -16,7 +16,7 @@
 | 2 | 导入边界 | `node scripts/check-kit-imports.mjs --json` | kit 包内 import 越出模块根；消费方相对路径引 kit 源码；`@arkui-kit/md3/atoms/...` 深路径 | 改成 `from '@arkui-kit/md3'`，或把引用点收进 kit 内部 |
 | 3 | 层级依赖方向 | `node scripts/check-layer-deps.mjs --json` | 向上依赖（theme→atoms、atoms→molecules/organisms 等）、kit 引 demo、demo 绕过 `@arkui-kit/md3` 摸源码、`export *` | 把 import 换成同层或向下的目标；demo 一律 `from '@arkui-kit/md3'` |
 | 4 | JSON / JSON5 可解析 | `node .github/scripts/check-json-validity.mjs --json` | 资源 JSON、`build-profile.json5`、`main_pages.json` 等写坏（多一个尾逗号、少一个括号） | 报错行有 `文件:行:列`，照行修 |
-| 5 | 文档路径存在 | `node .github/scripts/check-doc-paths.mjs --json` | README / docs / ATOMIC 里反引号写的仓内路径指向已不存在的文件（文档漂移） | 改文档里的路径，**不放宽门禁** |
+| 5 | 文档路径存在 | `node .github/scripts/check-doc-paths.mjs --json` | README / docs（递归，含 `docs/facts/`、`docs/decisions/`）/ ATOMIC 里反引号写的仓内路径指向已不存在的文件（文档漂移） | 改文档里的路径，**不放宽门禁** |
 | 6 | 色板生成块漂移 | `node scripts/gen-schemes.mjs --check --json` | `tokens.schemes` 与 `AppTheme.ets` 生成块不一致（改了 tokens 没重跑生成，或生成块被手改） | 跑 `node scripts/gen-schemes.mjs` 重新生成，别手改生成块 |
 | 7 | 事实页上游版本 | `node scripts/check-facts-version.mjs --json` | `docs/facts/md3-upstream-*.md` 的 `upstream:` 与 token 真源的 `upstreamVersion` 不一致（上游升级后旧事实页静默过期） | 两边一起改：事实页 front-matter + token 的 `upstreamVersion`，并同步 `tokens.hash` |
 | 8 | PR 卫生 | `node scripts/check-pr-hygiene.mjs --json` | PR body 缺 `Closes #N`/`Refs #N`；分支名不在 `^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$`；提交信息不是 conventional commit | 补 issue 关联 / 按规范重建分支名 / 改 PR 标题（squash 后它就是主干提交信息） |
@@ -84,8 +84,8 @@ node scripts/check-pr-hygiene.mjs --json
 
 **门禁 5（文档路径）**：
 
-- 只扫 `README.md`、`ATOMIC.md`、`docs/*.md`；只看**围栏代码块之外**的行内代码（代码块里的路径不算声明）。
-- 注意盲区：`docs/facts/*.md`、`docs/decisions/*.md` 目前**不在**扫描范围（只扫 docs 一层）。要覆盖就得改脚本，别在文档里写「已覆盖」。
+- 只扫 `README.md`、`ATOMIC.md` 与 `docs/` 下全部 `.md`（递归，含 `docs/facts/`、`docs/decisions/`）；只看**围栏代码块之外**的行内代码（代码块里的路径不算声明）。
+- docs/snapshots/ 是 `.gitignore` 的本地证据产物（截图页），不入库也不在 CI checkout 里；脚本跳过该目录，保证本地与 CI 的扫描集合一致（它不在仓内，故不写成反引号路径，避免本门禁把它当仓内路径判缺失）。
 - 只认以仓库根目录真实条目开头的相对路径（如 `kit/`、`demo/`、`scripts/`、`docs/`、`.github/`）；`pages/Home`、`rules/xxx.md` 这类别仓或组件约定名直接跳过，不误报。
 - 含空白、`<`、`>`、`@`、`*`、花括号、圆括号、引号、竖线等明显非路径字符的一律跳过；URL 跳过；`..` 开头的越界路径跳过。
 - 路径末尾的 `:行` / `:行-行` 锚点先剥掉再判存在性。
