@@ -176,6 +176,13 @@
 
 ### Fixed
 
+- **触控门禁收口 `unjudged=14` → 0（#72，Closes #72）**：给 14 个可点元素补宽度下界，门禁输出 `targets=18 fail=0 known=0 skipped=11 unjudged=0 parentDetermined=1`（`--strict` 同样 `fail=0`），`git diff` 只剩这 14 处 + 门禁口径与文档。
+  - **14 处全部补 `.constraintSize({ minWidth: touchMin(), minHeight: touchMin() })`**（宽 + 高都写，与 `#69` 的 `minHeight` 同法）：`KitButton` / `KitCheckbox` / `KitRadio` / `KitSlider` / `KitChip` / `KitFormField` / `KitListItem` / `KitMenu` / `KitSearchField` 输入框 / `KitSnackbar` 动作键 / `KitCard` / `KitNavigationBar` 项 / `KitNavigationRail` 项 / `KitTabs`。一律用 `constraintSize`（最小值）而不是固定 `width`：`.layoutWeight` 的元素（`KitSearchField` 输入框、`KitNavigationBar` 项）仍自适应伸展，只是不再能窄于 48vp——**不锁死 flex 布局、不改视觉**。`KitButton` / `KitFormField` 各补一个文件内 private `touchMin()`（与其余 13 个组件同写法，仍是 `AppTheme.spacing.xxl + AppTheme.spacing.lg`）。
+  - **门禁口径拆出 `parentDetermined`**：一维已判 `>= 48vp`、另一维只有 `width('100%')` / `height('100%')` / `.layoutWeight(n>0)` 时记 `parentDetermined`——「由父级/兄弟决定」是明确的判定结果，不再混在 `unjudged` 里让人误读成「门禁没判完」；只有另一维源码声明层面算不出来（内容撑开 / 属性驱动）才记 `unjudged`。JSON 新增 `parentDetermined` 与 `parentDeterminedTargets[]`，文案输出多一列 `parentDetermined=D`，口径写进 `docs/ci.md` 门禁 13 的两维口径节。
+  - **剩下 1 条 `parentDetermined` 是 `KitButton`**：它的 `minWidth` 是 `fullWidth ? '100%' : touchMin()`，条件分支含 `100%`，静态只能判到「跟随父级」；该维如实记 `parentDetermined`，不谎报成 48。
+  - **顺带同步第 11 道对比度门禁的 consumer 行号**（`KitFormField` 两处：53 → 59、64 → 70——本笔在 `colors()` 后插了 `touchMin()`、在 `.height(...)` 前插了 `constraintSize`，行号整体下移 6），否则「consumer 行必须真的引用该对 token」会红成假账；阈值、`PAIRS` 与基线一律不动（仍 `fail=0 known=2 skipped=3`）。
+  - **不改 API、不新增 prop**，故版本号不动（仍 `0.15.0`，`HAR_VERSION` / `oh-package.version` / demo lock / CHANGELOG 锚四处不变）；真实热区、读屏朗读顺序、系统字号放大仍只能人测，本笔未做任何设备操作。
+
 - **Card 补恒挂按压状态层（#37）**：`KitCard` 原来按下只有 `scale(0.99)`（纯绘制缩放），没有 MD3 状态层。
   现在恒挂 `@Builder pressLayer()`（`onSurface` 底 + `AppTheme.state.pressed` + `AppTheme.radius.lg` + `HitTestMode.None`），
   以 `.overlay()` 挂载：不进布局、不动尺寸与缩放，圆角与卡片自身一致，颜色与透明度全取 token（无裸字面量）。

@@ -181,6 +181,7 @@ export struct KitSlider {
         .hitTestBehavior(HitTestMode.None)
     }
     .width('100%')
+    .constraintSize({ minWidth: this.touchMin() })
     .height(this.touchMin())
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())

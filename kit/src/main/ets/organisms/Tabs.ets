@@ -131,7 +131,7 @@ export struct KitTabs {
     }
     .width('100%')
     .height(this.boxHeight)
-    .constraintSize({ minHeight: this.touchMin() })
+    .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
     .barMode(BarMode.Fixed)
     // 旧实现只能点切换、不能左右滑，交互口径保持一致。
     .scrollable(false)

@@ -23,6 +23,11 @@ export struct KitFormField {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
+  /** 最小热区 48（size.touch.min）。 */
+  private touchMin(): number {
+    return AppTheme.spacing.xxl + AppTheme.spacing.lg;
+  }
+
   /** 读屏语义：标签优先，其次占位文案；错误态把错误文案一起播报。 */
   private a11yText(): string {
     let text: string = this.label !== '' ? this.label : this.placeholder;
@@ -44,6 +49,7 @@ export struct KitFormField {
       }
       TextInput({ text: this.value, placeholder: this.placeholder })
         .width('100%')
+        .constraintSize({ minWidth: this.touchMin() })
         .height(AppTheme.spacing.xxl + AppTheme.spacing.lg)
         .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.md })
         .fontSize(AppTheme.typography.bodyMedium.size)

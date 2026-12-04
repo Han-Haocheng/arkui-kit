@@ -149,7 +149,7 @@ export struct KitMenu {
             }
             .width('100%')
             .overlay(this.itemLayer(index))
-            .constraintSize({ minHeight: this.touchMin() })
+            .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
             .opacity(item.disabled === true ? AppTheme.state.disabledContent : 1)
             .accessibilityText(this.a11yText(item))
             .onHover((isHover: boolean) => {

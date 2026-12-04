@@ -146,7 +146,7 @@ export struct KitCheckbox {
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
-    .constraintSize({ minHeight: this.touchMin() })
+    .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
     .justifyContent(FlexAlign.Start)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())

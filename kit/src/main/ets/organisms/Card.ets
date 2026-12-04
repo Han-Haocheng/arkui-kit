@@ -152,7 +152,7 @@ export struct KitCard {
     .overlay(this.pressLayer())
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })
-    .constraintSize({ minHeight: this.touchMin() })
+    .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
     .accessibilityText(this.a11yText())
     .onTouch((event: TouchEvent) => {
       if (!this.isEnabled) {

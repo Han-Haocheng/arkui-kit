@@ -104,7 +104,7 @@ const PAIRS = [
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerHigh', min: TEXT, level: 'text', why: '高层容器正文（菜单/对话框底）',
-    consumers: [{ path: 'kit/src/main/ets/molecules/FormField.ets', line: 53, usage: '输入框底 surfaceContainerHigh' }]
+    consumers: [{ path: 'kit/src/main/ets/molecules/FormField.ets', line: 59, usage: '输入框底 surfaceContainerHigh' }]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerHighest', min: TEXT, level: 'text', why: '最高层容器正文',
@@ -171,7 +171,7 @@ const PAIRS = [
     why: '错误文本色落在 surface（KitText tone=error / FormField 错误文案）：#59 起取 onErrorContainer',
     consumers: [
       { path: 'kit/src/main/ets/atoms/Text.ets', line: 69, usage: 'KitText tone=error 前景色' },
-      { path: 'kit/src/main/ets/molecules/FormField.ets', line: 64, usage: 'FormField 错误文案 LabelSmall' }
+      { path: 'kit/src/main/ets/molecules/FormField.ets', line: 70, usage: 'FormField 错误文案 LabelSmall' }
     ]
   },
   {
