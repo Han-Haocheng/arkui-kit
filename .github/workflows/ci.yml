@@ -119,7 +119,9 @@ jobs:
           fi
           node scripts/check-facts-version.mjs --json
 
-      # 门禁 8/16 —— PR 卫生：PR body 必须 Closes/Refs #N、分支名白名单前缀、提交信息 conventional commit。
+      # 门禁 8/16 —— PR 卫生：PR body 必须 Closes/Refs #N、分支名白名单前缀、提交信息 conventional commit；
+      # 本地模式另做「提交首行 type(scope)!: ⇔ CHANGELOG ### Breaking 段增行」的双向对账（breaking-bang，#86），
+      # PR / push 事件因 fetch-depth: 1 拿不到 diff，该检查记 skipped（判据在本地 build.sh 执行）。
       # GITHUB_EVENT_NAME / GITHUB_EVENT_PATH / GITHUB_REF 由 runner 自动注入；缺上下文时脚本自动降级。
       - name: gate 8/16 pr hygiene
         if: ${{ !cancelled() }}

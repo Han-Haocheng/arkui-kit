@@ -10,6 +10,13 @@
 
 ### Changed
 
+- **门禁 8 扩展「`!` ⇔ `### Breaking`」双向对账（#86，Closes #86）**：`COMMIT_RE` 里 `!` 是可选的，所以「破坏性只由 `!` 表达」此前只是一句**无法判定的文档声明**（`#71` 的 `refactor(kit)!:` 全靠人自觉）。本笔把它变成能判的门禁，**仍是 16 道**（扩展第 8 道，不新增第 17 道）。
+  - **裁决维持现状（不加 `breaking/` 前缀）**：squash-only（ADR 0002）后分支名在合并时被删除，加前缀等于造一个「合并即消失」的第二真源；`breaking` 语义已有两个存活载体——`CHANGELOG.md` 的 `### Breaking` 与 `.github/labels.yml` 的 `breaking` 标签。`CONTRIBUTING.md` §2 补一条「分支前缀只标改动类型、不承载 breaking」，并写明 `#71` 的 `refactor/remove-md3-aliases` + `refactor(kit)!:` 是正确形态、不是妥协。
+  - **新增判据 `breaking-bang`（local 模式）**：`BREAKING_RE = /^(feat|fix|refactor|docs|ci|chore|perf|test)(\(.+\))?!: .+/` 对上 HEAD 的 `CHANGELOG.md`——`git diff --unified=0 origin/main...HEAD -- CHANGELOG.md` 取新侧增行行号，`### Breaking` 段由标题解析（下一个一至四级标题即结束，围栏代码内的标题不算，标题行与空行不算实质性增行）；两侧只偏一边就 `addCheck('breaking-bang', false, …)` 并点名缺哪边，两边都无或两边都有才绿。判据不建在 `breaking` 标签上：标签人工打、忘打即静默绿。
+  - **PR / push 模式记 `skipped`**：`actions/checkout` 是 `fetch-depth: 1`，拿不到 `origin/main` 的 diff，按既有跳过约定 `addCheck(..., true, …, 'no diff (fetch-depth: 1)')`——不改成假红、也不放宽判据；`docs/ci.md` 门禁 8 的「挡什么」一栏与 §6 当前状态同步写清这条能力边界（local 模式真判、CI 里跳过）。
+  - **变异五条真跑**：① `### Breaking` 增行 + 首行 `docs:` → rc=1，点名「有 Breaking 增行但无 `!`」；② 首行 `refactor(kit)!:` 且 CHANGELOG 不加行 → rc=1（反方向）；③ 两边都改 → rc=0、`双向一致`；④ 普通 `ci:` 提交、只加 `### Changed` → rc=0、`非破坏性`；⑤ 分支名 `breaking/mutation5` → 仍 rc=1（`BRANCH_RE` 未偷偷放行）。本笔自己的提交就落在 ④ 这一形态（`ci:` 开头、CHANGELOG 只加 `### Changed`、不新增 `### Breaking` 段），门禁判绿——提交与 CHANGELOG 口径自洽。
+  - 判据只读 git 与 `CHANGELOG.md`，不联网、不读标签；不改组件、不改 API、不动 token，版本号不动（仍 0.15.0）。
+
 - **把 `links=0` 从欠账改成设计决定：ADR 0008 + 门禁 12 绑定不变量（#83，Closes #83）**：`@Link` / `@ObjectLink` 0 处使用此前在 `docs/api` 被写成「空证据」，读文档的人分不清「还没做」与「决定不做」。本笔把后者钉成裁决并做成可机械检查的不变量，门禁**仍是 16 道**（扩展第 12 道，不新增第 17 道）。
   - **新增裁决** `docs/decisions/0008-unidirectional-binding-only.md`（首行 `binding: unidirectional` 是机器可读标记，绑定口径的唯一声明源）：背景（官方 @Link 禁止本地初始化 + 父组件必传，与本库 §4.0 `name: type = default` 互斥）、决定（唯一绑定形状 = 父 `@State` + `@Prop` + 意图回调；不提供带 `@Link` / `@ObjectLink` 的组件）、后果（`links=0` 是 by-design；加 `@Link` 必须同笔改 ADR 与 spec §4.0）、revisit（表单密集消费方 / 官方口径变更 / 上游 M3 新组件族自带双向语义 → 另开 ADR）。`docs/decisions/README.md` 索引只增一行。
   - **spec 升为规范条款**：§1「绑定口径」改写为**规范条款 N1**（ADR 0008 是声明源，门禁守不变量）；§4.0「统一约定」增一条「`@Link` / `@ObjectLink` 不在 props 记法内，例外须先改 0008 再改本节」。
