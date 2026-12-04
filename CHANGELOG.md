@@ -22,6 +22,13 @@
 
 ### Changed
 
+- **第 15 道门禁补守 spec §1 的分层计数（#99，Closes #99）**：`#88` 只把 §4 的 props / 事件钉在源码上，§1 的「**32 个基础组件**（§4.1–§4.19 的 25 个 + §4.20 的 7 个）」这一行**零门禁**——加一个组件、或把组件挪到 §4.20，§1 的计数就静默失真。本笔把它变成可判的，**仍是 16 道**（扩展第 15 道，不新增第 17 道）。
+  - **三项对账**：① §1 的「N 个基础组件」== 源码 `atoms/molecules/organisms` 的 `export struct` 总数；② §1 的「§4.1–§4.19 的 a 个 + §4.20 的 b 个」== §4 按节号归桶的实际分层（不再只对算术和，拆分的两半分别对账）；③ §1 的**三层计数**（`atoms 11 / molecules 10 / organisms 11`，写了才判）== 源码三层目录计数。
+  - **不一致点名行号**：问题串以 `docs/arkui-kit-spec.md:72` 这种「文件:行」开头；`--json` 新增 `specCounts`（`{ ok, total, split, layers, source, section, lines, problems }`），纯文本模式多一行 `PASS spec-counts: §1 32 个 = 25 + 7（atoms 11 + molecules 10 + organisms 11）`。
+  - **§1 补写三层计数**：`atoms 11 / molecules 10 / organisms 11` 进 §1 的组件数单元格——这三层计数此前只存在于门禁输出里（`PASS variants: …（atoms 11 + molecules 10 + organisms 11）`），写进规格才有可对账的声明。
+  - **变异实测三条**：① §1 的拆分改 `§4.1–§4.19 的 24 个` → rc=1，点名 `docs/arkui-kit-spec.md:72：§1 写 §4.1–§4.19 的 24 个 + §4.20 的 7 个，§4 实际是 25 + 7（源码共 32 个）`；② 三层计数 `atoms 11` 改 `atoms 10` → rc=1，点名 `docs/arkui-kit-spec.md:72：§1 写 atoms 10 个，源码枚举 11 个`；③ 总数 `32 个基础组件` 改 `31` → rc=1，点名 `docs/arkui-kit-spec.md:72：§1 声明 31 个基础组件，源码枚举 32 个（atoms 11 + molecules 10 + organisms 11）`；三项逐条还原 → rc=0、`PASS spec-counts: §1 32 个 = 25 + 7（atoms 11 + molecules 10 + organisms 11）`，`git diff` 只剩本笔改动。
+  - **范围**：只动 `scripts/check-variant-map.mjs`（新增 `parseSpecCounts` / `checkSpecCounts` 与 `specCounts` 输出）、`docs/arkui-kit-spec.md` §1 一个单元格、`docs/ci.md`（门禁 15 行 + §5 判据段）；组件、API、token 一字未改，不 bump 版本（仍 0.16.0）。16 道门禁 + `bash scripts/build.sh` 全绿。
+
 - **门禁 8 的 issue-link 解析对齐 GitHub 官方关闭关键词（#98，Closes #98）**：此前 `ISSUE_RE = /(?:^|\s)(?:Closes|Refs)\s+#\d+/` 只认首字母大写的 `Closes` / `Refs`，且要求关键词前是行首或空白——比 GitHub 严：`closes #87`、`Closes: #87`、`关掉了，Closes #87。` 全红（#87 就因此白红过一轮，body 里 `Closes #86` 前是中文句号）。本笔把它对齐官方口径，**仍是 16 道**（改第 8 道判据，不新增第 17 道）。
   - **关键词族**：`close`/`closes`/`closed`、`fix`/`fixes`/`fixed`、`resolve`/`resolves`/`resolved`（GitHub 用来关闭 issue 的三组关键词），正则加 `i` 大小写不敏感；关键词后允许冒号与逗号/顿号/分号等前后标点（`Closes: #87`、`关掉了，Closes #87。` 都算）；本仓另沿用 `Refs #N` 作非关闭关联。
   - **判据没有放宽成「任意 `#N` 即关联」**：`\b` 词边界与「关键词必须紧邻 `#N`」两条都保留——`无关文本 #87`、`prefix #87` 依然判 `ok=false`，合成用例里专门留了这两条反例。
