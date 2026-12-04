@@ -142,6 +142,22 @@ export struct KitNavigationRail {
     .height(this.indicatorHeight())
   }
 
+  /**
+   * MD3 状态层（按压）= 恒挂的 overlay，不进布局（#33，与 KitButton 同缺陷）。
+   *
+   * item 的 Stack 保留：它同时承 clip(圆角)与两套互斥布局（展开横排 / 收起竖排）；
+   * 把 100% 状态层挪到 overlay 后，Stack 不再有按百分比解析的子节点，父子互决的环就断了。
+   */
+  @Builder
+  itemLayer(item: KitNavItem, index: number) {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor(this.colors().onSurface)
+      .opacity(this.layerOpacity(item, index))
+      .hitTestBehavior(HitTestMode.None)
+  }
+
   @Builder
   itemOf(item: KitNavItem, index: number) {
     Stack({ alignContent: Alignment.Start }) {
@@ -178,18 +194,9 @@ export struct KitNavigationRail {
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
       }
-
-      // MD3 状态层：按压时叠一层 onSurface@state.pressed（不整体改透明度）
-      if (this.layerOpacity(item, index) > 0) {
-        Column()
-          .width('100%')
-          .height('100%')
-          .backgroundColor(this.colors().onSurface)
-          .opacity(this.layerOpacity(item, index))
-          .hitTestBehavior(HitTestMode.None)
-      }
     }
     .width('100%')
+    .overlay(this.itemLayer(item, index))
     .borderRadius(AppTheme.radius.lg)
     .clip(true)
     .opacity(this.itemDisabled(item) ? AppTheme.state.disabledContent : 1)

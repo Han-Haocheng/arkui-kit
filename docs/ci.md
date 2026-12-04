@@ -1,13 +1,13 @@
 # CI 与门禁
 
-> 一句话：CI 只跑「不装 DevEco 也能判定」的八道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
+> 一句话：CI 只跑「不装 DevEco 也能判定」的九道轻门禁；**编译、真机渲染、材质与动效观感一律不在 CI 里**。
 
 ## 1. 这套 CI 是什么
 
 - 触发：`push` 与 `pull_request`；同一分支连推时取消上一轮（`concurrency.cancel-in-progress`）。
 - 运行环境：`ubuntu-latest` + Node 20（`actions/setup-node@v4`），`permissions: contents: read`（只读，不改仓、不发评论）。
-- 形状：一个 job `light-gates (no build)`，八个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
-- 耗时：本地八道全跑约 250 ms（含 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
+- 形状：一个 job `light-gates (no build)`，九个独立 step；后面的 step 用 `if: ${{ !cancelled() }}` 而不是被前一个红短路，**一轮就能看到全部红点**。
+- 耗时：本地九道全跑约 460 ms（含 9 次 node 启动），CI 上主要成本是 checkout + setup-node，目标 < 2 分钟，job 超时上限 5 分钟。
 - 定义文件：`.github/workflows/ci.yml`；本地等价入口是 `scripts/build.sh` 的「1/4 门禁」段。
 
 | # | 门禁 | 命令 | 挡什么 | 红了怎么修 |
@@ -20,6 +20,7 @@
 | 6 | 色板生成块漂移 | `node scripts/gen-schemes.mjs --check --json` | `tokens.schemes` 与 `AppTheme.ets` 生成块不一致（改了 tokens 没重跑生成，或生成块被手改） | 跑 `node scripts/gen-schemes.mjs` 重新生成，别手改生成块 |
 | 7 | 事实页上游版本 | `node scripts/check-facts-version.mjs --json` | `docs/facts/md3-upstream-*.md` 的 `upstream:` 与 token 真源的 `upstreamVersion` 不一致（上游升级后旧事实页静默过期） | 两边一起改：事实页 front-matter + token 的 `upstreamVersion`，并同步 `tokens.hash` |
 | 8 | PR 卫生 | `node scripts/check-pr-hygiene.mjs --json` | PR body 缺 `Closes #N`/`Refs #N`；分支名不在 `^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$`；提交信息不是 conventional commit | 补 issue 关联 / 按规范重建分支名 / 改 PR 标题（squash 后它就是主干提交信息） |
+| 9 | 布局稳定性 | `node scripts/check-layout-stability.mjs --json` | 尺寸链缺宽 / 缺高的 `Stack` 里直接放 `.width('100%')` / `.height('100%')` 子节点：百分比按父尺寸解析、`Stack` 尺寸又取最大子节点，父子互决，按压多挂一层状态层就把按钮 / 菜单行 / 导航项撑大挤开邻居（#33） | 状态层 / 遮罩改 `.overlay()`（不进布局），或给 `Stack` 补确定的 `.width` / `.height` |
 
 ## 2. 能挡住什么
 
@@ -31,6 +32,7 @@
 - **生成块与真源漂移**：色板生成块被手改，或改了 tokens 忘了重跑 `scripts/gen-schemes.mjs`。
 - **事实页过期**：上游版本升了、token 的 `upstreamVersion` 改了，但 `docs/facts/` 里的官方值页没跟上。
 - **PR 卫生**：没有 issue 关联的 PR、野分支名、`update` 这类无法回溯的提交信息。
+- **布局稳定性**：不确定尺寸的 `Stack` 里放按百分比撑满的子节点。这类写法在静态上就能判定「父子尺寸互决」，是 #33（按压把按钮撑开、挤走邻居）的成因形状。
 
 ## 3. 挡不住什么（重要）
 
@@ -55,9 +57,10 @@ node .github/scripts/check-doc-paths.mjs --json
 node scripts/gen-schemes.mjs --check --json
 node scripts/check-facts-version.mjs --json
 node scripts/check-pr-hygiene.mjs --json
+node scripts/check-layout-stability.mjs --json
 ```
 
-八条都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
+九条都 exit 0 才推。加 `--json` 是为了让失败项是结构化字段（`failed[]` / `problems[]` 里带 `file` / `line`），方便贴进 issue。
 
 想看本仓现状（组件清单与数量、层序、token 档数、色角色数、风格列表、版本号）时跑 `node scripts/facts-report.mjs`（或 `--json`）——**现算，不落快照**。
 
@@ -98,7 +101,7 @@ node scripts/check-pr-hygiene.mjs --json
 - `upstream:` 必须等于默认风格 token 表的 `upstreamVersion`（当前是 `material-web@v0_192`）。
 - 它只保证「锚一致」，不保证页内每个数值正确；数值正确靠取证时贴官方原文与年份日期。
 
-## 6. 当前状态（2026-12-04 实测，八道）
+## 6. 当前状态（2026-12-04 实测，九道）
 
 - 门禁 1：PASS（token hash 与 `tokens.hash` 一致，version 0.6.0）。
 - 门禁 2：PASS（kit / demo 导入无越界）。
@@ -108,7 +111,8 @@ node scripts/check-pr-hygiene.mjs --json
 - 门禁 6：PASS（四套色板的生成块与 tokens 逐字一致）。
 - 门禁 7：PASS（事实页 `upstream: material-web@v0_192` == token `upstreamVersion`）。
 - 门禁 8：PASS（本地模式：分支名 docs/conventions-facts 合规、提交首行合规）。
-- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。
+- 门禁 9：PASS（36 个 `.ets`，0 处「无确定尺寸 Stack + 100% 子节点」；修 #33 之前的基线是 4 处：`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail`）。
+- 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。
 
 ## 7. 升级路径：接 self-hosted runner 做真构建
 
@@ -119,7 +123,7 @@ GitHub-hosted runner 上装 DevEco SDK 不现实（体积大、许可与网络�
 3. 门禁分档：`pull_request` 只跑 `light-gates` + 构建 + lint-arkts；`push` 到 main 追加完整用例与 HAR 打包。
 4. 缓存：把 `~/.hvigor` 与各模块的 `oh_modules` 做成持久目录（self-hosted runner 天然保留），避免每次重新拉依赖。
 5. 串行化：构建机会被并发抢占，给 build job 加 `concurrency` 或 runner 侧锁，避免同时跑 hvigor。
-6. 分支保护把新 job 加进必需检查；旧的八道轻门禁继续保留（便宜、快、失败定位准）。
+6. 分支保护把新 job 加进必需检查；旧的九道轻门禁继续保留（便宜、快、失败定位准）。
 
 真机构建之外还想跑视觉回归，就再往上一档：把 `apk2hap ui-check` 之类的截图比对挂到 self-hosted runner 上（需设备或模拟器 + 固定分辨率）。那一步才真正覆盖「材质 / 动效观感」，GitHub-hosted runner 永远做不到。
 

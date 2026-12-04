@@ -4,6 +4,24 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
+## [Unreleased]
+
+### Fixed
+
+- **状态层改用 `overlay`，修按下撑开布局（#33）**：`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail` 的 MD3 状态层
+  原来是 `Stack` 里用 `width('100%')` + `height('100%')` 撑满的子节点；而 `Stack` 自身没有确定尺寸（尺寸取最大子节点），
+  百分比又按「最近一个设置了确定尺寸的祖先」解析 —— 父子互相决定，按压时新增的那一层把父尺寸撑大，
+  于是按钮变胖、把邻居挤开（`Button.ets` 的 `scale` 只影响绘制，不是元凶；旧实现 `bb23a9b^` 是整节点 `.opacity()`，纯绘制、不加节点）。
+  现在状态层是恒挂的 `.overlay()`：不进布局、按宿主盒子绘制，按压只改透明度，尺寸恒定。
+  `KitMenu` / `KitNavigationRail` 的 item `Stack` 保留（它们同时承 `clip` 圆角与两套互斥布局），只在链上挂 `.overlay()`，环已断。
+
+### Added
+
+- **新门禁（第 9 道）`scripts/check-layout-stability.mjs`**：扫 `kit/src/main/ets` 下全部 `.ets`，命中「尺寸链缺宽 / 缺高的
+  `Stack` 里直接放 `.width('100%')` / `.height('100%')` 子节点」即 FAIL，输出 `文件:行号`；`--json` 出 `{ok,scanned,offenders}`。
+  已接进 `scripts/build.sh` 与 `.github/workflows/ci.yml`（九道轻门禁）。修 #33 之前基线 4 处（就是这四个组件），修完 `PASS offenders=0`。
+  口径只报「直接子节点」：`if/else`、`ForEach`、箭头函数体这类不产生节点的块不改变直接子节点关系，实测无该写法。
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
