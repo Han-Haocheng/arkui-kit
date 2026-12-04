@@ -11,19 +11,21 @@
 | 分子 | `kit/src/main/ets/molecules/` | 由 2–5 个原子组合，一个明确用途 | 组合原子解决一个小场景（列表项、空状态、搜索框） |
 | 有机体 | `kit/src/main/ets/organisms/` | 由分子/原子组合成功能区块 | 带布局与状态（顶栏、卡片、分组列表、Tab、弹层、对话框） |
 
-## 2 依赖方向（硬约束，由 `tests/arkui-kit-layers.test.ts` 守卫）
+## 2 依赖方向（硬约束，由 `scripts/check-layer-deps.mjs` 守卫）
 
 ```
-theme/  ←  atoms  ←  molecules  ←  organisms
+tokens/  ←  theme/  ←  atoms  ←  molecules  ←  organisms
 ```
 
-- `atoms`：可 import `../theme/*` 与**同层** atoms；
-- `molecules`：可 import `../theme/*`、atoms、**同层** molecules；
-- `organisms`：可 import `../theme/*`、atoms、molecules、**同层** organisms；
-- 反向（atoms→molecules/organisms、molecules→organisms）一律违规；
+- `tokens`：最底层，只放数值真源（`../tokens/*.json`），不 import 任何代码层；
+- `theme`：可 import `../tokens/*` 与**同层** theme；
+- `atoms`：可 import `../tokens/*`、`../theme/*` 与**同层** atoms；
+- `molecules`：可 import `../tokens/*`、`../theme/*`、atoms、**同层** molecules；
+- `organisms`：可 import `../tokens/*`、`../theme/*`、atoms、molecules、**同层** organisms；
+- 反向（theme→atoms、atoms→molecules/organisms、molecules→organisms）一律违规；
 - 任何一层都不许 import `demo/`、`pages/` 或仓内其他目录。
 
-守卫测试扫描 `kit/src/main/ets/{atoms,molecules,organisms}` 下全部 `.ets` 的 import，违规会在失败信息里点名 `文件:行` 与那条 import。
+守卫脚本扫描 `kit/src/main/ets/tokens`、`kit/src/main/ets/theme`、`kit/src/main/ets/atoms`、`kit/src/main/ets/molecules`、`kit/src/main/ets/organisms`、`kit/Index.ets` 与 `demo/src/main/ets` 下全部 `.ets`/`.ts` 的 import，违规会点名 `文件:行` 与那条 import；demo 引用 kit 只许 `from '@arkui-kit/md3'`。
 
 ## 3 组件表
 

@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+/**
+ * check-layer-deps.mjs —— 层级依赖门禁：分层严格单向，禁止向上依赖 / kit→demo / demo 绕桶。
+ *
+ * 层序（下标越小越底层，只允许「同层 + 向下」）：
+ *
+ *   tokens  <  theme  <  atoms  <  molecules  <  organisms        （kit 包内五层）
+ *   最上层是 demo（消费方）：只许经桶 @arkui-kit/md3 消费 kit。
+ *
+ * 规则：
+ *   1) 向上依赖一律违规：theme → atoms、atoms → molecules/organisms、molecules → organisms …；
+ *   2) kit/** 不得 import demo/**（方向只能是 demo → kit）；
+ *   3) demo 引用 kit 只许 `from '@arkui-kit/md3'`：不得相对路径摸 kit 源码，不得 `@arkui-kit/md3/atoms/...` 深路径；
+ *   4) 禁用 `export *`：桶必须显式具名导出（与 check-kit-imports.mjs 刻意重叠，双保险）。
+ *
+ * import 解析骨架（walk / IMPORT_RE / COMMENT_RE / SKIP_DIRS）复用 scripts/check-kit-imports.mjs，
+ * 两条门禁对「一行 import/export from」的口径保持一致。已知同款局限：跨多行的 import/export 语句不参与
+ * 判定（逐行扫描，与 check-kit-imports.mjs 同口径）。
+ *
+ * 用法：node scripts/check-layer-deps.mjs [--json]；退出码 0=PASS / 1=FAIL。
+ * --json 输出 { ok, scanned, cases, violations: [{ file, line, specifier, from, to, reason }] }。
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const KIT_ETS = join(ROOT, 'kit/src/main/ets');
+const KIT_BARREL = join(ROOT, 'kit/Index.ets');
+const DEMO_ETS = join(ROOT, 'demo/src/main/ets');
+
+// 层序表：下标越小越底层。kit 包内五层 + 顶层 demo。
+const KIT_LAYERS = ['tokens', 'theme', 'atoms', 'molecules', 'organisms'];
+const DEMO_INDEX = KIT_LAYERS.length;
+const BARREL = '@arkui-kit/md3';
+
+const EXPORT_STAR_RE = /(?:^|\s)export\s*\*/;
+const EXT = new Set(['.ets', '.ts']);
+const SKIP_DIRS = new Set(['build', 'oh_modules', 'node_modules', '.git', '.hvigor']);
+const IMPORT_RE = /(?:^|[^\w$])(?:import|export)\s+(?:[^'";]*?\sfrom\s+)?['"]([^'"]+)['"]/g;
+const COMMENT_RE = /^\s*(?:\/\/|\*|\/\*)/;
+
+function walk(dir, out) {
+  for (const name of readdirSync(dir)) {
+    if (SKIP_DIRS.has(name)) continue;
+    const p = join(dir, name);
+    const st = statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else if (EXT.has(name.slice(name.lastIndexOf('.')))) out.push(p);
+  }
+  return out;
+}
+
+/** 按绝对路径判定所属层；越出 kit/demo 的返回 null（那类问题归 check-kit-imports.mjs）。 */
+function siteOf(abs) {
+  if (abs === KIT_ETS) return null;
+  if (abs.startsWith(KIT_ETS + sep)) {
+    const top = abs.slice(KIT_ETS.length + 1).split(sep)[0];
+    const idx = KIT_LAYERS.indexOf(top);
+    if (idx >= 0) return { kind: 'kit', layer: top, index: idx };
+    // 未分层目录按最高 kit 层处理：可向下依赖全部 kit 层。
+    return { kind: 'kit', layer: 'kit-root', index: KIT_LAYERS.length - 1 };
+  }
+  if (abs === DEMO_ETS || abs.startsWith(DEMO_ETS + sep)) {
+    return { kind: 'demo', layer: 'demo', index: DEMO_INDEX };
+  }
+  return null;
+}
+
+/** 被扫描文件自身的层：kit 根桶单独一档，可向下依赖所有 kit 层。 */
+function scanSiteOf(abs) {
+  if (abs === KIT_BARREL) return { kind: 'kit', layer: 'kit-barrel', index: KIT_LAYERS.length - 1 };
+  return siteOf(abs);
+}
+
+const violations = [];
+const sources = [
+  ...walk(KIT_ETS, []),
+  ...(existsSync(KIT_BARREL) ? [KIT_BARREL] : []),
+  ...walk(DEMO_ETS, [])
+];
+let scanned = 0;
+let cases = 0;
+
+for (const file of sources) {
+  const src = scanSiteOf(file);
+  if (!src) continue;
+  scanned += 1;
+  const relFile = relative(ROOT, file).split(sep).join('/');
+  const lines = readFileSync(file, 'utf8').split('\n');
+  lines.forEach((line, idx) => {
+    if (COMMENT_RE.test(line)) return;
+    if (EXPORT_STAR_RE.test(line)) {
+      violations.push({
+        file: relFile,
+        line: idx + 1,
+        specifier: 'export *',
+        from: src.layer,
+        to: '*',
+        reason: '禁用 export *，桶必须显式具名导出'
+      });
+    }
+    IMPORT_RE.lastIndex = 0;
+    let m;
+    while ((m = IMPORT_RE.exec(line)) !== null) {
+      const specifier = m[1];
+      cases += 1;
+      const push = (to, reason) => violations.push({ file: relFile, line: idx + 1, specifier, from: src.layer, to, reason });
+      if (specifier.startsWith('.')) {
+        const tgt = siteOf(resolve(dirname(file), specifier));
+        if (!tgt) continue; // 越出 kit/demo：归 check-kit-imports.mjs，不重复报
+        if (src.kind === 'kit' && tgt.kind === 'demo') {
+          push('demo', 'kit 包内不得 import demo（依赖方向只允许 demo → kit）');
+        } else if (src.kind === 'kit' && tgt.kind === 'kit' && tgt.index > src.index) {
+          push(tgt.layer, '向上依赖（只允许同层或向下：tokens < theme < atoms < molecules < organisms）');
+        } else if (src.kind === 'demo' && tgt.kind === 'kit') {
+          push(tgt.layer, "demo 只许 from '@arkui-kit/md3'，不得相对路径引 kit 源码");
+        }
+      } else if (specifier.startsWith('@arkui-kit/') && specifier !== BARREL) {
+        push(specifier, "只允许包名入口 '@arkui-kit/md3'，禁止深路径");
+      }
+    }
+  });
+}
+
+const ok = violations.length === 0;
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify({ ok, scanned, cases, violations }, null, 2));
+} else if (ok) {
+  console.log('PASS check-layer-deps scanned=' + scanned + ' cases=' + cases + ' violations=0');
+} else {
+  console.error('FAIL check-layer-deps violations=' + violations.length);
+  for (const v of violations) {
+    console.error('  ' + v.file + ':' + v.line + " '" + v.specifier + "' (" + v.from + ' → ' + v.to + ') — ' + v.reason);
+  }
+}
+process.exit(ok ? 0 : 1);

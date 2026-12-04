@@ -13,6 +13,8 @@ NODE_HOME="${NODE_HOME:-/usr/bin}"
 echo '== 1/4 门禁 =='
 node "$REPO_ROOT/scripts/check-kit-tokens.mjs"
 node "$REPO_ROOT/scripts/check-kit-imports.mjs"
+# 层级依赖门禁：tokens < theme < atoms < molecules < organisms，禁向上依赖 / kit→demo / demo 绕桶 / export *。
+node "$REPO_ROOT/scripts/check-layer-deps.mjs"
 # 色板生成块漂移门禁：tokens.schemes ↔ AppTheme 生成块必须一致（不联网，只比对文本）。
 node "$REPO_ROOT/scripts/gen-schemes.mjs" --check
 
