@@ -47,4 +47,4 @@
 
 ## 4. 与门禁的关系
 
-`scripts/check-release.mjs` 是第 14 道门禁（本地入口：`bash scripts/build.sh` 的「1/4 门禁」段；CI：`.github/workflows/ci.yml` 的 `gate 14/14`）。它的另外三条判据（版本串对齐 / semver 单调不降 / docs/api 版本标注）与这份清单无关但同属发布治理，口径见 `docs/ci.md`。
+`scripts/check-release.mjs` 是第 14 道门禁（本地入口：`bash scripts/build.sh` 的「1/4 门禁」段；CI：`.github/workflows/ci.yml` 的 `gate 14/15`）。它的另外三条判据（版本串对齐 / semver 单调不降 / docs/api 版本标注）与这份清单无关但同属发布治理，口径见 `docs/ci.md`。

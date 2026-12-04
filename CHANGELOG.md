@@ -10,6 +10,13 @@
 
 ### Added
 
+- **变体映射表 + 一致性门禁（#65，Closes #65）**：新增 `docs/variants.md`（32 行，一组件一行；四列：组件 / MD3 对应 / harmony-next 差异 / 限制或只能人测项）+ `scripts/check-variant-map.mjs`，把「md3 与 harmony-next 该选哪个、差在哪」这份成文答案钉在源码枚举上：
+  - **文档内容**：表上方写取舍原则（两条硬约束 + 五条场景表：何时选 md3、何时选 harmony-next、什么时候两套都不该用），以及五项已知不可表达项（模糊材质 / 弹性曲线 / 字体族 / 物理 1px / 状态层 disabled 近似）逐项指向 `docs/facts/` 的事实页；差异列只写「由 token 表与系统决定」的差异（组件里没有风格分支，不可能有「组件改写法」的差异），限制列登记只能人测项（材质观感、手势几何、读屏顺序、系统字号放大）。
+  - **门禁判据**：组件枚举取自 `kit/src/main/ets/{atoms,molecules,organisms}` 的 `export struct`（当前 32 个：atoms 11 + molecules 10 + organisms 11）；行数 == 枚举数、集合相等（缺的 / 多的 / 疑似改名逐条点名并给出源码文件）、表头四列齐全、三列非空（只写 `-` / `—` / `/` 或空白算空）。
+  - **接线**：接进 `scripts/build.sh` 与 `.github/workflows/ci.yml`（**14 道 → 15 道**，`gate N/15` 全部重排）；第 15 道追加在末尾，前 14 道标号与判据不动；`docs/ci.md` 门禁清单补第 15 行并加「挡什么 / 红了怎么修」，另在 §5 补口径与能力边界、§6 补当前状态。
+  - **计数与步骤名同步**：`README.md` 与 `CONTRIBUTING.md` 的「十四道门禁」改「十五道」，`DEPRECATIONS.md` 里 CI 步骤名 `gate 14/14` 改 `gate 14/15`（第 14 道仍是发布治理门禁，只是分母变了）。
+  - **变异自测真跑三条**：① 删掉 `KitBadge` 那一行 → rc=1「映射表缺 1 行：KitBadge」并点名 `kit/src/main/ets/atoms/Badge.ets`；② 把行内改成 `KitBadeg` → rc=1「缺 1 行 KitBadge / 多 1 行 KitBadeg / 疑似改名」；③ 清空 `KitButton` 行的第三列 → rc=1「第 61 行（KitButton）的「限制或只能人测项」列为空」。三项还原后（逐项核对 sha256）rc=0、`missing=0 extra=0`、`git diff` 干净。
+  - 不改组件、不改 API、不写可编译示例（另开）；也不改 token 数值，故 `tokens.hash` 与版本号不动。
 - **第 14 道门禁：发布治理一致性（#64，Closes #64）**：新增 `scripts/check-release.mjs` + `DEPRECATIONS.md`，纯 node、不联网、不读 git tag，把「版本号散落四处 + 废弃项只写在注释里」变成 red/green：
   - **四条判据**：① 版本串对齐——`kit/BuildProfile.ets` 的 `HAR_VERSION` == `kit/oh-package.json5` 的 `version` == `CHANGELOG.md` 顶部版本锚；同一口径再覆盖 `demo/oh-package-lock.json5` 里 md3 的 `version` 与 `docs/api` 的版本标注（当前生成器不写版本 → `unversioned` 通过，不硬塞）；② semver **单调不降**——当前版本必须 >= CHANGELOG 里每一个 `## [x.y.z]` 发布标题与每一次 bump 声明（`版本 'a' → 'b'` 必须 `b > a`），不依赖最近一次 tag；③ `docs/api` 顶部若标版本必须一致；④ 源码 `@deprecated` 条数 == `DEPRECATIONS.md` 登记条数，且逐条对应符号 / 文件 / 计划移除 / 状态 / issue。
   - **CHANGELOG 顶部版本锚**：顶部是 `## [Unreleased]` 时，段内必须有 `> 当前版本：0.13.0` 这一行（门禁只认这种锚点行）；发版时改成实际版本并把标题换成 `## [x.y.z] - YYYY-MM-DD`。本笔顺手补上这根锚——此前 0.8.0～0.13.0 只靠正文里的「版本 `0.12.0` → `0.13.0`」口述，没有可机械比对的锚点。

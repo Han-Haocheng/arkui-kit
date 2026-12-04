@@ -37,6 +37,9 @@ node "$REPO_ROOT/scripts/check-a11y-touch.mjs"
 # 发布治理门禁（第 14 道）：HAR_VERSION / kit oh-package.version / CHANGELOG 顶部版本锚（+ demo lock、docs/api 标注）必须相等；
 # semver 单调不降；源码 @deprecated 条数 == DEPRECATIONS.md 登记行数。过期废弃项（10 个 Md3* 别名）默认只 warn，--strict 转 FAIL。
 node "$REPO_ROOT/scripts/check-release.mjs"
+# 变体映射表门禁（第 15 道）：docs/variants.md 的组件行必须与 atoms/molecules/organisms 的 export struct 枚举完全一致
+# （多一行 / 少一行 / 改名都红），且「MD3 对应 / harmony-next 差异 / 限制或只能人测项」三列非空。
+node "$REPO_ROOT/scripts/check-variant-map.mjs"
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。
 mkdir -p "$REPO_ROOT/node_modules/@ohos"
