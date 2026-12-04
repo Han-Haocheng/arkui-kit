@@ -23,12 +23,23 @@ case "$BUILD_MODE" in
     ;;
 esac
 
-echo '== 1/5 门禁（1–15 道：纯 node、离线，先于构建）=='
+# 段号（1/5 … 5/5）是「构建阶段」，不是门禁编号：本段跑**第 1–15 道静态门禁**（共 15 道，
+# 顺序与 .github/workflows/ci.yml 的 light-gates 逐项一致），第 16 道要构建产物、在 3/5 段跑。
+# 本段最后一行是集合一致性校验（#104）：本地静态集合必须 == CI 集合，见 docs/ci.md §1.1。
+echo '== 1/5 静态门禁（第 1–15 道，共 15 道：纯 node、离线，先于构建）=='
+# token 数值源门禁（第 1 道）：tokens.hash / 版本 / CHANGELOG 三处必须同步。
 node "$REPO_ROOT/scripts/check-kit-tokens.mjs"
+# 导入边界门禁（第 2 道）：kit 内不得越出模块根，消费方不得相对路径摸源码或走深路径。
 node "$REPO_ROOT/scripts/check-kit-imports.mjs"
-# 层级依赖门禁：tokens < theme < atoms < molecules < organisms，禁向上依赖 / kit→demo / demo 绕桶 / export *。
+# 层级依赖门禁（第 3 道）：tokens < theme < atoms < molecules < organisms，禁向上依赖 / kit→demo / demo 绕桶 / export *。
 node "$REPO_ROOT/scripts/check-layer-deps.mjs"
-# 色板生成块漂移门禁：tokens.schemes ↔ AppTheme 生成块必须一致（不联网，只比对文本）。
+# JSON / JSON5 可解析门禁（第 4 道）：仓内所有 *.json / *.json5 必须能解析（json5 为近似校验：
+# 去注释 + 去尾逗号）。此前本地漏跑（#104），于是「build 绿 ≠ CI 绿」。
+node "$REPO_ROOT/.github/scripts/check-json-validity.mjs"
+node "$REPO_ROOT/.github/scripts/check-doc-paths.mjs"
+# 文档路径门禁（第 5 道）：README / ATOMIC / docs 下全部 .md 里反引号包裹的仓内相对路径必须真实存在。
+# #102 就是在本地漏了这一道、推到 CI 才红，白红一轮——补齐它是 #104 的重点。
+# 色板生成块漂移门禁（第 6 道）：tokens.schemes ↔ AppTheme 生成块必须一致（不联网，只比对文本）。
 node "$REPO_ROOT/scripts/gen-schemes.mjs" --check
 # 事实页上游版本门禁：docs/facts/md3-upstream-*.md 的 upstream: 必须等于 token 的 upstreamVersion。
 node "$REPO_ROOT/scripts/check-facts-version.mjs"
@@ -56,6 +67,9 @@ node "$REPO_ROOT/scripts/check-release.mjs"
 # 同笔的 spec 段（#88）把 docs/arkui-kit-spec.md §4 的 props / 事件两行与 docs/api（源码投影）对账，
 # 未落地的组件或字段必须在 §0.1 登记 planned + issue。
 node "$REPO_ROOT/scripts/check-variant-map.mjs"
+# 集合一致性校验（#104；不编号、不算一道门禁）：解析本脚本与 .github/workflows/ci.yml 调用的门禁脚本清单，
+# 两边集合必须相等——谁加门禁只加一边就红并点名缺哪道。第 16 道与本校验自身走白名单豁免（见 docs/ci.md §1.1）。
+node "$REPO_ROOT/scripts/check-gate-parity.mjs"
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开。
 mkdir -p "$REPO_ROOT/node_modules/@ohos"
