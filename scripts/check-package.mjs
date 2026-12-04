@@ -28,7 +28,7 @@
  * 版本号对不对（第 14 道）、能不能发 ohpm（不真发布，TBD-7 仍未决策）、包体大小与混淆效果。
  *
  * 用法：node scripts/check-package.mjs [--json] [--har <path>]
- * 输出：PASS check-package har=out/har/md3.har mode=bytecode entries=44 files=default fail=0 warn=1
+ * 输出：PASS check-package har=out/har/md3.har mode=bytecode entries=45 files=default fail=0 warn=1
  * 退出码：0 = PASS / 1 = FAIL。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';

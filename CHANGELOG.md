@@ -22,6 +22,12 @@
 
 ### Changed
 
+- **docs/ci.md §6 读数与门禁实际输出逐字对账（#100，Closes #100）**：§6「当前状态」是「已收口」的证据来源，但读数是手抄的，且已有可见矛盾（§6 记 `entries=45` 而 `scripts/check-package.mjs` 的用法示例写 `entries=44`）。本笔把 15 道静态门禁逐条真跑一遍，§6 每行改成「逐字引用的 `PASS …` 输出 + 背景说明」，第 16 道注明取证日期与命令。
+  - **对账出 6 处偏差，全部按实测改**：① 门禁 1 的 `version 0.6.0` → `version=0.16.0`（并补 `keys=275` 的两风格键集读数）；② 门禁 8 原写「分支名 `ci/breaking-bang-gate` 合规」——在 `main` 上这三条根本走不到，主干读数就是 `mode=local branch=main checks=3`（三条全 skipped），原段落降级为「特性分支上三条才真判」的历史说明；③ 门禁 9 的 `36 个 .ets` → `37 个文件`（实测扫描集合）；④ 门禁 13 的 `known=17 … keyboard=17/17` 是 #89 那轮的读数，当前是 `known=0 … keyboard=0/0`，旧读数明确标成「收敛历史」；⑤ `entries` 的 45 / 44 分歧——实测 debug 产物是 **45**，文档对、脚本注释旧；⑥ 15 道里原本只有 **13 道**被 `scripts/build.sh` 的「1/5 门禁」段执行（缺第 4 道 JSON 校验与第 5 道文档路径），所以「build 绿」不等于 15 道全绿——这一条写进 §6 的「对账发现与处置」。
+  - **只改 1 处脚本注释**：`scripts/check-package.mjs` 用法示例的 `entries=44` → `entries=45`（release 形态的 43 是另一回事，§6 已有注明）。
+  - **自证可复核**：本笔另写了一个一次性核对脚本（不入库）把 §6 里 19 处 `PASS …` 引用与对应门禁的真实输出逐行比对，`checked=19 mismatches=0`（门禁 8 的 `branch=main` 形态在合并回 `main` 后复跑确认）——这就是「§6 每行读数与输出逐字一致」的机械复核形态。
+  - **范围**：只动 `docs/ci.md` §6、`scripts/check-package.mjs` 一行注释、`CHANGELOG.md`；判据一字未改、组件未动、不 bump 版本（仍 0.16.0）。16 道门禁 + `bash scripts/build.sh` 全绿。
+
 - **第 15 道门禁补守 spec §1 的分层计数（#99，Closes #99）**：`#88` 只把 §4 的 props / 事件钉在源码上，§1 的「**32 个基础组件**（§4.1–§4.19 的 25 个 + §4.20 的 7 个）」这一行**零门禁**——加一个组件、或把组件挪到 §4.20，§1 的计数就静默失真。本笔把它变成可判的，**仍是 16 道**（扩展第 15 道，不新增第 17 道）。
   - **三项对账**：① §1 的「N 个基础组件」== 源码 `atoms/molecules/organisms` 的 `export struct` 总数；② §1 的「§4.1–§4.19 的 a 个 + §4.20 的 b 个」== §4 按节号归桶的实际分层（不再只对算术和，拆分的两半分别对账）；③ §1 的**三层计数**（`atoms 11 / molecules 10 / organisms 11`，写了才判）== 源码三层目录计数。
   - **不一致点名行号**：问题串以 `docs/arkui-kit-spec.md:72` 这种「文件:行」开头；`--json` 新增 `specCounts`（`{ ok, total, split, layers, source, section, lines, problems }`），纯文本模式多一行 `PASS spec-counts: §1 32 个 = 25 + 7（atoms 11 + molecules 10 + organisms 11）`。
