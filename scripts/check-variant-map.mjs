@@ -20,6 +20,8 @@
  *      已实现必须逐字一致（改错名字 / 多一个 / 少一个都红），未落地的组件或字段必须在 §0.1 登记 planned 并指向 issue；
  *      失败点名「组件、字段、哪一侧（spec / 源码）」。
  *   6) §0.1 登记表 ↔ §4 双向覆盖：§4 有契约行的组件必须登记、登记的组件必须在 §4 有行、planned 必须带 issue。
+ *   7) spec §1 分层计数（#99）：docs/arkui-kit-spec.md §1 的「N 个基础组件」「§4.1–§4.19 的 a 个 + §4.20 的 b 个」
+ *      与三层计数（atoms / molecules / organisms）必须等于源码枚举与 §4 的实际分层；不一致点名 SPEC_DOC:行号。
  *
  * 用法：node scripts/check-variant-map.mjs [--json]；退出码 0=PASS / 1=FAIL。
  */
@@ -107,6 +109,121 @@ const SPEC_SECTION_RE = /^###\s+(4\.\d+)\s+(.+)$/;
 const SPEC_ALL_CELL = /^(全部.*|整组件|—|-|–|无)$/;
 const ISSUE_RE = /#\d+/;
 const TICK = String.fromCharCode(96);
+
+/* ---------- spec §1 分层计数（#99）：§1 的组件数声明 ⇔ 源码枚举 / §4 分层 ---------- */
+
+const SPEC_SECTION1_RE = /^##\s+1\s+\S/;
+const SPEC_TOTAL_RE = /(\d+)\s*个基础组件/;
+const SPEC_SPLIT_RE = /的\s*(\d+)\s*个\s*\+\s*§?[\d.]+\s*的\s*(\d+)\s*个/;
+const SPEC_LAYERS_RE = /atoms\s*(\d+)\s*[\/／]\s*molecules\s*(\d+)\s*[\/／]\s*organisms\s*(\d+)/i;
+const SPEC_TOP_SECTION = '4.20';
+
+/**
+ * 解析 §1「分层与依赖方向」里的组件计数：总数 / §4.1–§4.19 与 §4.20 的拆分 / 三层计数（写了才判）。
+ * 只扫 §1 一节（到下一个二级标题为止），围栏代码块里的行不参与（§1 目前没有围栏，留作防御）。
+ */
+function parseSpecCounts(text) {
+  const lines = text.split(/\r?\n/);
+  let start = -1;
+  let end = lines.length;
+  for (let i = 0; i < lines.length; i += 1) {
+    if (start < 0) {
+      if (SPEC_SECTION1_RE.test(lines[i])) start = i;
+      continue;
+    }
+    if (/^##\s/.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  const found = { total: null, totalLine: null, split: null, splitLine: null, layers: null, layersLine: null };
+  if (start < 0) return { section: null, found: found };
+  for (let i = start; i < end; i += 1) {
+    const line = lines[i];
+    const total = SPEC_TOTAL_RE.exec(line);
+    if (total !== null && found.total === null) {
+      found.total = Number(total[1]);
+      found.totalLine = i + 1;
+    }
+    const split = SPEC_SPLIT_RE.exec(line);
+    if (split !== null && found.split === null) {
+      found.split = [Number(split[1]), Number(split[2])];
+      found.splitLine = i + 1;
+    }
+    const layers = SPEC_LAYERS_RE.exec(line);
+    if (layers !== null && found.layers === null) {
+      found.layers = { atoms: Number(layers[1]), molecules: Number(layers[2]), organisms: Number(layers[3]) };
+      found.layersLine = i + 1;
+    }
+  }
+  return { section: { start: start + 1, end: end }, found: found };
+}
+
+/**
+ * §1 分层计数 ⇔ 源码枚举（#99）：① 总数 == export struct 数；② 「§4.1–§4.19 的 a 个 + §4.20 的 b 个」== §4 实际分层；
+ * ③ 三层计数（atoms / molecules / organisms，写了才判）== 源码目录计数。不一致一律点名 docs/arkui-kit-spec.md 的行号。
+ */
+function checkSpecCounts(text, source, specComponents) {
+  const problems = [];
+  const at = (line) => SPEC_DOC + ':' + line;
+  const parsed = parseSpecCounts(text);
+  const sourceLayers = { atoms: 0, molecules: 0, organisms: 0 };
+  for (const tally of source.tallies) if (tally.layer in sourceLayers) sourceLayers[tally.layer] = tally.components;
+  const sourceTotal = source.components.length;
+  const result = {
+    ok: false,
+    total: null,
+    split: null,
+    layers: null,
+    source: { total: sourceTotal, atoms: sourceLayers.atoms, molecules: sourceLayers.molecules, organisms: sourceLayers.organisms },
+    section: null,
+    lines: { total: null, split: null, layers: null },
+    problems: problems
+  };
+  if (parsed.section === null) {
+    problems.push(SPEC_DOC + ' 找不到 §1「分层与依赖方向」——§1 的组件计数是这道门禁的判定对象（#99）');
+    return result;
+  }
+  const found = parsed.found;
+  result.section = parsed.section;
+  result.total = found.total;
+  result.split = found.split;
+  result.layers = found.layers;
+  result.lines = { total: found.totalLine, split: found.splitLine, layers: found.layersLine };
+
+  if (found.total === null) {
+    problems.push(at(parsed.section.start) + '：§1 没有「N 个基础组件」的总数声明（#99）');
+  } else if (found.total !== sourceTotal) {
+    problems.push(at(found.totalLine) + '：§1 声明 ' + found.total + ' 个基础组件，源码枚举 ' + sourceTotal
+      + ' 个（atoms ' + sourceLayers.atoms + ' + molecules ' + sourceLayers.molecules + ' + organisms ' + sourceLayers.organisms + '）');
+  }
+
+  if (found.split === null) {
+    problems.push(at(parsed.section.start) + '：§1 没有「§4.1–§4.19 的 a 个 + §4.20 的 b 个」的拆分声明（#99）');
+  } else {
+    let top = 0;
+    for (const entry of specComponents.values()) if (entry.no === SPEC_TOP_SECTION) top += 1;
+    const rest = specComponents.size - top;
+    if (found.split[0] !== rest || found.split[1] !== top) {
+      problems.push(at(found.splitLine) + '：§1 写 §4.1–§4.19 的 ' + found.split[0] + ' 个 + §4.20 的 ' + found.split[1]
+        + ' 个，§4 实际是 ' + rest + ' + ' + top + '（源码共 ' + sourceTotal + ' 个）');
+    } else if (found.split[0] + found.split[1] !== sourceTotal) {
+      problems.push(at(found.splitLine) + '：§1 的拆分 ' + found.split[0] + ' + ' + found.split[1] + ' = '
+        + (found.split[0] + found.split[1]) + '，与源码枚举 ' + sourceTotal + ' 个不一致');
+    }
+  }
+
+  if (found.layers !== null) {
+    for (const layer of LAYERS) {
+      if (found.layers[layer] !== sourceLayers[layer]) {
+        problems.push(at(found.layersLine) + '：§1 写 ' + layer + ' ' + found.layers[layer] + ' 个，源码枚举 ' + sourceLayers[layer] + ' 个');
+      }
+    }
+  }
+
+  result.ok = problems.length === 0;
+  return result;
+}
 
 /** 把一行拆成单元格（按未转义竖线；首尾竖线产生的空串丢掉）。 */
 function rowCells(line) {
@@ -228,13 +345,15 @@ function addSpecComponent(map, problems, kit, no, fields, lineNo) {
   map.set(kit, { kit: kit, no: no, fields: new Set(fields), lines: [lineNo] });
 }
 
-function checkSpecContract() {
+function checkSpecContract(source) {
   const problems = [];
   if (!existsSync(join(ROOT, SPEC_DOC))) {
-    return { ok: false, components: 0, fields: 0, planned: 0, problems: [SPEC_DOC + ' 不存在（spec 契约是这道门禁的判定对象）'] };
+    return { ok: false, components: 0, fields: 0, planned: 0, problems: [SPEC_DOC + ' 不存在（spec 契约是这道门禁的判定对象）'], counts: null };
   }
-  const parsed = parseSpecContract(readFileSync(join(ROOT, SPEC_DOC), 'utf8'));
+  const specText = readFileSync(join(ROOT, SPEC_DOC), 'utf8');
+  const parsed = parseSpecContract(specText);
   for (const problem of parsed.problems) problems.push(problem);
+  const counts = checkSpecCounts(specText, source, parsed.components);
   const api = readApiContracts();
   const plannedComponents = new Set();
   const plannedFields = new Map();
@@ -291,7 +410,7 @@ function checkSpecContract() {
   for (const kit of api.keys()) {
     if (!parsed.components.has(kit)) problems.push('§4 缺组件：' + kit + '（源码 ' + api.get(kit).page + ' 有实现，spec 无契约行）');
   }
-  return { ok: problems.length === 0, components: parsed.components.size, fields: fieldTotal, planned: plannedCount, problems: problems };
+  return { ok: problems.length === 0 && counts.ok, components: parsed.components.size, fields: fieldTotal, planned: plannedCount, problems: problems, counts: counts };
 }
 
 function main() {
@@ -367,7 +486,7 @@ function main() {
     problems.push('行数 ' + docRows.length + ' != 源码组件数 ' + srcNames.length);
   }
 
-  const spec = checkSpecContract();
+  const spec = checkSpecContract(source);
   const ok = problems.length === 0 && spec.ok;
   const report = {
     ok: ok,
@@ -378,7 +497,8 @@ function main() {
     missing: missing,
     extra: extra,
     problems: problems,
-    spec: { ok: spec.ok, components: spec.components, fields: spec.fields, planned: spec.planned, problems: spec.problems }
+    spec: { ok: spec.ok, components: spec.components, fields: spec.fields, planned: spec.planned, problems: spec.problems },
+    specCounts: spec.counts
   };
   if (wantJson) {
     console.log(JSON.stringify(report, null, 2));
@@ -395,9 +515,22 @@ function main() {
     if (spec.ok) {
       console.log('PASS  spec: components=' + spec.components + ' fields=' + spec.fields + ' planned=' + spec.planned + ' fail=0');
     } else {
-      console.log('FAIL  spec: components=' + spec.components + ' fields=' + spec.fields + ' planned=' + spec.planned + ' fail=' + spec.problems.length);
+      const countProblems = spec.counts === null ? [] : spec.counts.problems;
+      console.log('FAIL  spec: components=' + spec.components + ' fields=' + spec.fields + ' planned=' + spec.planned + ' fail=' + (spec.problems.length + countProblems.length));
       for (const problem of spec.problems) console.log('  - ' + problem);
-      console.log('修法：§4 的 props / 事件两行必须与源码逐字一致；未落地的组件/字段先在 §0.1 登记 planned 并指向 issue。改完重跑 node scripts/check-variant-map.mjs');
+      for (const problem of countProblems) console.log('  - ' + problem);
+      console.log('修法：§4 的 props / 事件两行必须与源码逐字一致；未落地的组件/字段先在 §0.1 登记 planned 并指向 issue；§1 的「N 个基础组件」与「§4.1–§4.19 / §4.20」拆分必须等于源码枚举与 §4 实际分层。改完重跑 node scripts/check-variant-map.mjs');
+    }
+    if (spec.counts === null) {
+      console.log('FAIL  spec-counts: §1 分层计数未解析（' + SPEC_DOC + ' 不存在）');
+    } else if (spec.counts.ok) {
+      const layerText = spec.counts.layers === null
+        ? ''
+        : '（atoms ' + spec.counts.layers.atoms + ' + molecules ' + spec.counts.layers.molecules + ' + organisms ' + spec.counts.layers.organisms + '）';
+      const splitText = spec.counts.split === null ? '?' : spec.counts.split[0] + ' + ' + spec.counts.split[1];
+      console.log('PASS  spec-counts: §1 ' + spec.counts.total + ' 个 = ' + splitText + layerText);
+    } else {
+      console.log('FAIL  spec-counts: problems=' + spec.counts.problems.length + '（明细见上面的 FAIL spec 段，逐条带 docs/arkui-kit-spec.md:行号）');
     }
   }
   process.exit(ok ? 0 : 1);
