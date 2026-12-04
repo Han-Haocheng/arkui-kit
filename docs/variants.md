@@ -90,10 +90,9 @@
 | `KitTabs` | M3 `Primary tabs` / `Secondary tabs` | 底部 TabBar 在 `barOverlap` 为真、`vertical` 为假、`BarPosition.End` 三个条件同时满足时才出 `Thin` 材质；页签容器色取 `background_secondary` | 三条件任一不满足材质静默不生效，观感只能人测 |
 | `KitTopBar` | M3 `Top app bar` | 阴影 level2 归 0 并改画 1vp 线（是否 elevated 决定线宽）；容器色 `background_primary` | 滚动联动（何时进入 elevated）与状态栏沉浸处理，只能人测 |
 
-## 4 状态绑定口径：为什么 32 个组件一律 @Prop + 回调，不用 @Link / @ObjectLink
+## 4 为什么不做双向绑定（ADR 0008）
 
-一句话：**不是没想到，是官方规则与本库契约互斥**。这条槽位由第 12 道门禁显式报缺（`links=0 (no-sample)`），
-不再静默通过；`docs/api/README.md` 顶部同步写出样本数。
+一句话：**不是没想到，是官方规则与本库契约互斥**，并且这条已由 `docs/decisions/0008-unidirectional-binding-only.md` 钉成**设计决定**——`docs/api/README.md` 顶部与门禁 12 的输出都是 `links=0 (by-design, ADR 0008)`：0 是决定，不是欠账。
 
 - **官方限制**（[@Link 限制条件](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-link)）：
   ① `@Link` 装饰的变量**禁止本地初始化**（写默认值即编译期报错）；② 必须由父组件的状态变量初始化
@@ -116,22 +115,19 @@ KitSegmentedControl({
 })
 ```
 
-- **什么时候才该引入 `@Link` / `@ObjectLink`**：只有当某组件**必须**由父级持状态、子组件就地写回，而回调
-  回写在调用点退化成重复样板时（典型：表单字段、数值步进）。那不是给既有组件加 prop，而是**新开一个双向绑定
-  组件**并同步改 `docs/arkui-kit-spec.md` §4 的契约口径；届时第 12 道门禁自动从 `links=0 (no-sample)` 变
-  `links=N`，并接上三条断言：
-  - props 表「默认值」列必须写「无默认值」（否则 `link-default` 红）；
-  - 装饰器列必须写 `@Link` / `@ObjectLink`（否则 `link-decorator` 红）；
-  - 最小调用示例必须带父级 `@State` + `$x`（生成器自动写，见 `scripts/gen-api-docs.mjs` 的 `linkInitial`）。
-- **空槽位的门禁口径**：默认 `links=0` 只 WARN（不拿「历史没有样本」卡主干），
-  `--require-links` / `API_DOCS_REQUIRE_LINKS=1` 才转 FAIL；`docs/api` 与本节一起把这条槽位写明，不假装覆盖。
+- **revisit 触发条件（三条具体条件，不是「以后再说」）**：
+  ① 出现**表单密集消费方**，且「父 `@State` + `@Prop` + 意图回调」的回写样板在调用点成片重复（同一页面 >= 3 个字段各写一遍回写，或成组数值步进 / 表单矩阵）；
+  ② 官方口径变更——`@Link` 允许默认值、或允许非父级初始化（互斥前提消失）；
+  ③ 上游 M3 新组件族自带双向语义。
+  任一条成立时**另开一条 ADR**重新裁决（`docs/decisions/README.md` 的「只增不改」），新 ADR 自己给出 marker 值与形状断言（默认值列「无默认值」→ `link-default`、装饰器列 `@Link` → `link-decorator`、最小示例带父级 `@State` + `$x` 由 `scripts/gen-api-docs.mjs` 的 `linkInitial` 自动写），并同笔改 `docs/arkui-kit-spec.md` §4.0 的契约口径与本节。
+- **门禁 12 的不变量口径**：ADR 0008 首行 `binding: unidirectional` 是**唯一声明源**；源码 `@Link|@ObjectLink` 计数必须同为 0；二者不一致即 `binding-contradicts-adr` FAIL，marker 行缺失同样红。`--require-links` / `API_DOCS_REQUIRE_LINKS=1` 在 by-design 下**直接 FAIL 并提示「先改 ADR」**——要求样本等于要求改裁决，工具不替裁决下判断。
 
 ## 5 复核命令
 
 ```bash
 node scripts/check-variant-map.mjs --json     # 期望 ok=true：32 行 == 源码 32 个 export struct，三列非空
-node scripts/gen-api-docs.mjs --check         # 期望 drifted=0 problems=0、links=0 (no-sample) 并打 WARN（第 12 道）
-node scripts/gen-api-docs.mjs --check --require-links   # 有样本要求时这条才该绿；links=0 直接 FAIL
+node scripts/gen-api-docs.mjs --check         # 期望 drifted=0 problems=0 links=0 (by-design) binding=unidirectional，并打 2 条 WARN（第 12 道）
+node scripts/gen-api-docs.mjs --check --require-links   # 在 by-design 下这条**应当红**：先改 ADR 0008 再加样本
 node scripts/check-component-purity.mjs       # 期望 0 处风格判断（第 10 道：组件里不许有风格分支）
 node scripts/facts-report.mjs --json          # 组件数 / 层序 / 风格 / 材质承载位现算
 ```
