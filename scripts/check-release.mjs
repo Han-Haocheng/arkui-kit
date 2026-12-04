@@ -28,7 +28,7 @@
  * （TBD-7 仍待决策）、HAR/HAP 产物里的版本戳与内容是否一致、CHANGELOG 文案写得好不好。
  *
  * 用法：node scripts/check-release.mjs [--json] [--strict]
- * 输出：version=0.15.0 sources=4 fail=0 warn=2 deprecated=0 registered=0 overdue=0
+ * 输出：version=0.15.0 sources=4 fail=0 warn=0 deprecated=0 registered=0 overdue=0
  * 退出码：0 = PASS / 1 = FAIL。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
