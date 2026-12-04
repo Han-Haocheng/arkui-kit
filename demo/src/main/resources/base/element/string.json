@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "arkui-kit harness entry" },
+    { "name": "EntryAbility_desc", "value": "arkui-kit harness" },
+    { "name": "EntryAbility_label", "value": "ArkUI Kit" }
+  ]
+}
