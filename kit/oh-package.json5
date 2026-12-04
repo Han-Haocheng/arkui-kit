@@ -2,7 +2,18 @@
   "name": "@arkui-kit/md3",
   "version": "0.15.0",
   "description": "arkui-kit Material 3 组件库（HAR）：tokens / theme / atoms / molecules / organisms",
+  // 入口：oh-package.json5 模块级字段表把 main 列为**必选**（「指定加载的入口文件」），省略时默认 Index.ets。
+  // 官方依据：developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-oh-package-json5（模块级字段说明）；
+  // ide-hvigor-build-har（「在 oh-package.json5 中 main 字段定义导出文件入口」）。
+  // #80 取证：5.0.3.800 起默认构建**字节码 HAR**，hvigor 把 Index.ets 编进 ets/modules.abc 并剥离源码，
+  // 包内清单由 hvigor 生成为 "types": "Index.d.ets"、不带 main——「包里没有 Index.ets」是官方形态，
+  // 不是断链，所以 main 必须保留（不是凭现象删字段）。
   "main": "Index.ets",
+  // 不声明 types：官方 types 为可选，且它指向的 Index.d.ets 只在构建期生成（源码树里不存在）；
+  // 包内 types 由 hvigor 写入，由 scripts/check-package.mjs 判据 4 对账（#73 实测 types=Index.d.ets）。
+  // 不声明 files：oh-package.json5 官方字段表没有 files（只有 oh-exports，ohpm 6.1.1.816 起）。
+  // HAR 打包裁剪的正规入口是 kit/build-profile.json5 的 buildOption.packingOptions.asset.include/exclude
+  // 或模块根 .ohpmignore / .gitignore；发布用 release 构建见 docs/ci.md §5。
   "author": "arkui-kit",
   "license": "",
   "dependencies": {}

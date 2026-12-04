@@ -50,7 +50,7 @@ node scripts/check-a11y-touch.mjs --json
 node scripts/check-release.mjs --json
 ```
 
-十四条全 exit 0，再跑 `bash scripts/build.sh`（**构建只能本地跑**，CI 没有 DevEco SDK）。涉及材质 / 动效 / 色板观感的改动，PR 里附真机或模拟器的浅色 + 深色截图。
+上面十五条（第 1–15 道）全 exit 0，再跑 `bash scripts/build.sh`——它会连带跑第 16 道 `check-package`（判据输入是 HAR 产物，**CI 里 SKIP**；构建只能本地跑，CI 没有 DevEco SDK）。涉及材质 / 动效 / 色板观感的改动，PR 里附真机或模拟器的浅色 + 深色截图。
 
 ## 4. 改 token 真源要动的三件套
 
@@ -62,7 +62,23 @@ node scripts/check-release.mjs --json
 
 少任何一件，门禁 1 会红。新增风格还需登记 `kit/src/main/ets/tokens/styles.index.json`。
 
-## 5. 目录速查
+## 5. 包声明与发布用 release 构建
+
+`kit/oh-package.json5` 的三条口径（#80 取证后定下来的，**别凭现象改字段**）：
+
+1. `main` **必须保留**：官方 oh-package.json5 模块级字段表把它列为**必选**（「指定加载的入口文件」，省略时默认 `Index.ets`），它指**源码入口**；`types` 才是可选。
+2. `types` **不在源清单声明**：它指向的 `Index.d.ets` 只在构建期生成。包内清单由 hvigor 写成 `"types": "Index.d.ets"`（字节码 HAR 里只有 `.d.ets` + `ets/modules.abc` + token + `src/main/module.json`），由门禁 16 的判据 4 对账。
+3. **不声明 `files`**：ohpm 官方字段表里没有这个字段（只有 `oh-exports`，ohpm 6.1.1.816 起）；HAR 打包裁剪走 `kit/build-profile.json5` 的 `buildOption.packingOptions.asset.include/exclude` 或模块根 `.ohpmignore` / `.gitignore`。
+
+发布用 release 构建（演练默认是 debug——官方缺省对 HAR 也是 debug）：
+
+```bash
+BUILD_MODE=release bash scripts/build.sh   # 等价 -p buildMode=release，只作用于 kit HAR
+```
+
+产物 `module.json` 为 `debug=false buildMode=release`，门禁 16 的 debug warn 归零；`demo` HAP 是本地演示宿主、不发布，仍按 debug 构建。
+
+## 6. 目录速查
 
 - `kit/`：HAR 包（`tokens` / `theme` / `atoms` / `molecules` / `organisms` 五层，层序单向，门禁 3 守）。
 - `demo/`：唯一消费方，只经 `@arkui-kit/md3` 桶导入。

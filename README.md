@@ -545,6 +545,8 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
 ```
 
+**发布 / 真机回归要用 release 的 HAR**：参数是 `-p buildMode=release`（省略时官方缺省对 HAR 就是 debug），仓内走 `BUILD_MODE=release bash scripts/build.sh`（只作用于 kit HAR；demo HAP 仍 debug）。包声明口径——`main` 必选但指源码入口、`types` 由 hvigor 写进包内清单、官方字段表没有 `files`、裁剪走 `buildOption.packingOptions.asset`——见 `docs/ci.md` §5 与 `kit/oh-package.json5` 的注释。
+
 结果：`BUILD SUCCESSFUL`、`ArkTS:ERROR` 0 条、`ArkTS:WARN` 1 条（来自骨架自带 `EntryAbility.ets`，与模板无关）。修复前基线为 `COMPILE RESULT:FAIL {ERROR:13 WARN:9}`；编译器只在失败时打印 `COMPILE RESULT` 汇总行，成功时以 `BUILD SUCCESSFUL` + 0 条 `ArkTS:ERROR` 为准。
 
 | 风险 | 位置 | 说明与规避 |
