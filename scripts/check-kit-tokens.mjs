@@ -42,6 +42,17 @@ function sha256(p) {
  */
 const UNION_PATHS = new Set(['motion.easing']);
 
+/**
+ * 鸿蒙包 token 副本 ↔ 仓根真源（波 3a / #149）：
+ *   theme/harmony/harmony.tokens.json                                    鸿蒙主题数值真源（唯一一份）
+ *   harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json   鸿蒙包内的副本
+ * 副本只允许改包身份（顶层 name / style 两个键），其余必须逐键相等——两份手维护的表一旦分叉，
+ * 两个包的同名 token 会在设备上出不同颜色，而 md3 侧的 hash / 键集断言看不见另一份。
+ */
+const HARMONY_SOURCE_REL = 'theme/harmony/harmony.tokens.json';
+const HARMONY_COPY_REL = 'harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json';
+const HARMONY_IDENTITY_KEYS = new Set(['name', 'style']);
+
 /** 收集 token 表的结构键路径（叶子与嵌套对象都算，空对象记一条）；用于跨风格键集比对（#47）。 */
 function keyPaths(value, prefix, out) {
   if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
@@ -62,6 +73,67 @@ function keyPaths(value, prefix, out) {
   }
   out.push(prefix);
   return out;
+}
+
+/**
+ * 把 token 表压成「键路径 → 值的 JSON 文本」，用于副本 ↔ 真源的逐键比对。
+ * 顶层 name / style 是包身份（副本必须与真源不同），不参与比对；数组/标量按 JSON 文本比。
+ */
+function tokenLeaves(value, prefix, out) {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    const keys = Object.keys(value);
+    if (keys.length === 0) {
+      out.set(prefix, '{}');
+      return out;
+    }
+    for (const key of keys) {
+      if (prefix === '' && HARMONY_IDENTITY_KEYS.has(key)) continue;
+      tokenLeaves(value[key], prefix === '' ? key : prefix + '.' + key, out);
+    }
+    return out;
+  }
+  out.set(prefix, JSON.stringify(value));
+  return out;
+}
+
+/** 读一份 token 表并压成叶子映射；解析失败时返回 { error }。 */
+function readLeaves(rel) {
+  const abs = join(ROOT, rel);
+  if (!existsSync(abs)) return { error: '缺失 ' + rel };
+  try {
+    return { leaves: tokenLeaves(JSON.parse(readFileSync(abs, 'utf8')), '', new Map()) };
+  } catch (error) {
+    return { error: rel + ' 不是合法 JSON（' + String(error && error.message ? error.message : error) + '）' };
+  }
+}
+
+/** 8) 鸿蒙包 token 副本 ↔ 真源不漂移：除 name / style 外逐键相等。 */
+function compareHarmonyCopy() {
+  const meta = { source: HARMONY_SOURCE_REL, copy: HARMONY_COPY_REL, keys: 0, drift: 0, identity: ['name', 'style'], problems: [] };
+  const side = readLeaves(HARMONY_SOURCE_REL);
+  const other = readLeaves(HARMONY_COPY_REL);
+  if (side.error) {
+    meta.problems.push('鸿蒙真源不可读：' + side.error);
+    return meta;
+  }
+  if (other.error) {
+    meta.problems.push('鸿蒙包 token 副本不可读：' + other.error + '（从真源拷贝，只把顶层 name/style 改成本包 id）');
+    return meta;
+  }
+  meta.keys = side.leaves.size;
+  for (const [key, want] of side.leaves) {
+    if (!other.leaves.has(key)) {
+      meta.problems.push('鸿蒙副本缺键 ' + key + '（真源=' + want + '）');
+      continue;
+    }
+    const got = other.leaves.get(key);
+    if (got !== want) meta.problems.push('鸿蒙副本与真源不一致：' + key + ' 副本=' + got + ' 真源=' + want);
+  }
+  for (const key of other.leaves.keys()) {
+    if (!side.leaves.has(key)) meta.problems.push('鸿蒙副本多键 ' + key + '（真源没有）');
+  }
+  meta.drift = meta.problems.length;
+  return meta;
 }
 
 /** tokens.hash：一行一条 `<sha256>  <相对路径>`；允许 # 注释行与空行。 */
@@ -234,6 +306,11 @@ try {
     }
   }
 
+  // 8) 鸿蒙包 token 副本 ↔ 真源不漂移（波 3a / #149）：theme/harmony 是唯一真源，
+  //    harmony/kit-harmony 里那份只许改顶层 name/style；逐键比数值与嵌套键路径，分叉即点名。
+  const harmonyCopy = compareHarmonyCopy();
+  for (const problem of harmonyCopy.problems) problems.push(problem);
+
   result = {
     ok: problems.length === 0,
     generated,
@@ -242,6 +319,7 @@ try {
     styles,
     version,
     keySet,
+    harmonyCopy,
     stateOverlay: overlay,
     perStyle,
     problems
@@ -261,6 +339,8 @@ if (process.argv.includes('--json')) {
     + ' version=' + result.version + ' ' + result.perStyle.map((s) => s.style + '=' + s.actual.slice(0, 12)).join(' '));
   console.log('PASS key-set 一致：基准=' + result.keySet.reference + ' keys=' + result.keySet.keys
     + ' ' + result.keySet.perStyle.map((s) => s.style + '=' + s.keys + (s.missing + s.extra === 0 ? '✓' : '✗')).join(' '));
+  console.log('PASS harmony-copy 一致：' + result.harmonyCopy.copy + ' == ' + result.harmonyCopy.source
+    + '（除 name/style 外逐键相等，keys=' + result.harmonyCopy.keys + ' drift=' + result.harmonyCopy.drift + '）');
   for (const line of result.generated) console.log(line);
 } else if (result.error) {
   console.error('FAIL check-kit-tokens: ' + result.error);

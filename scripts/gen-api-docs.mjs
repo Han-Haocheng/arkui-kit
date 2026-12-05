@@ -22,9 +22,16 @@
  *     二者不一致即 binding-contradicts-adr FAIL，marker 行缺失同样 FAIL（binding-adr-missing）。
  *     --require-links 在 by-design 下直接 FAIL 并提示「先改 ADR」——要求样本等于要求改裁决，工具不替裁决下判断。
  *
+ * 多包（波 3a / #149）：本仓有两个包，各有一份「源码 → 文档」投影——
+ *   kit      @arkui-kit/md3      kit/src/main/ets/**                → docs/api/
+ *   harmony  @arkui-kit/harmony  harmony/kit-harmony/src/main/ets/** → docs/api-harmony/
+ * 同一份解析与渲染逻辑跑两遍（不复刻判据），--check 缺省**两包同时**校验，任一包漂移即 FAIL。
+ *
  * 用法：
- *   node scripts/gen-api-docs.mjs            # 生成/覆盖 docs/api/*.md
- *   node scripts/gen-api-docs.mjs --check    # 只比对，不写盘；有漂移/计数不符 → exit 1
+ *   node scripts/gen-api-docs.mjs                    # 生成/覆盖两包的文档目录
+ *   node scripts/gen-api-docs.mjs --pkg harmony      # 只处理一个包（kit|harmony）
+ *   node scripts/gen-api-docs.mjs --check             # 只比对两包，不写盘；有漂移/计数不符 → exit 1
+ *   node scripts/gen-api-docs.mjs --check --pkg kit   # 只比对 md3
  *   node scripts/gen-api-docs.mjs --check --json
  *   node scripts/gen-api-docs.mjs --check --require-links   # 没有 @Link/@ObjectLink 真实样本即 FAIL
  * 退出码：0=PASS / 1=FAIL。
@@ -34,8 +41,32 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const KIT_ETS = join(ROOT, "kit/src/main/ets");
-const DOCS_DIR = join(ROOT, "docs/api");
+/**
+ * 包清单（波 3a / #149）：每包一套「源码根 / 桶导出 / 文档目录」。
+ * 顺序即输出顺序；第一个是 md3——它的文档页保持历史形态（页首不加包名行），历史 diff 归零。
+ */
+const PACKAGES = [
+  {
+    id: "kit",
+    name: "@arkui-kit/md3",
+    etsRel: "kit/src/main/ets",
+    barrelRel: "kit/Index.ets",
+    docsRel: "docs/api",
+    headerBadge: false
+  },
+  {
+    id: "harmony",
+    name: "@arkui-kit/harmony",
+    etsRel: "harmony/kit-harmony/src/main/ets",
+    barrelRel: "harmony/kit-harmony/Index.ets",
+    docsRel: "docs/api-harmony",
+    headerBadge: true
+  }
+];
+/** 当前正在处理的包（runPackage 逐个设置；各渲染函数据此取源码根 / 桶导出 / 文档目录）。 */
+let ACTIVE = PACKAGES[0];
+/** 生成/校验命令：md3 保持历史形态，其余包带 --pkg（--check 缺省即两包一起校验）。 */
+const regenCommand = (pkg) => "node scripts/gen-api-docs.mjs" + (pkg.id === PACKAGES[0].id ? "" : " --pkg " + pkg.id);
 const LAYERS = ["atoms", "molecules", "organisms"];
 const LAYER_LABEL = { atoms: "atoms（原子）", molecules: "molecules（分子）", organisms: "organisms（有机体）" };
 const PUBLIC_DECORATORS = new Set(["Prop", "Link", "ObjectLink", "Param", "Require", "PropRef"]);
@@ -402,7 +433,7 @@ function parseStruct(orig, masked, structStart) {
 
 /** 读桶导出：组件名 → { internal, from }。 */
 function readBarrel() {
-  const file = join(ROOT, "kit/Index.ets");
+  const file = join(ROOT, ACTIVE.barrelRel);
   const map = new Map();
   if (!existsSync(file)) return map;
   const text = readFileSync(file, "utf8");
@@ -420,7 +451,7 @@ function findComponents() {
   const barrel = readBarrel();
   const found = [];
   for (const layer of LAYERS) {
-    const dir = join(KIT_ETS, layer);
+    const dir = join(ROOT, ACTIVE.etsRel, layer);
     if (!existsSync(dir)) continue;
     for (const name of readdirSync(dir).sort()) {
       if (!name.endsWith(".ets")) continue;
@@ -552,8 +583,11 @@ function renderPage(c) {
   L.push("");
   const kind = c.barrel === null ? "未桶导出" : c.barrel.internal ? "internal（非 §4 契约组件，仅演示与库内复用）" : "契约组件";
   L.push("- 层：" + BT + c.layer + BT + " · " + kind);
-  L.push("- 源码：" + BT + c.fileRel + BT + " · 桶导出：" + BT + "kit/Index.ets" + BT);
-  L.push("- 重新生成：" + BT + "node scripts/gen-api-docs.mjs" + BT + " · 校验：" + BT + "node scripts/gen-api-docs.mjs --check" + BT);
+  if (ACTIVE.headerBadge) {
+    L.push("- 包：" + BT + ACTIVE.name + BT + "（与 " + BT + PACKAGES[0].name + BT + " 互斥，props 同名同义；缺项与理由见 " + BT + "contract/index.contract.json" + BT + "）");
+  }
+  L.push("- 源码：" + BT + c.fileRel + BT + " · 桶导出：" + BT + ACTIVE.barrelRel + BT);
+  L.push("- 重新生成：" + BT + regenCommand(ACTIVE) + BT + " · 校验：" + BT + "node scripts/gen-api-docs.mjs --check" + BT);
   L.push("");
   if (!c.parsed.ok) {
     L.push("> **TODO（本页未生成完整接口表）**：解析器无法可靠读取这个组件的成员，为避免输出错表，这里显式跳过。");
@@ -650,13 +684,22 @@ function renderReadme(components) {
   const L = [];
   L.push("<!-- 本文件由 scripts/gen-api-docs.mjs 生成，请勿手改。 -->");
   L.push("");
-  L.push("# 公开 API 文档");
+  L.push("# 公开 API 文档" + (ACTIVE.headerBadge ? "（" + ACTIVE.name + "）" : ""));
   L.push("");
   L.push(
-    "本目录由 " + BT + "node scripts/gen-api-docs.mjs" + BT + " 从组件源码生成，**共 " +
+    "本目录由 " + BT + regenCommand(ACTIVE) + BT + " 从组件源码生成，**共 " +
       components.length +
       " 个组件**（atoms / molecules / organisms 三层）。每页三张表：props / slot（" + BT + "@BuilderParam" + BT + "）/ 事件，末附一段最小调用示例。"
   );
+  if (ACTIVE.headerBadge) {
+    L.push("");
+    L.push(
+      "本目录是 " + BT + ACTIVE.name + BT + " 的源码投影（源码根 " + BT + ACTIVE.etsRel + BT + "，桶导出 " + BT +
+        ACTIVE.barrelRel + BT + "）；" + BT + PACKAGES[0].name + BT + " 的对应文档在 " + BT + PACKAGES[0].docsRel +
+        BT + "。两包组件 props 同名同义，本包**不提供**的条目与理由见 " + BT + "contract/index.contract.json" + BT +
+        " 的 " + BT + "packages.harmony.notProvided" + BT + "。"
+    );
+  }
   const links = components.reduce(
     (n, c) => n + (c.parsed && c.parsed.ok ? c.parsed.props.filter((p) => p.link).length : 0),
     0
@@ -795,8 +838,17 @@ function assertTables(rel, component, md, parsed) {
 
 /* ---------- 主流程 ---------- */
 
-let report;
-try {
+/**
+ * 跑一个包：把该包源码投影成文档目录，或在 --check 下逐字节比对。
+ * 返回 report（字段与单包版一致：components / files / props / slots / events / internal / links /
+ * binding / drifted / problems / skipped / warnings），由外层聚合成一次门禁判定。
+ */
+function runPackage(pkg, checkMode) {
+  ACTIVE = pkg;
+  const checkOnly = checkMode;
+  const docsRel = pkg.docsRel;
+  let report;
+  try {
   const components = findComponents();
   components.sort((a, b) => LAYERS.indexOf(a.layer) - LAYERS.indexOf(b.layer) || a.structName.localeCompare(b.structName));
   const pages = new Map();
@@ -829,19 +881,19 @@ try {
       }
     }
     const md = renderPage(c);
-    const rel = "docs/api/" + docFile(c);
+    const rel = docsRel + "/" + docFile(c);
     pages.set(rel, md);
     if (!c.parsed.ok) continue;
 
     problems.push(...assertTables(rel, c.structName, md, c.parsed));
   }
 
-  pages.set("docs/api/README.md", renderReadme(components));
+  pages.set(docsRel + "/README.md", renderReadme(components));
 
   const drifted = [];
   if (checkOnly) {
     for (const c of components) {
-      const rel = "docs/api/" + docFile(c);
+      const rel = docsRel + "/" + docFile(c);
       const abs = join(ROOT, rel);
       if (!existsSync(abs)) {
         drifted.push({ file: rel, reason: "文件缺失（未生成）" });
@@ -851,23 +903,23 @@ try {
       if (onDisk !== pages.get(rel)) drifted.push({ file: rel, reason: "内容与源码不一致（源码改了没重跑，或文档被手改）" });
       if (c.parsed.ok) problems.push(...assertTables(rel, c.structName, onDisk, c.parsed));
     }
-    const readmeAbs = join(ROOT, "docs/api/README.md");
-    if (!existsSync(readmeAbs)) drifted.push({ file: "docs/api/README.md", reason: "文件缺失（未生成）" });
-    else if (readFileSync(readmeAbs, "utf8") !== pages.get("docs/api/README.md")) {
-      drifted.push({ file: "docs/api/README.md", reason: "内容与源码不一致（组件清单变了没重跑）" });
+    const readmeAbs = join(ROOT, docsRel + "/README.md");
+    if (!existsSync(readmeAbs)) drifted.push({ file: docsRel + "/README.md", reason: "文件缺失（未生成）" });
+    else if (readFileSync(readmeAbs, "utf8") !== pages.get(docsRel + "/README.md")) {
+      drifted.push({ file: docsRel + "/README.md", reason: "内容与源码不一致（组件清单变了没重跑）" });
     }
   }
-  if (checkOnly && existsSync(DOCS_DIR)) {
+  if (checkOnly && existsSync(join(ROOT, docsRel))) {
     const known = new Set([...pages.keys()].map((p) => p.split("/").pop()));
-    for (const name of readdirSync(DOCS_DIR).sort()) {
-      const st = statSync(join(DOCS_DIR, name));
+    for (const name of readdirSync(join(ROOT, docsRel)).sort()) {
+      const st = statSync(join(ROOT, docsRel, name));
       if (!st.isFile() || !name.endsWith(".md") || known.has(name)) continue;
-      drifted.push({ file: "docs/api/" + name, reason: "多余文件（对应组件已不存在，应删除）" });
+      drifted.push({ file: docsRel + "/" + name, reason: "多余文件（对应组件已不存在，应删除）" });
     }
   }
 
   if (!checkOnly) {
-    mkdirSync(DOCS_DIR, { recursive: true });
+    mkdirSync(join(ROOT, docsRel), { recursive: true });
     for (const [rel, content] of pages) writeFileSync(join(ROOT, rel), content, "utf8");
   }
 
@@ -936,60 +988,97 @@ try {
     problems,
     skipped
   };
+  } catch (err) {
+    report = { ok: false, mode: checkOnly ? "check" : "write", error: err && err.stack ? err.stack : String(err) };
+  }
+  return report;
+}
+
+/* ---------- 包选择与聚合输出（波 3a / #149） ---------- */
+
+/** `--pkg kit|harmony`（也认 `--pkg=kit`）；缺省 = 两包都跑 —— --check 因此同时校验两包无漂移。 */
+function selectedPackages() {
+  const known = PACKAGES.map((p) => p.id).join("|");
+  const flag = process.argv.find((a) => a === "--pkg" || a.startsWith("--pkg="));
+  if (flag === undefined) return PACKAGES.slice();
+  const wanted = flag.startsWith("--pkg=") ? flag.slice("--pkg=".length) : process.argv[process.argv.indexOf(flag) + 1];
+  if (typeof wanted !== "string" || wanted === "") throw new Error("--pkg 需要一个包 id（" + known + "）");
+  const hit = PACKAGES.find((p) => p.id === wanted);
+  if (hit === undefined) throw new Error("--pkg " + wanted + " 不是已知包（" + known + "）");
+  return [hit];
+}
+
+let runs;
+try {
+  runs = selectedPackages().map((pkg) => ({ pkg, report: runPackage(pkg, checkOnly) }));
 } catch (err) {
-  report = { ok: false, mode: checkOnly ? "check" : "write", error: err && err.stack ? err.stack : String(err) };
+  runs = [{ pkg: null, report: { ok: false, mode: checkOnly ? "check" : "write", error: String(err && err.message ? err.message : err) } }];
 }
 
-const bindingText = typeof report.binding === "string" ? " binding=" + report.binding : " binding=(missing)";
-const linksText =
-  typeof report.links !== "number"
-    ? ""
-    : report.links === 0
-      ? (report.binding === EXPECTED_BINDING ? " links=0 (by-design, ADR 0008)" : " links=0") + bindingText
-      : " links=" + report.links + bindingText;
+const reports = runs.map((r) => r.report);
+const errors = reports.filter((r) => r.error).map((r) => r.error);
+const allDrifted = runs.flatMap(({ pkg, report: r }) => (r.drifted || []).map((d) => Object.assign({ pkg: pkg ? pkg.id : "?" }, d)));
+const allProblems = runs.flatMap(({ pkg, report: r }) => (r.problems || []).map((p) => Object.assign({ pkg: pkg ? pkg.id : "?" }, p)));
+const allSkipped = runs.flatMap(({ pkg, report: r }) => (r.skipped || []).map((s) => Object.assign({ pkg: pkg ? pkg.id : "?" }, s)));
+const warnings = [...new Set(reports.flatMap((r) => r.warnings || []))];
+const ok = errors.length === 0 && allDrifted.length === 0 && allProblems.length === 0;
 
+/** 链接口径文本：links=0 在 ADR 0008 下是 by-design（与单包版输出一致）。 */
+function linksTextOf(report) {
+  if (typeof report.links !== "number") return "";
+  const bindingText = typeof report.binding === "string" ? " binding=" + report.binding : " binding=(missing)";
+  const zero = report.binding === EXPECTED_BINDING ? " links=0 (by-design, ADR 0008)" : " links=0";
+  return (report.links === 0 ? zero : " links=" + report.links) + bindingText;
+}
+
+function summaryLine(pkg, report) {
+  return (
+    "api-docs pkg=" + (pkg ? pkg.id : "?") +
+    " docs=" + (pkg ? pkg.docsRel : "?") +
+    " components=" + report.components +
+    " props=" + report.props +
+    " slots=" + report.slots +
+    " events=" + report.events +
+    " internal=" + report.internal +
+    linksTextOf(report) +
+    " files=" + report.files +
+    " drifted=" + (report.drifted || []).length +
+    " problems=" + (report.problems || []).length +
+    " skipped=" + (report.skipped || []).length
+  );
+}
+
+const aggregate = {
+  ok,
+  mode: checkOnly ? "check" : "write",
+  packages: runs.map(({ pkg, report }) =>
+    Object.assign({ pkg: pkg ? pkg.id : null, name: pkg ? pkg.name : null, docs: pkg ? pkg.docsRel : null }, report)
+  ),
+  drifted: allDrifted,
+  problems: allProblems,
+  skipped: allSkipped,
+  errors,
+  warnings
+};
 if (json) {
-  console.log(JSON.stringify(report, null, 2));
-} else if (report.error) {
-  console.log("FAIL api-docs " + report.error);
-} else if (report.ok) {
-  const verb = report.mode === "write" ? "WROTE" : "PASS";
-  console.log(
-    verb +
-      " api-docs components=" +
-      report.components +
-      " props=" +
-      report.props +
-      " slots=" +
-      report.slots +
-      " events=" +
-      report.events +
-      " internal=" +
-      report.internal +
-      linksText +
-      " files=" +
-      report.files +
-      " drifted=0 problems=0 skipped=" +
-      report.skipped.length
-  );
-  for (const s of report.skipped) console.log("  SKIP " + s.component + " (" + s.file + ")：" + s.reasons.join("；"));
+  console.log(JSON.stringify(aggregate, null, 2));
+} else if (errors.length > 0) {
+  for (const e of errors) console.log("FAIL api-docs " + e);
+} else if (ok) {
+  const verb = checkOnly ? "PASS" : "WROTE";
+  for (const { pkg, report } of runs) console.log(verb + " " + summaryLine(pkg, report));
+  for (const s of allSkipped) {
+    console.log("  SKIP " + (s.pkg ? s.pkg + "/" : "") + s.component + " (" + s.file + ")：" + (s.reasons || []).join("；"));
+  }
 } else {
-  console.log(
-    "FAIL api-docs drifted=" +
-      report.drifted.length +
-      " problems=" +
-      report.problems.length +
-      " components=" +
-      report.components +
-      linksText +
-      " skipped=" +
-      report.skipped.length
-  );
-  for (const d of report.drifted) console.log("  DRIFT " + d.file + "：" + d.reason);
-  for (const p of report.problems) console.log("  COUNT " + p.file + " [" + p.kind + "] " + p.detail);
-  for (const s of report.skipped) console.log("  SKIP " + s.component + " (" + s.file + ")：" + s.reasons.join("；"));
+  console.log("FAIL api-docs drifted=" + allDrifted.length + " problems=" + allProblems.length + " packages=" + runs.length);
+  for (const d of allDrifted) console.log("  DRIFT " + d.file + "：" + d.reason);
+  for (const p of allProblems) console.log("  COUNT " + p.file + " [" + p.kind + "] " + p.detail);
+  for (const s of allSkipped) {
+    console.log("  SKIP " + (s.pkg ? s.pkg + "/" : "") + s.component + " (" + s.file + ")：" + (s.reasons || []).join("；"));
+  }
 }
 
-for (const w of report.warnings || []) console.log("WARN api-docs " + w);
+for (const w of warnings) console.log("WARN api-docs " + w);
 
-process.exit(report.ok ? 0 : 1);
+process.exit(ok ? 0 : 1);

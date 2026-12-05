@@ -11,6 +11,13 @@
 
 ### Added
 
+- **门禁工具链：tokens 防漂移 + 两包 API 文档 + contract 差集登记（#149，Closes #149）**：只改门禁脚本 / 文档生成器 / contract / docs，**不动 kit/、demo/ 与组件实现**；门禁总数仍 16（扩维、不新增脚本），版本不动。
+  - 第 1 道 `scripts/check-kit-tokens.mjs` 扩一条断言：鸿蒙包 token 副本 `harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json` 与真源 `theme/harmony/harmony.tokens.json` 除顶层 `name` / `style` 外**逐键相等**（283 键），分叉即点名键路径。变异自测真跑：副本 `state.scrimSheet` `0.32` → `0.33` → rc=1 并点名 `鸿蒙副本与真源不一致：state.scrimSheet 副本=0.33 真源=0.32`；还原 → rc=0、`drift=0`、`git diff` 干净。
+  - 第 12 道 `scripts/gen-api-docs.mjs` 参数化（`--pkg kit|harmony`，缺省两包都跑）：同一份解析与渲染跑两遍，新增 `docs/api-harmony/`（鸿蒙包 29 个组件 / 30 个文件），`--check` 缺省同时校验两包无漂移；`docs/api/` 逐字节不变（无历史 diff）。
+  - `contract/index.contract.json` 增 `packages.harmony.notProvided`：按两包 `Index.ets` 的**实际**导出集求差（73 − 51 = 25），24 个真不提供（理由只取「官方无对应件」「必须自绘（违禁自绘约束）」两类）+ 1 个改名（`Md3ThemeMode` → `KitThemeMode`），另记 `harmonyOnly` 2 条与 `counts` 对账。
+  - `docs/ci.md` 同步三处判据（第 1 道 tokens 漂移、第 12 道双包、contract 新字段）与第 1 / 12 道的实测读数。
+  - **未人测**：本轮只跑门禁与构建，**没有任何设备操作**。
+
 - **鸿蒙包波 2c-b：6 个导航类组件换 HDS 官方载体进包（#147，Closes #147）**：纯新增 `harmony/kit-harmony/src/main/ets/{molecules/ListItem,organisms/TopBar,organisms/NavigationRail,organisms/NavigationBar,organisms/Drawer,organisms/SideSheet,organisms/NavItem}.ets` 与桶导出、contract 登记，**不动 kit/ 与 demo/**、无 token 数值变更、不 bump 版本。
   - 载体：KitListItem → 官方 `HdsListItem` + `HdsListItemCardOptions`（textItem / suffixItem / enable / onClick / accessibilityOptions）；KitTopBar → 官方 `HdsNavigation` 的标题栏位（titleBar.content.title / backIcon / divider、hideBackButton）；KitNavigationRail → 官方 `HdsSideBar`(Start) + `HdsSideMenu` 菜单项；KitNavigationBar → 官方 `HdsTabs` 底部页签栏（**近似**，HDS 无独立底栏，HdsActionBar 是操作条不可替代）；KitDrawer → 官方 `HdsSideBar`(Start, 360vp)；KitSideSheet → 官方 `HdsSideBar`(End, 240–400vp 夹紧)。props 与 md3 **同名同义**，新增数据类型 `KitNavItem`（同 md3）。
   - import 验证：`import { HdsListItem, SuffixText, SuffixArrow, HdsNavigation, DividerShowType, HdsSideBar, HdsSideMenu, HdsSideMenuMainItem, HdsTabs } from '@kit.UIDesignKit'` 在 runtimeOS=HarmonyOS 下编译通过。
