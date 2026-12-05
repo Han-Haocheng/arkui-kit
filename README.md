@@ -499,8 +499,8 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 | 组件 | normal | pressed | disabled | 第四态 |
 |---|---|---|---|---|
-| KitButton | 默认 | 按压缩放 0.98 + 透明度 | `isEnabled:false`（0.5） | `loading:true`（转圈、不响应） |
-| KitCard | 默认 | 按压 0.99 缩放 | `isEnabled:false` | `selected:true`（secondaryContainer 底） |
+| KitButton | 默认 | 按压叠状态层（`state.pressed`，无缩放） | `isEnabled:false`（0.5） | `loading:true`（转圈、不响应） |
+| KitCard | 默认 | 按压叠状态层（`state.pressed`，无缩放） | `isEnabled:false` | `selected:true`（secondaryContainer 底） |
 | KitListItem | 默认 | 底色 surfaceVariant | `isEnabled:false` | `selected:true`（与 pressed 同底但常驻） |
 | KitTopBar | 默认 | 返回健按下 | `backEnabled:false`（返回变淡） | `elevated:true`（level2 阴影） |
 | KitEmptyState | 默认 | —（无交互） | `isEnabled:false` | `compact:true` / `actionLabel` 非空 |

@@ -413,7 +413,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | props | `label: string = ''`；`variant: KitButtonVariant = KitButtonVariant.Filled`；`isEnabled: boolean = true`；`loading: boolean = false`；`fullWidth: boolean = false` |
 | 变体 | 五档：`filled` / `tonal` / `outlined` / `text` / `elevated`（0.9.0 新增，#38）。`elevated` 官方口径 = 容器 `surfaceContainerLow`、文字 `primary`、无描边。枚举 `KitButtonVariant.Elevated = 4` 追加在末尾，既有四档数值不动 |
 | 事件 | `onTap: () => void` |
-| 状态 | normal / pressed（状态层 `state.pressed`，120ms）/ disabled（内容 0.38、容器 0.12，不派发事件）/ loading（保留原宽度，内置 16vp 转圈，不派发点击） |
+| 状态 | normal / pressed（状态层 `state.pressed`，120ms）/ disabled（内容 0.38、容器 0.12，不派发事件）/ loading（保留原宽度，内置 16vp 转圈，不派发点击）；按压只叠状态层、无缩放（#106） |
 | 尺寸档 | sm=`size.control.sm` / md=`size.control.md` / lg=`size.control.lg`；横向内边距 `space.md`/`space.lg`/`space.xl`；圆角 `shape.full` |
 | 阴影 | 官方五变体按**交互态**取档（取证见 `docs/facts/md3-button-elevation-and-outline.md` §1）：`filled` / `tonal` rest 0、hover 1、pressed 0；`outlined` / `text` 全程零阴影；`elevated` rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0。本版只给 `elevated` 挂 `.shadow()`（全文件单处调用），非 elevated 与 disabled 走 `elevation.level0` 零阴影档；阴影色取 `md-sys-color-shadow` 按官方 `opacity: .3` 预乘的值（`AppTheme.elevation.levelN.color`），无裸色值 / 裸数字。**注意本仓 `level1` 与 `level2` 同值**（radius 2 / offsetY 1 / `#4D000000`），hover 的 2↔1 切换肉眼不可见；触屏无 hover 时 `elevated` 与 `filled` 只差一层 1 档弱阴影。`.shadow()` 不参与 ArkUI 测量，`check-layout-stability` 仍 PASS |
 | 可访问性 | 触控区 ≥48（sm 档外扩）；`accessibilityText` 缺省取 `text`；disabled 仍要可被读屏说明原因（`accessibilityDescription`） |
