@@ -113,12 +113,22 @@
           "KitDivider",
           "KitIcon",
           "KitButton",
-          "KitSwitch"
+          "KitSwitch",
+          "KitCheckbox",
+          "KitRadio",
+          "KitSlider",
+          "KitSpinner",
+          "KitBadge",
+          "KitChip",
+          "KitFormField"
         ],
         "dataTypes": [
           "KitTextScale",
           "KitTextTone",
-          "KitButtonVariant"
+          "KitButtonVariant",
+          "KitSpinnerSize",
+          "KitBadgeTone",
+          "KitChipVariant"
         ],
         "theme": [
           "AppTheme",
@@ -134,7 +144,7 @@
           "HARMONY_COLOR"
         ]
       },
-      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)），均为「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
+      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
     }
   },
   "divergences": [
@@ -157,6 +167,11 @@
       "id": "harmony-theme-state-and-elevation",
       "owner": "#139",
       "detail": "波 1 按需给 AppTheme 补了 state 入口（仅 disabledContent 一项，tokens state.disabledContent=0.38），用于禁用态降透明度；elevation 未搬入——鸿蒙 tokens 的 elevation 六级 radius/offsetY/opacity 全为 0，层级用 1vp outlineVariant 分割线表达，故 KitButton 的 elevated 变体走 borderWidth(strokeWidth)+borderColor(outlineVariant)，不调用 shadow。"
+    },
+    {
+      "id": "harmony-wave2a-carrier-gaps",
+      "owner": "#141",
+      "detail": "波 2a 的 7 个组件全部换官方载体（Checkbox / Radio / Slider / LoadingProgress / Badge / Toggle(ToggleType.Button) / TextInput），代价是四处官方缺口，均不用 overlay 或自绘补回：① KitCheckbox 的 indeterminate（md3 三态中间态）没有官方视觉入口（checkbox.d.ts:202 的 select 只收 boolean），只由读屏文案「部分选中」表达，视觉同未选中；② KitSlider 的滑块外圈状态层（md3 的 48vp 晕圈）官方 Slider 无入口，按压反馈交 stateEffect；③ KitBadge 的 dot 圆点形态官方 Badge 无入口（只有计数胶囊，count<=0 官方自行不显示，badge.d.ts:324），dot 仅为接口兼容保留；BadgeStyle 也无 borderRadius，胶囊圆角取官方默认；④ KitChip 的 hover/pressed 叠色在官方 Toggle 上不体现，且 Button 型 Toggle 的 backgroundColor 与 selectedColor 叠加先后未实测。另 KitFormField 的聚焦描边改由系统默认焦点框承担（不监听 onFocus 自画）。"
     },
     {
       "id": "theme-entry-naming",

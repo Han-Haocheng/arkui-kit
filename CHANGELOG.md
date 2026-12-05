@@ -11,6 +11,14 @@
 
 ### Added
 
+- **鸿蒙包波 2a：7 个原子/分子换官方载体进包（#141，Closes #141）**：纯新增 harmony/kit-harmony/src/main/ets/{atoms,molecules} 与桶导出、contract 登记，**不动 kit/ 与 demo/**、无 prop 签名变更、无 token 数值变更、不 bump 版本。
+  - 7 个组件全部「官方组件 + 参数/样式属性、零自绘」，props 与 md3 **同名同义**：KitCheckbox（官方 Checkbox：select / shape(ROUNDED_SQUARE) / selectedColor / unselectedColor / mark(MarkStyle)）、KitRadio（官方 Radio：checked / radioStyle(indicatorType = RadioIndicatorType.DOT)）、KitSlider（官方 Slider：blockStyle / trackThickness / blockSize / blockColor / trackColor / selectedColor）、KitSpinner（官方 LoadingProgress：color / width / height）、KitBadge（官方 Badge：count / maxCount / position / BadgeStyle）、KitChip（官方 Toggle(ToggleType.Button) 承载选中态 + SymbolGlyph(sys.symbol.checkmark)）、KitFormField（官方 TextInput + 官方 Text 承载 label / helper / error）。
+  - 几何与配色一律取 harmony token（AppTheme.spacing / radius / typography / strokeWidth / state / scheme），无字面色值、无裸 opacity；48vp 热区用尺寸属性保证；状态层与焦点框交官方（stateEffect / 系统默认焦点框），**不用 .overlay**；accessibilityRole / accessibilityChecked / accessibilitySelected / accessibilityStateDescription 按 md3 同口径补（通用属性）。
+  - **官方缺口如实登记（不假装做了）**：Checkbox 无 indeterminate 视觉入口（只用读屏文案「部分选中」）、Slider 无滑块外圈晕圈、Badge 无圆点形态（dot 仅接口兼容保留）且 BadgeStyle 无圆角、Chip 的 hover/pressed 叠色在 Toggle 上不体现、FormField 的聚焦描边交给系统默认焦点框；详见 contract 的 divergences.harmony-wave2a-carrier-gaps。
+  - contract/index.contract.json：packages.harmony.exported 增 7 个组件与 3 个数据类型（KitSpinnerSize / KitBadgeTone / KitChipVariant），divergences 增 harmony-wave2a-carrier-gaps。
+  - harmony/build.sh：只改失败提示文案（原来写「本机只装了 26.0.0」，已失真，改为现状：本机已装 26.0.1，SDK 目录名需按 stage: Beta1 建 26.0.1-B1 软链）。
+  - **未人测**：本轮只跑门禁与两条构建，**没有任何设备操作**；Chip 的 backgroundColor 与 selectedColor 叠加先后、Badge 的 0 尺寸锚点定位均待真机确认。
+
 - **鸿蒙包骨架波 0：`@arkui-kit/harmony` 独立工程 + contract 引导快照（#133，Closes #133）**：纯新增，**不动 `kit/` 与 `demo/`**、无 prop / token 数值变更、不 bump 版本（两包首发 0.18.0 在波 3）。
   - `harmony/`：独立 hvigor 工程（`runtimeOS: HarmonyOS`，`compatibleSdkVersion` / `targetSdkVersion` = 26.0.0；`compileSdkVersion` 按官方错误码 00303-1 省略，由 DevEco 内置 SDK 决定），模块 `kit_harmony`（HAR，包名 `@arkui-kit/harmony`，版本与 md3 锁步 0.17.0）；`harmony/build.sh` 只做 `assembleHar` + 包内 tar 清单，**不安装、不上设备**。
   - 3 个代表组件（纯官方件 + 参数、零自绘，props 与 md3 **同名同义**）：`KitText`（官方 `Text`）、`KitDivider`（官方 `Divider`）、`KitIcon`（官方 `SymbolGlyph`）；`harmony/kit-harmony/Index.ets` 具名导出（禁 `export *`）。

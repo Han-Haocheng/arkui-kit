@@ -10,9 +10,11 @@
 # 本机 HarmonyOS SDK 在 /opt/deveco-sdk/HarmonySDK/<version>，sdk-pkg.json 的 path=HarmonySDK,<version>，
 # 所以 DEVECO_SDK_HOME 指到 /opt/deveco-sdk（其下的 HarmonySDK 目录由 hvigor 的 hos-sdkmanager 解析）。
 #
-# 环境前提（2026-12-05 实测卡点，见 docs/ci.md §10）：hvigor 6.26.21 内置的 HarmonyOS SDK 版本是 26.0.1，
-# 本机只装了 26.0.0。两者不匹配时 hvigor 直接报 00303313 / 00303312 —— 这是环境问题，不是本仓代码问题，
-# 本脚本**不做任何绕过**（不手改 hvigor、不伪造 SDK 版本），失败时打印定位与官方依据后原样退出。
+# 环境前提（2026-12-06 现状，见 docs/ci.md §10）：hvigor 6.26.21 内置的 HarmonyOS SDK 版本是 26.0.1，
+# 本机已装 26.0.1。hvigor 按 sdk-pkg.json 的 stage: Beta1 找目录名 26.0.1-B1，Arch 包装出来的目录叫
+# 26.0.1，故需一个 26.0.1-B1 -> 26.0.1 的软链目录（docs/ci.md §10）。版本名对不上时 hvigor 报
+# 00303313 / 00303312 —— 这是环境问题，不是本仓代码问题，本脚本**不做任何绕过**（不手改 hvigor、
+# 不伪造 SDK 版本），失败时打印定位与官方依据后原样退出。
 set -euo pipefail
 
 HARMONY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,8 +59,9 @@ if [ "$status" -ne 0 ]; then
     cat >&2 <<'EOF'
 定位：hvigor 的 HarmonyOS SDK 版本检查没过（00303313 = 显式 compileSdkVersion 与 DevEco 内置版本不符；
       00303312 = 在 SDK 路径下找不到对应版本）。
-本机（2026-12-05）：Command Line Tools 26.0.1.290 / hvigor 6.26.21 内置 HarmonyOS SDK 26.0.1，
-      而 /opt/deveco-sdk/HarmonySDK 下只有 26.0.0 —— 两者必须匹配。
+本机（2026-12-06）：Command Line Tools 26.0.1.290 / hvigor 6.26.21 内置 HarmonyOS SDK 26.0.1，
+      本机已装 26.0.1；出现本错误说明 SDK 目录名与 hvigor 期望的版本名不一致
+      （stage: Beta1 → 需 26.0.1-B1 软链，见 docs/ci.md §10）。
 官方依据：ide-hvigor-errorcode-00303-1 —— HarmonyOS 工程的 compileSdkVersion 无需显式配置，
       默认用 DevEco 内置 SDK 版本（故解法是安装匹配的 HarmonyOS SDK 26.0.1，不是改本仓配置）。
 不绕过：本脚本不手改 hvigor、不伪造 SDK 版本；详见 docs/ci.md §10。
