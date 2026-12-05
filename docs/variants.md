@@ -101,7 +101,7 @@
   props 一律有默认值、可省略；组件只上报意图（`onSelect` / `onChange` / `onToggle`），状态由调用方用
   `@State` 持有并回写。
 - **结论**：两者不能同时成立。给既有组件加一个 `@Link` prop = 把该组件的**全部既有调用方**改成双向传参
-  （破坏性变更），而 32 个受控组件正是按「props 全可选」发布的口径。所以输入类组件一律用
+  （破坏性变更），而 31 个受控组件正是按「props 全可选」发布的口径。所以输入类组件一律用
   **父持 `@State` + `@Prop` 传入 + 回调回写** 这一种形状，两个方向都能跑通：
 
 ```ets
@@ -124,7 +124,7 @@ KitSegmentedControl({
 ## 5 复核命令
 
 ```bash
-node scripts/check-variant-map.mjs --json     # 期望 ok=true：32 行 == 源码 32 个 export struct，三列非空
+node scripts/check-variant-map.mjs --json     # 期望 ok=true：31 行 == 源码 31 个 export struct，三列非空；末行 `PASS  doc-counts` 对拍 docs 正文计数（#123）
 node scripts/gen-api-docs.mjs --check         # 期望 drifted=0 problems=0 links=0 (by-design) binding=unidirectional，并打 2 条 WARN（第 12 道）
 node scripts/gen-api-docs.mjs --check --require-links   # 在 by-design 下这条**应当红**：先改 ADR 0008 再加样本
 node scripts/check-component-purity.mjs       # 期望 0 处风格判断（第 10 道：组件里不许有风格分支）

@@ -23,10 +23,14 @@
  *   7) spec §1 分层计数（#99）：docs/arkui-kit-spec.md §1 的「N 个基础组件」「§4.1–§4.19 的 a 个 + §4.20 的 b 个」
  *      与三层计数（atoms / molecules / organisms）必须等于源码枚举与 §4 的实际分层；不一致点名 SPEC_DOC:行号。
  *
+ *   8) 文档正文计数（#123）：docs/ 下全部 .md 里「components= / rows= / source= / fields= /
+ *      「N 个基础组件」/「N 个 export struct」/「N 个 struct」/「N 个受控组件」/「N 行 == 源码」」
+ *      与三层计数（atoms / molecules / organisms）必须等于现算值；围栏代码块里的数字不判（示例不是声明）。
+ *
  * 用法：node scripts/check-variant-map.mjs [--json]；退出码 0=PASS / 1=FAIL。
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -226,6 +230,85 @@ function checkSpecCounts(text, source, specComponents) {
 }
 
 /** 把一行拆成单元格（按未转义竖线；首尾竖线产生的空串丢掉）。 */
+const DOC_ROOT = join(ROOT, 'docs');
+const DOC_FENCE_RE = /^\s*```/;
+const DOC_LAYERS_RE = /atoms\s*(\d+)\s*[\/／]\s*molecules\s*(\d+)\s*[\/／]\s*organisms\s*(\d+)/g;
+
+/**
+ * 文档正文计数（#123）：扫 docs/ 下全部 .md 里「有唯一真值」的计数引用，与现算值对拍。
+ * 覆盖：组件总数（components= / rows= / source= / 「N 个基础组件」/「N 个 export struct」/
+ * 「N 个 struct」/「N 个受控组件」/「N 行 == 源码」）、三层计数（atoms / molecules / organisms）、
+ * §4 字段数（fields=）。围栏代码块里的数字不判（那是示例，不是声明）。
+ * 能力边界：不判散文里自由措辞的计数（如「31 个组件」），也不判 props= / events= 这类随组件内部
+ * 实现变化的读数——它们没有唯一真值来源，仍按 docs/ci.md §6 的逐行对账口径（#100）人工守。
+ */
+function docFiles(dir) {
+  const out = [];
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && entry.name === 'decisions') continue; // decisions/ 只增不改：旧 ADR 里的历史计数不回改
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...docFiles(full));
+    else if (entry.name.endsWith('.md')) out.push(full);
+  }
+  return out.sort();
+}
+
+function checkDocNumbers(componentCount, specFieldCount, tallies) {
+  const problems = [];
+  const files = docFiles(DOC_ROOT);
+  const layerWant = new Map(tallies.map((item) => [item.layer, item.components]));
+  const rules = [
+    { re: /components=(\d+)/g, want: componentCount, unit: '组件总数' },
+    { re: /rows=(\d+)/g, want: componentCount, unit: '组件总数' },
+    { re: /source=(\d+)/g, want: componentCount, unit: '组件总数' },
+    { re: /fields=(\d+)/g, want: specFieldCount, unit: '§4 字段数' },
+    { re: /(\d+)\s*个基础组件/g, want: componentCount, unit: '组件总数' },
+    { re: /(\d+)\s*个\s*`?export struct`?/g, want: componentCount, unit: '组件总数' },
+    { re: /(\d+)\s*个\s*struct(?![\w])/g, want: componentCount, unit: '组件总数' },
+    { re: /(\d+)\s*个受控组件/g, want: componentCount, unit: '组件总数' },
+    { re: /(\d+)\s*行\s*==\s*源码/g, want: componentCount, unit: '组件总数' }
+  ];
+  let checked = 0;
+  for (const file of files) {
+    const rel = relative(ROOT, file).split(sep).join('/');
+    const lines = readFileSync(file, 'utf8').split('\n');
+    let fenced = false;
+    for (let index = 0; index < lines.length; index += 1) {
+      if (DOC_FENCE_RE.test(lines[index])) {
+        fenced = !fenced;
+        continue;
+      }
+      if (fenced) continue;
+      for (const rule of rules) {
+        rule.re.lastIndex = 0;
+        let hit;
+        while ((hit = rule.re.exec(lines[index])) !== null) {
+          checked += 1;
+          const got = Number(hit[1]);
+          if (got !== rule.want) {
+            problems.push(rel + ':' + (index + 1) + '「' + hit[0] + '」与现算「' + rule.unit + '」' + rule.want + ' 不一致');
+          }
+        }
+      }
+      DOC_LAYERS_RE.lastIndex = 0;
+      let triple;
+      while ((triple = DOC_LAYERS_RE.exec(lines[index])) !== null) {
+        checked += 1;
+        const parts = [['atoms', 1], ['molecules', 2], ['organisms', 3]];
+        for (const part of parts) {
+          const want = layerWant.get(part[0]);
+          const got = Number(triple[part[1]]);
+          if (want !== undefined && got !== want) {
+            problems.push(rel + ':' + (index + 1) + '「' + triple[0] + '」里 ' + part[0] + '=' + got + '，现算 ' + want);
+          }
+        }
+      }
+    }
+  }
+  return { ok: problems.length === 0, files: files.length, checked: checked, problems: problems };
+}
+
 function rowCells(line) {
   const cells = line.split(/(?<!\\)\|/);
   if (cells.length > 0 && cells[0].trim() === '') cells.shift();
@@ -487,7 +570,8 @@ function main() {
   }
 
   const spec = checkSpecContract(source);
-  const ok = problems.length === 0 && spec.ok;
+  const docCounts = checkDocNumbers(srcNames.length, spec.fields, source.tallies);
+  const ok = problems.length === 0 && spec.ok && docCounts.ok;
   const report = {
     ok: ok,
     doc: DOC,
@@ -498,7 +582,8 @@ function main() {
     extra: extra,
     problems: problems,
     spec: { ok: spec.ok, components: spec.components, fields: spec.fields, planned: spec.planned, problems: spec.problems },
-    specCounts: spec.counts
+    specCounts: spec.counts,
+    docCounts: { ok: docCounts.ok, files: docCounts.files, checked: docCounts.checked, problems: docCounts.problems }
   };
   if (wantJson) {
     console.log(JSON.stringify(report, null, 2));
@@ -531,6 +616,13 @@ function main() {
       console.log('PASS  spec-counts: §1 ' + spec.counts.total + ' 个 = ' + splitText + layerText);
     } else {
       console.log('FAIL  spec-counts: problems=' + spec.counts.problems.length + '（明细见上面的 FAIL spec 段，逐条带 docs/arkui-kit-spec.md:行号）');
+    }
+    if (docCounts.ok) {
+      console.log('PASS  doc-counts files=' + docCounts.files + ' checked=' + docCounts.checked);
+    } else {
+      console.log('FAIL  doc-counts files=' + docCounts.files + ' checked=' + docCounts.checked + ' mismatches=' + docCounts.problems.length);
+      for (const problem of docCounts.problems) console.log('  - ' + problem);
+      console.log('修法：把 docs 里引用的计数改成现算值（组件总数 / 三层计数 / §4 字段数），别手抄；围栏代码块里的示例不判。改完重跑 node scripts/check-variant-map.mjs');
     }
   }
   process.exit(ok ? 0 : 1);

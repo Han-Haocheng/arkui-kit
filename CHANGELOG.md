@@ -10,6 +10,8 @@
 
 ### Changed
 
+- **修正 EmptyState 删除后遗留的组件计数，并把文档正文计数纳入第 15 道门禁（#123，Closes #123）**：`docs/ci.md` §6 的门禁 12 / 15 读数、`docs/variants.md` 与 `docs/arkui-kit-spec.md` 里的组件数统一到 31（atoms 11 / molecules 9 / organisms 11，`docs/api` 31 页、§4 字段 163）。第 15 道新增 doc 段（**仍是 16 道**，扩展不新增）：扫 `docs/` 下全部 `.md`，把「components= / rows= / source= / fields= / N 个基础组件 / N 个 export struct / N 个 struct / N 个受控组件 / N 行 == 源码」与三层计数逐处对拍现算值；围栏代码块里的示例不判，`docs/decisions/` 跳过（该目录只增不改，旧 ADR 的历史计数不回改）。**变异/真实抓取证据**：加上这段后第一次跑就抓到 17 处陈旧引用（正是本条要修的那些），修完 `PASS  doc-counts files=44 checked=18`；把 `docs/ci.md` 的 `components=31` 临时改回 32 → rc=1 并点名 `docs/ci.md:行`，还原后 rc=0。**能力边界**：散文里自由措辞的计数（如「31 个组件」）不判——没有唯一形态，硬判会误伤合法他值，登记为已知限制。
+
 - **demo 改底栏 Tabs 导航 + 设置自成一页（#119，顺带 #112）**：`pages/Home.ets` 从「首页路由列表」改成 `Tabs(barPosition: BarPosition.End)` 主容器 + 4 个 `TabContent`（组件分组 / Elevation / 设置 / 最小安装），页签用 `TabContent.tabBar(builder)` 自绘（系统符号 + 文字，选中态 `primary`）。底栏材质按官方三条件搭（`BarPosition.End` + `vertical(false)` + `barOverlap(true)`）并显式设 `barFloatingStyle.systemMaterial`（实例走 `AppMaterial.resolveImmersive(MaterialRole.Thin, false)`，与 `KitTabs` 同一入口）；总开关关 / 设备不支持时不设该属性并回落 token 实色背板。设置面板正文从 `shared/DemoPageHeader.ets` 的 `bindSheet` 抽到新文件 `shared/SettingsPanel.ets`，底栏「设置」页与页头齿轮半模态共用同一份，状态仍落 `AppStorage` 的 `demo.*`，切页不丢。#112：`demo/Atoms.ets` 的 Icon/Badge/Spinner 与 Switch/Checkbox/Radio/Slider 两段各拆成逐组件段标题（组件实例不动）。首页文案改为「多风格组件库」口径（当前风格随 `AppTheme.style` 显示）。demo-only，无库 API / token 变动，不 bump 版本。
 
 ### Breaking
@@ -17,6 +19,8 @@
 - **移除 `KitEmptyState`（空态分子，`kit/src/main/ets/molecules/EmptyState.ets`）**：M3 无此组件、属首版扩展，且 kit / demo / docs 里无实际使用；`kit/Index.ets` 的具名导出、`docs/api/kit-empty-state.md`、spec §4.8 与 §0.1 登记行、`docs/variants.md` 行一并删除。组件数 32 → 31（atoms 11 / molecules 9 / organisms 11），版本 `0.16.0` → `0.17.0`（`HAR_VERSION` / `kit/oh-package.json5` / demo lock / 本锚四处同步），`docs/api` 由生成器重出。空态改由页面用 `KitText` + `KitButton` 组合。Closes #118。
 
 ### Added
+
+- **新增 ADR 0009 / 0010（#123）**：`docs/decisions/0009-official-first.md` 把「尽量用官方组件实现 MD3」落成 A/B/C 三档判据、10 个不可换组件清单（官方无对应件 / `advanced/*` 拒绝通用属性 / 官方缺三态或动作按钮）、W1/W2/W3 波次，并附三条 d.ts 硬事实——`contentModifier` 只换内容树不换外框（不能把 B 抬成 A）、官方 `Progress` 无停止点与波浪、`systemMaterial` 是通用属性但生效位只有三类且 `Navigation` 标题栏只覆盖返回键与非自定义 Menu。`docs/decisions/0010-multi-package-styles.md` 记录用户方向「不同的风格是不同的包、接口一致只打包不同」与已取证架构结论：`kit/` 不改名、`harmony/` 作独立 hvigor 工程（`runtimeOS` 是 product 级）、接口一致靠单一源 contract + 计划中的第 17 道门禁、风格切换编译期化、HDS 约 8 个对位、本机模拟器可验收、demo 消费预构建 `.har`；3 处待拍板如实登记为 open。`docs/decisions/README.md` 索引同步加两行。
 
 - **KitMenu 键盘操作与焦点基线 + 门禁 13 第三判据（键盘可达，#89，Closes #89）**：`onKeyEvent|focusable` 在 `kit/` 内此前 **0 命中**，2in1 形态下菜单只能用鼠标。本笔只改 `kit/src/main/ets/molecules/Menu.ets`，并把第 13 道门禁扩一维——**仍是 16 道**（扩展第 13 道，不新增第 17 道）。
   - **Menu 键盘语义（对齐 MD3 menu / APG 的 menu 键位）**：逐项 `.focusable(!disabled)`，↑ / ↓ 逐项移动并跳过禁用项（到头不环绕，两端交给 Home / End）、Home / End 跳首末、Enter / Space / 数字键盘 Enter / DPAD 中键触发 `onSelect`、Esc 退出焦点并上报 `onClose`；只在按下沿处理，消费后 `stopPropagation()`，不让默认焦点遍历再走一遍。
