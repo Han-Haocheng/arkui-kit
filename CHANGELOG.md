@@ -28,6 +28,15 @@
 
 ### Changed
 
+- **Menu 换官方 `bindMenu` 载体（#130，Closes #130）**：只改 `kit/src/main/ets/molecules/Menu.ets` + `demo/src/main/ets/Molecules.ets` + spec §4.17 / README §5.13 / `docs/api` 重出；**prop 集合、类型与默认值不变**（`anchorX` / `anchorY` 保留但作废），无 token 数值变更，版本仍 `0.17.0`。
+  - **载体**：`build()` 从「`Stack` + `.position(anchorX, anchorY)` + `if (show)`」改成 0 尺寸宿主 + `bindMenu(this.show, this.menuBody, { onWillDisappear })`（与 `KitBottomSheet` 的 0 尺寸宿主同一写法）；原 `Column` 主干原样搬进 `@Builder menuBody()`。位置 / 边缘翻转 / 避让 / 点外关闭由系统菜单容器托管——**#110 第 4 项登记的「锚点靠右 / 下边缘越界」已知限制随之消灭**（不是把自绘碰撞修好了，是不再自绘位置），代价是组件不能再指定绝对坐标；这是用户口径「关于坐标和布局，最好都是自动位置，尽量少的直接设置坐标」的落地。
+  - **`anchorX` / `anchorY` 保留并标废弃**：语义作废（传了不生效），保留**只为不破坏调用方编译**；锚点改由绑定件在布局里的位置决定。demo `Molecules.ets` 的锚点写法同步去掉 `anchorX` / `anchorY`。
+  - **键盘（#89 → #130 结论：保留系统行为，删我们多余的处理）**：逐项 `onKeyEvent`（↑↓ / Home / End / Enter / Esc 自实现）与系统菜单自带导航会**双处理**，故删掉 `dispatchKey` / `handleKey` / `stepFocus` / `boundaryIndex` / `moveFocusTo` / `focusKey` / `MenuFocusSequencer` 与 `KeyCode` 导入；逐项 `.focusable()` 与 `onFocus` / `onBlur` 保留（焦点环与 focus 状态层读 `focusedIndex`）。**未验证、需人测**：`↑↓` 实际顺序 / 焦点环可见性 / Enter 触发 / Esc 收起——实现者禁设备操作，只做静态判断：SDK 26 的 `MenuOptions` / `ContextMenuOptions` 里没有「自定义 builder 内容的键盘处理」开关，菜单容器的键盘导航与 Esc / 点外关闭是系统件行为。
+  - **阴影来源变更（如实登记，不假装 MD3 层级还在）**：容器阴影改由系统菜单容器提供，不再叠 `elevation.level2` 的 `.shadow()` 与层级线——`MenuOptions`（= `ContextMenuOptions` + `title` / `showInSubWindow`）**无 `shadow` 字段**，MD3 level2 表达不了；无阴影风格（harmony-next）在菜单浮层上同样退化为系统默认。写法落 spec §4.17 与 `docs/api/kit-menu.md`（生成器重出）。
+  - **关闭语义变更**：点外 / Esc / 选中后的收起由系统直接执行，并经 `onWillDisappear` 回写 `onClose`；不再有「Esc 只上报、菜单不自行收起」的旧行为，`show` 仍是显示的唯入口，调用方收到回调后置 false 保持同步（与 `bindSheet` 的 `onDisappear` 同形）。
+  - **不改版本、不进 `DEPRECATIONS.md` 的理由**：prop 集合 / 类型 / 默认值未变（两处作废但保留），按仓内先例（#113 / #114 / #123）与「无 prop 签名变更不 bump」口径仍 `0.17.0`；若按 `DEPRECATIONS.md` 的 minor 口径要提到 `0.18.0`，属拍板项。另：第 14 道门禁只认「`@deprecated` 之后紧跟 export 声明」（`scripts/check-release.mjs:306`），**struct 成员级废弃登记不进去**（写 JSDoc `@deprecated` 反而被判红），故源码用行尾注释 `// @deprecated #130` + `docs/api` 说明承载，`DEPRECATIONS.md` 不加行（加了会判 stale）。
+  - **未人测**：菜单弹出位置与翻转、系统默认阴影的观感、点外关闭与键盘手感只能真机 / 模拟器人测；本轮只跑 `bash scripts/build.sh`（16 道门禁 + kit HAR + demo HAP），**没有任何设备操作**。
+
 - **7 处文字字形图标改用系统符号（#114，Closes #114）**：只动 `atoms/Icon.ets` + 6 处调用点与文档，**无 token 数值变更、无对外契约组件签名变更**（`KitIcon` 是 `internal` 原子）。
   - **换掉的 6 处**（第 7 处 `molecules/EmptyState.ets` 的 `◌` 已随 #118 删组件消失，本轮无对应代码）：Menu 选中勾 `✓`→`sys.symbol.checkmark`、Chip 选中 `✓`→`checkmark`、Checkbox 勾 `✓`→`checkmark`、SearchField 清除 `✕`→`sys.symbol.xmark`、ListItem 尾箭头 `›`→`sys.symbol.chevron_right`、TopBar 返回 `←`→`sys.symbol.arrow_left`。
   - **符号存在性逐个验证**：以 SDK 26 内置符号表 `<SDK>/openharmony/ets/build-tools/ets-loader/sysResource.js` 顶层 `symbol: {` 段（4044 行）为唯一依据，`checkmark` / `xmark` / `chevron_right` / `chevron_left` / `arrow_left` 逐名 grep 命中各 1 处（`arrow_back` 0 处，故返回键取 `arrow_left`）；名字写错会让 `$r('sys.symbol.xxx')` 编译期解析失败，由 build 兜底。
