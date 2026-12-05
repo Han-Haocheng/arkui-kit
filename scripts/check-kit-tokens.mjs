@@ -20,6 +20,7 @@
  * 用法：node scripts/check-kit-tokens.mjs [--json]；退出码 0=PASS / 1=FAIL。
  */
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,11 +82,23 @@ function readHashFile() {
 }
 
 let result;
+/** 风格 id → 真源路径（index.sources 声明的外部真源优先；默认在 kit 模块内的 tokens/styles）。 */
+let indexSources = {};
+/** 本次生成器自检通过的行（有外部真源的风格才有）。 */
+const generated = [];
+
+function tokenRel(id) {
+  const declared = indexSources[id];
+  if (typeof declared === 'string' && declared !== '') return declared;
+  return 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
+}
+
 try {
   if (!existsSync(INDEX_FILE)) throw new Error('missing ' + INDEX_FILE + '（风格索引是 token 校验的入口）');
   if (!existsSync(HASH_FILE)) throw new Error('missing tokens.hash（先确认 token 后写入 sha256）');
 
   const index = JSON.parse(readFileSync(INDEX_FILE, 'utf8'));
+  indexSources = (index && index.sources) || {};
   const styles = Array.isArray(index.styles) ? index.styles : [];
   const problems = [];
   if (styles.length === 0) problems.push('styles.index.json 的 styles 为空');
@@ -104,7 +117,7 @@ try {
   const parsed = new Map();
 
   for (const id of styles) {
-    const rel = 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
+    const rel = tokenRel(id);
     const abs = join(ROOT, rel);
     const item = { style: id, tokens: rel, actual: '', recorded: recorded.get(rel) || null, ok: false };
     if (!existsSync(abs)) {
@@ -209,8 +222,21 @@ try {
     }
   }
 
+  // 7) 外部真源 ↔ 生成投影不漂移（拆分后新增）：有 index.sources 声明的风格，代码由生成器产出，
+  //    这里调它的 --check（复用同一份渲染逻辑，门禁脚本不复刻）。
+  for (const id of styles) {
+    if (!indexSources[id]) continue;
+    const gen = spawnSync(process.execPath, [join(ROOT, 'scripts/gen-harmony-next-tokens.mjs'), '--check'], { encoding: 'utf8' });
+    if (gen.status !== 0) {
+      problems.push(id + '：生成投影与真源不一致（' + String(gen.stderr || gen.stdout || 'unknown').trim() + '）');
+    } else {
+      generated.push(String(gen.stdout || '').trim());
+    }
+  }
+
   result = {
     ok: problems.length === 0,
+    generated,
     index: relative(ROOT, INDEX_FILE).split('\\').join('/'),
     default: index.default,
     styles,
@@ -235,6 +261,7 @@ if (process.argv.includes('--json')) {
     + ' version=' + result.version + ' ' + result.perStyle.map((s) => s.style + '=' + s.actual.slice(0, 12)).join(' '));
   console.log('PASS key-set 一致：基准=' + result.keySet.reference + ' keys=' + result.keySet.keys
     + ' ' + result.keySet.perStyle.map((s) => s.style + '=' + s.keys + (s.missing + s.extra === 0 ? '✓' : '✗')).join(' '));
+  for (const line of result.generated) console.log(line);
 } else if (result.error) {
   console.error('FAIL check-kit-tokens: ' + result.error);
 } else {

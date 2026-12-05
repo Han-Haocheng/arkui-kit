@@ -17,7 +17,7 @@ kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
   src/main/ets/
     tokens/styles.index.json      # 风格索引：{"default":"md3","styles":["md3","harmony-next"]}（换风格先登记这里）
     tokens/styles/md3.tokens.json # 每个风格一张表（唯一数值源）：颜色/圆角/间距/字号/阴影/动效/材质/透明度
-tokens/styles/harmony-next.tokens.json  # 第二套风格（鸿蒙 NEXT，v0.7.0）：同键集，不写 schemes 段
+theme/harmony/               # 第二套风格（鸿蒙 NEXT）的独立真源：harmony.tokens.json + HarmonyTheme.ets + README
     theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
     theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
     atoms/                   # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
@@ -215,7 +215,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 ### 4.7 第二套风格 `harmony-next`（鸿蒙 NEXT，v0.7.0 落地）
 
-数值源：`kit/src/main/ets/tokens/styles/harmony-next.tokens.json`（键集与 `md3` 完全一致：50 色角色 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10（easing 可为 spring 对象）/ state 8 + `overlayMode` 与四档叠色；**不写 `schemes` 段**）。
+数值源：`theme/harmony/harmony.tokens.json`（仓根独立目录 `theme/harmony/`，ArkTS 投影见 `theme/harmony/HarmonyTheme.ets`；键集与 `md3` 完全一致：50 色角色 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10（easing 可为 spring 对象）/ state 8 + `overlayMode` 与四档叠色；**不写 `schemes` 段**）。
 官方出处：HarmonyOS Design guides —— `color-0000001776857164`《系统基础与语义 Token 全量表》（50 项语义色全表，2026-12-04 取证）、`typography-0000002622688363`、`corner-radius-parameter-0000002556468705`、`interval-parameter-0000002562577161`、`animation-attributes-0000001797117229`、`immersivelight-0000002612101053`。逐项取证与「存疑」条目见 `docs/facts/harmony-next-upstream.md`。
 
 | 组 | md3 | `harmony-next` | 口径 |

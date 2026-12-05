@@ -60,6 +60,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TOKENS_DIR = join(ROOT, 'kit/src/main/ets/tokens');
+/** 风格 id → 真源路径（index.sources 声明的外部真源，如 theme/harmony/；由 loadStyles 填充）。 */
+let styleSources = {};
 const INDEX_PATH = join(TOKENS_DIR, 'styles.index.json');
 const BASELINE_PATH = join(ROOT, 'scripts/a11y-contrast-baseline.json');
 
@@ -360,6 +362,7 @@ function loadStyles() {
   const index = JSON.parse(readFileSync(INDEX_PATH, 'utf8'));
   const styles = Array.isArray(index.styles) ? index.styles : [];
   if (styles.length === 0) fail('styles.index.json 里 styles 为空');
+  styleSources = (index && index.sources) || {};
   return { styles, defaultStyle: index.default };
 }
 
@@ -509,7 +512,10 @@ try {
   const compositedRows = [];
 
   for (const styleName of styles) {
-    const tokenPath = join(TOKENS_DIR, 'styles', styleName + '.tokens.json');
+    const declaredSource = styleSources[styleName];
+    const tokenPath = join(ROOT, typeof declaredSource === 'string' && declaredSource !== ''
+      ? declaredSource
+      : 'kit/src/main/ets/tokens/styles/' + styleName + '.tokens.json');
     if (!existsSync(tokenPath)) fail('缺 token 表：' + tokenPath);
     const tokens = JSON.parse(readFileSync(tokenPath, 'utf8'));
     const colorSet = tokens && tokens.color;
