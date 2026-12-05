@@ -30,6 +30,13 @@ export { KitBottomSheet } from './src/main/ets/organisms/BottomSheet';
 export { KitProgress, KitProgressType } from './src/main/ets/organisms/Progress';
 export { KitTabs } from './src/main/ets/organisms/Tabs';
 export { KitSnackbar } from './src/main/ets/molecules/Snackbar';
+export { KitListItem } from './src/main/ets/molecules/ListItem';
+export { KitTopBar } from './src/main/ets/organisms/TopBar';
+export { KitNavigationRail } from './src/main/ets/organisms/NavigationRail';
+export { KitNavigationBar } from './src/main/ets/organisms/NavigationBar';
+export { KitDrawer } from './src/main/ets/organisms/Drawer';
+export { KitSideSheet } from './src/main/ets/organisms/SideSheet';
+export { KitNavItem } from './src/main/ets/organisms/NavItem';
 
 export {
   AppTheme,

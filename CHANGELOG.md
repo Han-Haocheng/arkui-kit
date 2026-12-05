@@ -11,6 +11,15 @@
 
 ### Added
 
+- **鸿蒙包波 2c-b：6 个导航类组件换 HDS 官方载体进包（#147，Closes #147）**：纯新增 `harmony/kit-harmony/src/main/ets/{molecules/ListItem,organisms/TopBar,organisms/NavigationRail,organisms/NavigationBar,organisms/Drawer,organisms/SideSheet,organisms/NavItem}.ets` 与桶导出、contract 登记，**不动 kit/ 与 demo/**、无 token 数值变更、不 bump 版本。
+  - 载体：KitListItem → 官方 `HdsListItem` + `HdsListItemCardOptions`（textItem / suffixItem / enable / onClick / accessibilityOptions）；KitTopBar → 官方 `HdsNavigation` 的标题栏位（titleBar.content.title / backIcon / divider、hideBackButton）；KitNavigationRail → 官方 `HdsSideBar`(Start) + `HdsSideMenu` 菜单项；KitNavigationBar → 官方 `HdsTabs` 底部页签栏（**近似**，HDS 无独立底栏，HdsActionBar 是操作条不可替代）；KitDrawer → 官方 `HdsSideBar`(Start, 360vp)；KitSideSheet → 官方 `HdsSideBar`(End, 240–400vp 夹紧)。props 与 md3 **同名同义**，新增数据类型 `KitNavItem`（同 md3）。
+  - import 验证：`import { HdsListItem, SuffixText, SuffixArrow, HdsNavigation, DividerShowType, HdsSideBar, HdsSideMenu, HdsSideMenuMainItem, HdsTabs } from '@kit.UIDesignKit'` 在 runtimeOS=HarmonyOS 下编译通过。
+  - **官方缺口如实登记（不假装做了，详见 contract divergences.harmony-wave2c-b-hds）**：KitListItem 的 suffixItem 只有一个槽（「尾部文字 + 箭头」做不出），HdsListItemCardOptions 无分隔线字段（showDivider 改由官方 Divider 原子补一条）；KitTopBar 的 actions @BuilderParam 无官方承载位（HDS 标题栏尾部只收 IconType 菜单项，不收 CustomBuilder）故保留不渲染，busy 无官方骨架；KitNavigationRail 的 HdsSideMenu 无 disabled / 圆点角标 / glyph 文本字形 / showLabels / 整体禁用入口；KitNavigationBar 无 per-item 禁用与角标入口，选中 pill 与 200ms 指示条不出现；KitDrawer / KitSideSheet 的遮罩只覆盖侧栏容器自己的内容区，不是 md3 的整页系统遮罩。
+  - **载体偏离任务书指派**：KitSideSheet 指派载体 `HdsSideMenu` 只收 items / selectedIndex / maxItemTextLines，**没有内容槽**，装不下 content、也做不出版面/宽度/遮罩，故改用同为官方 HDS 的 `HdsSideBar`(End) 作最接近官方形态；`HdsSideMenu` 已用于 KitNavigationRail 的菜单项列表。
+  - contract/index.contract.json：packages.harmony.exported 增 6 个组件与 1 个数据类型（KitNavItem），divergences 增 harmony-wave2c-b-hds。
+  - **构建实测**：`bash harmony/build.sh` 出 `harmony/out/har/harmony.har`（130.7 KB），`bash scripts/build.sh` 17 道全绿（第 10 道 `harmony=31 files 0 selfdraw`），出 `out/har/md3.har` 与 demo HAP。
+  - **未人测**：本轮只跑门禁与两条构建，**没有任何设备操作**；HdsSideBar 两栏容器里「空内容区 + 固定宽度」的实际观感、HdsSideMenu 菜单项在侧栏内的选中高亮、HdsTabs 页签栏高度与内容区为 0 的退化表现均待真机确认。
+
 - **鸿蒙包波 2c：KitTabs / KitSnackbar 换 HDS 官方载体进包（#145，Closes #145）**：纯新增 `harmony/kit-harmony/src/main/ets/{organisms/Tabs,molecules/Snackbar}.ets`、桶导出与 contract 登记，**不动 kit/ 与 demo/**、无 token 数值变更、不 bump 版本。
   - 载体：KitTabs → 官方 `HdsTabs`（@kit.UIDesignKit，子组件仍是官方 TabContent）；KitSnackbar → 官方 `HdsSnackBar`（命令式 class，`show()` / `dismiss()`）。props 与 md3 **同名同义**，受控口径不变。
   - import 验证：`import { HdsTabs, HdsSnackBar } from '@kit.UIDesignKit'` 在 runtimeOS=HarmonyOS 下编译通过；产物 `harmony/out/har/harmony.har` 的 `package/ets/modules.abc` 里可见 `HdsTabs` / `HdsSnackBar` 与 `@bundle:com.huawei.hmos.hdscomponent/HdsComponent/ets/pages/HdsSnackBar`。
