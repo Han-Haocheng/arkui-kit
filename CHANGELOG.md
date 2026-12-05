@@ -11,6 +11,13 @@
 
 ### Added
 
+- **鸿蒙包波 2c：KitTabs / KitSnackbar 换 HDS 官方载体进包（#145，Closes #145）**：纯新增 `harmony/kit-harmony/src/main/ets/{organisms/Tabs,molecules/Snackbar}.ets`、桶导出与 contract 登记，**不动 kit/ 与 demo/**、无 token 数值变更、不 bump 版本。
+  - 载体：KitTabs → 官方 `HdsTabs`（@kit.UIDesignKit，子组件仍是官方 TabContent）；KitSnackbar → 官方 `HdsSnackBar`（命令式 class，`show()` / `dismiss()`）。props 与 md3 **同名同义**，受控口径不变。
+  - import 验证：`import { HdsTabs, HdsSnackBar } from '@kit.UIDesignKit'` 在 runtimeOS=HarmonyOS 下编译通过；产物 `harmony/out/har/harmony.har` 的 `package/ets/modules.abc` 里可见 `HdsTabs` / `HdsSnackBar` 与 `@bundle:com.huawei.hmos.hdscomponent/HdsComponent/ets/pages/HdsSnackBar`。
+  - V1→V2：HdsTabs 是 V1 组件（`declare const HdsTabs: HdsTabsInterface`，官方 examples 用 `@Component`），HdsSnackBar 是普通 class —— 两者都没有 @Param，@Prop→@Param 在这两个载体上不存在边界，V1 父组件直接可用。
+  - **官方缺口如实登记（不假装做了）**：HDS 底部页签标准形态是「图标 + 文字」而本包 API 只有文字（tabs: string[]），页签项只放排版原子、不画 md3 的 200ms 指示条；页签栏背景 / 高度 / 悬浮由 HDS 默认给，不受本库 token 完全控制；HdsSnackBar 的 operation 参数必填，无 actionLabel 时改给官方关闭按钮，且 HDS 没有「已消失」回调，onHide 由本包同 duration 计时器上报。详见 contract divergences.harmony-wave2c-hds。
+  - **未人测**：本轮只跑门禁与两条构建，**没有任何设备操作**；HDS 页签栏的默认外观、SnackBar 的浮层位置与计时对齐待真机确认。
+
 - **鸿蒙包波 2b：9 个组合件换官方载体进包（#143，Closes #143）**：纯新增 `harmony/kit-harmony/src/main/ets/{molecules,organisms}` 与桶导出、contract 登记，**不动 kit/ 与 demo/**、无 prop 签名变更、无 token 数值变更、不 bump 版本。
   - 9 个组件全部「官方组件 + 参数/样式属性、零自绘」，props 与 md3 **同名同义**，分层照 md3 版：KitCardHeader（官方 Row / Column / Text 被动布局）、KitCard（官方 Column 容器 + backgroundColor / borderRadius / border / opacity）、KitSectionList（官方 List + ListItemGroup + ListItem + List.divider(ListDividerOptions)）、KitSearchField（官方 Search：placeholderColor / textFont / caretStyle / cancelButton）、KitSegmentedControl（官方 CapsuleSegmentButtonV2）、KitMenu（官方 bindMenu + Menu + MenuItem：selected / selectIcon / contentFont / enabled）、KitDialog（官方 @CustomDialog + CustomDialogControllerOptions）、KitBottomSheet（官方 bindSheet + SheetOptions）、KitProgress（官方 Progress：ProgressType.Linear / Ring + LinearStyleOptions / RingStyleOptions）。
   - 几何与配色一律取 harmony token（AppTheme.spacing / radius / typography / strokeWidth / state / scheme），无字面色值、无裸 opacity；48vp 热区用 constraintSize / height；按压与键盘焦点交官方（stateEffect / 系统默认焦点框），**不用 .overlay**；浮层（菜单 / 弹窗 / 半模态）一律 0 尺寸宿主 + 官方页面级载体，不进布局。

@@ -28,6 +28,8 @@ export { KitSectionList, KitSection } from './src/main/ets/organisms/SectionList
 export { KitDialog } from './src/main/ets/organisms/Dialog';
 export { KitBottomSheet } from './src/main/ets/organisms/BottomSheet';
 export { KitProgress, KitProgressType } from './src/main/ets/organisms/Progress';
+export { KitTabs } from './src/main/ets/organisms/Tabs';
+export { KitSnackbar } from './src/main/ets/molecules/Snackbar';
 
 export {
   AppTheme,

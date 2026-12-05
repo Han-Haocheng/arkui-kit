@@ -129,7 +129,9 @@
           "KitSectionList",
           "KitDialog",
           "KitBottomSheet",
-          "KitProgress"
+          "KitProgress",
+          "KitTabs",
+          "KitSnackbar"
         ],
         "dataTypes": [
           "KitTextScale",
@@ -157,7 +159,7 @@
           "HARMONY_COLOR"
         ]
       },
-      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）；波 2b 落 9 个组合件（KitCardHeader / KitCard / KitSectionList / KitSearchField / KitSegmentedControl / KitMenu / KitDialog / KitBottomSheet / KitProgress，载体依次是 Row·Column·Text / Column 容器 / List+ListItemGroup / Search / CapsuleSegmentButtonV2 / bindMenu+MenuItem / @CustomDialog / bindSheet / Progress）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
+      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）；波 2b 落 9 个组合件（KitCardHeader / KitCard / KitSectionList / KitSearchField / KitSegmentedControl / KitMenu / KitDialog / KitBottomSheet / KitProgress，载体依次是 Row·Column·Text / Column 容器 / List+ListItemGroup / Search / CapsuleSegmentButtonV2 / bindMenu+MenuItem / @CustomDialog / bindSheet / Progress）；波 2c 落 2 个（KitTabs / KitSnackbar，载体 HdsTabs / HdsSnackBar）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
     }
   },
   "divergences": [
@@ -190,6 +192,11 @@
       "id": "harmony-wave2b-composite-gaps",
       "owner": "#143",
       "detail": "波 2b 的 9 个组合件全部换官方载体，代价如下（均不用 overlay 或自绘补回）：① KitProgress 的官方 ProgressType 只有 Linear / Ring / Eclipse / ScaleRing / Capsule，没有不确定档，LinearIndeterminate 退回官方 LinearStyleOptions.enableScanEffect 扫光近似（未人测）；md3 的 4vp 停止点、轨道与指示条的 gap、以及 M3 Expressive 波浪形态，官方 Progress 都没有入口（LinearStyleOptions 只有 strokeWidth / strokeRadius / enableScanEffect），本包不画。② KitSegmentedControl 用官方 CapsuleSegmentButtonV2（SDK 26.0.1 存在，@kit.ArkUI 导出，@ComponentV2），选中指示器形态由官方胶囊档决定，md3 的 secondaryContainer 选中块不再可控（组件无逐段颜色入口）；V1 父组件里用 V2 子组件时 @Prop → @Param 的实时下发未人测。③ KitMenu 的容器阴影 / 圆角 / 内边距由系统菜单容器给（MenuOptions 无 shadow 字段），且官方 Menu 容器的子组件只允许 Option / MenuItem / MenuItemGroup（编译期报 10905219），items[].divider 保留为接口兼容但没有视觉。④ KitCard 的 elevated 阴影不出现——鸿蒙 tokens 的 elevation 六级 radius / offsetY / opacity 全为 0，层级改用 1vp outlineVariant 描边（与 KitButton / KitChip 同口径）。⑤ KitSearchField 的官方 Search 没有「清除键被点」的独立回调，onClear 只能在 onChange 收到空串且原值非空时上报。⑥ KitDialog / KitBottomSheet 只设官方容器字段（backgroundColor / cornerRadius / radius / onDisappear），鸿蒙风格包不带 systemMaterial 材质入口。"
+    },
+    {
+      "id": "harmony-wave2c-hds",
+      "owner": "#145",
+      "detail": "波 2c 的两个组件换 HDS 官方载体（@kit.UIDesignKit），代价如下（均不用 overlay 或自绘补回）：① KitTabs 用 HdsTabs，但 HDS 标准底部页签形态是 BottomTabBarStyle 的「图标 + 文字」，本包 tabs 只有 string[] 没有图标，页签项只能走官方 TabContent.tabBar 的 CustomBuilder 放排版原子，md3 的 200ms 指示条与 hover/pressed 状态层不画；页签栏的背景 / 高度 / 悬浮样式由 HDS 默认给，本包不覆写 barBackgroundColor，故不受本库 token 完全控制，材质（barFloatingStyle）默认不开（本包没有 AppMaterial 总开关）。② KitSnackbar 的 HdsSnackBar 是命令式 class（constructor(uiContext) / show(icon, message, operation, style?) / dismiss()），不是声明式组件：show 的布尔态由本组件映射到 show() / dismiss()，宿主是 0 尺寸空 Row，浮层位置与安全区避让由 HDS 给；icon 参数必填但字段全可选（本包无图标 prop，传空对象）；operation 必填，无 actionLabel 时改给官方关闭按钮（md3 此时无操作区），有 actionLabel 时用官方 TEXT_ONLY 文字按钮；HDS 没有「已消失」回调，onHide 由本包同 duration 计时器上报，不参与视觉。③ HDS 的浮动样式 / 半模态等默认材质与 HDS 主题色不受本库 token 控制。"
     },
     {
       "id": "theme-entry-naming",
