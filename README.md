@@ -7,10 +7,26 @@
 - 零第三方依赖：只用 ArkUI 内置能力与 `.ets` 源码，不新增 npm 依赖。
 - 实测 API：API 26 / compileSdk 26.0.0（SDK `/opt/deveco-sdk/openharmony-sdk/26.0.0`），Stage 模型。
 
+## 0 双包结构：`@arkui-kit/md3` 与 `@arkui-kit/harmony`
+
+本仓从 0.18.0 起是**两个包、两个 hvigor 工程**（ADR 0010）：接口一致、只打包不同。`runtimeOS` 与 `compileSdkVersion` 是 product 级配置，一个工程只能有一套，所以两包并列、不能同根共存。
+
+| 包 | 目录 | runtimeOS | 本地构建 | 现状 |
+|---|---|---|---|---|
+| `@arkui-kit/md3` | `kit/` | `OpenHarmony` | `bash scripts/build.sh`（16 道门禁 + HAR + demo HAP） | 0.17.0，31 个组件、两套风格 token |
+| `@arkui-kit/harmony` | `harmony/` | `HarmonyOS` | `bash harmony/build.sh`（只出 HAR，不装设备） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
+
+- **接口单一源**：`contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`harmony/` 每进一个组件，同笔更新它。
+- **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `version.json` 为源（波 3 落地）；波 0 不 bump 版本。
+- **鸿蒙包禁自绘**：只允许「官方组件 + 样式属性」，禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` / `.drawModifier`；第 10 道门禁已扩第二维守它。
+- **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。本机当前卡在 HarmonyOS SDK 版本与 hvigor 内置版本不匹配（26.0.0 vs 26.0.1），事实与依据见 `docs/ci.md` §10。
+
 ## 1 目录结构
 
 ```text
-# ① 仓根（kit 模块 + 文档 + 宿主 + 脚本）
+# ① 仓根（两个包 + 文档 + 宿主 + 脚本）
+harmony/                    # 第二包：独立 hvigor 工程（@arkui-kit/harmony，runtimeOS: HarmonyOS；入口 build.sh）
+contract/index.contract.json # 两包接口契约：人工维护的单一源（引导快照，不从 md3 生成）
 kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
   Index.ets                 # 桶：对外 API 显式具名导出（export * 禁用）
   module.json5  oh-package.json5  hvigorfile.ts  build-profile.json5

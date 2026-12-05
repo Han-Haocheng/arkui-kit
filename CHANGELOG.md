@@ -9,6 +9,19 @@
 
 > 当前版本：0.17.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
 
+### Added
+
+- **鸿蒙包骨架波 0：`@arkui-kit/harmony` 独立工程 + contract 引导快照（#133，Closes #133）**：纯新增，**不动 `kit/` 与 `demo/`**、无 prop / token 数值变更、不 bump 版本（两包首发 0.18.0 在波 3）。
+  - `harmony/`：独立 hvigor 工程（`runtimeOS: HarmonyOS`，`compatibleSdkVersion` / `targetSdkVersion` = 26.0.0；`compileSdkVersion` 按官方错误码 00303-1 省略，由 DevEco 内置 SDK 决定），模块 `kit_harmony`（HAR，包名 `@arkui-kit/harmony`，版本与 md3 锁步 0.17.0）；`harmony/build.sh` 只做 `assembleHar` + 包内 tar 清单，**不安装、不上设备**。
+  - 3 个代表组件（纯官方件 + 参数、零自绘，props 与 md3 **同名同义**）：`KitText`（官方 `Text`）、`KitDivider`（官方 `Divider`）、`KitIcon`（官方 `SymbolGlyph`）；`harmony/kit-harmony/Index.ets` 具名导出（禁 `export *`）。
+  - tokens：`harmony-next.tokens.json` 复制为 `harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json`（键集与 md3 相同，`$r('sys.color.*')` 不换；`name` / `style` 改为 `harmony`）。
+  - `contract/index.contract.json`：冻结 `@arkui-kit/md3` 在 `e45fd52` 的导出集作为**引导快照**，显式声明「本快照为引导，不是永久以 md3 为源」（contract 为人工维护单一源）。
+  - 第 10 道门禁**扩第二维**（同一脚本、总数仍 16）：只扫 `harmony/`，剥注释与字符串字面量后禁图形绘制（`Canvas` / `Path` / `Shape` / `Circle` / `Ellipse` / `Rect` / `Polyline` / `Polygon`）、`.overlay(`、`.contentModifier(`、`.drawModifier(`；`SymbolGlyph` / `Row` / `Column` / `Stack` 等官方容器不拦；「拼装仿造控件」静态不可判 → 只 WARN `@Builder` 数量并登记为不可自动化项（`docs/ci.md`）。变异自测：临时加 `Canvas() { }` → 红并点名 `file:line`，还原 → 绿。
+  - CI：`.github/workflows/ci.yml` 加鸿蒙构建占位 step（只守 `harmony/build.sh` 存在并显式打印 SKIP，ADR 0010 §3）；`docs/ci.md` 补第 10 道第二维与盲区、CI SKIP 形态、本地判据与**本机阻塞记录**（§10）。
+  - **已知阻塞（如实登记，未绕过）**：本机 HarmonyOS SDK 只有 26.0.0，而 cmdline tools 26.0.1.290 / hvigor 6.26.21 的内置 HarmonyOS SDK 版本是 26.0.1，`bash harmony/build.sh` 报 00303313 / 00303312，故 PR 标 draft；旁证：同一份源码把 `runtimeOS` 切到 `OpenHarmony` 用 26.0.0 SDK 可 `assembleHar` 出 24.8 KB HAR（只作诊断、不是交付物）。
+  - **未做（如实登记）**：`docs/api` 未出 harmony 页（第 12 道只投影 md3）；第 17 道 `check-contract.mjs` 未实现（ADR 0010 §3 定为后续波次）；`version.json` 与第 14 道多包版本扩维留到发版波次。
+  - **未人测**：纯骨架，本轮只跑门禁与构建，**没有任何设备操作**。
+
 ### Fixed
 
 - **Progress 对齐 M3 五项（#113，Closes #113）**：只改 `kit/src/main/ets/organisms/Progress.ets` + 文档（spec §4.18 更正、新增事实页 `docs/facts/md3-progress-indicator.md`、`docs/api` 重出）；**无 prop 签名变更、无 token 数值变更**。

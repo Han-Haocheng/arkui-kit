@@ -1,0 +1,37 @@
+{
+  // 鸿蒙风格包（@arkui-kit/harmony）的独立 hvigor 工程根（ADR 0010 §2）。
+  // 与仓根 build-profile.json5 并列而不是嵌套：runtimeOS / compileSdkVersion 是 **product 级**配置，
+  // 一个 hvigor 工程只能有一套，所以 md3（OpenHarmony）与 harmony（HarmonyOS）必须两个工程。
+  "app": {
+    "signingConfigs": [],
+    "products": [
+      {
+        "name": "default",
+        // compileSdkVersion 故意**不写**：官方错误码 00303-1（ide-hvigor-errorcode-00303-1）
+        // 明确「HarmonyOS 工程不需要显式配置 compileSdkVersion，默认用 DevEco 内置 SDK 版本」。
+        // 实测：本机 HarmonyOS SDK 是 26.0.0（/opt/deveco-sdk/HarmonySDK/26.0.0/sdk-pkg.json），
+        // 而 hvigor 6.26.21 的 hos-config.json 把「最新支持版本」算到 26.0.1（osVersionMapper 里
+        // 26.0.0 与 26.0.1 都在），显式写 "26.0.0" 会判版本不匹配（0030313），写 "26.0.1" 又会找不到本地组件。
+        // 所以按官方指引省略该字段，由 hvigor 用本机 SDK；compatible/target 仍钉 26.0.0（API 26）。
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      { "name": "debug" },
+      { "name": "release" }
+    ]
+  },
+  "modules": [
+    // 模块名必须匹配 module.json5 的 name 模式 ^[a-zA-Z][0-9a-zA-Z_.]*$（官方 schema 校验），
+    // 故用下划线而不是连字符；目录名 kit-harmony 不受此限制。
+    { "name": "kit_harmony", "srcPath": "./kit-harmony" }
+  ]
+}

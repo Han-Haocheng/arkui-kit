@@ -1,0 +1,25 @@
+/**
+ * @arkui-kit/harmony 桶导出 —— 鸿蒙风格包对外 API 的唯一入口。
+ *
+ * 规则（与 md3 同口径）：显式具名导出，禁用 `export *`；不导出 tokens/（数值真源只随包内部使用，
+ * 消费方一律经 AppTheme 取语义值）。包内相对 import 保持原样。
+ *
+ * 波 0 只导出三个代表组件（KitText / KitDivider / KitIcon）+ 主题入口；其余组件按波次进包，
+ * 每次进包时同步 `contract/index.contract.json` 的收录口径（ADR 0010 §2 / §6）。
+ */
+export { KitText, KitTextScale, KitTextTone } from './src/main/ets/atoms/Text';
+export { KitDivider } from './src/main/ets/atoms/Divider';
+export { KitIcon } from './src/main/ets/atoms/Icon';
+
+export {
+  AppTheme,
+  KitStyleId,
+  KitThemeMode,
+  KitColorScheme,
+  KitStyleColors,
+  KitRadius,
+  KitSpacing,
+  KitTypography,
+  KitTypeScale,
+  HARMONY_COLOR
+} from './src/main/ets/theme/AppTheme';
