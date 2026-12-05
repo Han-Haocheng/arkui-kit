@@ -652,9 +652,21 @@ KitSnackbar({
   目的地页面怎么打开（Navigation 栈 / router / 状态驱动）不属组件职责（§4.0 禁业务耦合）。
 
 计量口径（重要，别当成 token 对拍）：rail 80/256vp、rail pill 56×32、bar 高 80vp / pill 64×32、
-progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格值，不是 md.sys token**。
-`@material/web@2.5.0` 不含 navigation rail / navigation bar 组件，也没有进度组件的 token 文件
-（该包内这些路径实测 404），故本批**不对拍上游 token 表**，也不把这些数塞进 `tokens`（tokens 只收 md.sys 系统级档位）。
+progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值，不是 md.sys token**。
+`@material/web@2.5.0` 不含 navigation rail / navigation bar 组件（该包内这些路径实测 404）。
+**更正（#113）**：进度组件**有**组件级 token 文件，本节此前写的「包内进度 token 路径实测 404」是**错述**——
+`tokens/versions/v0_192/_md-comp-linear-progress-indicator.scss` 与 `_md-comp-circular-progress-indicator.scss`
+都是 jsdelivr 直读 200（文件头 `Design system version: v0.192`）。真缺口是这层
+`md.comp.linear-progress-indicator.*` / `md.comp.circular-progress-indicator.*` **组件级 token 未入本仓 `tokens/`**
+（`tokens/` 只收 md.sys 系统级档位），故几何仍由 `spacing` 组合、不对拍 token 表；取值与版本钉结论见
+`docs/facts/md3-progress-indicator.md`。
+- linear：`track-height` 4px、`active-indicator-height` 4px、`track-color` = `surface-container-highest`、两档 shape = `corner-none`；
+- circular：`size` **48px**、`active-indicator-width` 4px。**本仓环径钉 48vp = v0_192**；现行 M3（Compose
+  `CircularProgressIndicatorTokens.Size`）已是 **40dp**，改 40 等于换 token 基线，属拍板项。
+线性不确定档仍是本仓简化（单片段占轨 30% 匀速平移；上游为两段 `scaleX` + `translate`）；确定档已补 4vp 停止点，
+**轨道与指示条之间的 gap 未做**——官方 `Progress` 的 `LinearStyleOptions` 只有 strokeWidth / strokeRadius / scanEffect，
+无分段或 gap 入参（SDK `progress.d.ts:424`），要画必须把轨道改成自绘分段，属「官方件 vs 自绘」的保真权重取向，
+登记为待拍板。
 几何一律由 `spacing` 组合：80 = `xxl×2 + lg`、256 = `xxl×8`、56 = `xxl + xl`、32 = `xxl`、64 = `xxl×2`、48 = `xl×2`、4 = `xs`；
 三个文件无字面色值 / 无裸 opacity / 无裸像素。
 
