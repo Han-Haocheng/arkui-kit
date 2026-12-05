@@ -462,23 +462,23 @@ const TARGETS = [
   { rel: OUT_ROOT_REL, path: OUT_ROOT_PATH, importSpec: '../../kit/src/main/ets/theme/AppTheme' }
 ];
 
-async function main() {
-  const mcu = await loadMcu(requireMcu());
-  const roles = Object.keys(readJson(MD3_PATH).color.light);
-  const tokens = orderedTokens(buildColor(mcu, roles));
-  const outputs = TARGETS.map((t) => ({ rel: t.rel, path: t.path, text: renderBlock(tokens, roles, t.importSpec) + '\n' }));
-  const json = JSON.stringify(tokens, null, 2) + '\n';
-  if (process.argv.includes('--dry-run')) {
-    console.log(outputs[0].text);
-    return;
-  }
-  if (process.argv.includes('--check')) {
-    const drift = [];
-    if (!existsSync(TOKENS_PATH)) drift.push('缺真源 ' + TOKENS_REL);
-    else if (readFileSync(TOKENS_PATH, 'utf8') !== json) drift.push('漂移 ' + TOKENS_REL);
-    for (const out of outputs) {
-      if (!existsSync(out.path)) drift.push('缺文件 ' + out.rel);
-      else if (readFileSync(out.path, 'utf8') !== out.text) drift.push('漂移 ' + out.rel);
+/**
+ * --check：只比对不写，且**不需要 MCU**——CI 的 light-gates 不装 node 依赖（与 gen-schemes --check 同口径）。
+ * 以盘上的 token 真源为基准重渲染两份 .ets；只有「生成」（写模式）才用 MCU 从官方色表重算数值。
+ */
+function checkOutputs() {
+  const drift = [];
+  if (!existsSync(TOKENS_PATH)) {
+    drift.push('缺真源 ' + TOKENS_REL);
+  } else {
+    const text = readFileSync(TOKENS_PATH, 'utf8');
+    const tokens = JSON.parse(text);
+    const roles = Object.keys(tokens.color.light);
+    if (text !== JSON.stringify(tokens, null, 2) + '\n') drift.push('漂移 ' + TOKENS_REL + '（手改或格式变了）');
+    for (const t of TARGETS) {
+      const expected = renderBlock(tokens, roles, t.importSpec) + '\n';
+      if (!existsSync(t.path)) drift.push('缺文件 ' + t.rel);
+      else if (readFileSync(t.path, 'utf8') !== expected) drift.push('漂移 ' + t.rel);
     }
     if (drift.length > 0) {
       console.error('FAIL gen-harmony-next-tokens --check：' + drift.join('、')
@@ -486,6 +486,24 @@ async function main() {
       process.exit(1);
     }
     console.log('PASS gen-harmony-next-tokens --check files=3 style=' + STYLE_ID + ' roles=' + roles.length);
+    return;
+  }
+  console.error('FAIL gen-harmony-next-tokens --check：' + drift.join('、') + '（重跑 node scripts/gen-harmony-next-tokens.mjs）');
+  process.exit(1);
+}
+
+async function main() {
+  if (process.argv.includes('--check')) {
+    checkOutputs();
+    return;
+  }
+  const mcu = await loadMcu(requireMcu());
+  const roles = Object.keys(readJson(MD3_PATH).color.light);
+  const tokens = orderedTokens(buildColor(mcu, roles));
+  const outputs = TARGETS.map((t) => ({ rel: t.rel, path: t.path, text: renderBlock(tokens, roles, t.importSpec) + '\n' }));
+  const json = JSON.stringify(tokens, null, 2) + '\n';
+  if (process.argv.includes('--dry-run')) {
+    console.log(outputs[0].text);
     return;
   }
   for (const out of outputs) writeFileSync(out.path, out.text);
