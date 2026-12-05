@@ -14,7 +14,7 @@
 | 包 | 目录 | runtimeOS | 本地构建 | 现状 |
 |---|---|---|---|---|
 | `@arkui-kit/md3` | `kit/` | `OpenHarmony` | `bash scripts/build.sh`（16 道门禁 + HAR + demo HAP） | 0.17.0，31 个组件、两套风格 token |
-| `@arkui-kit/harmony` | `harmony/` | `HarmonyOS` | `bash harmony/build.sh`（只出 HAR，不装设备） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
+| `@arkui-kit/harmony` | `harmony/` | `HarmonyOS` | `bash harmony/build.sh`（HAR + signed HAP，不装设备；加 `--install` 才装模拟器） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
 
 - **接口单一源**：`contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`harmony/` 每进一个组件，同笔更新它。
 - **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `version.json` 为源（波 3 落地）；波 0 不 bump 版本。

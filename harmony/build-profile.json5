@@ -3,6 +3,12 @@
   // 与仓根 build-profile.json5 并列而不是嵌套：runtimeOS / compileSdkVersion 是 **product 级**配置，
   // 一个 hvigor 工程只能有一套，所以 md3（OpenHarmony）与 harmony（HarmonyOS）必须两个工程。
   "app": {
+    // signingConfigs 故意留空（#155）：DevEco 写进 build-profile 的 storePassword/keyPassword 是 IDE
+    // 加密密文，CLI hvigor 解不开；本机 ~/.ohos/config 里那几套 DevEco 材料也不能直接用——
+    // default_arkui-kit_*.p12 的 storePassword 未知（非 SDK 公开口令），Debug_arkui-kit_*.p7b 的
+    // profile bundle-name 是 com.example.arkuikit.harness（≠ com.example.arkuikit.harmony），
+    // default_harmony_*.p12/.cer 没有配套 .p7b profile 签不了 app。
+    // 故签名走构建后一步：harmony/sign-and-install.sh 用 SDK 自带公开调试链现签（材料不进仓）。
     "signingConfigs": [],
     "products": [
       {
