@@ -8,6 +8,14 @@
 
 > 当前版本：0.17.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
 
+### Fixed
+
+- **Menu 对齐 M3 上游 v0_192 的四项（#110，Closes #110）**：只改 `kit/src/main/ets/molecules/Menu.ets`；键盘语义（#89）与选中态口径（`✓` + `onSurface`@hover、行高 48vp）未动。
+  - **分隔线上下留白**：上游 `menu/internal/_menu.scss:133-135` 对分隔线写的是 `margin: 8px 0`；此前只给了左右 8vp inset、上下 0，分隔线紧贴相邻项。现改为外层 `Column` 上下各 `spacing.sm`（8vp）、左右 0 —— `KitDivider` 的 inset 只作用在主轴两端，不为此扩原子 props。
+  - **item 内边距 12 / 24 → 16 / 16**：`tokens/versions/v0_192/_md-comp-list.scss:152,225` 的 `list-item-leading-space` / `list-item-trailing-space` 都是 16px（jsdelivr 直读 200）。
+  - **滚动与高度上限**：条目列表进 `Scroll`，`.constraintSize({ maxHeight: 8 × 48vp = 384vp })` + `.scrollBar(BarState.Off)`（M3 菜单不画滚动条）。M3 / v0_192 均无「菜单最大高度」token，8 项 × 行高是**按条目数估算的规格值**，已登记为**待补 token**（`MENU_MAX_VISIBLE_ITEMS`，见 spec §4.17）。
+  - **位置仍无边缘翻转（已知限制，如实登记，未假装做了）**：组件只拿得到 `anchorX` / `anchorY`（相对宿主 Stack 原点），读不到宿主容器宽高，也读不到锚点在屏幕上的绝对位置（`onAreaChange` 只回自身盒子），因此算不出「右 / 下边缘是否溢出」与翻转落点；做真碰撞探测需新增视口 / 容器尺寸入参（API 变更），故锚点靠右 / 下边缘时菜单会越界，已写进文件头注释。
+  - **未人测**：滚动跟手、长菜单截断位置、分隔线上下留白的观感只能真机 / 模拟器人测；本轮只跑到门禁 9（布局稳定性 PASS）与 `bash scripts/build.sh`（16 道门禁 + kit HAR + demo HAP）绿，**没有任何设备操作**。无 prop / token 变更，版本仍 `0.17.0`。
 ### Changed
 
 - **修正 EmptyState 删除后遗留的组件计数，并把文档正文计数纳入第 15 道门禁（#123，Closes #123）**：`docs/ci.md` §6 的门禁 12 / 15 读数、`docs/variants.md` 与 `docs/arkui-kit-spec.md` 里的组件数统一到 31（atoms 11 / molecules 9 / organisms 11，`docs/api` 31 页、§4 字段 163）。第 15 道新增 doc 段（**仍是 16 道**，扩展不新增）：扫 `docs/` 下全部 `.md`，把「components= / rows= / source= / fields= / N 个基础组件 / N 个 export struct / N 个 struct / N 个受控组件 / N 行 == 源码」与三层计数逐处对拍现算值；围栏代码块里的示例不判，`docs/decisions/` 跳过（该目录只增不改，旧 ADR 的历史计数不回改）。**变异/真实抓取证据**：加上这段后第一次跑就抓到 17 处陈旧引用（正是本条要修的那些），修完 `PASS  doc-counts files=44 checked=18`；把 `docs/ci.md` 的 `components=31` 临时改回 32 → rc=1 并点名 `docs/ci.md:行`，还原后 rc=0。**能力边界**：散文里自由措辞的计数（如「31 个组件」）不判——没有唯一形态，硬判会误伤合法他值，登记为已知限制。

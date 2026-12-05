@@ -5,7 +5,15 @@
  * 选中态口径：选中项 = 叠一层 onSurface@AppTheme.state.hover 的状态层 + 前置 ✓，
  * 不引入第二套容器色（不把 selected 做成另一种底色）、不给整节点改 opacity（spec §2.8）。
  * 定位口径：`anchorX` / `anchorY` 由调用方给（宿主从 onAreaChange 取锚点坐标），组件只做
- * `.position()` 落位，不做屏幕边缘碰撞探测；显隐由受控 `show` 驱动，点选只上报 onSelect。
+ * `.position()` 落位；显隐由受控 `show` 驱动，点选只上报 onSelect。
+ * **已知限制（#110 第 4 项：本轮未做边缘翻转，也不假装做了）**：唯一拿得到的空间信息是
+ * `anchorX` / `anchorY` 两个数（相对宿主 Stack 原点）——组件读不到宿主 Stack 的宽高，也读不到锚点
+ * 在屏幕上的绝对位置（`onAreaChange` 只回自身盒子）。没有容器尺寸就算不出「右 / 下边缘是否溢出」，
+ * 更算不出翻转后的落点。要做真碰撞探测必须新增视口 / 容器尺寸入参（API 变更，且「官方件优先 vs
+ * MD3 保真权重」属用户拍板项），故锚点靠近屏幕右 / 下边缘时菜单**会越界**：这是登记在案的已知限制。
+ * 尺寸与滚动（#110 第 3 项）：条目列表进 `Scroll`，高度上限 = 8 项 × 行高下限 48vp = 384vp
+ * （`MENU_MAX_VISIBLE_ITEMS`）。M3 未给「菜单最大高度」token，该上限按条目数估算，**登记为待补 token**
+ * （见 spec §4.17 与 CHANGELOG）；M3 菜单不画滚动条，故 `BarState.Off`。
  * 禁业务耦合：不实现路由 / 页面跳转 / 关闭策略，关闭由调用方把 show 置 false（spec §4.0）；
  * Esc 也只**上报** onClose，不代调用方改 show —— 受控组件不自持关闭状态（与 Drawer / SideSheet 的 onClose 同形）。
  * 键盘语义（#89，对齐 MD3 menu / APG 的 menu 键位）：逐项 .focusable(...)，↑↓ 逐项移动（跳过禁用项、不环绕）、
@@ -37,6 +45,13 @@ export interface KitMenuItem {
 class MenuFocusSequencer {
   static next: number = 0;
 }
+
+/**
+ * 菜单最多同时显示的条目数（#110 第 3 项）：8 项 × 行高下限 48vp = 384vp 的高度上限。
+ * M3 / v0_192 都没有「菜单最大高度」这个 token（上游 menu 只给 list-item 行高与 padding），
+ * 故此值是**按条目数估算的规格值**，已登记为待补 token，不写成字面像素。
+ */
+const MENU_MAX_VISIBLE_ITEMS: number = 8;
 
 @Component
 export struct KitMenu {
@@ -78,6 +93,11 @@ export struct KitMenu {
   /** 默认最小宽 160（spacing.xxl × 5，8vp 栅格的整数倍），不用任意像素入参。 */
   private menuMinWidth(): number {
     return this.minMenuWidth > 0 ? this.minMenuWidth : AppTheme.spacing.xxl * 5;
+  }
+
+  /** 高度上限：8 项 × 行高下限（48vp）= 384vp；取值理由见 MENU_MAX_VISIBLE_ITEMS 的待补 token 说明。 */
+  private menuMaxHeight(): number {
+    return this.touchMin() * MENU_MAX_VISIBLE_ITEMS;
   }
 
   private isItemDisabled(index: number): boolean {
@@ -263,71 +283,89 @@ export struct KitMenu {
     Stack() {
       if (this.show) {
         Column() {
-          ForEach(this.items, (item: KitMenuItem, index: number) => {
-            if (item.divider === true && index > 0) {
-              KitDivider({ insetStart: AppTheme.spacing.sm, insetEnd: AppTheme.spacing.sm })
-            }
-            Stack({ alignContent: Alignment.Start }) {
-              Row({ space: AppTheme.spacing.sm }) {
-                if (item.selected === true) {
-                  Text('✓')
-                    .fontSize(AppTheme.typography.labelLarge.size)
-                    .lineHeight(AppTheme.typography.labelLarge.lineHeight)
-                    .fontColor(this.colors().primary)
+          // #110：条目列表进 Scroll 并给高度上限（此前 Column 无墙，长菜单直接顶出屏幕）。
+          Scroll() {
+            Column() {
+              ForEach(this.items, (item: KitMenuItem, index: number) => {
+                if (item.divider === true && index > 0) {
+                  // #110：上游 menu/internal/_menu.scss:133-135 给分隔线写的是 `margin: 8px 0` —— 上下各 8vp、左右 0；
+                  // 此前只给了左右 8vp inset、上下 0，分隔线紧贴相邻项。`KitDivider` 的 inset 只作用在主轴两端，
+                  // 纵向留白改由外层 Column 的 padding 给，不为一个用例扩原子 props。
+                  Column() {
+                    KitDivider()
+                  }
+                  .width('100%')
+                  .padding({ top: AppTheme.spacing.sm, bottom: AppTheme.spacing.sm })
                 }
-                Text(item.label)
-                  .fontSize(AppTheme.typography.labelLarge.size)
-                  .lineHeight(AppTheme.typography.labelLarge.lineHeight)
-                  .fontWeight(AppTheme.typography.labelLarge.weight)
-                  .fontColor(this.colors().onSurface)
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .layoutWeight(1)
-              }
-              .width('100%')
-              .constraintSize({ minHeight: this.touchMin() })
-              .alignItems(VerticalAlign.Center)
-              .padding({ left: AppTheme.spacing.md, right: AppTheme.spacing.xl, top: 0, bottom: 0 })
+                Stack({ alignContent: Alignment.Start }) {
+                  Row({ space: AppTheme.spacing.sm }) {
+                    if (item.selected === true) {
+                      Text('✓')
+                        .fontSize(AppTheme.typography.labelLarge.size)
+                        .lineHeight(AppTheme.typography.labelLarge.lineHeight)
+                        .fontColor(this.colors().primary)
+                    }
+                    Text(item.label)
+                      .fontSize(AppTheme.typography.labelLarge.size)
+                      .lineHeight(AppTheme.typography.labelLarge.lineHeight)
+                      .fontWeight(AppTheme.typography.labelLarge.weight)
+                      .fontColor(this.colors().onSurface)
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .layoutWeight(1)
+                  }
+                  .width('100%')
+                  .constraintSize({ minHeight: this.touchMin() })
+                  .alignItems(VerticalAlign.Center)
+                  // #110：上游 v0_192 的 list-item-leading-space / trailing-space 都是 16px
+                  //（tokens/versions/v0_192/_md-comp-list.scss:152 / :225），此前是 12 / 24。
+                  .padding({ left: AppTheme.spacing.lg, right: AppTheme.spacing.lg, top: 0, bottom: 0 })
+                }
+                .width('100%')
+                .overlay(this.itemLayer(index))
+                .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
+                .opacity(item.disabled === true ? AppTheme.state.disabledContent : 1)
+                .accessibilityText(this.a11yText(item))
+                // 键盘基线（#89）：禁用项不进焦点链；焦点变化回写 focusedIndex，焦点环与 focus 状态层才有得读。
+                .focusable(!this.isItemDisabled(index))
+                .id(this.focusKey(index))
+                .onFocus(() => {
+                  this.focusedIndex = index;
+                })
+                .onBlur(() => {
+                  if (this.focusedIndex === index) {
+                    this.focusedIndex = -1;
+                  }
+                })
+                .onKeyEvent((event: KeyEvent) => {
+                  return this.handleKey(event, index);
+                })
+                .onHover((isHover: boolean) => {
+                  this.hoverIndex = isHover ? index : -1;
+                })
+                .onTouch((event: TouchEvent) => {
+                  if (this.isItemDisabled(index)) {
+                    return;
+                  }
+                  if (event.type === TouchType.Down) {
+                    this.pressedIndex = index;
+                  } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
+                    this.pressedIndex = -1;
+                  }
+                })
+                .onClick(() => {
+                  if (this.isItemDisabled(index)) {
+                    return;
+                  }
+                  this.onSelect(index);
+                })
+              }, (item: KitMenuItem, index: number) => index.toString() + ':' + item.label)
             }
             .width('100%')
-            .overlay(this.itemLayer(index))
-            .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
-            .opacity(item.disabled === true ? AppTheme.state.disabledContent : 1)
-            .accessibilityText(this.a11yText(item))
-            // 键盘基线（#89）：禁用项不进焦点链；焦点变化回写 focusedIndex，焦点环与 focus 状态层才有得读。
-            .focusable(!this.isItemDisabled(index))
-            .id(this.focusKey(index))
-            .onFocus(() => {
-              this.focusedIndex = index;
-            })
-            .onBlur(() => {
-              if (this.focusedIndex === index) {
-                this.focusedIndex = -1;
-              }
-            })
-            .onKeyEvent((event: KeyEvent) => {
-              return this.handleKey(event, index);
-            })
-            .onHover((isHover: boolean) => {
-              this.hoverIndex = isHover ? index : -1;
-            })
-            .onTouch((event: TouchEvent) => {
-              if (this.isItemDisabled(index)) {
-                return;
-              }
-              if (event.type === TouchType.Down) {
-                this.pressedIndex = index;
-              } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-                this.pressedIndex = -1;
-              }
-            })
-            .onClick(() => {
-              if (this.isItemDisabled(index)) {
-                return;
-              }
-              this.onSelect(index);
-            })
-          }, (item: KitMenuItem, index: number) => index.toString() + ':' + item.label)
+          }
+          .width('100%')
+          .constraintSize({ maxHeight: this.menuMaxHeight() })
+          .scrollBar(BarState.Off)
         }
         .padding({ top: AppTheme.spacing.sm, bottom: AppTheme.spacing.sm })
         .constraintSize({ minWidth: this.menuMinWidth() })
