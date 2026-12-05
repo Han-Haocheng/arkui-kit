@@ -1,0 +1,14 @@
+{
+  "name": "@arkui-kit/harmony",
+  "version": "0.17.0",
+  "description": "arkui-kit 鸿蒙风格组件库（HAR）：只用官方组件 + 样式属性，禁自绘（ADR 0010 §6）",
+  // 入口：oh-package.json5 模块级字段表把 main 列为**必选**（「指定加载的入口文件」）。与 kit 同口径：
+  // main 指**源码**入口，byteCodeHAR 的包内清单由 hvigor 生成为 types: Index.d.ets（5.0.3.800 起默认）。
+  "main": "Index.ets",
+  // 版本：ADR 0010 §1 定「两包版本锁步、单一 version.json 为源」，首发对齐 0.18.0。
+  // 波 0 不 bump 版本（发版在波 3），故此处与 md3 现行 0.17.0 保持一致；波 3 由 version.json 统一下发。
+  // 不声明 types / files：与 kit/oh-package.json5 同口径（types 构建期生成，files 不是官方字段）。
+  "author": "arkui-kit",
+  "license": "",
+  "dependencies": {}
+}

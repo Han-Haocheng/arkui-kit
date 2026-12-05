@@ -245,3 +245,17 @@ jobs:
             exit 1
           fi
           echo "SKIP gate 16/16 包元数据×HAR 对账：判定对象是 build.sh 产出的 out/har/*.har，本 runner 不构建；本地跑 bash scripts/build.sh 即含此道。"
+
+      # 鸿蒙包构建占位（#133）：@arkui-kit/harmony 是**独立 hvigor 工程**（runtimeOS: HarmonyOS）。
+      # CI 没有 HarmonyOS SDK / hvigor，不做编译——ADR 0010 §3 定「编译只在本地、CI 记 SKIP」，
+      # PR 模板必填 hvigor 末行回执。这里只守脚本没被删 / 改路径，并显式打印 SKIP，不伪造通过。
+      # 注意：本 step 不含 `node ... *.mjs` 调用行，故不进入 scripts/check-gate-parity.mjs 的集合校验。
+      - name: harmony build rehearsal (needs HarmonyOS SDK, skipped)
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [ ! -f harmony/build.sh ]; then
+            echo "::error file=harmony/build.sh::鸿蒙包构建脚本缺失（被删除或改路径），按失败处理"
+            exit 1
+          fi
+          echo "SKIP 鸿蒙包编译（@arkui-kit/harmony）：判定对象是本地 hvigor 产物，本 runner 没有 HarmonyOS SDK；本地跑 bash harmony/build.sh 即含此步。"

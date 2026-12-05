@@ -1,0 +1,7 @@
+{
+  "module": {
+    "name": "kit_harmony",
+    "type": "har",
+    "deviceTypes": ["default", "tablet"]
+  }
+}
