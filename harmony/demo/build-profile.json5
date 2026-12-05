@@ -1,0 +1,9 @@
+{
+  // demo_harmony（entry HAP）的模块级构建配置：与 kit_harmony 同口径，只声明 stage 模型与 default target。
+  // 不写 compileSdkVersion / runtimeOS：两者是 product 级配置，由根 harmony/build-profile.json5 统一给（HarmonyOS）。
+  "apiType": "stageMode",
+  "buildOption": {},
+  "targets": [
+    { "name": "default" }
+  ]
+}

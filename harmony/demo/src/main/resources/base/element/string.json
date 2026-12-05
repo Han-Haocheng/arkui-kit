@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "arkui-kit 鸿蒙风格包 demo" },
+    { "name": "EntryAbility_desc", "value": "arkui-kit 鸿蒙风格 demo 宿主" },
+    { "name": "EntryAbility_label", "value": "arkui-kit harmony" }
+  ]
+}
