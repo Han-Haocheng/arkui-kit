@@ -30,7 +30,7 @@ export struct KitCheckbox {
   /**
    * 勾选标记的过渡进度（#109）：checked / indeterminate 是 @Prop（父级回写），改值发生在
    * animateTo 闭包之外；闭包里只剩 pressed 时标记就是直切。改用本地镜像态承载 —— 由 @Watch 在
-   * 闭包内改 markProgress，驱动 ✓ 的淡入 / 淡出。
+   * 闭包内改 markProgress，驱动勾（系统符号 checkmark）的淡入 / 淡出。
    */
   @State markProgress: number = 0;
 
@@ -168,10 +168,9 @@ export struct KitCheckbox {
             .backgroundColor(this.colors().onPrimary)
             .borderRadius(AppTheme.radius.full)
             .opacity(this.indeterminate ? this.markProgress : 0)
-          Text('✓')
+          SymbolGlyph($r('sys.symbol.checkmark'))
             .fontSize(AppTheme.typography.labelSmall.size)
-            .lineHeight(AppTheme.typography.labelSmall.lineHeight)
-            .fontColor(this.colors().onPrimary)
+            .fontColor([this.colors().onPrimary])
             .opacity(this.checked && !this.indeterminate ? this.markProgress : 0)
         }
         .width(this.boxSize())

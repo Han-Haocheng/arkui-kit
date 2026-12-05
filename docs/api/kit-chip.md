@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | `label` | `ResourceStr` | `''` | `@Prop` | — |
 | `variant` | `KitChipVariant` | `KitChipVariant.Assist` | `@Prop` | — |
-| `selected` | `boolean` | `false` | `@Prop` | 仅 filter 生效：选中态（容器 secondaryContainer + 前置 ✓）。 |
+| `selected` | `boolean` | `false` | `@Prop` | 仅 filter 生效：选中态（容器 secondaryContainer + 前置 checkmark 系统符号）。 |
 | `isEnabled` | `boolean` | `true` | `@Prop` | — |
 
 ## slot（`@BuilderParam`）

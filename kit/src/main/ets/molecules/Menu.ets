@@ -2,7 +2,7 @@
  * KitMenu —— MD3 菜单分子（锚点定位 + item 列表 + 选中态状态层 + KitDivider 分隔线）。
  *
  * 四态：normal / hover / pressed / disabled（逐项）；选中项另有常驻状态层。
- * 选中态口径：选中项 = 叠一层 onSurface@AppTheme.state.hover 的状态层 + 前置 ✓，
+ * 选中态口径：选中项 = 叠一层 onSurface@AppTheme.state.hover 的状态层 + 前置系统符号 checkmark（#114），
  * 不引入第二套容器色（不把 selected 做成另一种底色）、不给整节点改 opacity（spec §2.8）。
  * 定位口径：`anchorX` / `anchorY` 由调用方给（宿主从 onAreaChange 取锚点坐标），组件只做
  * `.position()` 落位；显隐由受控 `show` 驱动，点选只上报 onSelect。
@@ -24,13 +24,15 @@
  */
 import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
 import { KitDivider } from '../atoms/Divider';
+import { KitIcon } from '../atoms/Icon';
+import { KitTextTone } from '../atoms/Text';
 import { KeyCode } from '@kit.InputKit';
 
 /** 一条菜单项：纯数据，渲染期只读；不给 @Builder 槽（菜单不放任意内容，避免出现「可选却塌」的结构）。 */
 export interface KitMenuItem {
   /** 文案（必填）。 */
   label: string;
-  /** 选中态（常驻状态层 + 前置 ✓）。 */
+  /** 选中态（常驻状态层 + 前置 checkmark）。 */
   selected?: boolean;
   /** 禁用项：仍占位、变淡且不派发 onSelect。 */
   disabled?: boolean;
@@ -300,10 +302,11 @@ export struct KitMenu {
                 Stack({ alignContent: Alignment.Start }) {
                   Row({ space: AppTheme.spacing.sm }) {
                     if (item.selected === true) {
-                      Text('✓')
-                        .fontSize(AppTheme.typography.labelLarge.size)
-                        .lineHeight(AppTheme.typography.labelLarge.lineHeight)
-                        .fontColor(this.colors().primary)
+                      KitIcon({
+                        symbol: $r('sys.symbol.checkmark'),
+                        iconSize: AppTheme.typography.labelLarge.size,
+                        tone: KitTextTone.Primary
+                      })
                     }
                     Text(item.label)
                       .fontSize(AppTheme.typography.labelLarge.size)

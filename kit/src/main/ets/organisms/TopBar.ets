@@ -85,10 +85,12 @@ export struct KitTopBar {
     Column() {
       Row({ space: AppTheme.spacing.md }) {
         if (this.showBack) {
-          Text('←')
-            .fontSize(AppTheme.typography.titleLarge.size)
-            .lineHeight(AppTheme.typography.titleLarge.lineHeight)
-            .fontColor(this.backEnabled ? this.colors().onSurface : this.colors().onSurfaceVariant)
+          Row() {
+            SymbolGlyph($r('sys.symbol.arrow_left'))
+              .fontSize(AppTheme.typography.titleLarge.size)
+              .fontColor([this.backEnabled ? this.colors().onSurface : this.colors().onSurfaceVariant])
+          }
+            .justifyContent(FlexAlign.Center)
             .opacity(this.backEnabled ? 1 : AppTheme.state.disabledContent)
             .padding({
               left: AppTheme.spacing.md,
@@ -97,8 +99,6 @@ export struct KitTopBar {
               bottom: AppTheme.spacing.sm
             })
             .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
-            .textAlign(TextAlign.Center)
-            .align(Alignment.Center)
             .accessibilityText(this.a11yText())
             // 键盘基线（#92）：可用才进焦点链（禁用返回键不该占用 Tab 停靠点）。
             .focusable(this.backEnabled && !this.busy)

@@ -10,8 +10,8 @@
 
 | 名称 | 类型 | 默认值 | 装饰器 | 说明 |
 | --- | --- | --- | --- | --- |
-| `symbol` | `Resource` | `$r('sys.symbol.open_sidebar')` | `@Prop` | 系统符号资源；默认给出一个 SDK 26 存在的符号。 |
-| `glyph` | `string` | `''` | `@Prop` | 非空时优先用文本字形渲染（不依赖系统符号表）。 |
+| `symbol` | `Resource | undefined` | `undefined` | `@Prop` | 系统符号资源；给出时优先走 SymbolGlyph（#114：符号优先）；undefined = 未给。 |
+| `glyph` | `string` | `''` | `@Prop` | 文本字形兜底：仅在未给 `symbol` 时渲染（不依赖系统符号表）。 |
 | `iconSize` | `number` | `0` | `@Prop` | 0 表示取 spacing.xl。 |
 | `tone` | `KitTextTone` | `KitTextTone.OnSurfaceVariant` | `@Prop` | — |
 
@@ -31,7 +31,7 @@
 struct Demo {
   build() {
     KitIcon({
-      symbol: $r('sys.symbol.open_sidebar'),
+      symbol: undefined,
       glyph: '示例',
       iconSize: 0,
       tone: KitTextTone.OnSurfaceVariant
