@@ -6,3 +6,5 @@ build/
 *.hap
 *.har
 docs/snapshots/
+# hvigor 在鸿蒙包模块根生成的编译期文件（md3 侧 kit/BuildProfile.ets 是手写真源，不在此列）
+harmony/kit-harmony/BuildProfile.ets

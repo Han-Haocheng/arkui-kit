@@ -18,7 +18,7 @@
   - `contract/index.contract.json`：冻结 `@arkui-kit/md3` 在 `e45fd52` 的导出集作为**引导快照**，显式声明「本快照为引导，不是永久以 md3 为源」（contract 为人工维护单一源）。
   - 第 10 道门禁**扩第二维**（同一脚本、总数仍 16）：只扫 `harmony/`，剥注释与字符串字面量后禁图形绘制（`Canvas` / `Path` / `Shape` / `Circle` / `Ellipse` / `Rect` / `Polyline` / `Polygon`）、`.overlay(`、`.contentModifier(`、`.drawModifier(`；`SymbolGlyph` / `Row` / `Column` / `Stack` 等官方容器不拦；「拼装仿造控件」静态不可判 → 只 WARN `@Builder` 数量并登记为不可自动化项（`docs/ci.md`）。变异自测：临时加 `Canvas() { }` → 红并点名 `file:line`，还原 → 绿。
   - CI：`.github/workflows/ci.yml` 加鸿蒙构建占位 step（只守 `harmony/build.sh` 存在并显式打印 SKIP，ADR 0010 §3）；`docs/ci.md` 补第 10 道第二维与盲区、CI SKIP 形态、本地判据与**本机阻塞记录**（§10）。
-  - **已知阻塞（如实登记，未绕过）**：本机 HarmonyOS SDK 只有 26.0.0，而 cmdline tools 26.0.1.290 / hvigor 6.26.21 的内置 HarmonyOS SDK 版本是 26.0.1，`bash harmony/build.sh` 报 00303313 / 00303312，故 PR 标 draft；旁证：同一份源码把 `runtimeOS` 切到 `OpenHarmony` 用 26.0.0 SDK 可 `assembleHar` 出 24.8 KB HAR（只作诊断、不是交付物）。
+  - **构建实测（如实登记，未绕过）**：装 HarmonyOS SDK 26.0.1 后 `bash harmony/build.sh` 出 `harmony/out/har/harmony.har`（24.3 KB / 30 tasks），`bash scripts/build.sh` 侧门禁全绿并出 `out/har/md3.har` 与 demo HAP。两处本机环境前提（不改仓配置）：hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 要求 SDK 目录名为 `26.0.1-B1`（Arch 包装成 `26.0.1`，按 `docs/ci.md` §10 建软链即可）；cmdline hvigor 直连编 OpenHarmony 工程报 `00302013`，用 `HVIGOR_HOME=/opt/deveco-studio/tools/hvigor` 同一版本可构建。
   - **未做（如实登记）**：`docs/api` 未出 harmony 页（第 12 道只投影 md3）；第 17 道 `check-contract.mjs` 未实现（ADR 0010 §3 定为后续波次）；`version.json` 与第 14 道多包版本扩维留到发版波次。
   - **未人测**：纯骨架，本轮只跑门禁与构建，**没有任何设备操作**。
 

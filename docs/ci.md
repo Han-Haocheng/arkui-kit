@@ -284,11 +284,10 @@ gh label create "needs-device-test"  --color FBC02D --description "必须真机�
 - **两个工程、两套 runtimeOS**：`kit/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`，入口 `bash scripts/build.sh`）与 `harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`，**独立 hvigor 工程**，入口 `bash harmony/build.sh`）。`runtimeOS` / `compileSdkVersion` 是 product 级配置，一个工程只能有一套，所以两包必须两个工程（ADR 0010 §2）；两包版本锁步、接口以 `contract/index.contract.json` 为单一源（ADR 0010 §1、§2）。
 - **CI 形态**：`.github/workflows/ci.yml` 加了 `harmony build rehearsal (needs HarmonyOS SDK, skipped)` step，只守 `harmony/build.sh` 存在并打印 `SKIP`，**不编、也不假装编过**（ADR 0010 §3）。它不满足 `node ... .mjs` 的解析形状，所以不进入第 1.1 节的集合校验，白名单无需扩条。
 - **本地判据**：`bash harmony/build.sh` → 产出 `harmony.har`（构建产物目录，走 `.gitignore` 的 out 规则）并打印包内 tar 清单；**不安装、不上设备**。SDK 解析走 `DEVECO_SDK_HOME`：hvigor 按 runtimeOS 二选一（HarmonyOS 读 `DEVECO_SDK_HOME` 的 `hwsdk.dir`，OpenHarmony 才读 `OHOS_BASE_SDK_HOME`，见 `hvigor-ohos-plugin/src/sdk/lib/property-get.js`）。
-- **本机阻塞（2026-12-05 实测，如实登记、未绕过）**：
-  - 工具链：`/opt/deveco-sdk/cmdline-tools/version.txt` 是 Command Line Tools `26.0.1.290` + hvigor `6.26.21`；它的 `hos-config.json` 把「最新支持版本」算到 **26.0.1**。
-  - 本机 HarmonyOS SDK 只有 **26.0.0**（`/opt/deveco-sdk/HarmonySDK/26.0.0/sdk-pkg.json`，`displayName: HarmonyOS 26.0.0`）。
-  - 显式 `compileSdkVersion: "26.0.0"` → `00303313 COMPILE_SDK_VERSION_MISMATCH`（configured version 26.0.0 vs DevEco Studio version 26.0.1）；省略该字段 → 回落到内置 26.0.1 → `00303312 SDK_COMPONENT_NOT_FOUND`（Cannot find the corresponding SDK version under the specified SDK path. SDK path: /opt/deveco-sdk.）；`-p compileSdkVersion=26.0.0` 与 `DEVECO_SDK_HOME=/opt/deveco-sdk/HarmonySDK` 仍是 00303312（本机 26.0.0 统一包布局未被该 hvigor 的 sdkmanager 解析出来）。
-  - 官方依据：错误码 00303-1（`ide-hvigor-errorcode-00303-1`）明确「HarmonyOS 工程的 `compileSdkVersion` 无需显式配置，默认用 DevEco 内置 SDK 版本」——即**内置版本必须与本机 SDK 匹配**。解法是装 HarmonyOS SDK **26.0.1**（DevEco Studio 的 SDK Manager）；本机无 root、也没有 26.0.1 包，故本笔不绕过。
-  - 已做的旁证（**只作诊断、不是交付物**）：把同一份源码的 `runtimeOS` 换成 `OpenHarmony`、用本机 26.0.0 SDK 编，`assembleHar` 成功产出 24.8 KB 的 HAR——说明 ArkTS 源码与工程配置本身可用，卡点只在 HarmonyOS SDK 版本/布局。
+- **本机构建状态（2026-12-05 实测，已跑通；两个环境前提都不改仓配置）**：
+  - 工具链：Command Line Tools `26.0.1.290` + hvigor `6.26.21`，内置 HarmonyOS SDK `26.0.1`；本机已装 `deveco-sdk 26.0.1.290-6`（`/opt/deveco-sdk/HarmonySDK/26.0.1/sdk-pkg.json`，`displayName: HarmonyOS 26.0.1`）。`compileSdkVersion` 仍按官方 00303-1 省略，由内置 SDK 决定。
+  - 前提一（SDK 目录名）：`hos-sdkmanager-common/build/src/hos/loader/hos-location-mapper.js` 的 `generateSdkName()` 按 `sdk-pkg.json` 的 `stage: Beta1` 把期望目录名算成 `26.0.1-B1`，而 Arch 包装成 `26.0.1` → `00303312 SDK_COMPONENT_NOT_FOUND`。环境侧修法（不入仓）：`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1`。
+  - 前提二（hvigor 来源）：本机 cmdline hvigor（`/opt/deveco-sdk/cmdline-tools/hvigor`，同为 6.26.21）直连编 OpenHarmony 工程报 `00302013 root node is not yet available`；`HVIGOR_HOME=/opt/deveco-studio/tools/hvigor` 下同一版本可正常构建，两个入口都在该 HVIGOR_HOME 下通过。
+  - 实测产物：`bash harmony/build.sh` → `harmony/out/har/*.har`（24.3 KB / 30 tasks）；`bash scripts/build.sh` → 门禁全绿 + `out/har/md3.har` + `out/demo/*.hap`。**未绕过**：不改 `runtimeOS`、不伪造 SDK 版本、不跳门禁。
 
 ```
