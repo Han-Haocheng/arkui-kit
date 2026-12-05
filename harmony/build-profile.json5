@@ -31,7 +31,10 @@
   },
   "modules": [
     // 模块名必须匹配 module.json5 的 name 模式 ^[a-zA-Z][0-9a-zA-Z_.]*$（官方 schema 校验），
-    // 故用下划线而不是连字符；目录名 kit-harmony 不受此限制。
-    { "name": "kit_harmony", "srcPath": "./kit-harmony" }
+    // 故用下划线而不是连字符；目录名 kit-harmony / demo 不受此限制。
+    { "name": "kit_harmony", "srcPath": "./kit-harmony" },
+    // demo 宿主（entry HAP，波 3b-1 / #151）：与 kit_harmony 同一个 hvigor 工程（同 runtimeOS: HarmonyOS），
+    // 故可用源码依赖 file:../kit-harmony 消费组件；跨工程消费仍须走预构建 .har（ADR 0010 §7）。
+    { "name": "demo_harmony", "srcPath": "./demo" }
   ]
 }

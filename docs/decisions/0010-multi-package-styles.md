@@ -125,3 +125,23 @@
 - **同笔登记（不假装已对齐）**：本条让 0009 §2 的「10 个不可换组件」在 harmony 包里的去留变成**逐条判定**——凡落在那 10 条里的（`KitCard` / `KitCardHeader` / `KitSkeletonBar` / `KitNavigationBar` / `KitListItem` / `KitChip` / `KitSegmentedControl` / `KitCheckbox` / `KitSnackbar`），都要按「官方件 + 样式属性」重判能否实现；重判结论另开 ADR 回链本条，**本节只定原则、不逐个宣判**。
 - **与 §1–§5 的关系**：§1（版本锁步）、§3（CI 只守静态契约）、§4（harmony-first 次序）不受影响；§2 的「人工维护单一源」不变，变的是 contract 的**收录口径**（交集而非全集）。
 
+### 7 demo 拆两宿主 + 生成桶选风格（2026-12-06 追加，波 3b-1 / #151）
+
+> 本节只追加：不改 §1–§6 与上文任何一句；与上文冲突处以本节为准（差异见本节末两条）。
+
+- **demo 拆成两个宿主**，一个包一个宿主，互不干扰：
+  1. **md3 宿主**：仓根 `demo/`（entry `demo`），消费 `@arkui-kit/md3` 的**预构建 .har**（§7 口径不变）；
+  2. **鸿蒙宿主**：`harmony/demo/`（module `demo_harmony`，entry HAP），在**同一个 hvigor 工程**里以源码依赖 `file:../kit-harmony` 消费 `@arkui-kit/harmony`。
+- **为什么鸿蒙宿主可以用源码依赖**：§7 的约束是「跨 runtimeOS 的源依赖会继承消费工程的 runtimeOS」——`demo_harmony` 与 `kit_harmony` 同工程、同 `runtimeOS: HarmonyOS`，不存在继承问题。**跨工程**消费仍按 §7 走预构建 .har。
+- **风格选择落成生成桶 + 生成器**（§4「编译期切风格」的最小实现）：`scripts/select-style.mjs` 从 `contract/index.contract.json` 的 `packages.harmony.exported`（51 个名字：29 组件 + 11 数据类型 + 11 主题入口）读出导出集，生成 `harmony/demo/src/main/ets/kit.generated.ets`——**显式具名 re-export，禁 `export *`**（与两包 `Index.ets` 同口径）。
+- **生成器同时是断言器**：宿主页面对生成桶的 `import` 名必须 ⊆ 该导出集，否则 `exit 1`；页面直接 `import '@arkui-kit/harmony'`（绕过生成桶）同样判红。`--check` 档还额外对账「生成物与 contract 一致」，被 `harmony/build.sh` 在出 HAP 之前调用（生成物过期即红，构建**不**静默改写工作区）。
+- **不新增门禁**：第 10 道 `check-component-purity.mjs` 的鸿蒙维只扫 `harmony/kit-harmony/src/main/ets/`，新 demo 页不在其扫描面内；生成器校验挂在 `harmony/build.sh` 上（与 §3「harmony 编译只在本地、CI 记 SKIP」同族），门禁总数仍 17。
+- **产物**：bash harmony/build.sh 一笔出两件——包 harmony/out/har/harmony.har 与宿主 harmony/out/demo/*-unsigned.hap（out/ 已 ignore，不随仓分发，故这里不写成仓内路径反引号：第 5 道 check-doc-paths 只认仓库里真实存在的文件）。不装、不上设备。
+
+#### 7.1 与上文的已知不一致（只声明，不回改）
+
+- **`KitStyleId` 的取值**：§4 原文写「harmony 包是 `harmony-next`」，**实际代码是单字面量 `'harmony'`**（`harmony/kit-harmony/src/main/ets/theme/AppTheme.ets` 第 86 行 `export type KitStyleId = 'harmony';`）。**以代码为准**：`harmony-next` 是拆包前「一个包两套 token」里的运行时风格 id，拆包后一个包只承载一种风格，风格 id 取包名而不是历史风格名。§4 的正文不改。
+- **§4 说 demo「只保留一个」**：拆包后实际是**两个宿主**（md3 宿主 + 鸿蒙宿主），因为两个包的 `runtimeOS` 不同、不可能由同一份 entry 消费。§4 中「只保留一个 demo」在拆包后的准确含义是「**每个包一个宿主**，页面统一经生成桶取组件」，本次按后者落地；§4 正文不改。
+- **`select-style.mjs` 当前只覆盖 harmony 一个宿主**：md3 宿主仍直接从 `'@arkui-kit/md3'` import（`harmony` 生成桶对 md3 不适用）。把 md3 也纳入生成桶属后续波次，本节只定「一个宿主一个生成桶」的形状。
+
+

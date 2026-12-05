@@ -11,6 +11,15 @@
 
 ### Added
 
+- **鸿蒙风格 demo 宿主落工程 + 生成桶选风格（#151，波 3b-1，Closes #151）**：纯新增/编辑 `harmony/**` 与 `scripts/select-style.mjs`、`docs/decisions/0010` 追加节、本文件；**不动 kit/、demo/、theme/harmony/**、门禁脚本、版本号、runtimeOS**。
+  - 新增 `harmony/demo/` module（`demo_harmony`，entry HAP）：`build-profile.json5`（apiType stageMode / default target）、`hvigorfile.ts`（hapTasks）、`oh-package.json5`（`@arkui-kit/harmony: file:../kit-harmony`，同工程同 runtimeOS 故可源依赖）、`src/main/module.json5`（entry / EntryAbility / main_pages）、`src/main/ets/entryability/EntryAbility.ets`、`src/main/ets/pages/Home.ets`（**1 页**，只列包内确实提供的组件，页面上直接可读「鸿蒙风格 · @arkui-kit/harmony」+ `AppTheme.style`）、`resources/base/{profile/main_pages.json,element/{string,color}.json,media/{app_icon,startIcon}.png}`。
+  - `harmony/build-profile.json5` 的 `modules` 加 1 行 `{ "name": "demo_harmony", "srcPath": "./demo" }`；`harmony/AppScope/app.json5` 补 `icon` / `label` 与最小 `AppScope/resources/base/{element/string.json,media/app_icon.png}`（HAP 打包要求 app 级可解析）。
+  - `harmony/build.sh` 增 `assembleHap` 目标：先 `ohpm install --all`（本地模块依赖要 oh_modules 软链）→ `assembleHap` → 产物落 `harmony/out/demo/*-unsigned.hap`；HAP 之前先跑 `node scripts/select-style.mjs --check`（生成物过期 / 页面引到包内没有的名字即红）。日志分开落 `out/build.log` 与 `out/build-demo.log`。
+  - 新增 `scripts/select-style.mjs`（薄版）：从 `contract/index.contract.json` 的 `packages.harmony.exported` 生成 `harmony/demo/src/main/ets/kit.generated.ets`——**显式具名 re-export，51 个名字（29 组件 + 11 数据类型 + 11 主题入口），禁 `export *`**；断言宿主页面对生成桶的 import 名 ⊆ 该导出集，页面直接 import `@arkui-kit/harmony` 也判红；`--check` 档另对账「生成物与 contract 一致」。**断言自测真跑**：探针页加 `import { KitTooltip } from '../kit.generated'` → rc=1 并点名「contract packages.harmony.exported 里没有这个名字」；删探针 → rc=0（`PASS select-style host=harmony exports=51 pages=1 imports=18`）。
+  - `docs/decisions/0010-multi-package-styles.md` **只追加** §7「demo 拆两宿主 + 生成桶选风格」与 §7.1「与上文的已知不一致」：harmony 包 `KitStyleId` 实为单字面量 `'harmony'`（`harmony/kit-harmony/src/main/ets/theme/AppTheme.ets:86`），与 §4 原文的 `harmony-next` 不同，**以代码为准**、不回改 §4；§4「demo 只保留一个」在拆包后的准确含义是「每包一个宿主」。
+  - **构建实测**：`bash harmony/build.sh` 出 harmony/out/har/harmony.har（133,887 B）与 harmony/out/demo/demo_harmony-default-unsigned.hap（585,760 B；构建产物不入库，故不写成仓内路径反引号）；`bash scripts/build.sh` 17 道全绿。
+  - **未人测**：本轮只跑门禁与两条构建，**没有任何设备操作**；HAP 未签名、未安装，页面观感与触控待用户人测。
+
 - **门禁工具链：tokens 防漂移 + 两包 API 文档 + contract 差集登记（#149，Closes #149）**：只改门禁脚本 / 文档生成器 / contract / docs，**不动 kit/、demo/ 与组件实现**；门禁总数仍 16（扩维、不新增脚本），版本不动。
   - 第 1 道 `scripts/check-kit-tokens.mjs` 扩一条断言：鸿蒙包 token 副本 `harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json` 与真源 `theme/harmony/harmony.tokens.json` 除顶层 `name` / `style` 外**逐键相等**（283 键），分叉即点名键路径。变异自测真跑：副本 `state.scrimSheet` `0.32` → `0.33` → rc=1 并点名 `鸿蒙副本与真源不一致：state.scrimSheet 副本=0.33 真源=0.32`；还原 → rc=0、`drift=0`、`git diff` 干净。
   - 第 12 道 `scripts/gen-api-docs.mjs` 参数化（`--pkg kit|harmony`，缺省两包都跑）：同一份解析与渲染跑两遍，新增 `docs/api-harmony/`（鸿蒙包 29 个组件 / 30 个文件），`--check` 缺省同时校验两包无漂移；`docs/api/` 逐字节不变（无历史 diff）。

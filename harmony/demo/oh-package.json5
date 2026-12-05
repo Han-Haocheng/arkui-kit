@@ -1,0 +1,14 @@
+{
+  // demo 宿主的模块名必须匹配 ^[a-zA-Z][0-9a-zA-Z_.]*$（官方 schema），故用下划线。
+  "name": "demo_harmony",
+  "version": "1.0.0",
+  "description": "鸿蒙风格包的最小 demo 宿主（entry HAP）：只经生成桶消费 @arkui-kit/harmony",
+  "main": "",
+  "author": "arkui-kit",
+  "license": "",
+  // 源码依赖 file:../kit-harmony 在同一 hvigor 工程内（两个模块的 runtimeOS 都是 HarmonyOS），
+  // 因此不受 ADR 0010 §7「跨 runtimeOS 必须消费预构建 .har」的约束；跨工程消费仍须走 .har。
+  "dependencies": {
+    "@arkui-kit/harmony": "file:../kit-harmony"
+  }
+}
