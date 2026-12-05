@@ -5,7 +5,7 @@
 沉浸光感（系统材质 / `systemMaterial`）**只由全局策略驱动，组件上不留开关**：
 
 - 删除全部 7 个 `material` prop：`KitTabs` / `KitBottomSheet` / `KitDialog`（真承载位），
-  以及 `KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState`（原 no-op，注释自称「保留仅为 API 兼容」）；
+  以及 `KitCard` / `KitTopBar` / `KitListItem` 与第 4 个空态分子（原 no-op，注释自称「保留仅为 API 兼容」；该分子已于 0.17.0 移除，见 `CHANGELOG.md`）；
 - 生效位组件在组件内固定默认角色，调用方不传材质参数：`KitTabs` = `MaterialRole.Thin`（轻量浮起）、
   `KitBottomSheet` = `MaterialRole.Thick`、`KitDialog` = `MaterialRole.UltraThick`（需遮挡背景）；
 - 总关走全局：`AppMaterial.setEnabled(false)` → `AppMaterial.resolve()` 返回 `uiMaterial.Material.empty`；

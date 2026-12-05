@@ -1,7 +1,7 @@
 # 变体映射表：md3 与 harmony-next 怎么选、差在哪
 
 > 一句话：本库是**通用多风格模板**——风格 = token 表 + theme 映射表，组件里没有风格分支
-> （`scripts/check-component-purity.mjs` 守这条，第 10 道门禁）。这张表按 **32 个组件**逐行说清
+> （`scripts/check-component-purity.mjs` 守这条，第 10 道门禁）。这张表按 **31 个组件**逐行说清
 > 「MD3 里对应谁」「harmony-next 下差在哪」「哪些只能人测」。
 
 - 事实来源：`docs/facts/harmony-next-upstream.md`（鸿蒙 NEXT 官方取值与「无法判定」登记）、
@@ -70,7 +70,6 @@
 | `KitText` | M3 typescale（15 档） | 字号逐档不同（displayLarge 57→56、headlineLarge 32→30、titleLarge 22→18、labelLarge 14→12）；颜色走 `font_primary` / `font_secondary` / `font_tertiary` 的半透明（#E5 / #99 / #66） | 行高与字距官方未定义（本仓按 1.15–1.4 档给，非权威）；系统字号 200% 下的换行与截断、半透明前景叠在图片或材质上，只能人测 |
 | `KitCardHeader` | M3 无独立组件（`Card` 的标题区） | 标题取官方 Title 档（18 / 16 / 14），与 M3 的 22 / 16 / 14 不同；不参与圆角与阴影 | 标题与整卡圆角的对齐是视觉判断，只能人测 |
 | `KitChip` | M3 `Chip`（assist / filter / input） | 圆角 `radius.sm` 两套同为 8；容器色取 `background_secondary` / `background_tertiary`；选中过渡曲线换成 spring | 选中与未选中的层级差、描边在深色底上够不够亮，只能人测 |
-| `KitEmptyState` | M3 无独立组件（空态惯例） | 圆角 `radius.full` 同值；次要文案走 `font_secondary` 半透明 | 插画 / 图标与文案的对齐，只能人测 |
 | `KitFormField` | M3 `OutlinedTextField` / `FilledTextField` | 圆角 `radius.md`（12→16）；描边色 `outline` = harmony-next `font_tertiary` `#66000000`（半透明）；禁用仍按整节点 0.38 近似 | 输入法弹起、光标色（系统默认值不是品牌色）、焦点层观感，只能人测 |
 | `KitListItem` | M3 `List item` | 圆角 `radius.lg`（16→20）；容器色 `background_secondary`；状态过渡曲线换成 spring | 48vp 行高命中区与实际点击反馈，只能人测 |
 | `KitMenu` | M3 `Menu` | 圆角 `radius.xs` 同为 4；阴影归 0 并改画 1vp 线（level2）；展开曲线 `standardDecelerate` 换成 spring | 弹出位置与屏幕边界避让、菜单项命中区，只能人测 |

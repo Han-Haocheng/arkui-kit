@@ -44,6 +44,7 @@
 | `Md3Curves` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitCurves` |
 | `Md3MaterialTokens` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitMaterialTokens` |
 | `Md3Motion` | `kit/src/main/ets/theme/AppTheme.ets` | 0.15.0 | #71 | `KitMotion` |
+| `KitEmptyState` | `kit/src/main/ets/molecules/EmptyState.ets` | 0.17.0 | #118 | —（M3 无此组件；空态由页面用 `KitText` + `KitButton` 组合） |
 
 **为什么删而不是续期**：10 个里 7 个全库零引用（`Md3Radius` / `Md3Spacing` / `Md3Typography` / `Md3Elevation` / `Md3Curves` / `Md3MaterialTokens` / `Md3Motion`），只剩 `Md3ColorScheme`（39 文件 / 82 处）、`Md3TypeScale`（1 / 2）、`Md3Shadow`（1 / 4）真在用——而这批废弃名当前的最大消费方就是库自己（组件的 `private colors()`），留着等于让废弃永动机自转。包尚未发布 ohpm，只解除外部契约风险，不减免这批库内改名；0.x 阶段按「破坏性 → minor + CHANGELOG `### Breaking`」处理。
 

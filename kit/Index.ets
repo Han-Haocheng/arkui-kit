@@ -21,7 +21,6 @@ export { KitRadio } from './src/main/ets/atoms/Radio';
 export { KitSlider } from './src/main/ets/atoms/Slider';
 export { KitListItem } from './src/main/ets/molecules/ListItem';
 export { KitCardHeader } from './src/main/ets/molecules/CardHeader';
-export { KitEmptyState } from './src/main/ets/molecules/EmptyState';
 export { KitFormField } from './src/main/ets/molecules/FormField';
 export { KitSearchField } from './src/main/ets/molecules/SearchField';
 export { KitSegmentedControl } from './src/main/ets/molecules/SegmentedControl';

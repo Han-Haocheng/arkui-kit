@@ -1,11 +1,11 @@
 /**
- * MoleculesPage —— demo 的 MOLECULES 页正文（10 个分子：ListItem / EmptyState / SearchField /
+ * MoleculesPage —— demo 的 MOLECULES 页正文（9 个分子：ListItem / SearchField /
  * CardHeader / FormField / SegmentedControl / Chip / Snackbar / Tooltip / Menu）。
  *
  * 页面壳在 entry/src/main/ets/pages/Molecules.ets；route 名 pages/Molecules。
  * Snackbar / Menu 需要绝对定位，故根节点用 Stack（Snackbar 贴底、Menu 按 anchorY 落位）。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitEmptyState, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar, KitTooltip, KitTooltipPosition } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar, KitTooltip, KitTooltipPosition } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
@@ -219,16 +219,6 @@ export struct MoleculesPage {
             }
             .width('100%')
 
-            KitText({ content: 'EmptyState · compact', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            KitEmptyState({
-              title: '还没有记录',
-              description: '长按主界面的麦克风开始第一条语音记录。',
-              actionLabel: '开始录制',
-              compact: true,
-              onAction: () => {
-                this.selectedItem = 0;
-              }
-            })
           }
           .width('100%')
           .padding(AppTheme.spacing.lg)

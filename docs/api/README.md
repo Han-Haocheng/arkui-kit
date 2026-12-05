@@ -2,7 +2,7 @@
 
 # 公开 API 文档
 
-本目录由 `node scripts/gen-api-docs.mjs` 从组件源码生成，**共 32 个组件**（atoms / molecules / organisms 三层）。每页三张表：props / slot（`@BuilderParam`）/ 事件，末附一段最小调用示例。
+本目录由 `node scripts/gen-api-docs.mjs` 从组件源码生成，**共 31 个组件**（atoms / molecules / organisms 三层）。每页三张表：props / slot（`@BuilderParam`）/ 事件，末附一段最小调用示例。
 
 状态绑定样本：`@Link` / `@ObjectLink` 真实用例 **0 处**（`by-design` —— `docs/decisions/0008-unidirectional-binding-only.md` 已裁决唯一绑定形状为「父 `@State` + `@Prop` + 意图回调」，库内不用 `@Link` / `@ObjectLink` 是**设计决定**，不是空证据；revisit 触发条件见 `docs/variants.md` §4，门禁口径见 `docs/ci.md` 门禁 12）。
 
@@ -32,7 +32,6 @@
 | --- | --- | --- | --- | --- | --- |
 | `KitCardHeader` | 契约 | 5 | 0 | 1 | [kit-card-header.md](kit-card-header.md) |
 | `KitChip` | 契约 | 4 | 0 | 2 | [kit-chip.md](kit-chip.md) |
-| `KitEmptyState` | 契约 | 6 | 0 | 1 | [kit-empty-state.md](kit-empty-state.md) |
 | `KitFormField` | 契约 | 6 | 0 | 1 | [kit-form-field.md](kit-form-field.md) |
 | `KitListItem` | 契约 | 7 | 0 | 1 | [kit-list-item.md](kit-list-item.md) |
 | `KitMenu` | 契约 | 5 | 0 | 2 | [kit-menu.md](kit-menu.md) |

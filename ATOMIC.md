@@ -46,7 +46,6 @@ tokens/  ←  theme/  ←  atoms  ←  molecules  ←  organisms
 | 组件 | 文件 | props 摘要 | 状态 |
 |---|---|---|---|
 | `KitListItem` | `kit/src/main/ets/molecules/ListItem.ets` | `title` / `subtitle` / `trailing` / `showChevron` / `showDivider` / `isEnabled` / `selected` / `onItemTap` | normal / pressed / disabled / selected |
-| `KitEmptyState` | `kit/src/main/ets/molecules/EmptyState.ets` | `title` / `description` / `iconText` / `actionLabel` / `compact` / `isEnabled` / `material` / `onAction` | normal / compact / withAction / disabled |
 | `KitSearchField` | `kit/src/main/ets/molecules/SearchField.ets` | `placeholder` / `value` / `isEnabled` / `onChange` / `onSubmit` / `onClear` | normal / focused / filled / disabled |
 | `KitCardHeader` | `kit/src/main/ets/molecules/CardHeader.ets` | `title` / `subtitle` / `badgeCount` / `actionLabel` / `isEnabled` / `onAction` | normal / withBadge / withAction / disabled |
 | `KitFormField` | `kit/src/main/ets/molecules/FormField.ets` | `label` / `value` / `placeholder` / `helper` / `error` / `isEnabled` / `onChange` | normal / focused / error / disabled |
