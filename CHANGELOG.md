@@ -77,6 +77,13 @@
 
 ### Fixed
 
+- **鸿蒙 demo 装机：compatible/target 降 26.0.0，minAPIVersion 260000026 装进 API 26.0.0 模拟器（#157，Closes #157）**：只改 `harmony/build-profile.json5`、`harmony/sign-and-install.sh` 的失败提示、本文件与 `docs/ci.md` §10；**不动 `kit/`、`demo/`、`harmony/kit-harmony/src/`、`theme/harmony/`、门禁脚本、版本号、runtimeOS**。
+  - **根因**：`compatibleSdkVersion` / `targetSdkVersion` 决定产物 `module.json` 的 `minAPIVersion`。此前跟本机 SDK 写 26.0.1 → 产物 `minAPIVersion=260001026`；模拟器 `const.product.software.version=260000`（API 26.0.0），`hdc install -r` 报 `code:9568297 install failed due to older sdk version in the device`。
+  - **改法**：`compatibleSdkVersion` / `targetSdkVersion` → `26.0.0`；`compileSdkVersion` **仍省略**（跟随工具链 26.0.1）。实测显式写 compileSdkVersion 一律编不过：`26.0.1` → `00303312`（SDK 路径下找不到该版本）、`26.0.1(26)` → `00303313`（configured version: 26 ≠ DevEco Studio 26.0.1），故降 compatible 是唯一正路，不需要降 compile SDK、不伪造 profile。
+  - **实测（模拟器 127.0.0.1:5555，未点击未截图）**：`unzip -p <hap> module.json` → `minAPIVersion=260000026 targetAPIVersion=260000026`；签名后 901,115 B；`hdc install -r` → `install bundle successfully`；`aa start -a EntryAbility -b com.example.arkuikit.harmony` → `start ability successfully`。
+  - **环境前提（入 `docs/ci.md` §10，不改仓配置）**：`/opt/deveco-sdk` 现为只读，`26.0.1-B1` 软链建不进 `/opt` → 改用可写 SDK root（`HarmonySDK/26.0.1-B1 -> /opt/deveco-sdk/HarmonySDK/26.0.1`，如 `harmony/out/sdkroot`）并以 `DEVECO_SDK_HOME` 指向它，本机 `bash harmony/build.sh --install` 全链路跑通；这是同一个 SDK 的目录名映射，不是伪造版本。
+  - **失败提示改正**：`sign-and-install.sh` 原来对 9568297 给的解法是「装 SDK 26.0.0 并改 compatible/target」，实测证明同一 26.0.1 SDK 只改 compatible/target 即可，提示已按实测改写。
+
 - **Progress 对齐 M3 五项（#113，Closes #113）**：只改 `kit/src/main/ets/organisms/Progress.ets` + 文档（spec §4.18 更正、新增事实页 `docs/facts/md3-progress-indicator.md`、`docs/api` 重出）；**无 prop 签名变更、无 token 数值变更**。
   - **确定档补 4vp 停止点**：Compose `LinearProgressIndicatorTokens.StopSize` = 4dp；停止点挂 `.overlay()`（不进布局，宿主高度仍是 4vp 轨道高），取 `spacing.xs`(4vp) + `primary`（Compose `drawStopIndicator` 与 active indicator 同色）。v0_192 的 linear token 表**没有** stop-size，故按 Compose 常量取 spacing、**不进 `tokens`**。
   - **线性不确定档：注释与取值对齐到 30%**（此前注释写「1/3」、取值 `SEGMENT_RATIO = 0.3`）。本仓仍是**简化实现**（单片段匀速平移），上游是两条 bar 各自 `scaleX` + `translate`（`progress/internal/_linear-progress.scss:124-170`）——不把简化说成官方实现，已写进文件头「已知简化」。

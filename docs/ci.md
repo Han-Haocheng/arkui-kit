@@ -297,5 +297,8 @@ gh label create "needs-device-test"  --color FBC02D --description "必须真机�
   - 前提一（SDK 目录名）：`hos-sdkmanager-common/build/src/hos/loader/hos-location-mapper.js` 的 `generateSdkName()` 按 `sdk-pkg.json` 的 `stage: Beta1` 把期望目录名算成 `26.0.1-B1`，而 Arch 包装成 `26.0.1` → `00303312 SDK_COMPONENT_NOT_FOUND`。环境侧修法（不入仓）：`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1`。
   - 前提二（hvigor 来源）：本机 cmdline hvigor（`/opt/deveco-sdk/cmdline-tools/hvigor`，同为 6.26.21）直连编 OpenHarmony 工程报 `00302013 root node is not yet available`；`HVIGOR_HOME=/opt/deveco-studio/tools/hvigor` 下同一版本可正常构建，两个入口都在该 HVIGOR_HOME 下通过。
   - 实测产物：`bash harmony/build.sh` → `harmony/out/har/*.har`（24.3 KB / 30 tasks）；`bash scripts/build.sh` → 门禁全绿 + `out/har/md3.har` + `out/demo/*.hap`。**未绕过**：不改 `runtimeOS`、不伪造 SDK 版本、不跳门禁。
+- **本机 2026-12-06 现状（#157 装机实测，仍不改仓配置）**：
+  - 前提一的失败形态升级：`/opt/deveco-sdk` 所在挂载现在**只读**，`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1` 直接报「只读文件系统」，故 `bash harmony/build.sh` 在本机会停在 `00303312`。替代（同一个 SDK，只换目录名与查找根）：在可写目录建 `<root>/HarmonySDK/26.0.1-B1 -> /opt/deveco-sdk/HarmonySDK/26.0.1`（如 `harmony/out/sdkroot`，已被 out 忽略），构建时 `DEVECO_SDK_HOME=<root> bash harmony/build.sh`。
+  - 版本口径：`compatibleSdkVersion` / `targetSdkVersion` 是产物 `module.json` 的 `minAPIVersion` 来源，不是装饰。本机模拟器 `const.product.software.version=260000`：写 26.0.1 → 产物 `minAPIVersion=260001026` → `hdc install` 报 `9568297 older sdk version in the device`；写 26.0.0 → `260000026` → 实装 + `aa start` 冷启动通过（签名 901,115 B）。`compileSdkVersion` 仍省略，显式写编不过（`26.0.1` → 00303312、`26.0.1(26)` → 00303313）。
 
 ```

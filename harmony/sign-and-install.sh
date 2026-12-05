@@ -122,10 +122,12 @@ if ! hdc -t "$DEVICE" install -r "$SIGNED" > "$INSTALL_LOG" 2>&1 || ! grep -qi '
 根因：设备 API 版本低于 HAP 的 minAPIVersion。
   本机模拟器：const.ohos.apiversion=$(hdc -t "$DEVICE" shell param get const.ohos.apiversion 2>/dev/null | tr -d '\r'),
             const.product.software.version=$(hdc -t "$DEVICE" shell param get const.product.software.version 2>/dev/null | tr -d '\r')
-  HAP 由本机唯一可用的 HarmonyOS SDK 26.0.1 打包，minAPIVersion=26.0.1；设备是 26.0.0，故拒绝。
-  两条正路（都不改 runtimeOS、不伪造 profile）：
-    ① 装与模拟器镜像配套的 HarmonyOS SDK 26.0.0，并把 compatibleSdkVersion/targetSdkVersion 改到 26.0.0；
-    ② 换 26.0.1 及以上版本的模拟器镜像。
+  HAP 的 minAPIVersion 取自 build-profile.json5 的 compatibleSdkVersion：
+  写 26.0.1 时产物 minAPIVersion=260001026，设备 260000，故拒绝（#157 实测）。
+  正路（不改 runtimeOS、不伪造 profile、不降 compile SDK）：
+    把 compatibleSdkVersion/targetSdkVersion 写 26.0.0，compileSdkVersion 仍**省略**（跟随工具链 26.0.1）
+    → 实测产物 minAPIVersion=260000026、hdc install -r 成功、aa start 成功。
+  反例（别试）：显式写 compileSdkVersion 一律编不过——"26.0.1" → 00303312、"26.0.1(26)" → 00303313。
 EOF
   fi
   exit 1
