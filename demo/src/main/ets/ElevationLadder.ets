@@ -56,6 +56,8 @@ struct ElevationCard {
 
 @Component
 export struct ElevationLadder {
+  /** 页头是否显示返回：#119 起本正文也被底栏页签复用，页签里不显示返回。 */
+  @Prop showBack: boolean = true;
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
 
   private colors(): KitColorScheme {
@@ -99,7 +101,7 @@ export struct ElevationLadder {
 
   build() {
     Column() {
-      DemoPageHeader({ title: 'Elevation · 6 档' })
+      DemoPageHeader({ title: 'Elevation · 6 档', showBack: this.showBack })
 
       Text(this.tokenLine())
         .fontSize(AppTheme.typography.labelSmall.size)
