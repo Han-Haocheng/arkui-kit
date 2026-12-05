@@ -14,6 +14,7 @@
 | `docs/facts/md3-button-elevation-and-outline.md` | material-web@2.5.0 | 2026-12-05 | 按钮五变体 elevation 档位（filled·tonal 0/1/0/0/0、elevated 1/2/1/1/0、outlined·text 无）、描边与状态层层序、`.shadow()`+`.clip(true)` 不裁自身阴影 |
 | `docs/facts/harmony-next-upstream.md` | harmonyos-design-guides@2026-12 | 2026-12-04 | 鸿蒙 NEXT 上游取值：50 项语义色全表、圆角/字阶/间距/动效官方值、官方值→MD3 角色映射、存疑登记 |
 | `docs/facts/token-capability-fields.md` | material-web@v0_192 | 2026-12-05 | 五组能力字段（fontFamily / spring easing / state 叠色 / divider）的语义与 md3 中性默认值 |
+| `docs/facts/md3-progress-indicator.md` | material-web@v0_192 | 2026-12-05 | 进度指示器组件级 token（linear/circular）真的存在（非 404）、停止点与 gap 只在 Compose、v0_192 环 48px vs 现行 Compose 40dp |
 
 ## 怎么加一页
 

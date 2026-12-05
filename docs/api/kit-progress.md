@@ -13,7 +13,7 @@
 | `value` | `number` | `0` | `@Prop` | 进度值 0..1（越界夹紧）；LinearIndeterminate 档忽略它。 |
 | `type` | `KitProgressType` | `KitProgressType.Linear` | `@Prop` | — |
 | `strokeWidth` | `number` | `0` | `@Prop` | 线宽 / 环宽（vp）；0 = token 默认 spacing.xs(4)。 |
-| `boxSize` | `number` | `0` | `@Prop` | 环形直径（vp）；0 = token 默认 48（spacing.xl × 2）。避开内置 .size() 属性方法同名，故不叫 size。 |
+| `boxSize` | `number` | `0` | `@Prop` | 环形直径（vp）；0 = token 默认 48（spacing.xl × 2，= v0_192 的 `md.comp.circular-progress-indicator.size` 48px；现行 M3 已改 40dp，本仓按 token 基线 v0_192 钉 48，见 docs/facts/md3-progress-indicator.md）。 避开内置 .size() 属性方法同名，故不叫 size。 |
 
 ## slot（`@BuilderParam`）
 

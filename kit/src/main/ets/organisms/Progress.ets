@@ -9,9 +9,23 @@
  * 若给 indeterminate 加一个「对 Ring 无效」的分支，就是一个存在却无效的假 prop。
  * 这里用 type 的三档把「线性确定 / 线性不确定 / 环形确定」直接表达完，每个取值都真实生效。
  *
- * 计量（M3 组件级规格，非 md.sys token）：线性轨道高 4vp、环形直径 48vp / 环宽 4vp；
- * 线性不确定片段占轨 1/3、沿轨道匀速循环。material-web 2.5.0 不含该组件 token 文件（实测 404），
- * 故以上为规格值，不声称与上游 token 表对拍。
+ * 计量与上游对拍（#113）：**钉 material-web@v0_192**——本仓 token 真源的 `upstreamVersion` 就是它。
+ * v0_192 **有**组件级 token 文件（此前本文件与 spec §4.18 误记「404」）：
+ *   `tokens/versions/v0_192/_md-comp-linear-progress-indicator.scss`（jsdelivr 直读 200）：
+ *     track-height 4px / active-indicator-height 4px / track-color = surface-container-highest / 两档 shape = corner-none；
+ *   `tokens/versions/v0_192/_md-comp-circular-progress-indicator.scss`（200）：size 48px / active-indicator-width 4px。
+ * 故本仓：线性轨道高 4vp、环宽 4vp、环形直径 **48vp（= v0_192 的 size: 48px）**。
+ * **环形直径是故意的版本钉，不是漏改**：现行 M3（Compose `CircularProgressIndicatorTokens.Size`）已改成 40dp，
+ * 本仓 token 基线仍是 v0_192，环径随基线走；要改 40 等于换 token 基线，属拍板项，见 `docs/facts/md3-progress-indicator.md`。
+ * 真缺口只有一个：`md.comp.linear-progress-indicator.*` / `md.comp.circular-progress-indicator.*` 这层**组件级 token
+ * 没入本仓 `tokens/`**（`tokens/` 只收 md.sys 系统级档位），故几何仍由 `spacing` 组合。
+ * 已知简化 / 缺口（如实登记，不假装做了）：
+ *   1) 线性不确定档是**本仓简化**：单片段占轨 30% 匀速平移；上游是两条 bar 各自 `scaleX` + `translate`
+ *      （`progress/internal/_linear-progress.scss:124-170`）。
+ *   2) 确定档已补 **4dp 停止点**（Compose `LinearProgressIndicatorTokens.StopSize` = 4dp），但**轨道与指示条
+ *      之间的 gap 未做**：官方 `Progress` 的轨道是整条背景，`LinearStyleOptions` 只有 strokeWidth / strokeRadius /
+ *      scanEffect，没有分段或 gap 入参（SDK `progress.d.ts:424`）；要画 gap 必须把轨道改成自绘分段——
+ *      「官方件 vs 自绘」的保真权重取向属拍板项，故登记为待拍板，不做「假 gap」。
  *
  * 动效：不确定档用 animateTo(iterations: -1) 匀速平移**片段**（只动 translate，不动 width —— spec §5.2
  * 禁对 width/height 做动画）；AppTheme.reduceMotion 为真时不启动循环，片段停在起始位（退化为静态条）。
@@ -28,7 +42,8 @@ export enum KitProgressType {
   Ring = 2
 }
 
-/** 不确定片段的占轨比例（M3 线性不确定进度的 1/3 片段）。 */
+/** 不确定片段的占轨比例：**30%**（此前注释写 1/3、取值 0.3，本笔把注释与取值对齐到 30%；
+ * 上游是两段 scaleX+translate，本仓是单片段匀速平移的简化实现，见文件头「已知简化」。） */
 const SEGMENT_RATIO: number = 0.3;
 
 @Component
@@ -38,7 +53,9 @@ export struct KitProgress {
   @Prop type: KitProgressType = KitProgressType.Linear;
   /** 线宽 / 环宽（vp）；0 = token 默认 spacing.xs(4)。 */
   @Prop strokeWidth: number = 0;
-  /** 环形直径（vp）；0 = token 默认 48（spacing.xl × 2）。避开内置 .size() 属性方法同名，故不叫 size。 */
+  /** 环形直径（vp）；0 = token 默认 48（spacing.xl × 2，= v0_192 的 `md.comp.circular-progress-indicator.size`
+   * 48px；现行 M3 已改 40dp，本仓按 token 基线 v0_192 钉 48，见 docs/facts/md3-progress-indicator.md）。
+   * 避开内置 .size() 属性方法同名，故不叫 size。 */
   @Prop boxSize: number = 0;
 
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
@@ -113,6 +130,27 @@ export struct KitProgress {
     });
   }
 
+  /**
+   * 确定档的停止点（#113 第 1 项）：轨道末端的 4vp 圆点，取 `spacing.xs`(4vp) + `primary`
+   * （Compose `drawStopIndicator` 与 active indicator 同色）。挂在 `.overlay()` 里：不进布局，
+   * 宿主盒子高度仍是轨道高 4vp，不会把进度条撑高（与 KitMenu 的状态层同一写法，门禁 9 的回归面）。
+   */
+  @Builder
+  stopIndicator() {
+    Column() {
+      Column()
+        .width(AppTheme.spacing.xs)
+        .height(AppTheme.spacing.xs)
+        .backgroundColor(this.colors().primary)
+        .borderRadius(AppTheme.radius.full)
+    }
+    .width('100%')
+    .height('100%')
+    .alignItems(HorizontalAlign.End)
+    .justifyContent(FlexAlign.Center)
+    .hitTestBehavior(HitTestMode.None)
+  }
+
   @Builder
   linearBar() {
     if (this.type === KitProgressType.LinearIndeterminate) {
@@ -120,7 +158,8 @@ export struct KitProgress {
         Row()
           .width('100%')
           .height(this.thickness())
-          .backgroundColor(this.colors().surfaceVariant)
+          // #113 第 3 项：v0_192 的 track-color = surface-container-highest（此前取 surfaceVariant，与 token 不符）。
+          .backgroundColor(this.colors().surfaceContainerHighest)
           .borderRadius(AppTheme.radius.full)
         Row()
           .width(this.segmentWidth())
@@ -137,8 +176,11 @@ export struct KitProgress {
         .width('100%')
         .height(this.thickness())
         .color(this.colors().primary)
-        .backgroundColor(this.colors().surfaceVariant)
+        .backgroundColor(this.colors().surfaceContainerHighest)
         .style(this.linearStyle())
+        // #113 第 1 项：确定档补 4vp 停止点（Compose `LinearProgressIndicatorTokens.StopSize` = 4dp；
+        // 上游 v0_192 的 linear token 表里没有 stop-size，故按 Compose 常量取 spacing.xs，不进 tokens）。
+        .overlay(this.stopIndicator())
     }
   }
 
