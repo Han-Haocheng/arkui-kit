@@ -96,6 +96,9 @@ export struct KitTabs {
     .height('100%')
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
+    // 页签状态（#128）：AccessibilityRoleType 没有「单个页签」档（TAB_CONTENT=105 / TAB_BAR=106 / TABS=107
+    // 都是容器级），页签自身的角色由原生 Tabs 提供；这里补的是「当前页签」的选中态。
+    .accessibilitySelected(index === this.activeIndex)
   }
 
   /** 最小热区 48（size.touch.min）：容器整体下界，页签栏高度由真 Tabs 自管。 */
@@ -148,6 +151,9 @@ export struct KitTabs {
     .barBackgroundColor(this.materialOn() ? Color.Transparent : this.colors().surfaceContainer)
     .barFloatingStyle(this.floatingStyle())
     .accessibilityText(this.a11yText())
+    // 容器角色（#128）：TABS 挂容器（common.d.ts:22099 since 18；枚举 TABS=107 在 common.d.ts:3046）。
+    // 是否与原生 Tabs 自带语义叠加/被覆盖，只能人测——门禁只判源码声明了角色与状态。
+    .accessibilityRole(AccessibilityRoleType.TABS)
     // 键盘基线（#92）：Tabs 是容器，真正的焦点目标是原生页签项——官方口径「TabContent 与 TabBar 之间
     // 的走焦只支持方向键」（ts-container-tabcontent），故这里只显式声明容器可获焦，不另造键位、不抢页签的箭头键。
     .focusable(true)

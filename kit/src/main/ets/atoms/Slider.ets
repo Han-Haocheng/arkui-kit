@@ -201,12 +201,22 @@ export struct KitSlider {
 
   /** 读屏语义：滑块 + 当前值 + 范围；拖动中用本地值，避免读屏播报滞后。 */
   private a11yText(): string {
-    const current: number = this.dragging ? this.dragValue : this.value;
-    let text: string = '滑块，当前 ' + String(Math.round(current)) + '，范围 ' + String(this.min) + ' 到 ' + String(this.max);
+    let text: string = '滑块';
     if (this.disabled) {
       text = text + '，已禁用';
     }
     return text;
+  }
+
+  /**
+   * 值语义（#128）：SDK 26.0.0 的 common.d.ts **没有** accessibilityValue / AccessibilityValue 类型
+   * （两台 SDK 快照的 ets 树 grep 均 0 命中），离它最近的真实 API 是 accessibilityStateDescription
+   * （common.d.ts:22691，@since 23）。当前值与范围放这里，名字放 accessibilityText ——
+   * 两处分开是为了避免同一句话被读屏念两遍（此前值与范围都塞在 accessibilityText 里）。
+   */
+  private a11yValue(): string {
+    const current: number = this.dragging ? this.dragValue : this.value;
+    return '当前 ' + String(Math.round(current)) + '，范围 ' + String(this.min) + ' 到 ' + String(this.max);
   }
 
   build() {
@@ -262,6 +272,10 @@ export struct KitSlider {
     .height(this.touchMin())
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())
+    // 角色与状态语义（#128）：accessibilityRole / accessibilityStateDescription 都是**通用属性**
+    // （common.d.ts:22099 / 22691）。读屏据此知道「这是滑块」并读出当前值与范围；文案仍走上面的 accessibilityText。
+    .accessibilityRole(AccessibilityRoleType.SLIDER)
+    .accessibilityStateDescription(this.a11yValue())
     // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
     .focusable(!this.disabled)
     .onFocus(() => {

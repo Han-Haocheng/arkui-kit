@@ -200,6 +200,10 @@ export struct KitCheckbox {
     .justifyContent(FlexAlign.Start)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())
+    // 角色与状态语义（#128）：accessibilityRole / accessibilityChecked 都是**通用属性**（common.d.ts:22099 / 22260），
+    // 读屏据此知道「这是复选框」并读出勾选态。三态无法表达：accessibilityChecked 只收 boolean（common.d.ts:22260），indeterminate 的部分选中仍由上句文案「部分选中」承载；文案仍走上面的 accessibilityText，角色不替换文案。
+    .accessibilityRole(AccessibilityRoleType.CHECKBOX)
+    .accessibilityChecked(this.checked)
     // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
     .focusable(this.interactive())
     .onFocus(() => {

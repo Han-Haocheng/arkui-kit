@@ -106,3 +106,39 @@
 
 - issue #116（官方组件优先：可行性矩阵与波次）；issue #123（组件计数与文档正文计数校验）。
 - 0003 / 0005 / 0006 的材质结论不变；其中「TopBar → Navigation 收益最大」这类表述按本条事实三收窄为「只在返回键与非自定义 Menu 生效」。本 ADR 不修改那三条的正文（该目录只增不改）。
+
+## 追加（2026-12-05，#128）：W1 试点结论 —— `KitSwitch` **不换**官方 `Toggle`
+
+> 本节只追加，不改上文任何一条。它给 §6 的 W1（`KitSwitch` / `KitSlider` / `KitRadio`）结掉 `Switch` 这一半：试点**止损放弃**。
+
+**结论**：`KitSwitch` 保留自绘，**不换**官方 `Toggle`。这次试点想要的收益是「用官方件」+「官方自带无障碍语义」；后者已经被**两行通用属性**拿到（见本节末），而换过去要丢掉下面四项 MD3 保真度，且每项都没有可用入口补回来。
+
+### 换过去保不住的四项（逐条给本仓现状与不可换依据）
+
+| # | 项 | 本仓现状（证据） | 换官方 `Toggle` 后为什么保不住 |
+|---|---|---|---|
+| 1 | 滑块两色 on/off | 拇指 `this.checked ? onPrimary : outline`（`kit/src/main/ets/atoms/Switch.ets:111-113`）、轨道 `trackColor()`（同文件 `:171`）、轨道高 32 / 拇指 20 / inset 由 `trackWidth()` 与 `inset()` 给出 | 官方 `Toggle` 的色参数只有三个：`selectedColor(value)`（**选中态轨道色**，`toggle.d.ts:369`）、`switchPointColor(color)`（**拇指一个色**，`:384`；等价 `switchStyle({ pointColor })`，`toggle.d.ts:161`）、`switchStyle({ unselectedColor })`（文档口径是**禁用态**背景色，`:149`，不是「未选中轨道色」）。MD3 要的是拇指**随开光两色**（onPrimary / outline），这一维官方给不出 |
+| 2 | MD3 状态层 | 自绘叠层 `Column().backgroundColor(this.layerColor()).opacity(this.layerOpacity())`（`Switch.ets:174-180`），色与不透明度走 `AppTheme.stateLayerColor` / `stateLayerOpacity` 的 pressed / hover / focus 档（`Switch.ets:90-104`） | 官方件的状态层由组件内部承担、不给分态入口；`stateStyles`（`common.d.ts:21676`）没有 `transition` / `easing` 字段，做不出 MD3 的交叉淡入（与 §4 对 `KitButton` 的第 3 条同因） |
+| 3 | 焦点环 | `focusRingWidth(...)` / `focusRingColor(...)` 的 1vp `primary` 内侧描边（`Switch.ets:181-185`，实现在 `kit/src/main/ets/theme/FocusRing.ets`） | `focusBox(FocusBoxStyle)`（`common.d.ts:18900`）的 `FocusBoxStyle` 只有 `margin` / `strokeColor` / `strokeWidth`（`focus.d.ts:28`），**没有「关闭」字段**——关不掉官方焦点环就换不上 MD3 的（与 §4 第 6 条同因） |
+| 4 | 100ms / standard 动效 | 拇指位移与轨道色走 `AppTheme.motionDuration(AppTheme.motion.duration.short2)` + `AppTheme.easing('standard')`（`Switch.ets:160-186`）；实测值 `short2: 100`（`theme/AppTheme.ets:573`）、`standard` = `curves.springMotion(0.555, 0.53)`（`:586-588`） | 官方件不开放时长 / 曲线（`stateStyles` 无 transition 入口、无 curve 入参）；100ms + standard 这套节奏拿不回来 |
+
+### 官方件实际只剩什么
+
+换过去能拿到的只有 **圆角矩形轨道 + 点击语义**（`Toggle` 的 `isOn` / `onChange`，`toggle.d.ts:285` / `:339`，以及平台自带的点击与焦点处理）。视觉层——两色滑块、MD3 状态层、焦点环、动效节奏——一项都留不下。所以这次 W1 的 `Switch` 一换，本质是「用四项保真度换一条本来两行就能拿到的无障碍语义」，收益与代价不成比例。
+
+### 替换意图已被两行覆盖（本条的落点）
+
+```ts
+.accessibilityRole(AccessibilityRoleType.SWITCH)   // 读屏知道「这是开关」
+.accessibilityChecked(this.checked)                // 读屏读出「现在开着还是关着」
+```
+
+这两行是**通用属性**（`common.d.ts:22099` `@since 18` / `:22260` `@since 13`），挂在自绘节点上与挂在官方件上一样生效；`accessibilityText`（`Switch.ets:195`）原样保留，角色不替换文案。既然「为了无障碍」这条理由已经由两行属性满足，换官方 `Toggle` 就只剩「用了官方件」这个非能力理由 —— 按 §1 的档位口径，它不构成换件依据。
+
+### 同族：`Slider` / `Radio` 同属 W1，结论**待设备实测**
+
+`KitSlider` / `KitRadio` 与 `KitSwitch` 同在 W1，但它们的保真缺口尚未逐条取证（`Slider` 的两色轨道 + 拇指缩放动效、`Radio` 的选中扩散动效与圆环/圆点两段式）。**本 ADR 不为它们预判**：不做「跟 `Switch` 一起否掉」的推断，也不做「同族所以能换」的推断；先按 #128 的方式补角色与状态语义（`SLIDER` + `accessibilityStateDescription`、`RADIO` + `accessibilitySelected`），换件与否等真机实测后再单独裁决、单独开 ADR 回链本条。
+
+### 未人测（本节与 #128 的范围）
+
+本节与 #128 的改动只跑到 16 道门禁与 `bash scripts/build.sh` 绿，**没有任何设备操作**：读屏对 `accessibilityRole` / `accessibilityChecked` / `accessibilitySelected` / `accessibilityStateDescription` 的实际播报（朗读顺序、开关是否念成「已开启」、角色是否与原生件叠加或被覆盖）只能真机 / 模拟器人测。

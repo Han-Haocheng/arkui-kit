@@ -191,6 +191,10 @@ export struct KitRadio {
     .justifyContent(FlexAlign.Start)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.a11yText())
+    // 角色与状态语义（#128）：accessibilityRole / accessibilitySelected 都是**通用属性**（common.d.ts:22099 / 22273），
+    // 读屏据此知道「这是单选」并读出本项是否被选中（accessibilitySelected = 单选选中态）；文案仍走上面的 accessibilityText，角色不替换文案。
+    .accessibilityRole(AccessibilityRoleType.RADIO)
+    .accessibilitySelected(this.selected())
     // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
     .focusable(this.interactive())
     .onFocus(() => {

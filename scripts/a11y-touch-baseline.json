@@ -1,5 +1,5 @@
 {
-  "note": "第 13 道门禁（scripts/check-a11y-touch.mjs）的已知缺口基线：只许缩小。三类条目：size（below = 真不达标；unresolved = 源码声明层面没有确定值）、a11y（可点元素没有 accessibilityText）与 keyboard（#89 起：可点元素没有 .focusable / .onKeyEvent，键盘与读屏焦点落不上去）。加固项与第 11 道对比度门禁同一套（复用，不另造）：每条绑 consumers/issue/expiresAt/why，stale 与过期都转失败，条目数受 meta.entriesCeiling 单调不增约束，元素或处理器删改即「基线腐烂」转红。口径与能力边界见 docs/ci.md 门禁 13 与 docs/decisions/0007-a11y-contrast-gate-scope.md 的 #63 追加节。",
+  "note": "第 13 道门禁（scripts/check-a11y-touch.mjs）的已知缺口基线：只许缩小。四类条目：size（below = 真不达标；unresolved = 源码声明层面没有确定值）、a11y（可点元素没有 accessibilityText）、keyboard（#89 起：可点元素没有 .focusable / .onKeyEvent，键盘与读屏焦点落不上去）与 role（#128 起：可开关 / 可选中 / 可调值的组件缺 accessibilityRole 或状态调用 —— reason 为 missing-role / missing-state / unregistered；target 记 `<组件名>/role`，判定粒度是组件文件）。加固项与第 11 道对比度门禁同一套（复用，不另造）：每条绑 consumers/issue/expiresAt/why，stale 与过期都转失败，条目数受 meta.entriesCeiling 单调不增约束，元素或处理器删改即「基线腐烂」转红。口径与能力边界见 docs/ci.md 门禁 13 与 docs/decisions/0007-a11y-contrast-gate-scope.md 的 #63 追加节。",
   "meta": {
     "entriesCeiling": 0,
     "lastReviewed": "2026-12-05",
