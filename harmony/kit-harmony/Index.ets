@@ -19,6 +19,15 @@ export { KitSpinner, KitSpinnerSize } from './src/main/ets/atoms/Spinner';
 export { KitBadge, KitBadgeTone } from './src/main/ets/atoms/Badge';
 export { KitChip, KitChipVariant } from './src/main/ets/molecules/Chip';
 export { KitFormField } from './src/main/ets/molecules/FormField';
+export { KitCardHeader } from './src/main/ets/molecules/CardHeader';
+export { KitSearchField } from './src/main/ets/molecules/SearchField';
+export { KitSegmentedControl } from './src/main/ets/molecules/SegmentedControl';
+export { KitMenu, KitMenuItem } from './src/main/ets/molecules/Menu';
+export { KitCard, KitCardVariant } from './src/main/ets/organisms/Card';
+export { KitSectionList, KitSection } from './src/main/ets/organisms/SectionList';
+export { KitDialog } from './src/main/ets/organisms/Dialog';
+export { KitBottomSheet } from './src/main/ets/organisms/BottomSheet';
+export { KitProgress, KitProgressType } from './src/main/ets/organisms/Progress';
 
 export {
   AppTheme,
