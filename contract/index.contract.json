@@ -111,11 +111,14 @@
         "components": [
           "KitText",
           "KitDivider",
-          "KitIcon"
+          "KitIcon",
+          "KitButton",
+          "KitSwitch"
         ],
         "dataTypes": [
           "KitTextScale",
-          "KitTextTone"
+          "KitTextTone",
+          "KitButtonVariant"
         ],
         "theme": [
           "AppTheme",
@@ -127,10 +130,11 @@
           "KitSpacing",
           "KitTypography",
           "KitTypeScale",
+          "KitState",
           "HARMONY_COLOR"
         ]
       },
-      "note": "波 0 只落 3 个代表组件（官方 Text / Divider / SymbolGlyph + 样式属性，零自绘）。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
+      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)），均为「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
     }
   },
   "divergences": [
@@ -138,6 +142,21 @@
       "id": "harmony-wave0-subset",
       "owner": "#133",
       "detail": "harmony 波 0 只实现 3 个组件；md3 的 27 个契约组件 + 其余内部原语尚未进 harmony。按 ADR 0010 §6，凡官方件不足或必须自绘的（KitSkeletonBar、KitProgress 波浪档等）不进 contract。"
+    },
+    {
+      "id": "harmony-wave1-button-no-state-layer",
+      "owner": "#139",
+      "detail": "KitButton 的按压反馈交给官方 stateEffect，键盘焦点框交给系统；不使用 md3 的 .overlay 状态层（第 10 道门禁第二维禁 .overlay），故 md3 的 hover/focus/pressed 三档状态层透明度在鸿蒙包不体现。另：为承载 loading 指示器与自定义文字样式，按钮内容用 Button 容器的子节点（Row + LoadingProgress + Text）而不是 Button(label) 的缺省标签，因此未调用 ButtonAttribute.fontColor，文字颜色改由子 Text 的 fontColor 取同一 token。"
+    },
+    {
+      "id": "harmony-wave1-switch-lost-two-colors-and-motion",
+      "owner": "#139",
+      "detail": "官方 SwitchStyle 只有 pointRadius / unselectedColor(禁用底色) / pointColor / trackBorderRadius 四个字段（SDK toggle.d.ts:116-183），未选中轨道色与「选中/未选中双滑块色」无法分开表达，官方 Toggle 的滑块位移过渡也不受本包控制；因此 MD3 Switch 的 tab 两色与 100ms 动效在此丢失（ADR 0009 已登记，不用 overlay/自绘补回）。"
+    },
+    {
+      "id": "harmony-theme-state-and-elevation",
+      "owner": "#139",
+      "detail": "波 1 按需给 AppTheme 补了 state 入口（仅 disabledContent 一项，tokens state.disabledContent=0.38），用于禁用态降透明度；elevation 未搬入——鸿蒙 tokens 的 elevation 六级 radius/offsetY/opacity 全为 0，层级用 1vp outlineVariant 分割线表达，故 KitButton 的 elevated 变体走 borderWidth(strokeWidth)+borderColor(outlineVariant)，不调用 shadow。"
     },
     {
       "id": "theme-entry-naming",
