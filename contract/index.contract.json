@@ -120,7 +120,16 @@
           "KitSpinner",
           "KitBadge",
           "KitChip",
-          "KitFormField"
+          "KitFormField",
+          "KitCardHeader",
+          "KitSearchField",
+          "KitSegmentedControl",
+          "KitMenu",
+          "KitCard",
+          "KitSectionList",
+          "KitDialog",
+          "KitBottomSheet",
+          "KitProgress"
         ],
         "dataTypes": [
           "KitTextScale",
@@ -128,7 +137,11 @@
           "KitButtonVariant",
           "KitSpinnerSize",
           "KitBadgeTone",
-          "KitChipVariant"
+          "KitChipVariant",
+          "KitMenuItem",
+          "KitSection",
+          "KitCardVariant",
+          "KitProgressType"
         ],
         "theme": [
           "AppTheme",
@@ -144,7 +157,7 @@
           "HARMONY_COLOR"
         ]
       },
-      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
+      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）；波 2b 落 9 个组合件（KitCardHeader / KitCard / KitSectionList / KitSearchField / KitSegmentedControl / KitMenu / KitDialog / KitBottomSheet / KitProgress，载体依次是 Row·Column·Text / Column 容器 / List+ListItemGroup / Search / CapsuleSegmentButtonV2 / bindMenu+MenuItem / @CustomDialog / bindSheet / Progress）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
     }
   },
   "divergences": [
@@ -172,6 +185,11 @@
       "id": "harmony-wave2a-carrier-gaps",
       "owner": "#141",
       "detail": "波 2a 的 7 个组件全部换官方载体（Checkbox / Radio / Slider / LoadingProgress / Badge / Toggle(ToggleType.Button) / TextInput），代价是四处官方缺口，均不用 overlay 或自绘补回：① KitCheckbox 的 indeterminate（md3 三态中间态）没有官方视觉入口（checkbox.d.ts:202 的 select 只收 boolean），只由读屏文案「部分选中」表达，视觉同未选中；② KitSlider 的滑块外圈状态层（md3 的 48vp 晕圈）官方 Slider 无入口，按压反馈交 stateEffect；③ KitBadge 的 dot 圆点形态官方 Badge 无入口（只有计数胶囊，count<=0 官方自行不显示，badge.d.ts:324），dot 仅为接口兼容保留；BadgeStyle 也无 borderRadius，胶囊圆角取官方默认；④ KitChip 的 hover/pressed 叠色在官方 Toggle 上不体现，且 Button 型 Toggle 的 backgroundColor 与 selectedColor 叠加先后未实测。另 KitFormField 的聚焦描边改由系统默认焦点框承担（不监听 onFocus 自画）。"
+    },
+    {
+      "id": "harmony-wave2b-composite-gaps",
+      "owner": "#143",
+      "detail": "波 2b 的 9 个组合件全部换官方载体，代价如下（均不用 overlay 或自绘补回）：① KitProgress 的官方 ProgressType 只有 Linear / Ring / Eclipse / ScaleRing / Capsule，没有不确定档，LinearIndeterminate 退回官方 LinearStyleOptions.enableScanEffect 扫光近似（未人测）；md3 的 4vp 停止点、轨道与指示条的 gap、以及 M3 Expressive 波浪形态，官方 Progress 都没有入口（LinearStyleOptions 只有 strokeWidth / strokeRadius / enableScanEffect），本包不画。② KitSegmentedControl 用官方 CapsuleSegmentButtonV2（SDK 26.0.1 存在，@kit.ArkUI 导出，@ComponentV2），选中指示器形态由官方胶囊档决定，md3 的 secondaryContainer 选中块不再可控（组件无逐段颜色入口）；V1 父组件里用 V2 子组件时 @Prop → @Param 的实时下发未人测。③ KitMenu 的容器阴影 / 圆角 / 内边距由系统菜单容器给（MenuOptions 无 shadow 字段），且官方 Menu 容器的子组件只允许 Option / MenuItem / MenuItemGroup（编译期报 10905219），items[].divider 保留为接口兼容但没有视觉。④ KitCard 的 elevated 阴影不出现——鸿蒙 tokens 的 elevation 六级 radius / offsetY / opacity 全为 0，层级改用 1vp outlineVariant 描边（与 KitButton / KitChip 同口径）。⑤ KitSearchField 的官方 Search 没有「清除键被点」的独立回调，onClear 只能在 onChange 收到空串且原值非空时上报。⑥ KitDialog / KitBottomSheet 只设官方容器字段（backgroundColor / cornerRadius / radius / onDisappear），鸿蒙风格包不带 systemMaterial 材质入口。"
     },
     {
       "id": "theme-entry-naming",
