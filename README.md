@@ -19,7 +19,7 @@
 - **接口单一源**：`contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`harmony/` 每进一个组件，同笔更新它。
 - **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `version.json` 为源（波 3 落地）；波 0 不 bump 版本。
 - **鸿蒙包禁自绘**：只允许「官方组件 + 样式属性」，禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` / `.drawModifier`；第 10 道门禁已扩第二维守它。
-- **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。本机当前卡在 HarmonyOS SDK 版本与 hvigor 内置版本不匹配（26.0.0 vs 26.0.1），事实与依据见 `docs/ci.md` §10。
+- **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。本机构建前置两条：`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1`（hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 期望带后缀的 SDK 目录名，缺了报 `00303312`）；md3 构建需 `HVIGOR_HOME=/opt/deveco-studio/tools/hvigor`。事实与依据见 `docs/ci.md` §10。
 
 ## 1 目录结构
 
