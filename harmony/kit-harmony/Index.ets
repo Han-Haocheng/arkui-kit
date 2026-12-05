@@ -12,6 +12,13 @@ export { KitDivider } from './src/main/ets/atoms/Divider';
 export { KitIcon } from './src/main/ets/atoms/Icon';
 export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
 export { KitSwitch } from './src/main/ets/atoms/Switch';
+export { KitCheckbox } from './src/main/ets/atoms/Checkbox';
+export { KitRadio } from './src/main/ets/atoms/Radio';
+export { KitSlider } from './src/main/ets/atoms/Slider';
+export { KitSpinner, KitSpinnerSize } from './src/main/ets/atoms/Spinner';
+export { KitBadge, KitBadgeTone } from './src/main/ets/atoms/Badge';
+export { KitChip, KitChipVariant } from './src/main/ets/molecules/Chip';
+export { KitFormField } from './src/main/ets/molecules/FormField';
 
 export {
   AppTheme,
