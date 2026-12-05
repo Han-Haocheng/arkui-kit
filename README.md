@@ -382,12 +382,13 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 |---|---|---|---|
 | `show` | boolean | false | 显隐（受控） |
 | `items` | KitMenuItem[] | `[]` | `{ label, selected?, disabled?, divider? }`，纯数据 |
-| `anchorX` / `anchorY` | number | 0 / 0 | 锚点坐标（vp，相对宿主 Stack 原点），由调用方给 |
+| `anchorX` / `anchorY` | number | 0 / 0 | **已废弃（#130）**：位置改由 `bindMenu` 的绑定件决定，传了不生效，保留只为不破坏调用方编译 |
 | `minMenuWidth` | number | 0 | 0 = token 默认 160（`spacing.xxl × 5`）；避开内置 `minWidth` 属性同名 |
 | `onSelect` | `(index: number) => void` | 空回调 | 点选上报；`show` 由调用方置 false |
 
 > 选中态 = 叠一层 `onSurface`@`AppTheme.state.hover` 的状态层 + 前置 ✓（不引入第二套容器色）；分隔线用 `KitDivider`。
-> **不做路由 / 页面跳转 / 关闭策略**（spec §4.0 禁业务耦合）：锚点由调用方从 `onAreaChange` 取，`show` 由调用方关。
+> 载体是官方 `bindMenu`（#130）：位置 / 边缘翻转 / 避让 / 点外关闭由系统托管，宿主只占 0 尺寸；关闭经 `onWillDisappear` 回写 `onClose`。
+> **不做路由 / 页面跳转 / 关闭策略**（spec §4.0 禁业务耦合）：`show` 由调用方置 false 保持同步。
 
 ### 5.14 KitChip（`molecules/Chip.ets`）
 

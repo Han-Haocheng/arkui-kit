@@ -607,7 +607,7 @@ KitSnackbar({
 |---|---|---|---|---|
 | `KitSnackbar` | molecules | `show: boolean = false`；`message: ResourceStr = ''`；`actionLabel: string = ''`；`duration: number = 4000` | `onAction: () => void`；`onHide: () => void` | hidden / shown（计时中或常驻）/ 动作按钮按下 / 无动作（actionLabel 为空） |
 | `KitTooltip` | molecules | `text: ResourceStr = ''`；`placement: KitTooltipPosition = KitTooltipPosition.Above`；`duration: number = 1500`；`holdDuration: number = 500`；`isEnabled: boolean = true`；`content: @BuilderParam` | 无（组件不派发事件） | hidden / shown（悬停或长按）/ disabled（不弹） |
-| `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[] = []`；`anchorX: number = 0`；`anchorY: number = 0`；`minMenuWidth: number = 0` | `onSelect: () => void`；`onClose: () => void` | normal / hover（状态层）/ pressed（状态层）/ focus（focus 状态层 + 1vp 焦点环）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
+| `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[] = []`；`anchorX: number = 0`（**已废弃 #130**）；`anchorY: number = 0`（**已废弃 #130**）；`minMenuWidth: number = 0` | `onSelect: () => void`；`onClose: () => void` | normal / hover（状态层）/ pressed（状态层）/ focus（focus 状态层 + 1vp 焦点环）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
 | `KitChip` | molecules | `label: ResourceStr = ''`；`variant: KitChipVariant = KitChipVariant.Assist`；`selected: boolean = false`；`isEnabled: boolean = true` | `onTap: () => void`；`onToggle: () => void` | normal / hover / pressed（状态层）/ disabled / selected（filter：secondaryContainer + ✓） |
 
 四者的共性口径：hover / pressed 一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
@@ -616,18 +616,26 @@ KitSnackbar({
 - `KitSnackbar` 用 `@Prop show` 而非 `@Link`：H3 禁止组件持有跨页状态，自动消失只上报 `onHide`，由调用方回写；
   底部位移、动作按钮、时长都自绘（系统 Toast 三样都不可控），因此不走系统 Toast。
 - `KitTooltip` 位置只有 Above / Below 两档（H4：不给任意像素定位），碰撞检测与跟手位移不做；文案走 `ResourceStr`，不自带动画库。
-- `KitMenu` 只做「锚点落位 + 列表 + 选中态 + 键盘基线」，`anchorX/anchorY` 由调用方给；不实现路由、不实现页面跳转、不内置关闭策略
-  （点选只上报 `onSelect`，Esc 只上报 `onClose`，`show` 一律由调用方置 false）；分隔线画 `KitDivider`，不另造线。
-  键盘（#89）：逐项 `.focusable(...)`，↑↓ 逐项移动（跳过禁用项、不环绕）、Home / End 跳首末、Enter / Space 触发 `onSelect`、
-  Esc 退出焦点并上报 `onClose`；焦点环 = `state.focus` 状态层 + `AppTheme.strokeWidth` 描边，两处都取已有 token（不新增字面量）。
-  ↑↓ / Home / End / Enter / Esc 的真实移动顺序与焦点环可见性**只能人测**——门禁 13 只判「元素在不在焦点链里」。
+- `KitMenu` 的**载体（#130）是官方 `bindMenu`**：位置、边缘翻转、避让、点外关闭由系统菜单容器托管，本组件只给「画什么」
+  （`@Builder menuBody()` 里的条目列表），宿主节点只占 0 尺寸（与 `KitBottomSheet` 的 0 尺寸宿主同一写法）。故 `.position()` 落位与
+  `anchorX` / `anchorY` 已去掉，两个 prop **保留并标废弃**（传了不生效，只为不破坏调用方编译），锚点由绑定件在布局里的位置决定
+  ——这是用户口径「能自动就别手写坐标」的落地；代价是组件不再能指定绝对坐标，#110 第 4 项登记的「锚点靠右 / 下边缘越界」这条
+  已知限制随之消灭（不是把自绘碰撞修好了，是不再自绘位置）。
+  受控口径随之变化：`show` 仍是显示的唯一入口，但**关闭由系统执行**（点外 / Esc / 选中后收起），经 `onWillDisappear` 回写
+  `onClose`，调用方把 `show` 置 false 保持同步；不再有「Esc 只上报、菜单不自行收起」的旧行为。不实现路由 / 页面跳转 / 关闭策略
+  （spec §4.0）；分隔线画 `KitDivider`，不另造线。
+  键盘（#89 → #130 结论）：逐项 `onKeyEvent`（↑↓ / Home / End / Enter / Esc 自实现）**已移除**——系统菜单容器自带菜单键盘导航与
+  Esc 关闭，两套并存会双处理，按「保留系统行为、删我们多余的处理」处置；逐项 `.focusable(...)` 与 `onFocus` / `onBlur` 保留
+  （焦点环 = `state.focus` 状态层 + `AppTheme.strokeWidth` 描边，两处都取已有 token，不新增字面量）。
+  ↑↓ 真实移动顺序 / 焦点环可见性 / Enter 触发 / Esc 收起**未人测**（实现者禁设备操作）——门禁 13 只判「元素在不在焦点链里」。
 - `KitMenu` 几何对齐上游 v0_192（#110）：分隔线按 `menu/internal/_menu.scss:133-135` 的 `margin: 8px 0` 给上下各 8vp、
   左右不内缩（此前只有左右 8vp inset）；item 左右内边距按 `tokens/versions/v0_192/_md-comp-list.scss:152,225` 的
   `list-item-leading-space` / `list-item-trailing-space` 取 16 / 16vp（此前 12 / 24）。
   条目列表进 `Scroll`，高度上限 = 8 项 × 48vp = 384vp；**M3 / v0_192 都没有「菜单最大高度」token**，该值是按条目数
   估算的规格值，登记为**待补 token**（`MENU_MAX_VISIBLE_ITEMS`），不进 `tokens`（tokens 只收 md.sys 系统级档位）。
-  位置仍是 `anchorX` / `anchorY` 直落 `.position()`：组件拿不到宿主容器尺寸与屏幕绝对位置，**不做边缘翻转**，
-  越界属登记在案的已知限制（要做需新增视口 / 容器尺寸入参，属 API 变更，须先拍板）。- `KitChip` `selected` 只对 filter 生效，assist 传了也不生效（不给「存在却无效」的假态）。
+  **阴影来源（#130）**：容器阴影由系统菜单容器提供，本组件不再叠 `elevation.level2` 的 `.shadow()` 与层级线
+  （`MenuOptions` 无 `shadow` 字段，MD3 level2 表达不了）；无阴影风格（harmony-next）在菜单浮层上同样退化为系统默认
+  ——两套风格在菜单上的层级表达统一到系统件，属登记在案的能力退化，不假装 MD3 层级还在。- `KitChip` `selected` 只对 filter 生效，assist 传了也不生效（不给「存在却无效」的假态）。
 
 ### 4.18 导航与进度（#15 增补：NavigationRail / NavigationBar / Progress）
 

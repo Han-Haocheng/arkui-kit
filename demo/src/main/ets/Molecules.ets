@@ -3,7 +3,7 @@
  * CardHeader / FormField / SegmentedControl / Chip / Snackbar / Tooltip / Menu）。
  *
  * 页面壳在 entry/src/main/ets/pages/Molecules.ets；route 名 pages/Molecules。
- * Snackbar / Menu 需要绝对定位，故根节点用 Stack（Snackbar 贴底、Menu 按 anchorY 落位）。
+ * Snackbar 自绘贴底、Menu 用官方 bindMenu（浮层由系统在页面级渲染），根节点统一用 Stack。
  */
 import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar, KitTooltip, KitTooltipPosition } from '@arkui-kit/md3';
 import { DemoPageHeader } from './shared/DemoPageHeader';
@@ -203,11 +203,11 @@ export struct MoleculesPage {
                   this.menuShow = !this.menuShow;
                 }
               })
+              // #130：Menu 换官方 bindMenu 载体——本组件只当 0 尺寸锚点（放在 Stack 左上 = 按钮左上），
+              // 位置 / 翻转 / 点外关闭都由系统托管，故不再传 anchorX / anchorY（已废弃，传了不生效）。
               KitMenu({
                 show: this.menuShow,
                 items: this.menuItems(),
-                anchorX: 0,
-                anchorY: AppTheme.spacing.xxl + AppTheme.spacing.lg,
                 onSelect: (index: number) => {
                   this.menuChoice = index;
                   this.menuShow = false;
