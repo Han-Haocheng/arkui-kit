@@ -16,9 +16,9 @@ import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 @Component
 export struct KitRadio {
   /** 本项标识；与 selectedValue 相等即选中。 */
-  @Prop value: string = '';
+  @Prop @Watch('onSelectionChange') value: string = '';
   /** 组内当前选中值（受控）。 */
-  @Prop selectedValue: string = '';
+  @Prop @Watch('onSelectionChange') selectedValue: string = '';
   /** 可见标签（ResourceStr，兼容 $r 文案资源）；空串不占位、不参与布局。 */
   @Prop label: ResourceStr = '';
   @Prop disabled: boolean = false;
@@ -30,6 +30,15 @@ export struct KitRadio {
   @State hovered: boolean = false;
   /** 键盘焦点（#92）：焦点环与 focus 状态层读它。 */
   @State focused: boolean = false;
+  /**
+   * 圆点过渡进度（#109）：selectedValue 是 @Prop，改值发生在 animateTo 闭包之外；圆点又是
+   * `if (selected())` 增删节点，没有前值可插值。改成恒挂节点 + 本地进度态承载淡入 / 淡出。
+   */
+  @State dotProgress: number = 0;
+
+  aboutToAppear(): void {
+    this.dotProgress = this.selected() ? 1 : 0;
+  }
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -103,22 +112,26 @@ export struct KitRadio {
     return false;
   }
 
-  private pressIn(): void {
+  /** 选中态过渡（#109）：闭包里改 dotProgress（圆点真正读的渲染属性），时长 / 曲线取 token。 */
+  private onSelectionChange(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
       curve: AppTheme.easing('standard')
     }, () => {
-      this.pressed = true;
+      this.dotProgress = this.selected() ? 1 : 0;
     });
   }
 
+  /**
+   * 按压状态层由晕圈 Circle 承担（spec §2.8），过渡交给该节点上的 `.animation()`（#109）：
+   * 原来闭包里只有一个 pressed、动画对象是 getter，空转的 animateTo 已删除。
+   */
+  private pressIn(): void {
+    this.pressed = true;
+  }
+
   private pressOut(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standardDecelerate')
-    }, () => {
-      this.pressed = false;
-    });
+    this.pressed = false;
   }
 
   /** 读屏语义：可见标签 + 单选状态；标签是 ResourceStr 时取字符串形态（$r 资源标签由系统聚合兜底）。 */
@@ -140,6 +153,10 @@ export struct KitRadio {
           .height(this.touchMin())
           .fill(this.layerColor())
           .opacity(this.layerOpacity())
+          .animation({
+            duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+            curve: AppTheme.easing('standard')
+          })
           .hitTestBehavior(HitTestMode.None)
 
         Circle()
@@ -148,13 +165,17 @@ export struct KitRadio {
           .fill(this.colors().transparent)
           .stroke(this.selected() ? this.colors().primary : this.colors().outline)
           .strokeWidth(this.strokeWidth())
+          .animation({
+            duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+            curve: AppTheme.easing('standard')
+          })
 
-        if (this.selected()) {
-          Circle()
-            .width(this.dotSize())
-            .height(this.dotSize())
-            .fill(this.colors().primary)
-        }
+        // 圆点（#109）：恒挂，靠 dotProgress 淡入 / 淡出；尺寸不变（同一 Stack 居中叠放）。
+        Circle()
+          .width(this.dotSize())
+          .height(this.dotSize())
+          .fill(this.colors().primary)
+          .opacity(this.dotProgress)
       }
       .width(this.touchMin())
       .height(this.touchMin())

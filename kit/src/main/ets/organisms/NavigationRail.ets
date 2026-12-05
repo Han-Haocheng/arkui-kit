@@ -137,12 +137,17 @@ export struct KitNavigationRail {
   @Builder
   indicator(item: KitNavItem, index: number) {
     Stack({ alignContent: Alignment.Center }) {
-      // 选中指示 pill：选中才填 secondaryContainer，未选 transparent（不留半透明中间态）
+      // 选中指示 pill：选中才填 secondaryContainer，未选 transparent（不留半透明中间态）；
+      // 切换过渡 200ms（#109，spec §5.1 短过渡档），时长与曲线全取 token，不新增字面量。
       Row()
         .width(this.indicatorWidth())
         .height(this.indicatorHeight())
         .backgroundColor(this.pillColor(index))
         .borderRadius(AppTheme.radius.full)
+        .animation({
+          duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+          curve: AppTheme.easing('standard')
+        })
       // 图标 + 角标（角标落在图标框右上角，不再叠一层绝对像素偏移）
       Stack({ alignContent: Alignment.TopEnd }) {
         if (item.symbol !== undefined) {

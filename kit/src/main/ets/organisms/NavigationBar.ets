@@ -143,11 +143,16 @@ export struct KitNavigationBar {
     Stack({ alignContent: Alignment.Start }) {
       Column({ space: AppTheme.spacing.xs }) {
         Stack({ alignContent: Alignment.Center }) {
+          // 选中指示 pill 切换过渡 200ms（#109，spec §5.1 短过渡档），时长与曲线全取 token。
           Row()
             .width(this.indicatorWidth())
             .height(this.indicatorHeight())
             .backgroundColor(this.pillColor(index))
             .borderRadius(AppTheme.radius.full)
+            .animation({
+              duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+              curve: AppTheme.easing('standard')
+            })
           Stack({ alignContent: Alignment.TopEnd }) {
             if (item.symbol !== undefined) {
               KitIcon({

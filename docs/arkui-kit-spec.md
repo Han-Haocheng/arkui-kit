@@ -719,6 +719,8 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | 短过渡 | `motion.duration.short4` = 200ms | Snackbar 进出、Badge 出现/消失、Segmented 选中块移动、Tabs 指示条、主题切换 |
 | 中过渡 | `motion.duration.medium1` = 250ms | Dialog/BottomSheet 进出、Tab 页切换、列表项进入（仅首屏） |
 
+> **Dialog / BottomSheet 的进出场（250ms）由官方系统转场代管，本库不自证**（#109）：两者的进出场都发生在系统载体上——`KitDialog` 用 `promptAction` 的弹窗容器（`Dialog.ets` 组件内 0 处动画），`KitBottomSheet` 用 `bindSheet` 载体（`BottomSheet.ets` 组件内 0 处动画），时长与曲线由系统转场决定，本库既无法覆盖也无法断言；这一条只能人测。
+
 ### 5.2 唯一主曲线
 
 `motion.easing.standard = cubic-bezier(0.2, 0, 0, 1)`（官方 `_md-sys-motion.scss` v0_192 的 `easing-standard`，见 <https://m3.material.io/styles/motion/easing-and-duration/tokens-specs>）。组件默认只用 standard，需要减速时取 `motion.easing.standardDecelerate`；10 条官方 easing 全部落 token，**不再用 `Curve.EaseInOut` 这类平台枚举近似**（`Curve.EaseInOut` ≡ cubic-bezier(0.42, 0, 0.58, 1)，与 standard 语义不同）。

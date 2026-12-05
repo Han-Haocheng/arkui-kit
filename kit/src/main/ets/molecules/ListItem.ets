@@ -51,22 +51,38 @@ export struct KitListItem {
     return false;
   }
 
+  /**
+   * MD3 状态层（#111）：恒挂的 overlay，不进布局（与 KitButton / KitCard 同形）。
+   *
+   * 旧写法在按压时直接切 `backgroundColor`（surfaceVariant）再切回 `transparent`（`#00000000`）：
+   * 颜色在「不透明」与「全透明」之间做四通道插值，中间帧是半透明近黑压在下层的 surfaceContainer 上，
+   * 一次点击闪两次。改用 overlay + 状态层透明度后只有 opacity 变化，宿主盒子不参与测量。
+   */
+  @Builder
+  pressLayer() {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor(AppTheme.stateLayerColor('pressed', this.colors().onSurface))
+      .opacity(AppTheme.stateLayerOpacity('pressed', this.pressed && this.isEnabled))
+      .borderRadius(AppTheme.radius.lg)
+      .animation({
+        duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+        curve: AppTheme.easing('standard')
+      })
+      .hitTestBehavior(HitTestMode.None)
+  }
+
+  /**
+   * 按压状态层由 `.overlay(pressLayer())` 承担，过渡交给 overlay 节点上的 `.animation()`（#109）：
+   * 原来闭包里只有一个 pressed、动画对象是 getter，空转的 animateTo 已删除。
+   */
   private pressIn(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standard')
-    }, () => {
-      this.pressed = true;
-    });
+    this.pressed = true;
   }
 
   private pressOut(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standardDecelerate')
-    }, () => {
-      this.pressed = false;
-    });
+    this.pressed = false;
   }
 
   /** 最小热区 48（size.touch.min）：列表项高度本来由内容撑开，这里写下界，门禁与人都不用猜。 */
@@ -136,10 +152,10 @@ export struct KitListItem {
         top: AppTheme.spacing.md,
         bottom: AppTheme.spacing.md
       })
-      .backgroundColor(this.selected
-        ? this.colors().secondaryContainer
-        : (this.pressed ? this.colors().surfaceVariant : this.colors().transparent))
+      // 常驻底只表达 selected（#111）：按压不再改底色，按压色交给 overlay 状态层。
+      .backgroundColor(this.selected ? this.colors().secondaryContainer : this.colors().transparent)
       .borderRadius(AppTheme.radius.lg)
+      .overlay(this.pressLayer())
       .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
       .accessibilityText(this.a11yText())
       // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。

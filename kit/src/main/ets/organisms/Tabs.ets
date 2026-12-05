@@ -81,10 +81,16 @@ export struct KitTabs {
         textScale: KitTextScale.LabelSmall,
         tone: index === this.activeIndex ? KitTextTone.Primary : KitTextTone.OnSurfaceVariant
       })
+      // 指示条（#109，spec §5.1「Tabs 指示条 200ms」）：主色 / 透明的交叉淡入；
+      // 真实位移需要逐页签测量，这里按官方「指示条」语义只做颜色过渡，时长与曲线全取 token。
       Row()
         .width('100%')
         .height(AppTheme.spacing.xs / 2)
         .backgroundColor(index === this.activeIndex ? this.colors().primary : this.colors().transparent)
+        .animation({
+          duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+          curve: AppTheme.easing('standard')
+        })
     }
     .width('100%')
     .height('100%')

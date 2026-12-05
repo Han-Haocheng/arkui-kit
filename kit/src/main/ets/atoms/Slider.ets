@@ -44,6 +44,14 @@ export struct KitSlider {
     return AppTheme.spacing.xl;
   }
 
+  /**
+   * 滑块按压放大（#109，spec §5.1「Slider 滑块放大」= 微交互档）：1 → 1 + spacing.xs / spacing.xxl（=1.125）。
+   * 放大比例由既有 spacing token 组合，不写裸系数。
+   */
+  private thumbScale(): number {
+    return this.dragging ? 1 + AppTheme.spacing.xs / AppTheme.spacing.xxl : 1;
+  }
+
   /** 最小热区 48（size.touch.min），也是滑块按压状态层的直径。 */
   private touchMin(): number {
     return AppTheme.spacing.xxl + AppTheme.spacing.lg;
@@ -227,15 +235,26 @@ export struct KitSlider {
         .height(this.touchMin())
         .fill(this.layerColor())
         .opacity(this.layerOpacity())
+        .animation({
+          duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+          curve: AppTheme.easing('standard')
+        })
         .position({ x: this.ringX(), y: 0 })
         .hitTestBehavior(HitTestMode.None)
 
-      // 滑块
+      // 滑块（#109）：按压 / 拖动时放大到 1.125（微交互档 short2 + standard）；
+      // 值变化引起的重定位保持直切 —— spec §5.2 的动态属性白名单只有 opacity / translate / scale / 颜色，
+      // 对 position / width 做动画会触发重排，并与拖动跟手打架。
       Circle()
         .width(this.thumbSize())
         .height(this.thumbSize())
         .fill(this.colors().primary)
         .position({ x: this.thumbX(), y: this.thumbY() })
+        .scale({ x: this.thumbScale(), y: this.thumbScale() })
+        .animation({
+          duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+          curve: AppTheme.easing('standard')
+        })
         .hitTestBehavior(HitTestMode.None)
     }
     .width('100%')
