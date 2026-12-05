@@ -7,9 +7,10 @@
  * 传另一种风格在类型层就不可达（拆包后风格从运行时切换退化为编译期常量）。
  *
  * 波 0 的边界（只做骨架，不假装做完）：
- *   - 只保留三个代表组件（KitText / KitDivider / KitIcon）真正读取的 getter：color / scheme / radius /
- *     spacing / typography / strokeWidth；md3 的 elevation / motion / material / state / 色板子维度 /
- *     easingTokens / 分割线角色解析等入口一律**不搬**，等对应组件进包时按需补（不预置空壳）。
+ *   - 只保留已进包组件真正读取的 getter：color / scheme / radius / spacing / typography / strokeWidth
+ *     （波 0 的 KitText / KitDivider / KitIcon），以及波 1 的 KitButton / KitSwitch 按需补上的 state
+ *     （只要 disabledContent 一项）。md3 的 elevation / motion / material / 色板子维度 / easingTokens /
+ *     分割线角色解析等入口一律**不搬**，等对应组件进包时按需补（不预置空壳）。
  *   - 鸿蒙风格没有色板子维度（一套语义色 × 明暗），所以没有 setScheme / schemeIds。
  *   - 包内**禁自绘**（ADR 0010 §6）：本文件只给数值，不提供任何绘制 / 叠加 / 内容树替换入口。
  *
@@ -171,6 +172,15 @@ export interface KitTypography {
   labelSmall: KitTypeScale;
 }
 
+/**
+ * 状态透明度（tokens state 段）：本包只暴露组件真正用到的一项，不预置整段空壳。
+ * 禁用态用 state.disabledContent（0.38），组件里不写裸 opacity 字面量。
+ */
+export interface KitState {
+  /** 禁用内容 / 整体降透明度（state.disabledContent）。 */
+  disabledContent: number;
+}
+
 /** 圆角：官方档 4/8/16/20/32 → xs/sm/md/lg/xl（与 harmony-next.tokens.json 的 radius 段一致）。 */
 const RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 16, lg: 20, xl: 32, full: 9999 };
 
@@ -198,6 +208,9 @@ const TYPOGRAPHY: KitTypography = {
 
 /** 鸿蒙风格的控件描边 / 分割线是 1vp（elevation.divider.width = 1，见 tokens 的 elevation 段）。 */
 const DIVIDER_WIDTH: number = 1;
+
+/** 状态透明度：tokens state.disabledContent（0.38）。 */
+const STATE: KitState = { disabledContent: 0.38 };
 
 /** 'harmony.revision'：主题版本号。setMode / setSystemDark 都会 +1。键名按包隔离，避免与 md3 互相触发重建。 */
 const KEY_REVISION: string = 'harmony.revision';
@@ -284,6 +297,11 @@ export class AppTheme {
   /** 控件描边 / 分割线线宽（vp）：鸿蒙风格恒 1，组件里不写字面量。 */
   static get strokeWidth(): number {
     return DIVIDER_WIDTH;
+  }
+
+  /** 状态透明度（禁用态等）；当前只有 disabledContent 一项被组件使用。 */
+  static get state(): KitState {
+    return STATE;
   }
 
   private static bump(): void {

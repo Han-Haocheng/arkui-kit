@@ -10,6 +10,8 @@
 export { KitText, KitTextScale, KitTextTone } from './src/main/ets/atoms/Text';
 export { KitDivider } from './src/main/ets/atoms/Divider';
 export { KitIcon } from './src/main/ets/atoms/Icon';
+export { KitButton, KitButtonVariant } from './src/main/ets/atoms/Button';
+export { KitSwitch } from './src/main/ets/atoms/Switch';
 
 export {
   AppTheme,
@@ -21,5 +23,6 @@ export {
   KitSpacing,
   KitTypography,
   KitTypeScale,
+  KitState,
   HARMONY_COLOR
 } from './src/main/ets/theme/AppTheme';

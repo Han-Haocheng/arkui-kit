@@ -9,12 +9,12 @@
         "name": "default",
         // compileSdkVersion 故意**不写**：官方错误码 00303-1（ide-hvigor-errorcode-00303-1）
         // 明确「HarmonyOS 工程不需要显式配置 compileSdkVersion，默认用 DevEco 内置 SDK 版本」。
-        // 实测：本机 HarmonyOS SDK 是 26.0.0（/opt/deveco-sdk/HarmonySDK/26.0.0/sdk-pkg.json），
-        // 而 hvigor 6.26.21 的 hos-config.json 把「最新支持版本」算到 26.0.1（osVersionMapper 里
-        // 26.0.0 与 26.0.1 都在），显式写 "26.0.0" 会判版本不匹配（0030313），写 "26.0.1" 又会找不到本地组件。
-        // 所以按官方指引省略该字段，由 hvigor 用本机 SDK；compatible/target 仍钉 26.0.0（API 26）。
-        "compatibleSdkVersion": "26.0.0",
-        "targetSdkVersion": "26.0.0",
+        // 本机 HarmonyOS SDK 为 26.0.1（/opt/deveco-sdk/HarmonySDK/26.0.1/sdk-pkg.json），
+        // 与 hvigor 6.26.21 的 hos-config.json 算出的「最新支持版本」26.0.1 一致
+        // （osVersionMapper 里 26.0.0 与 26.0.1 都在；写 26.0.0 会判版本不匹配 0030313）。
+        // 故 compatible/target 跟随本机 SDK 写 26.0.1（API 26）；compileSdkVersion 仍按官方指引省略。
+        "compatibleSdkVersion": "26.0.1",
+        "targetSdkVersion": "26.0.1",
         "runtimeOS": "HarmonyOS",
         "buildOption": {
           "strictMode": {
