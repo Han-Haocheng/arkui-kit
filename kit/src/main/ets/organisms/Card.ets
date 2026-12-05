@@ -73,7 +73,7 @@ export struct KitCard {
   /**
    * MD3 状态层：恒挂的 overlay，不进布局。
    *
-   * 原来按下只有 `scale(0.99)`（纯绘制缩放），缺状态层（#37）。overlay 的内容按宿主盒子布局、
+   * 原来按下只有纯绘制缩放（0.99），缺状态层（#37）。overlay 的内容按宿主盒子布局、
    * 不参与父级测量，按压只改透明度，卡片尺寸恒定（#33 的教训：不写成进布局的叠层子节点）。
    * 圆角与宿主一致（`.borderRadius(AppTheme.radius.lg)`），颜色与透明度全取 token。
    */
@@ -189,7 +189,6 @@ export struct KitCard {
     .shadow(this.cardShadow())
     .overlay(this.pressLayer())
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
-    .scale(this.pressed ? { x: 0.99, y: 0.99 } : { x: 1, y: 1 })
     .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
     .accessibilityText(this.a11yText())
     // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。

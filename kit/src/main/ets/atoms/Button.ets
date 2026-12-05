@@ -1,7 +1,7 @@
 /**
  * KitButton —— MD3 按钮（filled / tonal / outlined / text / elevated）。
  *
- * 四态：normal / pressed（状态层叠加 + 按压缩放，时长取 motion.duration.short2）/ disabled / loading。
+ * 四态：normal / pressed（状态层叠加，时长取 motion.duration.short2）/ disabled / loading。
  * 约定：颜色、圆角、字号、间距、动效全部取自 AppTheme，本文件不写字面量颜色/圆角/字号。
  */
 import { AppTheme, KitStateRole, KitColorScheme } from '../theme/AppTheme';
@@ -242,7 +242,6 @@ export struct KitButton {
     .border({ width: this.frameBorderWidth(), color: this.frameBorderColor() })
     .shadow(this.elevationShadow())
     .overlay(this.pressLayer())
-    .scale(this.pressed && this.interactive() ? { x: 0.98, y: 0.98 } : { x: 1, y: 1 })
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .accessibilityText(this.a11yText())
     // 键盘基线（#92）：禁用 / 加载中不进焦点链；焦点变化回写 focused，焦点环与 focus 状态层才有得读。

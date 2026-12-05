@@ -22,6 +22,8 @@
 
 ### Changed
 
+- **按压不再缩放，修阴影错位（#106，Closes #106）**：`KitButton` 与 `KitCard` 的按压反馈只保留恒挂状态层（`.overlay(pressLayer())` + `pressIn` / `pressOut`），删除 `.scale(0.98)` / `.scale(0.99)`——缩放与同节点 `.shadow()` 叠加时，elevated 的阴影会随盒子一起缩放，观感上就是「按下去冒出一圈与按钮不匹配的阴影」。属**行为变更**，无 API / token 变动，不 bump 版本（仍 `0.16.0`）；`.scale()` 不参与测量，`check-layout-stability` 仍 PASS。
+
 - **docs/ci.md §6 读数与门禁实际输出逐字对账（#100，Closes #100）**：§6「当前状态」是「已收口」的证据来源，但读数是手抄的，且已有可见矛盾（§6 记 `entries=45` 而 `scripts/check-package.mjs` 的用法示例写 `entries=44`）。本笔把 15 道静态门禁逐条真跑一遍，§6 每行改成「逐字引用的 `PASS …` 输出 + 背景说明」，第 16 道注明取证日期与命令。
   - **对账出 6 处偏差，全部按实测改**：① 门禁 1 的 `version 0.6.0` → `version=0.16.0`（并补 `keys=275` 的两风格键集读数）；② 门禁 8 原写「分支名 `ci/breaking-bang-gate` 合规」——在 `main` 上这三条根本走不到，主干读数就是 `mode=local branch=main checks=3`（三条全 skipped），原段落降级为「特性分支上三条才真判」的历史说明；③ 门禁 9 的 `36 个 .ets` → `37 个文件`（实测扫描集合）；④ 门禁 13 的 `known=17 … keyboard=17/17` 是 #89 那轮的读数，当前是 `known=0 … keyboard=0/0`，旧读数明确标成「收敛历史」；⑤ `entries` 的 45 / 44 分歧——实测 debug 产物是 **45**，文档对、脚本注释旧；⑥ 15 道里原本只有 **13 道**被 `scripts/build.sh` 的「1/5 门禁」段执行（缺第 4 道 JSON 校验与第 5 道文档路径），所以「build 绿」不等于 15 道全绿——这一条写进 §6 的「对账发现与处置」。
   - **只改 1 处脚本注释**：`scripts/check-package.mjs` 用法示例的 `entries=44` → `entries=45`（release 形态的 43 是另一回事，§6 已有注明）。
