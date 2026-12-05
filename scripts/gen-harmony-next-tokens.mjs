@@ -9,12 +9,18 @@
  * 必须能被它正常跳过——这本身就是多风格抽象的验证点。
  *
  * 用法：
- *   node scripts/gen-harmony-next-tokens.mjs          重写 token 表与 AppTheme 里的 harmony-next 块
+ *   node scripts/gen-harmony-next-tokens.mjs          重写真源 + 两份 ArkTS 投影
+ *   node scripts/gen-harmony-next-tokens.mjs --check  只比对不写（第 1 道门禁调用）：漂移即 FAIL
  *   node scripts/gen-harmony-next-tokens.mjs --dry-run 只打印将写入的 ArkTS 块
  *
- * 产物：
- *   kit/src/main/ets/tokens/styles/harmony-next.tokens.json
- *   kit/src/main/ets/theme/AppTheme.ets 的 harmony-next:begin/end 标记之间
+ * 产物（单一真源 theme/harmony/，与 kit/、demo/、scripts/ 平级）：
+ *   theme/harmony/harmony.tokens.json          鸿蒙主题数值真源（唯一一份）
+ *   theme/harmony/HarmonyTheme.ets             仓根可读版（给人看，不参与编译）
+ *   kit/src/main/ets/theme/HarmonyTheme.ets    编译投影（AppTheme 从这里 import）
+ *
+ * 为什么 .ets 有两份：ArkTS 编译器拒绝跨模块相对导入（hvigor 00309001
+ * "Cannot import files from an external module using relative paths"），kit 模块内不能直接
+ * import 仓根 theme/。两份由本脚本一次写完、除 import 行外逐字节相同，由第 1 道门禁断言不漂移。
  * 重跑后必须：bump kit/oh-package.json5 + kit/BuildProfile.ets 的版本、写 CHANGELOG、更新 tokens.hash。
  *
  * 取值出处（2026-12-04 取证，OpenViking viking://resources/huawei/ux-design/color-0000001776857164.md，
@@ -26,20 +32,23 @@
  *   - 阴影：官方无 shadow 数值档（用沉浸光感材质 + 1px 分割线表达 Z 轴）→ elevation 六档全 0
  * 每处「官方未定义」的推断都在下面注释里标了「非权威」。
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STYLE_ID = 'harmony-next';
-const TOKENS_REL = 'kit/src/main/ets/tokens/styles/' + STYLE_ID + '.tokens.json';
+const TOKENS_REL = 'theme/harmony/harmony.tokens.json';
 const TOKENS_PATH = join(ROOT, TOKENS_REL);
 const MD3_PATH = join(ROOT, 'kit/src/main/ets/tokens/styles/md3.tokens.json');
-const THEME_PATH = join(ROOT, 'kit/src/main/ets/theme/AppTheme.ets');
+/** 编译投影：在 kit 模块内（与 AppTheme.ets 同目录），AppTheme 由它 import。 */
+const OUT_KIT_REL = 'kit/src/main/ets/theme/HarmonyTheme.ets';
+const OUT_KIT_PATH = join(ROOT, OUT_KIT_REL);
+/** 仓根可读版：与上面那份除 import 行外逐字节相同。 */
+const OUT_ROOT_REL = 'theme/harmony/HarmonyTheme.ets';
+const OUT_ROOT_PATH = join(ROOT, OUT_ROOT_REL);
 const MCU_PKG = '@material/material-color-utilities';
-const BLOCK_BEGIN = '// ==== harmony-next:begin（由 scripts/gen-harmony-next-tokens.mjs 生成，勿手改）====';
-const BLOCK_END = '// ==== harmony-next:end ====';
 const MODES = ['light', 'dark'];
 
 /** 官方语义色（ARGB，逐项抄自《系统基础与语义 Token 全量表》，[Light, Dark]）。 */
@@ -333,14 +342,33 @@ function formatObject(obj) {
   return '{ ' + Object.keys(obj).map((key) => key + ': ' + obj[key]).join(', ') + ' }';
 }
 
-function renderBlock(tokens, roles) {
+function renderBlock(tokens, roles, importSpec) {
   const out = [];
-  out.push(BLOCK_BEGIN);
-  out.push('/** 一套风格的明暗两张色表（harmony-next 不声明色板子维度，故只有一套）。 */');
-  out.push('export interface KitStyleColors {');
-  out.push('  light: KitColorScheme;');
-  out.push('  dark: KitColorScheme;');
-  out.push('}');
+  out.push('/**');
+  out.push(' * HarmonyTheme —— 鸿蒙 NEXT 风格（style id harmony-next）的 token 投影。');
+  out.push(' *');
+  out.push(' * 数值真源只有一份：theme/harmony/harmony.tokens.json。');
+  out.push(' * 由 scripts/gen-harmony-next-tokens.mjs 生成，勿手改；--check 由第 1 道门禁调用。');
+  out.push(' * 同一份内容生成两处（除本 import 行外逐字节相同）：');
+  out.push(' *   theme/harmony/HarmonyTheme.ets           仓根可读版（给人看，不参与编译）');
+  out.push(' *   kit/src/main/ets/theme/HarmonyTheme.ets  编译投影（AppTheme 从这里 import）');
+  out.push(' * 两份并存是 ArkTS 的硬约束：跨模块相对导入被编译器拒绝（hvigor 00309001');
+  out.push(' * "Cannot import files from an external module using relative paths"），');
+  out.push(' * kit 模块内不能直接 import 仓根 theme/。');
+  out.push(' */');
+  out.push("import { curves } from '@kit.ArkUI';");
+  out.push('import {');
+  out.push('  KitColorScheme,');
+  out.push('  KitEasingTokens,');
+  out.push('  KitElevation,');
+  out.push('  KitMaterialTokens,');
+  out.push('  KitMotion,');
+  out.push('  KitRadius,');
+  out.push('  KitSpacing,');
+  out.push('  KitState,');
+  out.push('  KitStyleColors,');
+  out.push('  KitTypography');
+  out.push("} from '" + importSpec + "';");
   out.push('');
   out.push('/** harmony-next 的 50 角色 x 明暗两表（官方语义色覆盖 + 品牌种子派生）。 */');
   out.push('export const HARMONY_NEXT_COLOR: KitStyleColors = {');
@@ -355,13 +383,13 @@ function renderBlock(tokens, roles) {
   out.push('};');
   out.push('');
   out.push('/** 圆角：官方档 4/8/16/20/32 → xs/sm/md/lg/xl（full 9999 保留，none 0）。 */');
-  out.push('const HARMONY_NEXT_RADIUS: KitRadius = ' + formatObject(tokens.radius) + ';');
+  out.push('export const HARMONY_NEXT_RADIUS: KitRadius = ' + formatObject(tokens.radius) + ';');
   out.push('');
   out.push('/** 间距：4/8 网格，官方 Padding_levelN 约 2N vp（level2/4/6/8/12/16 → xs…xxl）。 */');
-  out.push('const HARMONY_NEXT_SPACING: KitSpacing = ' + formatObject(tokens.spacing) + ';');
+  out.push('export const HARMONY_NEXT_SPACING: KitSpacing = ' + formatObject(tokens.spacing) + ';');
   out.push('');
   out.push('/** 字阶：官方 15 档字号/字重；行高与字距官方未定义（按字号 1.15-1.4 档给出，非权威）。 */');
-  out.push('const HARMONY_NEXT_TYPOGRAPHY: KitTypography = {');
+  out.push('export const HARMONY_NEXT_TYPOGRAPHY: KitTypography = {');
   const typeKeys = Object.keys(tokens.typography);
   typeKeys.forEach((key, i) => {
     const t = tokens.typography[key];
@@ -370,7 +398,7 @@ function renderBlock(tokens, roles) {
   out.push('};');
   out.push('');
   out.push('/** 阴影：官方无数值档，六档全 0（Z 轴由材质与分割线表达）。 */');
-  out.push('const HARMONY_NEXT_ELEVATION: KitElevation = {');
+  out.push('export const HARMONY_NEXT_ELEVATION: KitElevation = {');
   const elevKeys = Object.keys(tokens.elevation);
   elevKeys.forEach((key, i) => {
     const e = tokens.elevation[key];
@@ -380,13 +408,13 @@ function renderBlock(tokens, roles) {
   out.push('};');
   out.push('');
   out.push('/** 材质角色名：与 md3 同键集，五档光感由 AppMaterial 承载。 */');
-  out.push('const HARMONY_NEXT_MATERIAL: KitMaterialTokens = {');
+  out.push('export const HARMONY_NEXT_MATERIAL: KitMaterialTokens = {');
   out.push("  lightEffectColor: '" + tokens.material.lightEffect.color + "',");
   out.push('  applyShadow: ' + String(tokens.material.applyShadow));
   out.push('};');
   out.push('');
   out.push('/** 状态层：官方 hover/pressed 的 alpha 档（0.047 / 0.098）；其余官方未定义（非权威）。 */');
-  out.push('const HARMONY_NEXT_STATE: KitState = {');
+  out.push('export const HARMONY_NEXT_STATE: KitState = {');
   const stateKeys = Object.keys(tokens.state);
   stateKeys.forEach((key, i) => {
     const v = tokens.state[key];
@@ -395,7 +423,7 @@ function renderBlock(tokens, roles) {
   out.push('};');
   out.push('');
   out.push('/** 动效：官方时长 100/150/200/300/350 → 16 档按最近档归并；曲线取官方标准/减速两条。 */');
-  out.push('const HARMONY_NEXT_MOTION: KitMotion = {');
+  out.push('export const HARMONY_NEXT_MOTION: KitMotion = {');
   out.push('  duration: {');
   const durKeys = Object.keys(tokens.motion.duration);
   for (let i = 0; i < durKeys.length; i += 4) {
@@ -416,7 +444,7 @@ function renderBlock(tokens, roles) {
   out.push('};');
   out.push('');
   out.push('/** motion.easing 的 token 原值（#47）：字符串 = cubic-bezier，对象 = spring 参数（组件动画仍取上面的 ICurve）。 */');
-  out.push('const HARMONY_NEXT_EASING_TOKENS: KitEasingTokens = {');
+  out.push('export const HARMONY_NEXT_EASING_TOKENS: KitEasingTokens = {');
   easingKeys.forEach((key, i) => {
     const v = tokens.motion.easing[key];
     const expr = typeof v === 'string'
@@ -425,34 +453,46 @@ function renderBlock(tokens, roles) {
     out.push('  ' + key + ': ' + expr + (i < easingKeys.length - 1 ? ',' : ''));
   });
   out.push('};');
-  out.push(BLOCK_END);
   return out.join('\n');
 }
 
-function writeBlock(block) {
-  const text = readFileSync(THEME_PATH, 'utf8');
-  const begin = text.indexOf(BLOCK_BEGIN);
-  const end = text.indexOf(BLOCK_END);
-  if (begin < 0 || end < 0 || end < begin) {
-    throw new Error('AppTheme.ets 里找不到 harmony-next 生成块标记：' + BLOCK_BEGIN + ' … ' + BLOCK_END);
-  }
-  writeFileSync(THEME_PATH, text.slice(0, begin) + block + text.slice(end + BLOCK_END.length));
-}
+/** 两份 .ets 的目标：import 行不同（装载路径不同），其余逐字节相同。 */
+const TARGETS = [
+  { rel: OUT_KIT_REL, path: OUT_KIT_PATH, importSpec: './AppTheme' },
+  { rel: OUT_ROOT_REL, path: OUT_ROOT_PATH, importSpec: '../../kit/src/main/ets/theme/AppTheme' }
+];
 
 async function main() {
   const mcu = await loadMcu(requireMcu());
   const roles = Object.keys(readJson(MD3_PATH).color.light);
   const tokens = orderedTokens(buildColor(mcu, roles));
-  const block = renderBlock(tokens, roles);
+  const outputs = TARGETS.map((t) => ({ rel: t.rel, path: t.path, text: renderBlock(tokens, roles, t.importSpec) + '\n' }));
+  const json = JSON.stringify(tokens, null, 2) + '\n';
   if (process.argv.includes('--dry-run')) {
-    console.log(block);
+    console.log(outputs[0].text);
     return;
   }
-  writeFileSync(TOKENS_PATH, JSON.stringify(tokens, null, 2) + '\n');
-  writeBlock(block);
+  if (process.argv.includes('--check')) {
+    const drift = [];
+    if (!existsSync(TOKENS_PATH)) drift.push('缺真源 ' + TOKENS_REL);
+    else if (readFileSync(TOKENS_PATH, 'utf8') !== json) drift.push('漂移 ' + TOKENS_REL);
+    for (const out of outputs) {
+      if (!existsSync(out.path)) drift.push('缺文件 ' + out.rel);
+      else if (readFileSync(out.path, 'utf8') !== out.text) drift.push('漂移 ' + out.rel);
+    }
+    if (drift.length > 0) {
+      console.error('FAIL gen-harmony-next-tokens --check：' + drift.join('、')
+        + '（重跑 node scripts/gen-harmony-next-tokens.mjs 后更新 tokens.hash）');
+      process.exit(1);
+    }
+    console.log('PASS gen-harmony-next-tokens --check files=3 style=' + STYLE_ID + ' roles=' + roles.length);
+    return;
+  }
+  for (const out of outputs) writeFileSync(out.path, out.text);
+  writeFileSync(TOKENS_PATH, json);
   console.log('generated ' + STYLE_ID + ' roles=' + roles.length + ' seeds=' + SEEDS.light + '/' + SEEDS.dark);
-  console.log('写回：' + TOKENS_REL + ' · kit/src/main/ets/theme/AppTheme.ets（harmony-next 块）');
-  console.log('下一步：bump kit/oh-package.json5 + kit/BuildProfile.ets、写 CHANGELOG、更新 tokens.hash');
+  console.log('写回：' + TOKENS_REL + ' · ' + OUT_KIT_REL + ' · ' + OUT_ROOT_REL);
+  console.log('下一步：token 数值变时 bump kit/oh-package.json5 + kit/BuildProfile.ets、写 CHANGELOG、更新 tokens.hash');
 }
 
 await main();

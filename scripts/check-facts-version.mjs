@@ -42,9 +42,12 @@ function tokenUpstreamVersions() {
   if (!existsSync(INDEX_FILE)) return { error: 'missing kit/src/main/ets/tokens/styles.index.json' };
   const index = JSON.parse(readFileSync(INDEX_FILE, 'utf8'));
   const styles = Array.isArray(index.styles) ? index.styles : [];
+  const sources = (index && index.sources) || {};
   const byStyle = {};
   for (const id of styles) {
-    const rel = 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
+    const rel = typeof sources[id] === 'string' && sources[id] !== ''
+      ? sources[id]
+      : 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
     const abs = join(ROOT, rel);
     if (!existsSync(abs)) { byStyle[id] = null; continue; }
     const tokens = JSON.parse(readFileSync(abs, 'utf8'));

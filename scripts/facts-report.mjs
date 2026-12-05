@@ -67,7 +67,11 @@ function versionOf() {
 
 /** token 真源统计：色角色数、各段档数、上游版本锚。 */
 function tokenStats(styleId) {
-  const rel = 'kit/src/main/ets/tokens/styles/' + styleId + '.tokens.json';
+  const idx = existsSync(INDEX_FILE) ? readJson(INDEX_FILE) : {};
+  const declared = idx && idx.sources ? idx.sources[styleId] : undefined;
+  const rel = typeof declared === 'string' && declared !== ''
+    ? declared
+    : 'kit/src/main/ets/tokens/styles/' + styleId + '.tokens.json';
   const abs = join(ROOT, rel);
   if (!existsSync(abs)) return { style: styleId, error: 'missing ' + rel };
   const t = readJson(abs);

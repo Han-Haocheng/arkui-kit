@@ -1,6 +1,7 @@
 # CHANGELOG
 
-版本口径：`tokens.hash` **每个风格一条** sha256 条目（路径 `kit/src/main/ets/tokens/styles/<id>.tokens.json`），
+版本口径：`tokens.hash` **每个风格一条** sha256 条目（路径默认 `kit/src/main/ets/tokens/styles/<id>.tokens.json`；
+真源在模块外的风格按 `styles.index.json` 的 `sources` 登记，如 `harmony-next` → `theme/harmony/harmony.tokens.json`），
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
@@ -28,6 +29,11 @@
 
 ### Changed
 
+- **鸿蒙主题拆成仓根独立真源 `theme/harmony/`**：`kit/src/main/ets/tokens/styles/harmony-next.tokens.json` → `theme/harmony/harmony.tokens.json`（移动，不是复制）；新增 `theme/harmony/HarmonyTheme.ets`（仓根可读投影）与 `theme/harmony/README.md`；`AppTheme.ets` 里 135 行 `harmony-next:begin/end` 生成段删除，改为 `import { HARMONY_NEXT_* } from './HarmonyTheme'`。**无 prop 变更、无 token 数值变更**（JSON 重新生成后 sha256 逐字节相同），版本仍 `0.17.0`。
+  - **为什么 .ets 有两份**：ArkTS 编译器拒绝跨模块相对导入（`00309001 Cannot import files from an external module using relative paths`，官方错误页 `ide-hvigor-errorcode-00309`），kit 模块内不能直接 import 仓根 `theme/`；故 `kit/src/main/ets/theme/HarmonyTheme.ets` 是编译投影，与仓根那份由生成器一次写出、除 import 行外逐字节相同。数值真源仍只有一份 JSON。
+  - **生成器**：`scripts/gen-harmony-next-tokens.mjs` 输出改为上述三份产物，新增 `--check`（只比对不写）；第 1 道 `check-kit-tokens` 对有 `sources` 声明的风格调它，漂移即 FAIL。
+  - **门禁路径对齐**：`styles.index.json` 新增 `sources` 映射（第 1/5/11/16 道按它解析真源路径）；`check-package` 对模块外真源不再要求随包发布，改为「包里若仍有旧副本即 FAIL」并记 note。第 2 道 `check-kit-imports` 口径未放宽。
+  - **未人测**：demo 切风格的静态证据是 `SettingsPanel` 读 `AppTheme.styleIds`（仍两值）、`AppTheme.styleColor()` 仍按 `style==='md3'` 分叉；本轮只跑 16 道门禁与 `bash scripts/build.sh`，**没有任何设备操作**。
 - **ADR 0009 / 0010 落定：三条架构决策与 W2 结果（#134，Closes #134）**：纯文档，只改 `docs/decisions/0009-official-first.md`、`docs/decisions/0010-multi-package-styles.md` 与 `CHANGELOG.md`（两篇 ADR 只增不改）；**无源码、无 prop、无 token 数值变更**，版本仍 `0.17.0`（0.18.0 是拆包首发口径，未随本笔落地）。
   - **0010 三条 open 拍板**：① **版本锁步**——两包同版本，`@arkui-kit/harmony` 首发对齐 **0.18.0**，单一 `version.json` 为源，第 14 道发布治理门禁扩成「多包版本一致」，只 bump 一包即 FAIL；② **`contract/` 冻结为人工维护的单一源**（不从 md3 生成），理由是避免 md3 变特权包、鸿蒙的官方组件差异必须显式登记而不是默认跟 md3，第 17 道判三方逐字节相等；③ **`harmony` 编译只在本地、CI 记 SKIP**——CI 只守静态契约一致性，编译验证走本地 `bash harmony/build.sh`，PR 模板必填 hvigor 末行回执，不做 SDK 镜像。另记**顺序调整**：波次改为 **harmony-first**（先鸿蒙风格，md3 侧只保留在跑收尾）。
   - **0009 W2 结果**：`KitMenu` 已换官方 `bindMenu` 载体——`MenuOptions` 无 `shadow`（`common.d.ts:15647`）故 MD3 `elevation.level2` 表达不了、改由系统菜单容器提供；不能指定绝对坐标（`anchorPosition` 参照绑定件左上角）；`anchorX` / `anchorY` 保留但作废（`@deprecated #130`）；键盘删除我们多余的逐项 `onKeyEvent` 与焦点序列器、保留系统行为，**↑↓ 顺序 / 焦点环 / Enter / Esc 未验证、需人测**。`KitTooltip` **不换** `bindTips`（`common.d.ts:21445`）：`TipsOptions` 无 placement / offset / padding / backgroundColor / shadow，只支持 hover、无长按、无 duration 自收，换过去会丢 Touch 长按触发与 MD3 视觉；将来若做桌面 hover 轻提示应新增薄接口。同笔登记通用原则：**浮层类组件优先系统自动定位与避让，禁止不必要的绝对坐标入参**。
