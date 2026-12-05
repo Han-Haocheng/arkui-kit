@@ -16,7 +16,7 @@
  * 白名单（LOCAL_ONLY）：只在 build.sh 跑、CI 里不跑（或不跑判定）的脚本，每条必须写明理由。
  * 白名单是棘轮：条目一旦不再「只在一侧」即判过期 FAIL，不许静默留着。
  *
- * 另一条判据：build.sh 里「第 1–N 道」的分段描述，其 N 必须等于实跑的静态门禁数 ——
+ * 另一条判据：build.sh 里「共 N 道」的分段描述，其 N 必须等于实跑的静态门禁数 ——
  * 加了门禁却忘改描述同样红（#104 的第 2 点）。
  *
  * 用法：node scripts/check-gate-parity.mjs [--json]
@@ -32,8 +32,8 @@ const CI_YML = '.github/workflows/ci.yml';
 
 const BUILD_RE = /^\s*node\s+"\$REPO_ROOT\/([^"]+\.mjs)"/;
 const CI_RE = /^\s*node\s+((?:scripts|\.github\/scripts)\/[A-Za-z0-9._-]+\.mjs)\b/;
-// 「第 1–15 道」这类分段描述里的 N（兼容半角连字符）。
-const SEGMENT_RE = /第\s*1\s*[–-]\s*(\d+)\s*道/;
+// 分段描述「共 N 道」里的 N（第 1–15 道 + 第 17 道这种非连号分段也能如实表达）。
+const SEGMENT_RE = /共\s*(\d+)\s*道/;
 
 const LOCAL_ONLY = new Map([
   [
@@ -44,7 +44,7 @@ const LOCAL_ONLY = new Map([
   [
     'scripts/check-gate-parity.mjs',
     '本校验自身：它守的正是「本地 == CI」这条不变量，放在 build.sh 的 1/5 段尾即可；' +
-      '要让它也进 CI 就得给 CI 再加一道 step，等于把 16 道门禁变成 17 道',
+      '要让它也进 CI 就得给 CI 再加一道 step，等于把 17 道门禁变成 18 道',
   ],
 ]);
 
@@ -118,7 +118,7 @@ function main() {
   const declared = segment ? Number(segment[1]) : null;
   if (declared !== null && declared !== staticScripts.length) {
     problems.push(
-      `${BUILD_SH} 的分段描述写「第 1–${declared} 道」，但实跑静态门禁是 ${staticScripts.length} 道 —— 加/删门禁时忘了改描述`,
+      `${BUILD_SH} 的分段描述写「共 ${declared} 道」，但实跑静态门禁是 ${staticScripts.length} 道 —— 加/删门禁时忘了改描述`,
     );
   }
 
