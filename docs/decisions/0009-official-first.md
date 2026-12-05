@@ -142,3 +142,36 @@
 ### 未人测（本节与 #128 的范围）
 
 本节与 #128 的改动只跑到 16 道门禁与 `bash scripts/build.sh` 绿，**没有任何设备操作**：读屏对 `accessibilityRole` / `accessibilityChecked` / `accessibilitySelected` / `accessibilityStateDescription` 的实际播报（朗读顺序、开关是否念成「已开启」、角色是否与原生件叠加或被覆盖）只能真机 / 模拟器人测。
+
+## 追加（2026-12-05，#130）：W2 结果 —— Menu 换 `bindMenu` 载体，`KitTooltip` 不换 `bindTips`
+
+> 本节只追加，不改上文任何一条。它结掉 §6 的 W2 两半：`KitMenu` 换浮层载体（已落地）、`KitTooltip` **不换**（决定与依据）。取证来自 `an-w2-overlays`（2026-12-05，SDK 26.0.0 的 `common.d.ts`，行号为 26.0.0 快照）。
+
+### 1 `KitMenu`：换 `bindMenu`，已落地
+
+- **载体**：`Stack` + `.position(anchorX, anchorY)` + `if (show)` → 0 尺寸宿主 + `bindMenu(this.show, this.menuBody, { onWillDisappear })`，原 `Column` 主干原样搬进 `@Builder menuBody()`（与 `KitBottomSheet` 的 0 尺寸宿主同形）。
+- **阴影表达不了，改由系统菜单容器提供（如实登记，不假装 MD3 层级还在）**：`MenuOptions` **= `ContextMenuOptions`**（`common.d.ts:15647`，本体只多 `title` 与 `showInSubWindow` 两个字段），**没有 `shadow` 字段** → MD3 的 `elevation.level2` 在选项层表达不了；因此不再叠 `.shadow()` 与层级线，阴影交给系统菜单容器。无阴影风格（harmony-next）在菜单浮层上同样退化为系统默认。
+- **不能指定绝对坐标**：位置可用 `anchorPosition`（`Position`，`common.d.ts:15549`，@since 20）微调，但它的参照是**绑定件的左上角**、不是屏幕绝对坐标（官方注释：relative to the upper left corner of the bound component）。本组件干脆把位置 / 边缘翻转 / 避让 / 点外关闭全部交给系统托管，正好符合「**自动定位优先**」的方向。此前登记的「锚点靠右 / 下边缘越界」已知限制随之消灭——**不是把自绘碰撞修好了，是不再自绘位置**。
+- **`anchorX` / `anchorY` 保留但作废**：`@deprecated #130`，传了不生效；不删，只为不破坏调用方编译。
+- **键盘：删我们多余的处理，保留系统行为**：原逐项 `onKeyEvent`（↑↓ / Home / End / Enter / Esc 自实现）与系统菜单自带导航会**双处理**，故删 `dispatchKey` / `handleKey` / `stepFocus` / `boundaryIndex` / `moveFocusTo` / `focusKey` / `MenuFocusSequencer` 与 `KeyCode` 导入，仅留逐项 `.focusable()` + `onFocus` / `onBlur`（焦点环与 focus 状态层仍读 `focusedIndex`）。**依据**：`bindMenu` 的选项（`MenuOptions` / `ContextMenuOptions`）里**没有**「自定义 builder 内容的键盘处理」开关，菜单容器的键盘导航与 Esc / 点外关闭是系统件行为。
+- **未验证、需人测**：`↑↓` 的实际顺序、焦点环可见性、Enter 触发、Esc 收起——本轮**没有任何设备操作**，只做静态判断。
+
+### 2 `KitTooltip`：**不换** `bindTips`
+
+- **结论**：`KitTooltip` 保留自绘，**不换**官方 `bindTips`。`bindTips` 确实存在（`common.d.ts:21445`，`bindTips(message: TipsMessageType, options?: TipsOptions): T`，@since 19），但 `TipsOptions`（`common.d.ts:13020`–`13179`）的字段只有 `appearingTime` / `disappearingTime` / `appearingTimeWithContinuousOperation` / `disappearingTimeWithContinuousOperation` / `enableArrow` / `arrowPointPosition` / `arrowWidth` / `arrowHeight` / `showAtAnchor` / `systemMaterial`——**没有 `placement` / `offset` / `padding` / `backgroundColor` / `shadow`**。
+- **只支持 hover 触发**：官方口径是「鼠标悬浮在组件上时自动显示、离开自动隐藏」，且「Tips 控制依赖设备可以触发悬浮事件，对于无法触发悬浮事件的**硬件设备无法使用**」（鸿蒙官方文档页 `ts-universal-attributes-tips`，2026-12-05 取）。**没有长按触发**，纯触屏场景直接不可用。
+- **没有 duration 自收**：`TipsOptions` 无任何「显示时长后自动收起」入参；`appearingTime` / `disappearingTime` 只是 hover 进出的延时。
+- **换过去要丢掉的四处**（对照 `kit/src/main/ets/molecules/Tooltip.ets` 现状）：① 触摸端长按 `holdDuration`（默认 500ms）后显示、松手即收（文件头 :5）；② `duration` 兜底的硬性自收上限（:25、:49–58）；③ MD3 视觉——容器色 / 圆角 / 字号 / 间距全取 `AppTheme`（:9）；④ 触摸端不抢 `onClick` 的语义（:5）。换过去只剩 hover 后的系统气泡。
+- **将来的正确做法**：若有一天要做**桌面 hover 轻提示**，应**新增一个薄接口**去包 `bindTips`，而不是把 `KitTooltip` 换掉——两者触发与视觉契约不同，替换会让现有 Touch 场景失去能力。
+
+### 3 通用原则（用户明确原则，后续新增浮层必须遵守）
+
+> **浮层类组件优先使用系统自动定位与避让，禁止不必要的绝对坐标入参。**
+
+- 「能不能给绝对坐标」不是能力问题，是取舍：给了坐标就得自己负责边缘翻转、避让、安全区与多窗口，而这些系统件本来已经做了。
+- 因此后续新增浮层（Menu / Tooltip / Popup / Sheet / Dialog 一类）一律先用系统定位；确需坐标时，必须在注释与本 ADR 里写明「为什么系统定位不够」。
+
+### 4 本节与 #130 的边界
+
+- 本节只记 W2 结论与取证；实现与文档（spec §4.17 / README §5.13 / `docs/api`）已在 #130 同笔更新。
+- 未人测项（↑↓ 顺序、焦点环、Enter / Esc、系统菜单阴影观感）与 #130 一致，只能真机 / 模拟器人测。
