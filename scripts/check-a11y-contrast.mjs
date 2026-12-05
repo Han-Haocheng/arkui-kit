@@ -219,8 +219,8 @@ const PAIRS = [
     id: 'outline/surface#control', fg: 'outline', bg: 'surface', min: GRAPHIC, level: 'graphic',
     why: '控件边界（Checkbox / Radio 未选中框、Switch off track）：唯一可达性线索，按 1.4.11 硬判',
     consumers: [
-      { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 164, usage: 'Checkbox 未选中边框' },
-      { path: 'kit/src/main/ets/atoms/Radio.ets', line: 149, usage: 'Radio 未选中边框' },
+      { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 183, usage: 'Checkbox 未选中边框' },
+      { path: 'kit/src/main/ets/atoms/Radio.ets', line: 166, usage: 'Radio 未选中边框' },
       { path: 'kit/src/main/ets/atoms/Switch.ets', line: 112, usage: 'Switch off track' }
     ]
   },
@@ -237,8 +237,8 @@ const PAIRS = [
   {
     fg: 'primary', bg: 'surface', min: GRAPHIC, level: 'graphic', why: '选中标记与图标（Checkbox 勾选色落在 surface）',
     consumers: [
-      { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 84, usage: 'Checkbox 勾选框填充' },
-      { path: 'kit/src/main/ets/atoms/Slider.ets', line: 221, usage: 'Slider 已选轨道' }
+      { path: 'kit/src/main/ets/atoms/Checkbox.ets', line: 94, usage: 'Checkbox 勾选框填充' },
+      { path: 'kit/src/main/ets/atoms/Slider.ets', line: 227, usage: 'Slider 已选轨道' }
     ]
   },
   {

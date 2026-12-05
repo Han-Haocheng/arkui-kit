@@ -70,6 +70,8 @@ export struct KitSegmentedControl {
           top: AppTheme.spacing.xs,
           bottom: AppTheme.spacing.xs
         })
+        // 选中块（#109，spec §5.1「Segmented 选中块 200ms」）：段宽随文案、不做位移测量，
+        // 用选中段底色与描边的 200ms 交叉淡入表达，时长与曲线全取 token。
         .backgroundColor(index === this.selectedIndex ? this.colors().secondaryContainer : this.colors().transparent)
         .borderRadius(AppTheme.radius.full)
         .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
@@ -92,6 +94,10 @@ export struct KitSegmentedControl {
         .border({
           width: focusRingWidth(this.focusedIndex === index && this.isEnabled, 0),
           color: focusRingColor(this.focusedIndex === index && this.isEnabled, this.colors(), this.colors().transparent)
+        })
+        .animation({
+          duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+          curve: AppTheme.easing('standard')
         })
         .onClick(() => {
           if (this.isEnabled) {

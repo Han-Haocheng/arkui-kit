@@ -52,22 +52,16 @@ export struct KitCard {
     return this.colors().surfaceContainer;
   }
 
+  /**
+   * 按压状态层由 `.overlay(pressLayer())` 承担，过渡交给 overlay 节点上的 `.animation()`（#109）：
+   * 原来闭包里只有一个 pressed、动画对象是 getter，空转的 animateTo 已删除。
+   */
   private pressIn(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
-      curve: AppTheme.easing('standard')
-    }, () => {
-      this.pressed = true;
-    });
+    this.pressed = true;
   }
 
   private pressOut(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
-      curve: AppTheme.easing('standardDecelerate')
-    }, () => {
-      this.pressed = false;
-    });
+    this.pressed = false;
   }
 
   /**
@@ -97,6 +91,10 @@ export struct KitCard {
       .backgroundColor(AppTheme.stateLayerColor(this.layerRole(), this.colors().onSurface))
       .opacity(AppTheme.stateLayerOpacity(this.layerRole(), this.layerActive()))
       .borderRadius(AppTheme.radius.lg)
+      .animation({
+        duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+        curve: AppTheme.easing('standard')
+      })
       // 焦点环（#92）：内侧 1vp primary 描边；未聚焦宽度 0，不占位、不改行高。
       .border({
         width: focusRingWidth(this.focused && this.isEnabled, 0),

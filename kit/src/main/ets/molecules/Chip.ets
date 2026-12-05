@@ -123,22 +123,16 @@ export struct KitChip {
     return false;
   }
 
+  /**
+   * 按压状态层由 `.overlay(pressLayer())` 承担，过渡交给 overlay 节点上的 `.animation()`（#109）：
+   * 原来闭包里只有一个 pressed、动画对象是 getter，空转的 animateTo 已删除。
+   */
   private pressIn(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standard')
-    }, () => {
-      this.pressed = true;
-    });
+    this.pressed = true;
   }
 
   private pressOut(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standardDecelerate')
-    }, () => {
-      this.pressed = false;
-    });
+    this.pressed = false;
   }
 
   /** MD3 状态层：恒挂的 overlay，不进布局（spec §2.8；#33 就是把状态层当进了布局的子节点）。 */
@@ -149,6 +143,10 @@ export struct KitChip {
       .height('100%')
       .backgroundColor(this.layerColor())
       .opacity(this.layerOpacity())
+      .animation({
+        duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+        curve: AppTheme.easing('standard')
+      })
       .borderRadius(AppTheme.radius.sm)
       // 焦点环（#92）：内侧 1vp primary 描边；未聚焦宽度 0，不占位、不改行高。
       .border({
@@ -193,6 +191,12 @@ export struct KitChip {
       .borderRadius(AppTheme.radius.sm)
       .backgroundColor(this.container())
       .border({ width: this.isOn() ? 0 : 1, color: this.chipOutline() })
+      // 选中填充与描边（#109）：selected 是 @Prop、改值发生在闭包外，把这两个真正变化的颜色属性
+      // 交给 `.animation()` 承担（微交互档 100ms + standard），不再留空转的 animateTo。
+      .animation({
+        duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+        curve: AppTheme.easing('standard')
+      })
       .overlay(this.pressLayer())
     }
     .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })

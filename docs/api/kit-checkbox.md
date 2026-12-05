@@ -10,8 +10,8 @@
 
 | 名称 | 类型 | 默认值 | 装饰器 | 说明 |
 | --- | --- | --- | --- | --- |
-| `checked` | `boolean` | `false` | `@Prop` | — |
-| `indeterminate` | `boolean` | `false` | `@Prop` | MD3 三态中间态：为 true 时压过 checked 的勾，改画横杠。 |
+| `checked` | `boolean` | `false` | `@Prop` `@Watch` | — |
+| `indeterminate` | `boolean` | `false` | `@Prop` `@Watch` | MD3 三态中间态：为 true 时压过 checked 的勾，改画横杠。 |
 | `label` | `ResourceStr` | `''` | `@Prop` | 可见标签（ResourceStr，兼容 $r 文案资源）；空串不占位、不参与布局。 |
 | `disabled` | `boolean` | `false` | `@Prop` | — |
 
@@ -45,4 +45,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `pressed` / `hovered` / `focused`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitThemeRevision` / `pressed` / `hovered` / `focused` / `markProgress`）属实现细节，不是对外 API，故不列入上表。

@@ -79,6 +79,16 @@
 
 ### Fixed
 
+- **补齐状态切换动效：修假 `animateTo`、补零动效组件、ListItem 按压色改 overlay（#109 / #111，Closes #109，Closes #111）**：`0.16.0` 的动效盘点里，六个组件的 `animateTo` 闭包只有一个 `pressed`、真正变化的勾选 / 选中 / 填充色是 getter 直切；另有 Tabs / SegmentedControl / Badge / Slider / NavigationRail / NavigationBar 零动效。本笔只动组件与文档，**不改 API、不改 token、不 bump 版本**（仍 0.16.0）。
+  - **A 组·补真属性（Checkbox / Radio）**：`checked` / `indeterminate` / `selectedValue` 是 `@Prop`，父级回写的赋值发生在 `animateTo` 闭包之外，而标记又是 `if` 增删的节点（没有前值可插值）——两处都改成**恒挂标记节点 + 本地进度态**（`@State markProgress` / `dotProgress`，`@Prop @Watch` 触发，`animateTo` 闭包里改的是进度态），勾选 ✓ 与单选圆点才有真淡入淡出；盒子的填充 / 描边 / 外圈 stroke 交给节点上的 `.animation()`（`short2` + `standard`）。恒挂节点与原来同尺寸、居中叠放，不引入测量。
+  - **A 组·删空转（Chip / Button / Card / ListItem）**：这四处的按压状态层本来就由恒挂 overlay / 晕圈承担，闭包里写 `pressed`、动画对象是 getter 的 `animateTo` 已删除，过渡改由状态层节点上的 `.animation({ duration: short2|short4, curve: AppTheme.easing('standard') })` 承担（Chip 的选中填充与描边同法）；不再留空转的 `animateTo`。
+  - **ListItem 按压色（#111）**：去掉 `pressed ? surfaceVariant : transparent` 的按压切色——不透明色与 `#00000000` 之间做四通道插值，中间帧是半透明近黑压在下层 `surfaceContainer` 上，一次点击闪两次。改为底层只表达 `selected ? secondaryContainer : transparent`，按压色走 `.overlay(pressLayer())`（`AppTheme.stateLayerColor('pressed', onSurface)` + `stateLayerOpacity('pressed', pressed && isEnabled)` + `radius.lg` + `hitTestBehavior(HitTestMode.None)`），与 KitButton 同形；`grep surfaceVariant molecules/ListItem.ets` 已无按压分支。
+  - **B 组·零动效补齐**：Tabs 指示条、SegmentedControl 选中块、NavigationRail / NavigationBar 选中 pill 一律 `short4`(200ms) + `standard` 交叉淡入；Badge 出现 / 消失改为组件级 `TransitionEffect.OPACITY.animation(short4, standardDecelerate)`（与 KitSnackbar 同口径，组件内仍不持状态）；Slider 滑块按压放大 `1 → 1 + spacing.xs / spacing.xxl`（=1.125，微交互档 `short2`）+ 状态层晕圈淡入——值变化引起的重定位保持直切，spec §5.2 的动态属性白名单不含 `position` / `width`，对它们做动画会重排并与拖动跟手打架。
+  - **不新增字面量**：时长全走 `AppTheme.motionDuration(AppTheme.motion.duration.*)`（自动吃「减少动效」降为 0），曲线全走 `AppTheme.easing('standard' | 'standardDecelerate')`；`.animation()` / `.transition()` / `.scale()` 都不参与测量，`check-layout-stability` 仍 PASS，16 道门禁 + `bash scripts/build.sh` 全绿。
+  - **门禁 11 的 4 处 consumer 行号随源码位移同步更新**（Checkbox 84→94、164→183，Radio 149→166，Slider 221→227）：第 11 道按「文件:行」校验注册的消费点是否还引用该角色，行号必须跟着走；判据、阈值与基线条目一字未动。
+  - **spec §5.1 补注**：Dialog / BottomSheet 的进出场由官方系统转场代管（`promptAction` 弹窗容器 / `bindSheet` 载体，两个组件内 0 处动画实现），本库不自证其 250ms 与曲线。
+  - **人测点（用户）**：动效观感——淡入是否跟手、交叉淡入的选中色是否发灰、按压放大幅度是否合适——**未测**；实现者禁止设备操作，门禁只能证明「有过渡且没引入测量」，不能证明好看。
+
 - **`scripts/build.sh` 补齐第 4、5 道门禁并加集合一致性校验（#104，Closes #104）**：实测本地 `bash scripts/build.sh` 只跑 **13 道**静态门禁，缺第 4 道 `check-json-validity`（`.github/scripts/`）与第 5 道 `check-doc-paths`（`.github/scripts/`）——而 CI 跑全部 15 道。`#102` 就是这么白红一轮的：实现者写了句反引号路径，本地全绿，推到 CI 才被第 5 道判红。本笔把「本地静态门禁集合 == CI 集合」从口头约定变成可判不变量，**仍是 16 道**（补齐既有编号，不新增第 17 道）。
   - **补齐两道，顺序与 `ci.yml` 一致**：`check-layer-deps` 之后、「色板生成块漂移」之前插入第 4 道 `node "$REPO_ROOT/.github/scripts/check-json-validity.mjs"` 与第 5 道 `node "$REPO_ROOT/.github/scripts/check-doc-paths.mjs"`——即 token → imports → layer-deps → **json-validity** → **doc-paths** → schemes → facts-version → pr-hygiene → …；1/5 段现在跑满 15 道。
   - **分段描述与实跑数对齐**：1/5 段标题从「1/5 门禁（1–15 道）」改成「1/5 静态门禁（第 1–15 道，共 15 道）」，并写明段号 `1/5`…`5/5` 是**构建阶段**、不是门禁编号（第 16 道在 3/5 段、HAR 落盘之后跑）；1–6 道的行首注释补上编号，便于与 `ci.yml` 的 `gate N/16` 对照。

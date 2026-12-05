@@ -133,22 +133,16 @@ export struct KitButton {
     return AppTheme.levelShadow(level);
   }
 
+  /**
+   * 按压状态层由 `.overlay(pressLayer())` 承担，过渡交给 overlay 节点上的 `.animation()`（#109）：
+   * 原来闭包里只有一个 pressed、动画对象是 getter，空转的 animateTo 已删除。
+   */
   private pressIn(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standard')
-    }, () => {
-      this.pressed = true;
-    });
+    this.pressed = true;
   }
 
   private pressOut(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standardDecelerate')
-    }, () => {
-      this.pressed = false;
-    });
+    this.pressed = false;
   }
 
   /**
@@ -178,6 +172,10 @@ export struct KitButton {
       .backgroundColor(AppTheme.stateLayerColor(this.layerRole(), this.colors().onSurface))
       .opacity(AppTheme.stateLayerOpacity(this.layerRole(), this.layerActive()))
       .borderRadius(AppTheme.radius.full)
+      .animation({
+        duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+        curve: AppTheme.easing('standard')
+      })
       .hitTestBehavior(HitTestMode.None)
   }
 

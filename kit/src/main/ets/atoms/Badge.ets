@@ -49,12 +49,25 @@ export struct KitBadge {
     return this.count > this.maxCount ? String(this.maxCount) + '+' : String(this.count);
   }
 
+  /**
+   * 出现 / 消失过渡（#109，spec §5.1「Badge 出现/消失」= 短过渡 short4）：
+   * 与 KitSnackbar 同口径用组件级 TransitionEffect 承载；每次构建现取，`motionPolicy()` 的
+   * 「减少动效」才降得下来（写成模块级常量会把降级判定冻在首次加载）。
+   */
+  private appearTransition(): TransitionEffect {
+    return TransitionEffect.OPACITY.animation({
+      duration: AppTheme.motionDuration(AppTheme.motion.duration.short4),
+      curve: AppTheme.easing('standardDecelerate')
+    });
+  }
+
   build() {
     if (this.dot) {
       Circle()
         .width(AppTheme.spacing.sm)
         .height(AppTheme.spacing.sm)
         .fill(this.dotColor())
+        .transition(this.appearTransition())
     } else if (this.count > 0) {
       Row() {
         KitText({ content: this.text(), textScale: KitTextScale.LabelSmall, tone: this.labelTone() })
@@ -65,6 +78,7 @@ export struct KitBadge {
       .justifyContent(FlexAlign.Center)
       .borderRadius(AppTheme.radius.full)
       .backgroundColor(this.containerColor())
+      .transition(this.appearTransition())
     }
   }
 }

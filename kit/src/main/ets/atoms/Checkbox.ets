@@ -14,9 +14,9 @@ import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
 @Component
 export struct KitCheckbox {
-  @Prop checked: boolean = false;
+  @Prop @Watch('onMarkChange') checked: boolean = false;
   /** MD3 三态中间态：为 true 时压过 checked 的勾，改画横杠。 */
-  @Prop indeterminate: boolean = false;
+  @Prop @Watch('onMarkChange') indeterminate: boolean = false;
   /** 可见标签（ResourceStr，兼容 $r 文案资源）；空串不占位、不参与布局。 */
   @Prop label: ResourceStr = '';
   @Prop disabled: boolean = false;
@@ -27,6 +27,16 @@ export struct KitCheckbox {
   @State hovered: boolean = false;
   /** 键盘焦点（#92）：焦点环与 focus 状态层读它。 */
   @State focused: boolean = false;
+  /**
+   * 勾选标记的过渡进度（#109）：checked / indeterminate 是 @Prop（父级回写），改值发生在
+   * animateTo 闭包之外；闭包里只剩 pressed 时标记就是直切。改用本地镜像态承载 —— 由 @Watch 在
+   * 闭包内改 markProgress，驱动 ✓ 的淡入 / 淡出。
+   */
+  @State markProgress: number = 0;
+
+  aboutToAppear(): void {
+    this.markProgress = this.marked() ? 1 : 0;
+  }
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -84,22 +94,26 @@ export struct KitCheckbox {
     return this.marked() ? this.colors().primary : this.colors().transparent;
   }
 
-  private pressIn(): void {
+  /** 勾选态过渡（#109）：闭包里改的是 markProgress（标记真正读的渲染属性），时长 / 曲线全取 token。 */
+  private onMarkChange(): void {
     this.getUIContext().animateTo({
       duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
       curve: AppTheme.easing('standard')
     }, () => {
-      this.pressed = true;
+      this.markProgress = this.marked() ? 1 : 0;
     });
   }
 
+  /**
+   * 按压状态层由晕圈 Circle 承担（spec §2.8），过渡交给该节点上的 `.animation()`（#109）：
+   * 原来闭包里只有一个 pressed、动画对象是 getter，空转的 animateTo 已删除。
+   */
+  private pressIn(): void {
+    this.pressed = true;
+  }
+
   private pressOut(): void {
-    this.getUIContext().animateTo({
-      duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
-      curve: AppTheme.easing('standardDecelerate')
-    }, () => {
-      this.pressed = false;
-    });
+    this.pressed = false;
   }
 
   /** 键盘基线（#92）：Enter / Space / DPAD 中键等同点击，走既有 onChange（语义与触摸一致）。 */
@@ -139,21 +153,26 @@ export struct KitCheckbox {
           .height(this.touchMin())
           .fill(this.layerColor())
           .opacity(this.layerOpacity())
+          .animation({
+            duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+            curve: AppTheme.easing('standard')
+          })
           .hitTestBehavior(HitTestMode.None)
 
         Stack({ alignContent: Alignment.Center }) {
-          if (this.indeterminate) {
-            Row()
-              .width(AppTheme.spacing.sm)
-              .height(this.strokeWidth())
-              .backgroundColor(this.colors().onPrimary)
-              .borderRadius(AppTheme.radius.full)
-          } else if (this.checked) {
-            Text('✓')
-              .fontSize(AppTheme.typography.labelSmall.size)
-              .lineHeight(AppTheme.typography.labelSmall.lineHeight)
-              .fontColor(this.colors().onPrimary)
-          }
+          // 勾选标记（#109）：两个标记节点恒挂、靠 markProgress 淡出 / 淡入。
+          // `if` 增删节点没有前值可插值，只能直切；节点恒挂则尺寸不变（同一 Stack 居中叠放）。
+          Row()
+            .width(AppTheme.spacing.sm)
+            .height(this.strokeWidth())
+            .backgroundColor(this.colors().onPrimary)
+            .borderRadius(AppTheme.radius.full)
+            .opacity(this.indeterminate ? this.markProgress : 0)
+          Text('✓')
+            .fontSize(AppTheme.typography.labelSmall.size)
+            .lineHeight(AppTheme.typography.labelSmall.lineHeight)
+            .fontColor(this.colors().onPrimary)
+            .opacity(this.checked && !this.indeterminate ? this.markProgress : 0)
         }
         .width(this.boxSize())
         .height(this.boxSize())
@@ -162,6 +181,10 @@ export struct KitCheckbox {
         .border({
           width: this.strokeWidth(),
           color: this.marked() ? this.colors().primary : this.colors().outline
+        })
+        .animation({
+          duration: AppTheme.motionDuration(AppTheme.motion.duration.short2),
+          curve: AppTheme.easing('standard')
         })
       }
       .width(this.touchMin())
