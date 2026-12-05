@@ -8,6 +8,10 @@
 
 > 当前版本：0.17.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
 
+### Changed
+
+- **demo 改底栏 Tabs 导航 + 设置自成一页（#119，顺带 #112）**：`pages/Home.ets` 从「首页路由列表」改成 `Tabs(barPosition: BarPosition.End)` 主容器 + 4 个 `TabContent`（组件分组 / Elevation / 设置 / 最小安装），页签用 `TabContent.tabBar(builder)` 自绘（系统符号 + 文字，选中态 `primary`）。底栏材质按官方三条件搭（`BarPosition.End` + `vertical(false)` + `barOverlap(true)`）并显式设 `barFloatingStyle.systemMaterial`（实例走 `AppMaterial.resolveImmersive(MaterialRole.Thin, false)`，与 `KitTabs` 同一入口）；总开关关 / 设备不支持时不设该属性并回落 token 实色背板。设置面板正文从 `shared/DemoPageHeader.ets` 的 `bindSheet` 抽到新文件 `shared/SettingsPanel.ets`，底栏「设置」页与页头齿轮半模态共用同一份，状态仍落 `AppStorage` 的 `demo.*`，切页不丢。#112：`demo/Atoms.ets` 的 Icon/Badge/Spinner 与 Switch/Checkbox/Radio/Slider 两段各拆成逐组件段标题（组件实例不动）。首页文案改为「多风格组件库」口径（当前风格随 `AppTheme.style` 显示）。demo-only，无库 API / token 变动，不 bump 版本。
+
 ### Breaking
 
 - **移除 `KitEmptyState`（空态分子，`kit/src/main/ets/molecules/EmptyState.ets`）**：M3 无此组件、属首版扩展，且 kit / demo / docs 里无实际使用；`kit/Index.ets` 的具名导出、`docs/api/kit-empty-state.md`、spec §4.8 与 §0.1 登记行、`docs/variants.md` 行一并删除。组件数 32 → 31（atoms 11 / molecules 9 / organisms 11），版本 `0.16.0` → `0.17.0`（`HAR_VERSION` / `kit/oh-package.json5` / demo lock / 本锚四处同步），`docs/api` 由生成器重出。空态改由页面用 `KitText` + `KitButton` 组合。Closes #118。

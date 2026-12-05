@@ -58,13 +58,25 @@ export struct AtomsPage {
           KitButton({ label: 'Loading', variant: KitButtonVariant.Filled, loading: true, fullWidth: true })
           KitButton({ label: 'Disabled', variant: KitButtonVariant.Filled, isEnabled: false, fullWidth: true })
 
-          KitText({ content: 'Icon / Badge / Spinner', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitText({ content: 'Icon · 符号与字形', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Row({ space: AppTheme.spacing.lg }) {
             KitIcon({ symbol: $r('sys.symbol.open_sidebar'), iconSize: AppTheme.spacing.xl })
             KitIcon({ glyph: '★', iconSize: AppTheme.spacing.xl, tone: KitTextTone.Primary })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          KitText({ content: 'Badge · dot / count / 上限 99+', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          Row({ space: AppTheme.spacing.lg }) {
             KitBadge({ dot: true })
             KitBadge({ count: 3 })
             KitBadge({ count: 120, maxCount: 99 })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          KitText({ content: 'Spinner · sm / lg', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          Row({ space: AppTheme.spacing.lg }) {
             KitSpinner({ spinnerSize: KitSpinnerSize.Small })
             KitSpinner({ spinnerSize: KitSpinnerSize.Large })
           }
@@ -78,7 +90,7 @@ export struct AtomsPage {
           }
           .width('100%')
 
-          KitText({ content: 'Switch / Checkbox / Radio / Slider · 输入控件（#13）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          KitText({ content: 'Switch · 输入控件（#13）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Row({ space: AppTheme.spacing.lg }) {
             KitSwitch({
               checked: this.switchOn,
@@ -98,6 +110,7 @@ export struct AtomsPage {
           .width('100%')
           .alignItems(VerticalAlign.Center)
 
+          KitText({ content: 'Checkbox · 选中 / 未选 / 中间态 / 禁用', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Column({ space: AppTheme.spacing.sm }) {
             KitCheckbox({
               checked: this.checkA,
@@ -131,6 +144,7 @@ export struct AtomsPage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
 
+          KitText({ content: 'Radio · 三选一 + 禁用', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Column({ space: AppTheme.spacing.sm }) {
             KitRadio({
               value: 'a',

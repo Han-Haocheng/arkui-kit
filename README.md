@@ -26,7 +26,8 @@ tokens/styles/harmony-next.tokens.json  # 第二套风格（鸿蒙 NEXT，v0.7.0
 docs/                       # 规格、快照与证据页
 demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../kit"
   entry/  AppScope/  build-profile.json5  hvigorfile.ts  oh-package.json5
-  Home.ets（导航）+ Atoms/Molecules/Organisms.ets + ElevationLadder.ets + shared/DemoPageHeader.ets
+  Home.ets（底栏 Tabs 导航）+ Atoms/Molecules/Organisms.ets + ElevationLadder.ets + MinimalInstallBody.ets
+  shared/DemoPageHeader.ets（页头 + 齿轮半模态）+ shared/SettingsPanel.ets（设置正文，页签与半模态共用）
 scripts/                    # 构建/签名/门禁脚本
 ATOMIC.md  README.md  HARMONY.md
 hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
@@ -47,7 +48,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
    AppTheme.setSystemDark(cfg.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
    ```
    拿不到该 API 时保持默认（浅色），并在 README 里登记降级。
-5. **演示页**：按种类分页——`pages/Home`（导航入口）、`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Elevation`；源码在 `demo/src/main/ets/pages/`（`Home.ets`、`Atoms.ets`、`Molecules.ets`、`Organisms.ets`、`Elevation.ets`），公共页头在 `demo/src/main/ets/shared/DemoPageHeader.ets`；沉浸光感是**全局能力、不单设页面**（§10.4）：开关与 `state/level/supported/enabled` 读数在页头齿轮面板，生效位分散在 Atoms / Organisms 页。先在真机/模拟器上过一眼视觉，再谈业务接入。
+5. **演示页**：底栏 Tabs 导航——`pages/Home` 是 `Tabs(barPosition: BarPosition.End)` 主容器，底栏 4 项（组件分组 / Elevation / 设置 / 最小安装），页签用 `TabContent.tabBar(builder)` 自绘；组件分组仍按种类分 route——`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Elevation`。源码在 `demo/src/main/ets/pages/`，公共页头与设置正文在 `demo/src/main/ets/shared/`（`DemoPageHeader.ets` 齿轮半模态 + `SettingsPanel.ets` 底栏设置页共用同一份），最小接入正文在 `demo/src/main/ets/MinimalInstallBody.ets`；沉浸光感是**全局能力、不单设页面**（§10.4）：开关与 `state/level/supported/enabled` 读数在设置面板（底栏「设置」页或页头齿轮半模态），生效位分散在 Atoms / Organisms 页与 Home 底栏。先在真机/模拟器上过一眼视觉，再谈业务接入。
 
 ## 3 主题 API（对外只读）
 
