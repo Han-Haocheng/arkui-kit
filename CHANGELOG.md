@@ -5,11 +5,17 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
-## [Unreleased]
+## [0.18.0] - 2026-12-06
 
-> 当前版本：0.17.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+> 两包锁步首发：`@arkui-kit/md3` + `@arkui-kit/harmony` 同为 0.18.0。版本单一真源改为 `version.json`（`version` 与 `packages` 两包版本必须全等），第 14 道门禁断言两包一致、各版本源与登记值一致；同笔落第 17 道 `check-contract.mjs`，门禁总数 16 → 17。
 
 ### Added
+
+- **版本单一真源 `version.json` + 第 17 道接口契约门禁（#155，波 3c，Closes #155）**：新增 `version.json`（`version` + `packages["@arkui-kit/md3"]` / `packages["@arkui-kit/harmony"]`，三者必须全等——版本锁步、只 bump 一包等同分叉）；第 14 道 `check-release.mjs` 改为以它为单一真源，并新增 harmony 侧版本源（`harmony/kit-harmony/oh-package.json5`、`harmony/demo/oh-package-lock.json5`），断言每个版本源等于 `version.json` 里该包的登记值；两包版本同步到 0.18.0（`kit/oh-package.json5` / `kit/BuildProfile.ets` / `harmony/kit-harmony/oh-package.json5` / 两个 demo lock；鸿蒙包的 `BuildProfile.ets` 由 hvigor 生成、不入库，不列判据输入）。
+  - 新增 `scripts/check-contract.mjs`（第 17 道，接入 `scripts/build.sh` 与 `.github/workflows/ci.yml`，门禁总数 16 → 17）：① `contract/index.contract.json` 的 `packages.<pkg>.exported` 并集 == 两包 `Index.ets` 具名导出集（多一个 / 少一个都点名）；② `packages.harmony.notProvided` 的 `entries` 确实不在 harmony 导出集、`renamed` / `harmonyOnly` 对得上、`counts` == 现算值；③ `docs/api`（md3）与 `docs/api-harmony`（harmony）的组件页集合 == 契约组件集。
+  - `contract/index.contract.json` 的 `packages.md3.exported.dataTypes` 补 `KitCardVariant`（`kit/Index.ets` 一直导出，引导快照漏登）；`notProvided.fieldNote` / `gates.implemented` 改为第 17 道已落地。
+  - **变异自测真跑**：临时删掉 `harmony/kit-harmony/Index.ets` 的 `KitSideSheet` 导出 → 第 17 道 rc=1，点名 `[contract-extra] 契约登记了 KitSideSheet（@arkui-kit/harmony），但 harmony/kit-harmony/Index.ets 没有具名导出它`；还原 → rc=0、`problems=0`。另把 `harmony/kit-harmony/oh-package.json5` 单独 bump 到 0.18.1 → 第 14 道 rc=1 并点名 `[lockstep]`，还原 → rc=0。门禁计数 16 → 17，`check-gate-parity` 的静态集合 15 → 16、分段描述改为「共 16 道」。
+  - 版本口径：本笔是两包锁步首发，`[Unreleased]` 定稿为 `[0.18.0] - 2026-12-06`（既有条目全部保留）。
 
 - **鸿蒙风格 demo 宿主落工程 + 生成桶选风格（#151，波 3b-1，Closes #151）**：纯新增/编辑 `harmony/**` 与 `scripts/select-style.mjs`、`docs/decisions/0010` 追加节、本文件；**不动 kit/、demo/、theme/harmony/**、门禁脚本、版本号、runtimeOS**。
   - 新增 `harmony/demo/` module（`demo_harmony`，entry HAP）：`build-profile.json5`（apiType stageMode / default target）、`hvigorfile.ts`（hapTasks）、`oh-package.json5`（`@arkui-kit/harmony: file:../kit-harmony`，同工程同 runtimeOS 故可源依赖）、`src/main/module.json5`（entry / EntryAbility / main_pages）、`src/main/ets/entryability/EntryAbility.ets`、`src/main/ets/pages/Home.ets`（**1 页**，只列包内确实提供的组件，页面上直接可读「鸿蒙风格 · @arkui-kit/harmony」+ `AppTheme.style`）、`resources/base/{profile/main_pages.json,element/{string,color}.json,media/{app_icon,startIcon}.png}`。

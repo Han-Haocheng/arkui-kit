@@ -62,6 +62,7 @@
           "KitTooltipPosition",
           "KitMenuItem",
           "KitChipVariant",
+          "KitCardVariant",
           "KitSection",
           "KitProgressType",
           "KitNavItem",
@@ -167,7 +168,7 @@
         ]
       },
       "notProvided": {
-        "fieldNote": "schemaVersion 1 的向后兼容新增（#149）：只增字段，不改既有字段含义。本字段为人工维护，当前没有门禁断言（第 17 道 check-contract.mjs 落地时一并判）。",
+        "fieldNote": "schemaVersion 1 的向后兼容新增（#149）：只增字段，不改既有字段含义。本字段为人工维护；#155 起由第 17 道 check-contract.mjs 断言——entries 里的名字必须确实不在 harmony 导出集、renamed / harmonyOnly 必须对得上、counts 必须等于两包导出集的现算值。",
         "against": "packages.md3.exported.* 合起来 = kit/Index.ets 的 73 个导出名",
         "method": "与 harmony/kit-harmony/Index.ets 的 51 个导出名求差：md3 有、本包无的名字 25 个——24 个真不提供（本字段 entries），1 个是改名（renamed，Md3ThemeMode → KitThemeMode）；本包多出的 3 个名字见 harmonyOnly。",
         "counts": { "kitExportNames": 73, "harmonyExportNames": 51, "onlyInKit": 25, "notProvidedEntries": 24, "renamed": 1, "onlyInHarmony": 3 },
@@ -257,7 +258,7 @@
     }
   ],
   "gates": {
-    "implemented": "无（波 0 只落快照；第 17 道 check-contract.mjs 按 ADR 0010 §3 在后续波次实现）",
+    "implemented": "第 17 道 check-contract.mjs（#155 / 波 3c）：contract 的 packages.<pkg>.exported == 两包 Index.ets 具名导出集；packages.harmony.notProvided 的差集与 counts 可判；docs/api 与 docs/api-harmony 的组件页 == 契约组件集。",
     "manual": "docs/ci.md §7.1（harmony 编译本地判据与 CI SKIP 形态）"
   }
 }

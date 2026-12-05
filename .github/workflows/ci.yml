@@ -40,9 +40,9 @@ jobs:
         with:
           node-version: "20"
 
-      # 门禁 1/16 —— token 数值源（md3.tokens.json）的 sha256 必须等于仓内 tokens.hash。
+      # 门禁 1/17 —— token 数值源（md3.tokens.json）的 sha256 必须等于仓内 tokens.hash。
       # 红 = 改了 token 数值却没 bump version / 没写 CHANGELOG / 没更新 tokens.hash。
-      - name: gate 1/16 token hash
+      - name: gate 1/17 token hash
         run: |
           set -euo pipefail
           if [ ! -f scripts/check-kit-tokens.mjs ]; then
@@ -51,9 +51,9 @@ jobs:
           fi
           node scripts/check-kit-tokens.mjs --json
 
-      # 门禁 2/16 —— kit 包内 import 不得越出模块根；消费方不得相对路径引用 kit 源码，也不得走深路径。
+      # 门禁 2/17 —— kit 包内 import 不得越出模块根；消费方不得相对路径引用 kit 源码，也不得走深路径。
       # 用 if 而不是让前面的红短路：十道门禁一轮全跑完，一次看到全部红点。
-      - name: gate 2/16 kit import boundaries
+      - name: gate 2/17 kit import boundaries
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -63,9 +63,9 @@ jobs:
           fi
           node scripts/check-kit-imports.mjs --json
 
-      # 门禁 3/16 —— 层级依赖方向：tokens < theme < atoms < molecules < organisms；
+      # 门禁 3/17 —— 层级依赖方向：tokens < theme < atoms < molecules < organisms；
       # 禁向上依赖、kit 引 demo、demo 绕桶（只许 from '@arkui-kit/md3'）与 export *。
-      - name: gate 3/16 layer dependencies
+      - name: gate 3/17 layer dependencies
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -75,8 +75,8 @@ jobs:
           fi
           node scripts/check-layer-deps.mjs --json
 
-      # 门禁 4/16 —— 仓内所有 *.json / *.json5 可解析（json5 为近似校验：去注释 + 去尾逗号）。
-      - name: gate 4/16 json and json5 parse
+      # 门禁 4/17 —— 仓内所有 *.json / *.json5 可解析（json5 为近似校验：去注释 + 去尾逗号）。
+      - name: gate 4/17 json and json5 parse
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -86,8 +86,8 @@ jobs:
           fi
           node .github/scripts/check-json-validity.mjs --json
 
-      # 门禁 5/16 —— README / docs/*.md / ATOMIC.md 里反引号包裹的仓内相对路径必须存在。
-      - name: gate 5/16 doc paths
+      # 门禁 5/17 —— README / docs/*.md / ATOMIC.md 里反引号包裹的仓内相对路径必须存在。
+      - name: gate 5/17 doc paths
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -97,8 +97,8 @@ jobs:
           fi
           node .github/scripts/check-doc-paths.mjs --json
 
-      # 门禁 6/16 —— 色板生成块漂移：tokens.schemes ↔ AppTheme 生成块必须逐字一致（离线，不装依赖）。
-      - name: gate 6/16 schemes drift
+      # 门禁 6/17 —— 色板生成块漂移：tokens.schemes ↔ AppTheme 生成块必须逐字一致（离线，不装依赖）。
+      - name: gate 6/17 schemes drift
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -108,8 +108,8 @@ jobs:
           fi
           node scripts/gen-schemes.mjs --check --json
 
-      # 门禁 7/16 —— 事实页上游版本：docs/facts/md3-upstream-*.md 的 upstream: 必须等于 token 的 upstreamVersion。
-      - name: gate 7/16 facts upstream version
+      # 门禁 7/17 —— 事实页上游版本：docs/facts/md3-upstream-*.md 的 upstream: 必须等于 token 的 upstreamVersion。
+      - name: gate 7/17 facts upstream version
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -119,11 +119,11 @@ jobs:
           fi
           node scripts/check-facts-version.mjs --json
 
-      # 门禁 8/16 —— PR 卫生：PR body 必须 Closes/Refs #N、分支名白名单前缀、提交信息 conventional commit；
+      # 门禁 8/17 —— PR 卫生：PR body 必须 Closes/Refs #N、分支名白名单前缀、提交信息 conventional commit；
       # 本地模式另做「提交首行 type(scope)!: ⇔ CHANGELOG ### Breaking 段增行」的双向对账（breaking-bang，#86），
       # PR / push 事件因 fetch-depth: 1 拿不到 diff，该检查记 skipped（判据在本地 build.sh 执行）。
       # GITHUB_EVENT_NAME / GITHUB_EVENT_PATH / GITHUB_REF 由 runner 自动注入；缺上下文时脚本自动降级。
-      - name: gate 8/16 pr hygiene
+      - name: gate 8/17 pr hygiene
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -133,10 +133,10 @@ jobs:
           fi
           node scripts/check-pr-hygiene.mjs --json
 
-      # 门禁 9/16 —— 布局稳定性：尺寸链缺宽/高的 Stack 里不得直接放 .width('100%') / .height('100%') 子节点。
+      # 门禁 9/17 —— 布局稳定性：尺寸链缺宽/高的 Stack 里不得直接放 .width('100%') / .height('100%') 子节点。
       # 百分比按「最近一个设置了确定尺寸的祖先」解析，而 Stack 自身尺寸取最大子节点 —— 父子互决，
       # 按压时新增的状态层就会把容器撑大、挤开邻居（#33）。状态层/遮罩请用 .overlay()，不进布局。
-      - name: gate 9/16 layout stability
+      - name: gate 9/17 layout stability
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -146,9 +146,9 @@ jobs:
           fi
           node scripts/check-layout-stability.mjs --json
 
-      # 门禁 10/16 —— 组件纯度：组件目录（atoms/molecules/organisms）不得出现风格 id、style()、AppTheme.styleId、
+      # 门禁 10/17 —— 组件纯度：组件目录（atoms/molecules/organisms）不得出现风格 id、style()、AppTheme.styleId、
       # curves.、fontFamily(、ImmersiveStyle.、uiMaterial、overlayMode —— 风格差异一律在 theme/ 分发，靠 AppTheme 的语义入口收口（#49）。
-      - name: gate 10/16 component purity
+      - name: gate 10/17 component purity
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -158,10 +158,10 @@ jobs:
           fi
           node scripts/check-component-purity.mjs --json
 
-      # 门禁 11/16 —— 语义色对比度：两套风格 × 明暗的语义对按 WCAG 2.x 算（正文 ≥4.5、大字/图形 ≥3.0）。
+      # 门禁 11/17 —— 语义色对比度：两套风格 × 明暗的语义对按 WCAG 2.x 算（正文 ≥4.5、大字/图形 ≥3.0）。
       # 半透明前景（harmony-next 的 #AARRGGBB）先合成到底色再算；outlineVariant 等装饰色跳过并打印理由。
       # harmony-next 官方色的已知缺口登记在 scripts/a11y-contrast-baseline.json（只许缩小的棘轮），新增不达标即红。
-      - name: gate 11/16 a11y contrast
+      - name: gate 11/17 a11y contrast
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -171,9 +171,9 @@ jobs:
           fi
           node scripts/check-a11y-contrast.mjs --json
 
-      # 门禁 12/16 —— 公开 API 文档漂移：docs/api/ 必须与组件源码一致（每页 props / slot / 事件三张表 + 最小示例）。
+      # 门禁 12/17 —— 公开 API 文档漂移：docs/api/ 必须与组件源码一致（每页 props / slot / 事件三张表 + 最小示例）。
       # 源码改了没重跑 node scripts/gen-api-docs.mjs、文档被手改、或某组件源码声明数 ≠ 文档表行数，都会红并指出文件与缺失项。
-      - name: gate 12/16 api docs drift
+      - name: gate 12/17 api docs drift
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -183,13 +183,13 @@ jobs:
           fi
           node scripts/gen-api-docs.mjs --check --json
 
-      # 门禁 13/16 —— a11y 触控热区与 accessibilityText：链式修饰上出现 onClick / onTouch / onChange / onSubmit 的
+      # 门禁 13/17 —— a11y 触控热区与 accessibilityText：链式修饰上出现 onClick / onTouch / onChange / onSubmit 的
       # 那个元素即「可点目标」——它的源码声明尺寸（.width / .height / .constraintSize 与 spacing 组合算出的下界）
       # 必须 >= 48vp（HarmonyOS 口径），必须自带 accessibilityText / accessibilityDescription，且必须键盘可达
       # （#89：链上要出现 .focusable(...) 或 .onKeyEvent(...)，否则记 kind: 'keyboard' 缺口——只判「在不在焦点链里」，
       # 键位顺序与焦点环观感只能人测）。
       # 已知缺口登记在 scripts/a11y-touch-baseline.json（只许缩小的棘轮，每条绑 issue + expiresAt，stale 转红）。
-      - name: gate 13/16 a11y touch target
+      - name: gate 13/17 a11y touch target
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -199,13 +199,14 @@ jobs:
           fi
           node scripts/check-a11y-touch.mjs --json
 
-      # 门禁 14/16 —— 发布治理一致性：① HAR_VERSION / kit oh-package.version / CHANGELOG 顶部版本锚必须相等
-      # （同源面一并对齐：demo/oh-package-lock.json5 里 md3 的 version、docs/api 的版本标注）；
+      # 门禁 14/17 —— 发布治理一致性：⓪ 单一真源 version.json 的 version 与 packages 两包版本必须全等（锁步）；
+      # ① 两包各版本源（HAR_VERSION / oh-package.version / 两个 demo lock）与 CHANGELOG 顶部版本锚必须等于登记值
+      # （docs/api 的版本标注同源面对齐）；
       # ② semver 单调不降：当前版本 >= CHANGELOG 里每个 ## [x.y.z] 发布标题与每次 bump 声明的目标，不读 git tag、不联网；
       # ③ docs/api 顶部若标版本必须一致（生成器当前不写版本 → unversioned 通过）；
       # ④ 源码 @deprecated 条数 == DEPRECATIONS.md 登记行数，且逐条对应符号 / 文件 / 计划移除 / 状态 / issue。
-      # 过期废弃项（当前 10 个 Md3* 别名计划 v0.5.0 移除、已超期）与 CHANGELOG 结构缺陷只报 warn，--strict 下转红。
-      - name: gate 14/16 release governance
+      # 过期废弃项与 CHANGELOG 结构缺陷只报 warn，--strict 下转红。
+      - name: gate 14/17 release governance
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -215,13 +216,13 @@ jobs:
           fi
           node scripts/check-release.mjs --json
 
-      # 门禁 15/16 —— 变体映射表：docs/variants.md 的组件行必须与 atoms/molecules/organisms 的 export struct 枚举完全一致
+      # 门禁 15/17 —— 变体映射表：docs/variants.md 的组件行必须与 atoms/molecules/organisms 的 export struct 枚举完全一致
       # （多一行 / 少一行 / 改名都红），且「MD3 对应 / harmony-next 差异 / 限制或只能人测项」三列非空 ——
       # 它守住「md3 与 harmony-next 该选哪个、差在哪」的成文答案不随组件演进而过期（#65）。
       # 同一道门禁的 spec 段（#88）再把 docs/arkui-kit-spec.md §4 的 props / 事件两行钉在源码上
       # （源码侧取 docs/api，第 12 道保证它是逐字节投影）：已实现字段集合必须相等，未落地的组件/字段
       # 必须在 §0.1 登记 planned + issue，失败点名「组件、字段、哪一侧」。
-      - name: gate 15/16 variant map
+      - name: gate 15/17 variant map
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -231,12 +232,12 @@ jobs:
           fi
           node scripts/check-variant-map.mjs --json
 
-      # 门禁 16/16 —— 包元数据 × HAR 产物对账（#73）：kit/oh-package.json5 的 main / types / files 与 hvigor 打出的
+      # 门禁 16/17 —— 包元数据 × HAR 产物对账（#73）：kit/oh-package.json5 的 main / types / files 与 hvigor 打出的
       # md3.har 逐项对上（入口文件真实存在、files 覆盖 Index.ets 与 src/main/ets、包内清单的入口落地、
       # 入口里每个相对 import 与 styles.index.json 的每个 token 文件都在包里）。
       # **CI 不跑判定**：判据的输入是构建产物，GitHub-hosted runner 没有 DevEco / hvigor、不构建（见 docs/ci.md
       # §3 与 §7），硬跑会永久红。这里只守「脚本没被删 / 改路径」，唯一执行点是本地 bash scripts/build.sh 的第 3/5 步。
-      - name: gate 16/16 package rehearsal (needs HAR, skipped)
+      - name: gate 16/17 package rehearsal (needs HAR, skipped)
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -244,7 +245,22 @@ jobs:
             echo "::error file=scripts/check-package.mjs::门禁脚本缺失（被删除或改路径），按失败处理"
             exit 1
           fi
-          echo "SKIP gate 16/16 包元数据×HAR 对账：判定对象是 build.sh 产出的 out/har/*.har，本 runner 不构建；本地跑 bash scripts/build.sh 即含此道。"
+          echo "SKIP gate 16/17 包元数据×HAR 对账：判定对象是 build.sh 产出的 out/har/*.har，本 runner 不构建；本地跑 bash scripts/build.sh 即含此道。"
+
+      # 门禁 17/17 —— 接口契约三方对拍（#155）：contract/index.contract.json 是人工维护的单一源（ADR 0010 §2），
+      # ① packages.<pkg>.exported 并集 == 两包 Index.ets 具名导出集（多一个 / 少一个都点名）；
+      # ② packages.harmony.notProvided 的 entries 确实不在 harmony 导出集，renamed / harmonyOnly / counts 对得上；
+      # ③ docs/api（md3）与 docs/api-harmony（harmony）的组件页集合 == 契约组件集。
+      # 纯 node、离线，CI 与本地 build.sh 都真跑（与第 12 道同一源：文档 == 各自源码，本道再判契约 == 导出集）。
+      - name: gate 17/17 contract
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          if [ ! -f scripts/check-contract.mjs ]; then
+            echo "::error file=scripts/check-contract.mjs::门禁脚本缺失（被删除或改路径），按失败处理"
+            exit 1
+          fi
+          node scripts/check-contract.mjs --json
 
       # 鸿蒙包构建占位（#133）：@arkui-kit/harmony 是**独立 hvigor 工程**（runtimeOS: HarmonyOS）。
       # CI 没有 HarmonyOS SDK / hvigor，不做编译——ADR 0010 §3 定「编译只在本地、CI 记 SKIP」，
