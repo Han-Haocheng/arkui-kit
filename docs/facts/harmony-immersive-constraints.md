@@ -87,7 +87,7 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 
 `KitDrawer` / `KitSideSheet` 只有模态档（`isModal:true`）走 `bindSheet(SheetType.SIDE)`；标准档（`isModal:false`）仍是常驻自绘面板——不是浮层，不在官方生效位、不出材质。
 
-**没有任何组件提供 `material` prop**（`KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 的 no-op prop 已在 #40 删除）。
+**没有任何组件提供 `material` prop**（`KitCard` / `KitTopBar` / `KitListItem` 与第 4 个空态分子（0.17.0 已移除）的 no-op prop 已在 #40 删除）。
 真正的总关是 `AppMaterial.setEnabled(false)`：`resolve()` 返回 `uiMaterial.Material.empty`（显式关掉生效位上系统默认会的材质）；
 `KitTabs` 例外，走「不设 `barFloatingStyle`」。
 本仓哪些组件承载了材质、各自登记什么角色，仍以 `node scripts/facts-report.mjs --json` 的 `materialSupport.entries` 与

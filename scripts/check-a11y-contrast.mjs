@@ -112,7 +112,7 @@ const PAIRS = [
   },
   {
     fg: 'onSurfaceVariant', bg: 'surface', min: TEXT, level: 'text', why: '次级文本（Text variant 色）',
-    consumers: [{ path: 'kit/src/main/ets/molecules/EmptyState.ets', line: 33, usage: '空态说明文字 onSurfaceVariant' }]
+    consumers: [{ path: 'kit/src/main/ets/molecules/ListItem.ets', line: 126, usage: 'ListItem 副标题 onSurfaceVariant' }]
   },
   {
     fg: 'onSurfaceVariant', bg: 'surfaceVariant', min: TEXT, level: 'text', why: '次级文本落在 variant 容器底',

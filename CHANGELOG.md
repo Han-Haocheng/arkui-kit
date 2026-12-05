@@ -6,7 +6,11 @@
 
 ## [Unreleased]
 
-> 当前版本：0.16.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+> 当前版本：0.17.0 —— 第 14 道门禁的版本锚，必须等于 `kit/BuildProfile.ets` 的 `HAR_VERSION` 与 `kit/oh-package.json5` 的 `version`。发版时把它改成实际版本，并把上面的标题换成 `## [x.y.z] - YYYY-MM-DD`。
+
+### Breaking
+
+- **移除 `KitEmptyState`（空态分子，`kit/src/main/ets/molecules/EmptyState.ets`）**：M3 无此组件、属首版扩展，且 kit / demo / docs 里无实际使用；`kit/Index.ets` 的具名导出、`docs/api/kit-empty-state.md`、spec §4.8 与 §0.1 登记行、`docs/variants.md` 行一并删除。组件数 32 → 31（atoms 11 / molecules 9 / organisms 11），版本 `0.16.0` → `0.17.0`（`HAR_VERSION` / `kit/oh-package.json5` / demo lock / 本锚四处同步），`docs/api` 由生成器重出。空态改由页面用 `KitText` + `KitButton` 组合。Closes #118。
 
 ### Added
 

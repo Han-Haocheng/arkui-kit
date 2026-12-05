@@ -37,7 +37,6 @@
 | `KitBottomSheet` | 全部（§4.5） | implemented | — | §4.5 · `docs/api/kit-bottom-sheet.md` |
 | `KitTabs` | 全部（§4.6） | implemented | — | §4.6 · `docs/api/kit-tabs.md` |
 | `KitSearchField` | 全部（§4.7） | implemented | — | §4.7 · `docs/api/kit-search-field.md` |
-| `KitEmptyState` | 全部（§4.8） | implemented | — | §4.8 · `docs/api/kit-empty-state.md` |
 | `KitSpinner` | 全部（§4.9） | implemented | — | §4.9 · `docs/api/kit-spinner.md` |
 | `KitBadge` | 全部（§4.11） | implemented | — | §4.11 · `docs/api/kit-badge.md` |
 | `KitSwitch` | 全部（§4.12） | implemented | — | §4.12 · `docs/api/kit-switch.md` |
@@ -69,7 +68,7 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **32 个基础组件**（atoms 11 / molecules 10 / organisms 11；§4.1–§4.19 的 25 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **31 个基础组件**（atoms 11 / molecules 9 / organisms 11；§4.1–§4.19 的 24 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
@@ -386,14 +385,14 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 **总关**：`AppMaterial.setEnabled(false)` → `AppMaterial.resolve()` 返回 `uiMaterial.Material.empty`——这才是真正的关
 （显式关掉生效位上系统默认会出的材质）。`KitTabs` 例外：`barFloatingStyle.systemMaterial` 的类型是 `ImmersiveMaterial`，
 收不了 `Material.empty`，改为「不设 `barFloatingStyle`」。
-**全部组件都没有 `material` prop**：`KitCard` / `KitTopBar` / `KitListItem` / `KitEmptyState` 原来那 4 个 no-op prop 已删
+**全部组件都没有 `material` prop**：`KitCard` / `KitTopBar` / `KitListItem` 与第 4 个空态分子（0.17.0 已移除）原来那 4 个 no-op prop 已删
 （存在却 no-op 的假 prop 比没有更糟，决策 0003）；一致性以 `kit/Index.ets` 的 `MATERIAL_SUPPORT` 与
 `node scripts/facts-report.mjs --json` 现算为准。
 **叠层约束**：材质层不许用进布局的叠层节点，需要叠层一律 `.overlay()`（#33）。
 
 ---
 
-## 4 组件清单与契约（32 个：§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子；§4.10 Toast 并入 §4.17 `KitSnackbar`）
+## 4 组件清单与契约（31 个：§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子；§4.10 Toast 并入 §4.17 `KitSnackbar`）
 
 ### 4.0 统一约定
 
@@ -491,16 +490,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 可访问性 | `accessibilityText` = placeholder；输入框有 `accessibilityDescription` 说明可清空；取消按钮触控区 ≥48 |
 | 禁业务耦合 | 不做防抖（防抖在调用方）、不做历史记录、不做高亮（高亮属页面逻辑）；不内置语音 |
 
-### 4.8 EmptyState（空态，`KitEmptyState`）
-
-| 字段 | 值 |
-|---|---|
-| props | `title: string = ''`；`description: string = ''`；`iconText: string = '◌'`；`actionLabel: string = ''`；`compact: boolean = false`；`isEnabled: boolean = true` |
-| 事件 | `onAction: () => void` |
-| 状态 | normal / pressed（action 按钮）/ disabled（无 action 即无）/ loading（不适用，LOADING 用 4.9） |
-| 尺寸档 | 图标 `size.icon.lg`(32)；标题 `type.title.md`；描述 `type.body.sm`；上下留白 `space.3xl`；宽度 `'100%'` |
-| 可访问性 | 整块作为一个 `accessibilityGroup`，标题为朗读入口；无 action 时不产生可聚焦节点 |
-| 禁业务耦合 | 不得内置「重试/刷新」网络语义（`onAction` 是通用回调）；不得按业务写死文案 |
+> §4.8 编号留空：原空态分子已于 0.17.0 移除（M3 无此组件、属首版扩展且无实际使用），编号保留不动以免打乱既有引用；空态改由页面用 `KitText` + `KitButton` 组合，见 `CHANGELOG.md` 0.17.0 `### Breaking`。
 
 ### 4.9 Loading（加载指示，`KitSpinner`）
 
@@ -692,7 +682,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 ### 4.20 基础原子与补充分子（§4.1–§4.19 未单列，契约同级）
 
 > 这 7 个组件在 #13–#49 的各批里落地，此前 §4 未单列，导致 spec 只覆盖 25 个组件而 §1 还写着 28。
-> 本节补齐到 **32 个**：`props` / `事件` 两行与源码逐字段一致（第 15 道门禁守），逐组件说明与最小示例见 `docs/api/kit-*.md`。
+> 本节补齐到 **31 个**：`props` / `事件` 两行与源码逐字段一致（第 15 道门禁守），逐组件说明与最小示例见 `docs/api/kit-*.md`。
 
 | 名称 | 层 | props | 事件 | 状态 |
 |---|---|---|---|---|
@@ -704,7 +694,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | `KitFormField` | molecules | `label: string = ''`；`value: string = ''`；`placeholder: string = ''`；`helper: string = ''`；`error: string = ''`；`isEnabled: boolean = true` | `onChange: () => void` | normal / focused / disabled / error |
 | `KitSectionList` | molecules | `sections: KitSection[] = []`；`selected: string = ''` | `onItemTap: () => void` | normal / pressed / selected |
 
-> 组件数：**32**（§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子）；其中 §4.10 Toast 已判定并入 §4.17 `KitSnackbar`（#90）。
+> 组件数：**31**（§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子）；其中 §4.10 Toast 已判定并入 §4.17 `KitSnackbar`（#90）。
 > 状态以 §0.1 登记表为准；按批次看：#13 增补见 §4.16、#14 见 §4.17、#15 见 §4.18、#28 见 §4.19，基础原子与补充分子见 §4.20。
 
 ---
@@ -763,13 +753,13 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | # | 模式 | 页数 | kit 承接组件 | 槽位接入点 | 明确不承接 |
 |---|---|---|---|---|---|
 | 1 | 页面壳 / 路由委托 | 82 | Loading（首帧）、Snackbar（宿主挂一次） | 壳层无 UI 结构槽；Loading 作为唯一首帧占位 | 不承接顶栏（壳层不许持有）、不承接内容组件 |
-| 2 | 列表浏览页 | 39 | TopBar、ListItem、Card、EmptyState、Loading、Badge | 顶栏槽 ← TopBar；行槽 ← ListItem / Card；空态槽 ← EmptyState；首帧 ← Loading；未读数 ← Badge | 分页协议、滚动位置恢复、行内业务排版（61% 自定义行） |
+| 2 | 列表浏览页 | 39 | TopBar、ListItem、Card、Loading、Badge | 顶栏槽 ← TopBar；行槽 ← ListItem / Card；首帧 ← Loading；未读数 ← Badge | 分页协议、滚动位置恢复、行内业务排版（61% 自定义行） |
 | 3 | 设置项列表页 | 27 | ListItem、Switch、Slider、Segmented、SearchBar、Badge | 行槽 ← ListItem（开关行 = ListItem + Switch，滑块行 = ListItem + Slider，分段行 = ListItem + Segmented）；搜索槽 ← SearchBar | 设置值持久化、搜索过滤、分组吸顶 |
 | 4 | Tab 分页容器 | 21 | Tabs（+ 每页复用模式 2 的组合） | 页签数据 ← Tabs.tabs；页内容槽 ← 模式 2 实例 | 页签与列表滚动联动、切页动画之外的跨页滚动位置共享 |
 | 5 | 弹层宿主页 | 20 | Dialog、BottomSheet、Button、ListItem | 弹窗槽 ← Dialog；半模态槽 ← BottomSheet；按钮行 ← Button + ListItem（选项行） | 多 detent 档位、玻璃背板、弹层间互斥与队列仲裁 |
 | 6 | 详情滚动页 | 10 | TopBar、Card、Button、Badge | 顶栏槽 ← TopBar；卡片堆叠 ← Card；底部操作区 ← Button；状态角标 ← Badge | 富文本正文排版、封面比例策略 |
-| 7 | 搜索页 | 9 | SearchBar、ListItem、EmptyState | 搜索框槽 ← SearchBar；结果行槽 ← ListItem；空态槽 ← EmptyState | 关键词高亮（Text+Span 页面逻辑）、搜索历史、语音 |
-| 8 | 自绘 / 阅读画布（不生成） | 9 | TopBar（可选返回）、Loading、EmptyState | 只有外壳可用 kit；正文槽不设模板 | 画布正文渲染、翻页动画、双指缩放、书签定位 |
+| 7 | 搜索页 | 9 | SearchBar、ListItem | 搜索框槽 ← SearchBar；结果行槽 ← ListItem | 关键词高亮（Text+Span 页面逻辑）、搜索历史、语音 |
+| 8 | 自绘 / 阅读画布（不生成） | 9 | TopBar（可选返回）、Loading | 只有外壳可用 kit；正文槽不设模板 | 画布正文渲染、翻页动画、双指缩放、书签定位 |
 | 9 | 播放器页（不生成） | 5 | TopBar、Slider（进度）、Button（控制）、BottomSheet（队列） | 控制条 ← Button 组 + Slider；播放队列 ← BottomSheet；顶栏 ← TopBar | 解码/播放控制、歌词时间轴与同步、封面 morph 动画、后台播放 |
 
 合计覆盖：9 个模式全部有承载关系；其中 7 个机械模板（模式 1-7）由 kit 组件 + 页面骨架组成，2 个专用模式（8、9）只承接外壳，**正文/媒体栈不在 kit 范围内**。
@@ -823,7 +813,6 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 | BottomSheet | medium / large | normal | 2 |
 | Tabs | 3 页签 / 可滚动 8 页签 | normal、含 Badge | 2 × 2 = 4 |
 | SearchBar | 空值 / 有值+取消 | normal、focused | 2 × 2 = 4 |
-| EmptyState | 仅标题 / 标题+描述+action | normal | 2 |
 | Loading | inline-md / overlay-lg | loading | 2 |
 | Snackbar | 纯文本 / 带 action | normal | 2 |
 | Badge | dot / count / 上限 99+ | normal | 3 |

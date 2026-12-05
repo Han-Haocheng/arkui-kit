@@ -21,7 +21,7 @@ tokens/styles/harmony-next.tokens.json  # 第二套风格（鸿蒙 NEXT，v0.7.0
     theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
     theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
     atoms/                   # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
-    molecules/               # 分子（10）：ListItem/EmptyState/SearchField/CardHeader/FormField/SegmentedControl + #14 的 Snackbar/Tooltip/Menu/Chip
+    molecules/               # 分子（9）：ListItem/SearchField/CardHeader/FormField/SegmentedControl + #14 的 Snackbar/Tooltip/Menu/Chip
     organisms/               # 有机体（11）：TopBar/Card/SectionList/Tabs/NavigationRail/NavigationBar/Progress/Drawer/SideSheet/BottomSheet/Dialog
 docs/                       # 规格、快照与证据页
 demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../kit"
@@ -296,16 +296,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | `onBack` | `() => void` | 空回调 | 返回回调 |
 | `actions` | `@BuilderParam` | 空 | 右侧动作位 |
 
-### 5.5 KitEmptyState（`components/EmptyState.ets`）
-
-| prop | 类型 | 默认 | 说明 |
-|---|---|---|---|
-| `title` / `description` | string | `''` | 标题 / 说明（空串不占位） |
-| `iconText` | string | `'◌'` | 图形字（生产可替换为 SymbolGlyph） |
-| `actionLabel` | string | `''` | 有值时显示 Tonal 按钮 |
-| `compact` | boolean | false | 紧凑内边距 |
-| `isEnabled` | boolean | true | 禁用态（整体变淡） |
-| `onAction` | `() => void` | 空回调 | 动作按钮回调 |
+> §5.5 编号留空：原空态分子已于 0.17.0 移除（M3 无此组件、属首版扩展且无实际使用），编号保留不动；空态改由页面用 `KitText` + `KitButton` 组合，见 `CHANGELOG.md` 0.17.0 `### Breaking`。
 
 ### 5.6 KitLoading（`components/Loading.ets`）
 
@@ -503,7 +494,6 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 | KitCard | 默认 | 按压叠状态层（`state.pressed`，无缩放） | `isEnabled:false` | `selected:true`（secondaryContainer 底） |
 | KitListItem | 默认 | 底色 surfaceVariant | `isEnabled:false` | `selected:true`（与 pressed 同底但常驻） |
 | KitTopBar | 默认 | 返回健按下 | `backEnabled:false`（返回变淡） | `elevated:true`（level2 阴影） |
-| KitEmptyState | 默认 | —（无交互） | `isEnabled:false` | `compact:true` / `actionLabel` 非空 |
 | KitLoading | spinner | — | `isEnabled:false` | skeleton / inline |
 | KitSwitch | 关 | 轨道叠 state layer | `disabled:true`（0.38） | `checked:true`（primary 轨道） |
 | KitCheckbox | 未勾 | 晕圈叠 state layer | `disabled:true`（0.38） | `indeterminate:true`（横杠） |
@@ -561,7 +551,7 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 | `animateTo` 的 `playMode` / `iterations` | Loading | API 12 均支持；若目标工程最低 API < 11，需退化为单次动画 |
 | `strokeDashArray` 数值数组 | Loading | `Circle` 形状属性；若某版本不支持，改为两个 `Path` 或纯 `LoadingProgress` |
 | `ConfigurationConstant` 与 `getConfigurationSync` | README 片段（宿主侧） | 需要 API 12；低版本用 `resourceManager.getConfiguration()`（异步）替代 |
-| 文本字形 `←` / `›` / `◌` | TopBar/ListItem/EmptyState | 为避免系统资源名跨版本差异，先用文本字形；生产建议换 `SymbolGlyph($r('sys.symbol.*'))`，换的时候只改这三个文件 |
+| 文本字形 `←` / `›` | TopBar/ListItem | 为避免系统资源名跨版本差异，先用文本字形；生产建议换 `SymbolGlyph($r('sys.symbol.*'))`，换的时候只改这两个文件 |
 
 本地验证口径：本目录是只读模板包，不含构建脚本；按 §2 以 HAR 依赖（`"@arkui-kit/md3": "file:<kit 路径>"`）接入真实工程后跑 `hvigor assembleHap`（或 `apk2hap lint-arkts`）才算编译验证。
 
@@ -607,7 +597,7 @@ Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 
 **总关**：`AppMaterial.setEnabled(false)` → `resolve()` 返回 `uiMaterial.Material.empty`；`KitTabs` 例外（`barFloatingStyle.systemMaterial`
 收不了 `Material.empty`），改为不设 `barFloatingStyle`。
-**没有任何组件提供 `material` prop**：`KitTopBar` / `KitCard` / `KitListItem` / `KitEmptyState` 的 no-op prop 已随 0.8.0 删除
+**没有任何组件提供 `material` prop**：`KitTopBar` / `KitCard` / `KitListItem` 与第 4 个空态分子（0.17.0 已移除）的 no-op prop 已随 0.8.0 删除
 ——存在却 no-op 的假 prop 比没有更糟（`docs/decisions/0003-immersive-material-support-matrix.md`）。
 
 ### 10.1 角色映射（`MaterialRole` → `uiMaterial.ImmersiveStyle`）
