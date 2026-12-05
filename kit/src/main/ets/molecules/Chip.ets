@@ -23,7 +23,7 @@ export enum KitChipVariant {
 export struct KitChip {
   @Prop label: ResourceStr = '';
   @Prop variant: KitChipVariant = KitChipVariant.Assist;
-  /** 仅 filter 生效：选中态（容器 secondaryContainer + 前置 ✓）。 */
+  /** 仅 filter 生效：选中态（容器 secondaryContainer + 前置 checkmark 系统符号）。 */
   @Prop selected: boolean = false;
   @Prop isEnabled: boolean = true;
 
@@ -173,10 +173,9 @@ export struct KitChip {
     Row() {
       Row({ space: AppTheme.spacing.xs }) {
         if (this.isOn()) {
-          Text('✓')
+          SymbolGlyph($r('sys.symbol.checkmark'))
             .fontSize(AppTheme.typography.labelLarge.size)
-            .lineHeight(AppTheme.typography.labelLarge.lineHeight)
-            .fontColor(this.foreground())
+            .fontColor([this.foreground()])
         }
         Text(this.label)
           .fontSize(AppTheme.typography.labelLarge.size)

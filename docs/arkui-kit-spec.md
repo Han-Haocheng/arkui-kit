@@ -705,7 +705,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 | 名称 | 层 | props | 事件 | 状态 |
 |---|---|---|---|---|
 | `KitText` | atoms | `content: string = ''`；`textScale: KitTextScale = KitTextScale.BodyMedium`；`tone: KitTextTone = KitTextTone.OnSurface`；`horizontalAlign: TextAlign = TextAlign.Start`；`maxTextLines: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
-| `KitIcon` | atoms | `symbol: Resource = $r('sys.symbol.open_sidebar')`；`glyph: string = ''`；`iconSize: number = 0`；`tone: KitTextTone = KitTextTone.OnSurfaceVariant` | 无（组件不派发事件） | 无状态（展示型） |
+| `KitIcon` | atoms | `symbol: Resource \| undefined = undefined`；`glyph: string = ''`；`iconSize: number = 0`；`tone: KitTextTone = KitTextTone.OnSurfaceVariant` | 无（组件不派发事件） | 无状态（展示型） |
 | `KitDivider` | atoms | `vertical: boolean = false`；`insetStart: number = 0`；`insetEnd: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
 | `KitSkeletonBar` | atoms | `widthValue: string = '100%'`；`barHeight: number = 0`；`barRadius: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
 | `KitCardHeader` | molecules | `title: string = ''`；`subtitle: string = ''`；`badgeCount: number = 0`；`actionLabel: string = ''`；`isEnabled: boolean = true` | `onAction: () => void` | normal / pressed / disabled |

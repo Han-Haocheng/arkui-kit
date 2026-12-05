@@ -90,7 +90,7 @@ export struct KitSearchField {
         })
       if (this.value !== '') {
         Row() {
-          KitIcon({ glyph: '✕', iconSize: AppTheme.spacing.md, tone: KitTextTone.OnSurfaceVariant })
+          KitIcon({ symbol: $r('sys.symbol.xmark'), iconSize: AppTheme.spacing.md, tone: KitTextTone.OnSurfaceVariant })
         }
         .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
         .justifyContent(FlexAlign.Center)

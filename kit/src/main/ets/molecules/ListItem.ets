@@ -5,6 +5,8 @@
  * 约定：颜色、字号、间距全部取自 AppTheme。
  */
 import { AppTheme, KitColorScheme } from '../theme/AppTheme';
+import { KitIcon } from '../atoms/Icon';
+import { KitTextTone } from '../atoms/Text';
 import { KeyCode } from '@kit.InputKit';
 import { focusRingColor, focusRingWidth } from '../theme/FocusRing';
 
@@ -138,10 +140,11 @@ export struct KitListItem {
             .fontColor(this.colors().onSurfaceVariant)
         }
         if (this.showChevron) {
-          Text('›')
-            .fontSize(AppTheme.typography.titleLarge.size)
-            .lineHeight(AppTheme.typography.titleLarge.lineHeight)
-            .fontColor(this.colors().onSurfaceVariant)
+          KitIcon({
+            symbol: $r('sys.symbol.chevron_right'),
+            iconSize: AppTheme.typography.titleLarge.size,
+            tone: KitTextTone.OnSurfaceVariant
+          })
         }
       }
       .width('100%')
