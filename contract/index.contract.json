@@ -131,7 +131,13 @@
           "KitBottomSheet",
           "KitProgress",
           "KitTabs",
-          "KitSnackbar"
+          "KitSnackbar",
+          "KitListItem",
+          "KitTopBar",
+          "KitNavigationRail",
+          "KitNavigationBar",
+          "KitDrawer",
+          "KitSideSheet"
         ],
         "dataTypes": [
           "KitTextScale",
@@ -143,7 +149,8 @@
           "KitMenuItem",
           "KitSection",
           "KitCardVariant",
-          "KitProgressType"
+          "KitProgressType",
+          "KitNavItem"
         ],
         "theme": [
           "AppTheme",
@@ -159,7 +166,7 @@
           "HARMONY_COLOR"
         ]
       },
-      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）；波 2b 落 9 个组合件（KitCardHeader / KitCard / KitSectionList / KitSearchField / KitSegmentedControl / KitMenu / KitDialog / KitBottomSheet / KitProgress，载体依次是 Row·Column·Text / Column 容器 / List+ListItemGroup / Search / CapsuleSegmentButtonV2 / bindMenu+MenuItem / @CustomDialog / bindSheet / Progress）；波 2c 落 2 个（KitTabs / KitSnackbar，载体 HdsTabs / HdsSnackBar）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
+      "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）；波 2b 落 9 个组合件（KitCardHeader / KitCard / KitSectionList / KitSearchField / KitSegmentedControl / KitMenu / KitDialog / KitBottomSheet / KitProgress，载体依次是 Row·Column·Text / Column 容器 / List+ListItemGroup / Search / CapsuleSegmentButtonV2 / bindMenu+MenuItem / @CustomDialog / bindSheet / Progress）；波 2c 落 2 个（KitTabs / KitSnackbar，载体 HdsTabs / HdsSnackBar）；波 2c-b 落 6 个导航类（KitListItem / KitTopBar / KitNavigationRail / KitNavigationBar / KitDrawer / KitSideSheet，载体依次是 HdsListItem+HdsListItemCard / HdsNavigation(titleBar) / HdsSideBar(Start)+HdsSideMenu / HdsTabs 底部页签栏（近似）/ HdsSideBar(Start, 360vp) / HdsSideBar(End, 240–400vp)）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
     }
   },
   "divergences": [
@@ -197,6 +204,11 @@
       "id": "harmony-wave2c-hds",
       "owner": "#145",
       "detail": "波 2c 的两个组件换 HDS 官方载体（@kit.UIDesignKit），代价如下（均不用 overlay 或自绘补回）：① KitTabs 用 HdsTabs，但 HDS 标准底部页签形态是 BottomTabBarStyle 的「图标 + 文字」，本包 tabs 只有 string[] 没有图标，页签项只能走官方 TabContent.tabBar 的 CustomBuilder 放排版原子，md3 的 200ms 指示条与 hover/pressed 状态层不画；页签栏的背景 / 高度 / 悬浮样式由 HDS 默认给，本包不覆写 barBackgroundColor，故不受本库 token 完全控制，材质（barFloatingStyle）默认不开（本包没有 AppMaterial 总开关）。② KitSnackbar 的 HdsSnackBar 是命令式 class（constructor(uiContext) / show(icon, message, operation, style?) / dismiss()），不是声明式组件：show 的布尔态由本组件映射到 show() / dismiss()，宿主是 0 尺寸空 Row，浮层位置与安全区避让由 HDS 给；icon 参数必填但字段全可选（本包无图标 prop，传空对象）；operation 必填，无 actionLabel 时改给官方关闭按钮（md3 此时无操作区），有 actionLabel 时用官方 TEXT_ONLY 文字按钮；HDS 没有「已消失」回调，onHide 由本包同 duration 计时器上报，不参与视觉。③ HDS 的浮动样式 / 半模态等默认材质与 HDS 主题色不受本库 token 控制。"
+    },
+    {
+      "id": "harmony-wave2c-b-hds",
+      "owner": "#147",
+      "detail": "波 2c-b 的 6 个导航类组件换 HDS 官方载体（@kit.UIDesignKit），代价如下（均不用 overlay 或自绘补回）：① KitListItem 用 HdsListItem + HdsListItemCardOptions（textItem / suffixItem / enable / onClick / accessibilityOptions），但 **suffixItem 只有一个槽**，md3 的「尾部文字 + 箭头」同时出现做不出（本包 trailing 非空时只给文字、空时才给箭头）；HdsListItemCardOptions 也没有分隔线字段，showDivider 改由官方 Divider 原子在列表项下方补一条。② KitTopBar 用 HdsNavigation 的 titleBar 位（content.title.mainTitle / content.backIcon / content.divider.showType / hideBackButton），但 HDS 标题栏尾部位只收 IconType 菜单项（IconType = ResourceStr | SymbolGlyphModifier | PixelMap），**不收 CustomBuilder**，md3 的 actions @BuilderParam 保留但不渲染；busy 也没有官方骨架/loading 形态，只把返回位置为禁用；标题字号/颜色/高度由 HDS 默认给，不受本库 token 完全控制。③ KitNavigationRail 用 HdsSideBar(Start) 承载侧栏容器 + HdsSideMenu 承载菜单项，但 HdsSideBar 是「侧栏 + 内容区」两栏容器（contentPanelBuilder 必填），本件内容区传空且 minContentWidth=0，结构上多了空内容区；HdsSideMenuMainItemParam 没有 disabled、badge 只有 count/value（无圆点形态）、图标只收 ResourceStr/SymbolGlyphModifier（无 glyph 文本字形），且没有 showLabels / 整体禁用入口——这些 props 保留但只影响派发或完全不渲染。④ KitNavigationBar 用 HdsTabs 底部页签栏**近似**（HDS 没有独立底栏组件；HdsActionBar 是操作条，不可替代底栏），md3 的选中 pill / 200ms 指示条 / hover·pressed 状态层不出现；官方 Tabs 没有 per-item 禁用，本包只在 onChange 拦掉禁用项的 onSelect（视觉选中仍跟手）；页签项无角标入口；isEnabled 走容器 .enabled(false)。⑤ KitDrawer / KitSideSheet 用 HdsSideBar（Start 360vp / End 240–400vp）承载面板与内容槽；HDS 的 contentAreaMask 只遮 HdsSideBar 自己的内容区（本件为空），md3 模态档的整页系统遮罩（bindSheet + SheetType.SIDE）在侧栏容器上没有对应入口；面板圆角/转场由 HDS 默认给，不受本库 token 控制。⑥ KitSideSheet 的任务书指派载体是 HdsSideMenu，但 HdsSideMenu 只收 items / selectedIndex / maxItemTextLines，**没有内容槽**，装不下本件 content、也做不出版面/宽度/遮罩，故改用同为官方 HDS 的 HdsSideBar(End) 作最接近官方形态（HdsSideMenu 已用于 KitNavigationRail 的菜单项列表）。⑦ 侧栏底色用 sideBarColor 取本库 surfaceContainerLow，其余 HDS 外观（选中高亮、模糊、材质）不受本库 token 控制。"
     },
     {
       "id": "theme-entry-naming",
