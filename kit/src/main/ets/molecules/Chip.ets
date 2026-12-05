@@ -202,6 +202,11 @@ export struct KitChip {
     .alignItems(VerticalAlign.Center)
     .opacity(this.isEnabled ? 1 : AppTheme.state.disabledContent)
     .accessibilityText(this.a11yText())
+    // 角色与状态语义（#128）：filter 是可切换的（CHECKBOX），assist 只是按钮（BUTTON）；文案仍走上面的 accessibilityText。
+    // 已知限制：单条链式修饰无法条件省略，accessibilityChecked 传的是 isOn()（只对 filter 成立）——
+    // assist 恒报「未选中」，是噪声但不错报选中；真要省掉得改成 AttributeModifier，本轮不做。
+    .accessibilityRole(this.isFilter() ? AccessibilityRoleType.CHECKBOX : AccessibilityRoleType.BUTTON)
+    .accessibilityChecked(this.isOn())
     // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
     .focusable(this.isEnabled)
     .onFocus(() => {

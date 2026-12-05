@@ -11,6 +11,12 @@
  *   3. 可点元素必须**键盘可达**（#89 新增维，kind: 'keyboard'）：链上出现 .focusable(...) 或 .onKeyEvent(...)。
  *      这一维只判「源码有没有把元素放进焦点链」，判不了键位语义与观感——↑↓ / Home / End / Enter / Esc 的
  *      真实移动顺序、焦点环是否看得见只能人测（#89 的人测点），门禁绿不代表手感达标。
+ *   4. 可开关 / 可选中 / 可调值的组件必须给出**角色 + 状态**语义（#128 新增维，kind: 'role'）：
+ *      文件里要有 .accessibilityRole(...) 与该组件该有的状态调用（开关 / 复选用 accessibilityChecked，
+ *      单选 / 页签用 accessibilitySelected，滑块用 accessibilityStateDescription —— **SDK 26.0.0 没有**
+ *      accessibilityValue / AccessibilityValue 类型，实测见下文常量处的取证）。
+ *      这一维只判「组件文件里声明了角色与状态」，判不了挂在哪一层、读屏实际怎么念、角色是否被原生件覆盖
+ *      —— 那些只能人测；门禁绿不代表读屏效果达标。
  *
  * 可点元素的判定规则（与 docs/ci.md 门禁 13 那一行同源，改这里必须同步文档）：
  *   链式修饰里出现 .onClick( / .onTouch( / .onChange( / .onSubmit( 的**那个元素**即一个可点目标。
@@ -80,6 +86,42 @@ const HANDLERS = ['onClick', 'onTouch', 'onChange', 'onSubmit'];
 const A11Y_CALLS = ['accessibilityText', 'accessibilityDescription'];
 /** 键盘可达（#89）：链上出现任一即算「键盘能把焦点落到这个可点元素上」。 */
 const KEYBOARD_CALLS = ['focusable', 'onKeyEvent'];
+
+/** 角色语义（#128）：组件文件里出现它即算声明了无障碍角色。 */
+const ROLE_CALL = 'accessibilityRole';
+/** 状态语义（#128）：三种真实 API，按组件种类选一种（SDK 26.0.0 common.d.ts 实测行号）。 */
+const STATE_CALLS = {
+  checked: 'accessibilityChecked',      // 22260 行，@since 13：boolean，开关 / 复选
+  selected: 'accessibilitySelected',    // 22273 行，@since 13：boolean，单选 / 页签选中
+  value: 'accessibilityStateDescription' // 22691 行，@since 23：string | Resource，可调值
+};
+/**
+ * 强制集：只有登记在这里的组件才被要求「角色 + 状态」。
+ * 为什么是显式表而不是猜：可选中与否是**契约**（有的组件 selected 只是父级驱动的视觉态），
+ * 猜不准就会把非开关控件判成缺角色。防漏网见 SELECTION_PROPS / SELECTION_OUT_OF_SCOPE。
+ */
+const SELECTABLE = [
+  { path: KIT + '/atoms/Switch.ets', comp: 'KitSwitch', state: 'checked', why: '开关（开 / 关）' },
+  { path: KIT + '/atoms/Checkbox.ets', comp: 'KitCheckbox', state: 'checked', why: '复选（勾 / 未勾）' },
+  { path: KIT + '/atoms/Radio.ets', comp: 'KitRadio', state: 'selected', why: '单选（选中 / 未选中）' },
+  { path: KIT + '/atoms/Slider.ets', comp: 'KitSlider', state: 'value', why: '可调值（当前值 / 范围）' },
+  { path: KIT + '/molecules/Chip.ets', comp: 'KitChip', state: 'checked', why: 'filter chip 可切换' },
+  { path: KIT + '/molecules/SegmentedControl.ets', comp: 'KitSegmentedControl', state: 'selected', why: '分段单选' },
+  { path: KIT + '/organisms/Tabs.ets', comp: 'KitTabs', state: 'selected', why: '选中页签' }
+];
+/** 可选中 / 可开关的探针：组件文件里出现这些 @Prop 就算「可能是可选中组件」。 */
+const SELECTION_PROPS = /@Prop[^\n]*\b(selected|checked|activeIndex|selectedIndex)\s*:/;
+/**
+ * 探针命中但**不在**这一轮强制集的组件：必须写明理由（否则门禁会把新加的可选中组件静默放过）。
+ * 这些组件的选中态目前都由父级 / 导航框架驱动，角色语义要先定接口口径，故不在 #128 范围。
+ */
+const SELECTION_OUT_OF_SCOPE = new Map([
+  [KIT + '/molecules/ListItem.ets', 'selected 只是行高亮、由父级驱动；角色要先定「导航项 vs 可选中行」口径（#128 范围外）'],
+  [KIT + '/organisms/Card.ets', 'selected 是父级驱动的视觉态，卡片本身不是开关控件（#128 范围外）'],
+  [KIT + '/organisms/NavigationBar.ets', '底部导航项选中态由导航框架驱动，待导航族统一裁决（#128 范围外）'],
+  [KIT + '/organisms/NavigationRail.ets', '同 NavigationBar（#128 范围外）'],
+  [KIT + '/organisms/SectionList.ets', 'selected 是父级驱动的视觉态，不是开关控件（#128 范围外）']
+]);
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ISSUE_RE = /^#\d+$/;
@@ -552,6 +594,67 @@ function judgeTarget(target) {
   return defects;
 }
 
+/** 角色维（#128）报错时的锚点：优先指向该文件里 accessibilityText 的行，找不到就是第 1 行。 */
+function anchorLine(text, needle) {
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].indexOf(needle) >= 0) return i + 1;
+  }
+  return 1;
+}
+
+/**
+ * 第四维：可开关 / 可选中 / 可调值的组件必须同时有 accessibilityText（既有 a11y 维已判）与角色 + 状态语义。
+ * 判定粒度是**组件文件**：Tabs 的选中态挂在页签项（tabBar 里的 Column）上，可点元素却是容器（onChange
+ * 所在的 Tabs），按可点元素的链判定会判错；挂在哪个节点、读屏怎么念只能人测，与本门禁既有口径一致。
+ */
+function judgeRoles(componentFiles, targets) {
+  const defects = [];
+  const targetsByFile = new Map();
+  for (const t of targets) targetsByFile.set(t.path, (targetsByFile.get(t.path) || 0) + 1);
+  const registered = new Set(SELECTABLE.map((e) => e.path));
+
+  for (const entry of SELECTABLE) {
+    if (!existsSync(join(ROOT, entry.path))) {
+      defects.push({
+        path: entry.path, line: 1, comp: entry.comp, reason: 'rot',
+        detail: 'SELECTABLE 登记了不存在的组件文件：删登记或修路径'
+      });
+      continue;
+    }
+    const raw = readFileSync(join(ROOT, entry.path), 'utf8');
+    const struct = maskSource(raw).struct;
+    const hasRole = new RegExp('\\.' + ROLE_CALL + '\\s*\\(').test(struct);
+    const stateCall = STATE_CALLS[entry.state];
+    const hasState = new RegExp('\\.' + stateCall + '\\s*\\(').test(struct);
+    if (!hasRole) {
+      defects.push({
+        path: entry.path, line: anchorLine(raw, 'accessibilityText'), comp: entry.comp, reason: 'missing-role',
+        detail: entry.why + ' 却没有 .accessibilityRole(...)：读屏不知道它是什么控件'
+      });
+    }
+    if (!hasState) {
+      defects.push({
+        path: entry.path, line: anchorLine(raw, 'accessibilityText'), comp: entry.comp, reason: 'missing-state',
+        detail: entry.why + ' 却没有 .' + stateCall + '(...)：读屏读不出当前是什么状态'
+      });
+    }
+  }
+
+  for (const file of componentFiles) {
+    if (registered.has(file.rel)) continue;
+    if ((targetsByFile.get(file.rel) || 0) === 0) continue;
+    if (SELECTION_OUT_OF_SCOPE.has(file.rel)) continue;
+    if (!SELECTION_PROPS.test(readFileSync(file.abs, 'utf8'))) continue;
+    defects.push({
+      path: file.rel, line: 1, comp: file.rel.split('/').pop().replace('.ets', ''), reason: 'unregistered',
+      detail: '声明了可选中 @Prop 且含可点元素，但既不在 SELECTABLE 也不在 SELECTION_OUT_OF_SCOPE：' +
+        '补 .accessibilityRole(...) + 状态调用并登记进 SELECTABLE，或写明为什么不算可选中组件'
+    });
+  }
+  return defects;
+}
+
 // ---- 基线 -----------------------------------------------------------------
 
 function parseDate(value, where) {
@@ -614,11 +717,15 @@ function loadBaseline() {
     const entry = entries[i];
     const at = '基线条目[' + i + ']';
     if (!entry || typeof entry !== 'object') fail(at + ' 不是对象');
-    if (entry.kind !== 'size' && entry.kind !== 'a11y' && entry.kind !== 'keyboard') {
-      fail(at + ' 的 kind 只能是 size / a11y / keyboard');
+    if (entry.kind !== 'size' && entry.kind !== 'a11y' && entry.kind !== 'keyboard' && entry.kind !== 'role') {
+      fail(at + ' 的 kind 只能是 size / a11y / keyboard / role');
     }
     if (entry.kind === 'keyboard' && entry.reason !== 'missing') {
       fail(at + ' 的键盘条目 reason 只能是 missing（可点元素缺 .focusable / .onKeyEvent）');
+    }
+    if (entry.kind === 'role' &&
+      entry.reason !== 'missing-role' && entry.reason !== 'missing-state' && entry.reason !== 'unregistered') {
+      fail(at + ' 的角色条目 reason 只能是 missing-role / missing-state / unregistered');
     }
     if (typeof entry.path !== 'string' || !entry.path.startsWith(KIT + '/')) fail(at + ' 的 path 必须指向组件源码');
     if (!existsSync(join(ROOT, entry.path))) fail(at + ' 的 path 不存在：' + entry.path);
@@ -681,6 +788,7 @@ try {
     baselineMap.set(k, entry);
   }
 
+  const roleDefects = judgeRoles(files, targets);
   const failures = [];
   const known = [];
   let keyboardGaps = 0;
@@ -752,11 +860,58 @@ try {
     }
   }
 
+  for (const defect of roleDefects) {
+    defectTotal++;
+    const dkey = defect.path + '#' + defect.comp + '/role#role';
+    defectKeys.add(dkey);
+    const row = {
+      path: defect.path,
+      line: defect.line,
+      target: defect.comp + '/role',
+      kind: 'role',
+      reason: defect.reason,
+      dimension: null,
+      detail: defect.detail
+    };
+    if (strict) {
+      failures.push(Object.assign({}, row, { note: '--strict：忽略已知缺口基线' }));
+      continue;
+    }
+    const entry = baselineMap.get(dkey);
+    if (!entry) {
+      failures.push(Object.assign({}, row, { note: '新增缺口：补 .accessibilityRole(...) 与状态调用（accessibilityChecked / accessibilitySelected / accessibilityStateDescription），或按 scripts/a11y-touch-baseline.json 登记（issue + expiresAt + why，只许缩小）' }));
+      continue;
+    }
+    known.push(Object.assign({}, row, { issue: entry.issue, expiresAt: entry.expiresAt, note: entry.why }));
+  }
+
   // 基线腐烂 / stale：条目必须仍然对应一个真实存在的缺口。
   const targetKeys = new Set(targets.map((t) => t.key));
   for (const entry of baseline.entries) {
     const k = entry.path + '#' + entry.target + '#' + entry.kind;
     if (defectKeys.has(k)) continue;
+    if (entry.kind === 'role') {
+      if (existsSync(join(ROOT, entry.path))) {
+        failures.push({
+          path: entry.path,
+          line: entry.consumers[0] ? entry.consumers[0].line : null,
+          target: entry.target,
+          kind: entry.kind,
+          reason: 'stale',
+          detail: 'stale：该组件的角色 / 状态语义已补齐，基线条目必须删除'
+        });
+      } else {
+        failures.push({
+          path: entry.path,
+          line: null,
+          target: entry.target,
+          kind: entry.kind,
+          reason: 'rot',
+          detail: '基线条目指向的组件文件已不存在：基线腐烂，删条目'
+        });
+      }
+      continue;
+    }
     if (!targetKeys.has(entry.path + '#' + entry.target)) {
       failures.push({
         path: entry.path,
@@ -794,6 +949,10 @@ try {
     known: known.length,
     keyboardGaps: keyboardGaps,
     keyboardKnown: known.filter((row) => row.kind === 'keyboard').length,
+    selectable: SELECTABLE.length,
+    roleOk: SELECTABLE.length - roleDefects.filter((d) => d.reason === 'missing-role').length,
+    roleGaps: roleDefects.filter((d) => d.reason !== 'rot').length,
+    roleKnown: known.filter((row) => row.kind === 'role').length,
     skipped: merged.length,
     unjudged: unjudged.length,
     parentDetermined: parentDetermined.length,
@@ -827,6 +986,7 @@ if (process.argv.includes('--json')) {
     ' fail=0 known=' + result.known + ' skipped=' + result.skipped + ' unjudged=' + result.unjudged +
     ' parentDetermined=' + result.parentDetermined +
     ' keyboard=' + result.keyboardKnown + '/' + result.keyboardGaps +
+    ' role=' + result.roleOk + '/' + result.selectable +
     ' (strict=' + result.strict + ', minTouch=' + result.minTouch + 'vp, baseline=' +
     result.baselineEntries + '/' + result.baselineCeiling + ', nextReviewBy=' + result.nextReviewBy + ')');
   for (const row of result.knownTargets) {
@@ -851,7 +1011,8 @@ if (process.argv.includes('--json')) {
     ? 'FAIL check-a11y-touch'
     : 'FAIL check-a11y-touch targets=' + result.targets + ' fail=' + result.fail +
       ' known=' + result.known + ' skipped=' + result.skipped + ' unjudged=' + result.unjudged +
-      ' parentDetermined=' + result.parentDetermined;
+      ' parentDetermined=' + result.parentDetermined +
+      ' role=' + result.roleOk + '/' + result.selectable;
   console.error(header);
   for (const row of result.failures || []) {
     const at = row.path ? row.path + (row.line ? ':' + row.line : '') : '?';

@@ -77,6 +77,10 @@ export struct KitSegmentedControl {
         .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
         .justifyContent(FlexAlign.Center)
         .accessibilityText(this.a11yText(item, index))
+        // 角色与状态语义（#128）：MD3 分段控件是**单选**，故 role=RADIO、状态用 accessibilitySelected；
+        // 文案仍走上面的 accessibilityText，角色不替换文案。
+        .accessibilityRole(AccessibilityRoleType.RADIO)
+        .accessibilitySelected(index === this.selectedIndex)
         // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focusedIndex。
         .focusable(this.isEnabled)
         .onFocus(() => {

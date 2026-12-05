@@ -193,6 +193,10 @@ export struct KitSwitch {
     .justifyContent(FlexAlign.Center)
     .opacity(this.disabled ? AppTheme.state.disabledContent : 1)
     .accessibilityText(this.labelText())
+    // 角色与状态语义（#128）：accessibilityRole / accessibilityChecked 都是**通用属性**（common.d.ts:22099 / 22260），
+    // 读屏据此知道「这是开关」并读出开/关；文案仍走上面的 accessibilityText，角色不替换文案。
+    .accessibilityRole(AccessibilityRoleType.SWITCH)
+    .accessibilityChecked(this.checked)
     // 键盘基线（#92）：禁用不进焦点链；焦点变化回写 focused。
     .focusable(this.interactive())
     .onFocus(() => {
