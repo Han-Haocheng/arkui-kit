@@ -13,6 +13,8 @@
 | `docs/decisions/0006-material-auto-at-effective-positions.md` | 沉浸光感在官方生效位自动生效，组件不再有 `material` prop | #40 |
 | `docs/decisions/0007-a11y-contrast-gate-scope.md` | 对比度门禁只判 token 层静态可算对：按消费点定判定对象、装饰边界与控件边界拆开、基线绑定 consumers/issue/expiresAt 且 stale 转失败、七类不可算项只能人测 | #54、#58 |
 | `docs/decisions/0008-unidirectional-binding-only.md` | 唯一绑定形状是 `@Prop` + 意图回调，不提供 `@Link` / `@ObjectLink` 组件；`links=0` 是 by-design，由门禁 12 按 `binding: unidirectional` 标记守成不变量 | #83 |
+| `docs/decisions/0009-official-first.md` | 官方组件优先：A/B/C 三档判据、10 个不可换组件的清单与理由、W1/W2/W3 波次 | #116、#123 |
+| `docs/decisions/0010-multi-package-styles.md` | 不同风格是不同包、接口一致只打包不同（方向已定、细节待定，含 3 处 open） | 用户方向性决策（2026-12-05） |
 
 ## 什么时候该新建一条
 

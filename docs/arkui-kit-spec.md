@@ -9,7 +9,7 @@
 1. `rules/ui-component-contracts.md` —— 组件级：单个 Compose 组件怎么重写成 ArkUI（八字段骨架，[ui-component-contracts.md:16-33](../../../rules/ui-component-contracts.md)）。
 2. `rules/ui-arkui-patterns.md` —— 页面级：9 个实测模式怎么搭骨架（[ui-arkui-patterns.md:22-34](../../../rules/ui-arkui-patterns.md)）。
 3. `rules/ui-props-mapping.md` —— 属性级：Compose 修饰符 → ArkUI 属性（[ui-props-mapping.md:5-20](../../../rules/ui-props-mapping.md)）。
-4. 本文件 —— 目标侧库设计：tokens / theme / 15 个基础组件的对外契约 / 库的验收。
+4. 本文件 —— 目标侧库设计：tokens / theme / 31 个基础组件的对外契约 / 库的验收。
 
 本文只做第 4 层；与前三份的冲突逐条裁决见 §7。**组件内的属性改写一律查第 3 份，本文不重抄属性表。**
 
@@ -794,7 +794,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这四项是 **M3 组件级规格
 
 ## 8 验收
 
-> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 10 / organisms 11；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、28 个契约组件（`scripts/facts-report.mjs` 现算 32 个 struct，含 4 个 internal 原子）与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
+> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 9 / organisms 11；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、27 个契约组件（`scripts/facts-report.mjs` 现算 31 个 struct，含 4 个 internal 原子）与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
 
 ### 8.1 视觉快照点
 
