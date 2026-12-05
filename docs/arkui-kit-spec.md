@@ -621,7 +621,13 @@ KitSnackbar({
   键盘（#89）：逐项 `.focusable(...)`，↑↓ 逐项移动（跳过禁用项、不环绕）、Home / End 跳首末、Enter / Space 触发 `onSelect`、
   Esc 退出焦点并上报 `onClose`；焦点环 = `state.focus` 状态层 + `AppTheme.strokeWidth` 描边，两处都取已有 token（不新增字面量）。
   ↑↓ / Home / End / Enter / Esc 的真实移动顺序与焦点环可见性**只能人测**——门禁 13 只判「元素在不在焦点链里」。
-- `KitChip` `selected` 只对 filter 生效，assist 传了也不生效（不给「存在却无效」的假态）。
+- `KitMenu` 几何对齐上游 v0_192（#110）：分隔线按 `menu/internal/_menu.scss:133-135` 的 `margin: 8px 0` 给上下各 8vp、
+  左右不内缩（此前只有左右 8vp inset）；item 左右内边距按 `tokens/versions/v0_192/_md-comp-list.scss:152,225` 的
+  `list-item-leading-space` / `list-item-trailing-space` 取 16 / 16vp（此前 12 / 24）。
+  条目列表进 `Scroll`，高度上限 = 8 项 × 48vp = 384vp；**M3 / v0_192 都没有「菜单最大高度」token**，该值是按条目数
+  估算的规格值，登记为**待补 token**（`MENU_MAX_VISIBLE_ITEMS`），不进 `tokens`（tokens 只收 md.sys 系统级档位）。
+  位置仍是 `anchorX` / `anchorY` 直落 `.position()`：组件拿不到宿主容器尺寸与屏幕绝对位置，**不做边缘翻转**，
+  越界属登记在案的已知限制（要做需新增视口 / 容器尺寸入参，属 API 变更，须先拍板）。- `KitChip` `selected` 只对 filter 生效，assist 传了也不生效（不给「存在却无效」的假态）。
 
 ### 4.18 导航与进度（#15 增补：NavigationRail / NavigationBar / Progress）
 
