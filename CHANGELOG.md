@@ -9,6 +9,10 @@
 
 > 当前版本：0.18.0
 
+### Changed
+
+- **类型收敛：两包明暗模式 / 风格 id 的对外类型名统一（#182，Refs #182）**：`Md3ThemeMode` 在 md3 包降为 `KitThemeMode` 的 `@deprecated` **类型别名**（成员值仍是 Light=0 / Dark=1 / System=2），两包自此都导出同一套中性名；`KitStyleId` 两包都标 `@deprecated` 但**保留定义**（成员值不变，风格的单一真源迁 `@arkui-kit/core` 的 `kit.style`）。两条都按规则登记到 `DEPRECATIONS.md`，第 14 道读数 `deprecated=2 registered=2 overdue=0`。因 ArkTS `arkts-unique-names` 禁止同名 type 与 const 并存，`Md3ThemeMode` 只有类型位置可用，值位置请写 `KitThemeMode.Dark`（实测编译报错，不做值侧别名）。docs/api 与 docs/api-harmony 已用生成器重出。
+
 ### Fixed
 
 - **demo 修包：Organisms 崩溃定因 + 底栏选中态错位 + 顶栏 / 最小接入口径（#178，Closes #178）**：改 `demo/**`、`packages/harmony/kit-harmony/src/main/ets/organisms/{NavigationRail,Drawer,SideSheet}.ets`、`.gitignore` 与本文件；不动 md3 包、门禁判据、版本号。

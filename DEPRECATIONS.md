@@ -25,8 +25,13 @@
 
 | 符号 | 文件 | 计划移除 | 状态 | issue |
 |---|---|---|---|---|
+| `Md3ThemeMode` | `packages/md3/kit/src/main/ets/theme/AppTheme.ets` | 0.19.0 | planned | #182 |
+| `KitStyleId` | `packages/md3/kit/src/main/ets/theme/AppTheme.ets` | 0.19.0 | planned | #182 |
 
-**当前 0 条。** 0.15.0（issue #71）把最后一批 10 个 `Md3*` 类型别名全部删除，源码里 `@deprecated` 清零，第 14 道门禁读数 `deprecated=0 registered=0 overdue=0`。新增废弃项必须在同一次提交里往上面这张表加一行，否则门禁红。
+**当前 2 条（0.19.0 的类型收敛，issue #182）。** 0.15.0（issue #71）删完最后一批 10 个 `Md3*` 类型别名后源码 `@deprecated` 曾清零（读数 `deprecated=0 registered=0 overdue=0`）；#182 为把两包的类型名收敛到同一套中性名，重新登记两条：
+
+- `Md3ThemeMode`：md3 侧改为 `export type Md3ThemeMode = KitThemeMode`（成员值仍是 Light=0 / Dark=1 / System=2）。**只在类型位置可用**；值位置（`Md3ThemeMode.Dark`）请写 `KitThemeMode.Dark` —— ArkTS 的 `arkts-unique-names` 不允许同名 type 与 const 并存，故没有值侧别名（实测编译失败，见 PR 说明）。本仓内部已全部改用 `KitThemeMode`。
+- `KitStyleId`：两包都标 `@deprecated` 但**保留定义**（成员值不变）——风格的单一真源在 `@arkui-kit/core` 的 `kit.style`，包内同名常量形状只作过渡期兼容。第 14 道只扫 `packages/md3/kit/src/main/ets`，鸿蒙包那处标注不在扫描集内，故登记行只写 md3 的文件。
 
 ## 3. 已移除记录
 
@@ -48,7 +53,7 @@
 
 **为什么删而不是续期**：10 个里 7 个全库零引用（`Md3Radius` / `Md3Spacing` / `Md3Typography` / `Md3Elevation` / `Md3Curves` / `Md3MaterialTokens` / `Md3Motion`），只剩 `Md3ColorScheme`（39 文件 / 82 处）、`Md3TypeScale`（1 / 2）、`Md3Shadow`（1 / 4）真在用——而这批废弃名当前的最大消费方就是库自己（组件的 `private colors()`），留着等于让废弃永动机自转。包尚未发布 ohpm，只解除外部契约风险，不减免这批库内改名；0.x 阶段按「破坏性 → minor + CHANGELOG `### Breaking`」处理。
 
-**保留的三个不是别名**：`Md3SchemeId` / `Md3ThemeMode` / `Md3SchemeEntry` 是真类型定义（不是 `export type X = Y`），不在删除范围，也不进废弃登记。
+**0.15.0 当时保留的三个**：`Md3SchemeId` / `Md3ThemeMode` / `Md3SchemeEntry` 都是真类型定义（不是 `export type X = Y`），故不在删除范围、也不进废弃登记。其中 `Md3ThemeMode` 已随 #182 降为 `KitThemeMode` 的**类型别名**并登记（见 §2）；`Md3SchemeId` / `Md3SchemeEntry` 仍是真类型定义，未废弃。
 
 ## 4. 与门禁的关系
 

@@ -20,12 +20,12 @@
  * kit 目前是 V1（@StorageProp + 模块级常量），这里按 V1 落地；V2 消费方请改用 animateToImmediately，
  * 或在 provider 内自持 @State 只动画自己的状态。
  */
-import { AppTheme, KitColorScheme, KitStyleId, Md3SchemeId, Md3ThemeMode } from './AppTheme';
+import { AppTheme, KitColorScheme, KitStyleId, KitThemeMode, Md3SchemeId } from './AppTheme';
 
 @Component
 export struct KitTheme {
   /** 目标主题。变化时由 @Watch 触发一次过渡（首帧对齐不走动画）。 */
-  @Prop @Watch('onModeChange') mode: Md3ThemeMode = Md3ThemeMode.System;
+  @Prop @Watch('onModeChange') mode: KitThemeMode = KitThemeMode.System;
   /**
    * 目标色板（default / green / blue / orange）。与 mode 正交：只换色板，不动明暗。
    * 变化时由 @Watch 下发 AppTheme.setScheme（包进 animateTo 时与 mode 走同一条过渡路径）。
@@ -100,7 +100,7 @@ export struct KitTheme {
   }
 
   private onModeChange(propName: string): void {
-    const next: Md3ThemeMode = this.mode;
+    const next: KitThemeMode = this.mode;
     if (!this.animate) {
       AppTheme.setMode(next);
       return;
@@ -119,7 +119,7 @@ export struct KitTheme {
   }
 
   /** 兜底：单棵树做不了真双树交叉淡化，这里把换色那一帧藏在全透明之下。 */
-  private fadeSwap(next: Md3ThemeMode): void {
+  private fadeSwap(next: KitThemeMode): void {
     const fade: number = AppTheme.motionDuration(AppTheme.motion.duration.short2);
     this.getUIContext().animateTo({ duration: fade, curve: AppTheme.motion.easing.linear }, () => {
       this.fadeAlpha = 0;

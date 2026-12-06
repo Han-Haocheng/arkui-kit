@@ -82,6 +82,9 @@ export interface KitColorScheme {
 /**
  * 风格 id：鸿蒙包**只有一个**风格，收窄为单字面量。
  * 与 md3 的 KitStyleId（'md3' | 'harmony-next'）是两个包的编译期常量，不再是运行时分支。
+ *
+ * @deprecated 0.19.0 起风格的单一真源在 @arkui-kit/core 的 kit.style（风格由 core 持有），本类型只是过渡期
+ * 保留的包内常量形状（成员值不变）；新代码不要再依赖它，移除计划见 DEPRECATIONS.md。
  */
 export type KitStyleId = 'harmony';
 

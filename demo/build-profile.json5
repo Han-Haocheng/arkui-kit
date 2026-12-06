@@ -1,7 +1,7 @@
 {
   // demo 宿主工程的工程级（app）配置 —— 布局 P2a（#165）把 demo 拆成「HAP 工程 + entry 模块」。
   // **由 scripts/select-style.mjs --template md3 生成，勿手改**：runtimeOS / compileSdkVersion
-  // 随所选风格包切换（#168），与 demo/entry/oh-package.json5 的依赖、demo/entry/oh-package-lock.json5 三件同源。
+  // 随所选风格包切换（#168），与 demo/entry/oh-package.json5 的依赖、demo/entry/oh-package-lock.json5、demo/templates.json 四件同源。
   // 为什么必须独立工程：hvigor 报 00306052「Cannot depend on HAP modules outside of this project」——
   // entry HAP 模块必须落在本工程根内；packages/md3/ 是 HAR 工程，不能把工程外的 HAP 目录挂进它的 modules[]。
   // runtimeOS / compileSdkVersion 是 product 级配置，一个工程只能有一套（ADR 0010 §2），故 md3 / harmony / demo

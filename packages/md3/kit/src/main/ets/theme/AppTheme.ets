@@ -32,11 +32,19 @@ import {
   HARMONY_NEXT_TYPOGRAPHY
 } from './HarmonyTheme';
 
-export enum Md3ThemeMode {
+/** 明暗三态（类型中性）：Light=0 / Dark=1 / System=2。两包同名同值（harmony 包也导出这个名字）。 */
+export enum KitThemeMode {
   Light = 0,
   Dark = 1,
   System = 2
 }
+
+/**
+ * @deprecated 0.19.0 起改用 KitThemeMode：本名只是它的**类型别名**，成员值 Light=0 / Dark=1 / System=2 不变。
+ * 类型位置（mode: Md3ThemeMode）继续可用；值位置请写 KitThemeMode.Dark —— ArkTS 的 arkts-unique-names
+ * 不允许同名 type 与 const 并存，故不提供值侧别名（本仓内部已全部改用 KitThemeMode）。
+ */
+export type Md3ThemeMode = KitThemeMode;
 
 export interface KitColorScheme {
   primary: string;
@@ -110,6 +118,9 @@ export type KitSchemeId = Md3SchemeId;
  * 风格 id（类型中性）：'md3'（第一套）与 'harmony-next'（鸿蒙 NEXT 风格，第二套，token-only 数值对齐）。
  * 新增风格 = 新 token 表 + theme 映射表，组件契约不动；不要在这里加色板 id ——
  * 色板是同一风格内的配色变体（见 Md3SchemeId / KitSchemeId），只在 style='md3' 下有效。
+ *
+ * @deprecated 0.19.0 起风格的单一真源在 @arkui-kit/core 的 kit.style（风格由 core 持有），本类型只是过渡期
+ * 保留的包内常量形状（成员值不变）；新代码不要再依赖它，移除计划见 DEPRECATIONS.md。
  */
 export type KitStyleId = 'md3' | 'harmony-next';
 
@@ -668,10 +679,10 @@ export class AppTheme {
   static get mode(): Md3ThemeMode {
     const raw = AppStorage.get<number>(KEY_MODE);
     if (raw === undefined) {
-      return Md3ThemeMode.System;
+      return KitThemeMode.System;
     }
-    return raw === Md3ThemeMode.Dark ? Md3ThemeMode.Dark
-      : raw === Md3ThemeMode.Light ? Md3ThemeMode.Light : Md3ThemeMode.System;
+    return raw === KitThemeMode.Dark ? KitThemeMode.Dark
+      : raw === KitThemeMode.Light ? KitThemeMode.Light : KitThemeMode.System;
   }
 
   /** 当前风格 id（AppStorage 里没有或值非法时回 'md3'）。 */
@@ -726,10 +737,10 @@ export class AppTheme {
 
   static get isDark(): boolean {
     const mode = AppTheme.mode;
-    if (mode === Md3ThemeMode.Dark) {
+    if (mode === KitThemeMode.Dark) {
       return true;
     }
-    if (mode === Md3ThemeMode.Light) {
+    if (mode === KitThemeMode.Light) {
       return false;
     }
     return AppStorage.get<boolean>(KEY_SYSTEM_DARK) ?? false;
@@ -961,7 +972,7 @@ export class AppTheme {
 
 // 模块加载即预建 AppStorage 键：@StorageProp 只有在 key 已存在时才建立订阅，
 // 否则会出现「切主题后个别组件重取颜色、页面整体不重建」的假更新（真机实测）。
-AppStorage.setOrCreate<number>(KEY_MODE, Md3ThemeMode.System);
+AppStorage.setOrCreate<number>(KEY_MODE, KitThemeMode.System);
 AppStorage.setOrCreate<string>(KEY_SCHEME, 'default');
 AppStorage.setOrCreate<string>(KEY_STYLE, STYLE_IDS[0]);
 AppStorage.setOrCreate<number>(KEY_REVISION, 0);

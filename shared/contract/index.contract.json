@@ -72,6 +72,7 @@
         "theme": [
           "AppTheme",
           "KitTheme",
+          "KitThemeMode",
           "Md3ThemeMode",
           "KitStyleId",
           "KitSchemeId",
@@ -169,12 +170,12 @@
       },
       "notProvided": {
         "fieldNote": "schemaVersion 1 的向后兼容新增（#149）：只增字段，不改既有字段含义。本字段为人工维护；#155 起由第 17 道 check-contract.mjs 断言——entries 里的名字必须确实不在 harmony 导出集、renamed / harmonyOnly 必须对得上、counts 必须等于两包导出集的现算值。",
-        "against": "packages.md3.exported.* 合起来 = kit/Index.ets 的 73 个导出名",
-        "method": "与 packages/harmony/kit-harmony/Index.ets 的 51 个导出名求差：md3 有、本包无的名字 25 个——24 个真不提供（本字段 entries），1 个是改名（renamed，Md3ThemeMode → KitThemeMode）；本包多出的 3 个名字见 harmonyOnly。",
-        "counts": { "kitExportNames": 73, "harmonyExportNames": 51, "onlyInKit": 25, "notProvidedEntries": 24, "renamed": 1, "onlyInHarmony": 3 },
+        "against": "packages.md3.exported.* 合起来 = kit/Index.ets 的 74 个导出名",
+        "method": "与 packages/harmony/kit-harmony/Index.ets 的 51 个导出名求差：md3 有、本包无的名字 25 个——24 个真不提供（本字段 entries），1 个是改名（renamed，Md3ThemeMode → KitThemeMode）；本包多出的 2 个名字见 harmonyOnly（KitThemeMode 自 #182 起两包都导出，已不属本包独有）。",
+        "counts": { "kitExportNames": 74, "harmonyExportNames": 51, "onlyInKit": 25, "notProvidedEntries": 24, "renamed": 1, "onlyInHarmony": 2 },
         "reasonEnum": ["官方无对应件", "必须自绘（违禁自绘约束）"],
         "renamed": [
-          { "md3": "Md3ThemeMode", "harmony": "KitThemeMode", "note": "同一职责（明暗模式）换成本包命名，见 divergences.theme-entry-naming；本包不提供 Md3* 旧名。" }
+          { "md3": "Md3ThemeMode", "harmony": "KitThemeMode", "note": "同一职责（明暗模式）：harmony 只提供 KitThemeMode；md3 自 0.19.0 起也把 KitThemeMode 当唯一名字（#182），Md3ThemeMode 降为它的 @deprecated 类型别名（见 DEPRECATIONS.md）；本包仍不提供 Md3* 旧名。" }
         ],
         "harmonyOnly": [
           { "name": "KitStyleColors", "kind": "theme", "note": "鸿蒙包按风格取色的入口，md3 侧等价物未导出。" },
@@ -254,7 +255,7 @@
     {
       "id": "theme-entry-naming",
       "owner": "#133",
-      "detail": "两包主题入口的同名 getter 已一致（color / scheme / radius / spacing / typography / strokeWidth）；差异仅在包内命名（harmony 的 KitThemeMode / KitStyleColors / HARMONY_COLOR vs md3 的 Md3ThemeMode / SCHEMES）与 md3 独有的色板、elevation、motion、material、state 入口。命名统一的裁决留到第 17 道落地那一笔，不预判。"
+      "detail": "两包主题入口的同名 getter 已一致（color / scheme / radius / spacing / typography / strokeWidth）；剩余差异只有两类：① 包内命名（harmony 的 KitStyleColors / HARMONY_COLOR vs md3 的 SCHEMES）；② md3 独有的色板、elevation、motion、material、state 入口。明暗模式的命名已收敛（#182）：两包都导出 KitThemeMode，md3 的 Md3ThemeMode 降为 @deprecated 类型别名；两包 KitStyleId 都标 @deprecated 但保留定义（风格真源迁 core 的 kit.style，见 DEPRECATIONS.md）。"
     }
   ],
   "gates": {
