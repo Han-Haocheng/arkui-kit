@@ -1,0 +1,30 @@
+{
+  "app": {
+    "signingConfigs": [],
+    "products": [
+      {
+        "name": "default",
+        "compileSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "OpenHarmony",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      { "name": "debug" },
+      { "name": "release" }
+    ]
+  },
+  "modules": [
+    // core 只出 HAR（无 HAP 宿主）：模块目录 kit-core，模块名 core，包名 @arkui-kit/core（W1a）。
+    // 工程壳与 packages/md3 逐字对齐（同一个 runtimeOS: OpenHarmony），保证 sdk 解析路径与 md3 一致，
+    // 不引入第二套环境前提（HarmonyOS 侧的 DEVECO_SDK_HOME 只属 packages/harmony，ADR 0010 §2）。
+    { "name": "core", "srcPath": "./kit-core" }
+  ]
+}

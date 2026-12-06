@@ -12,7 +12,8 @@
  *
  * 五条判据（全部离线：无网络、不读 git、不依赖 tag）：
  *   0) 单一真源：shared/version.json 的 version == packages["@arkui-kit/md3"] == packages["@arkui-kit/harmony"]
- *      （两包版本锁步）；每个版本源必须等于 shared/version.json 里该包的登记值——只 bump 一包即 FAIL。
+ *      == packages["@arkui-kit/core"]（三包版本锁步，core 由 W1a 加入）；每个版本源必须等于
+ *      shared/version.json 里该包的登记值——只 bump 一包即 FAIL。
  *   1) 版本对齐：HAR_VERSION == 包 oh-package.json5 的 version == CHANGELOG 顶部版本锚；
  *      同源面一并对齐：demo lock 里对应包的 version、docs/api 的版本标注（若有）。
  *   2) semver 单调不降：当前版本 >= CHANGELOG 里出现过的每一个发布版本（## [x.y.z] 标题），
@@ -45,9 +46,11 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD_PROFILE = 'packages/md3/kit/BuildProfile.ets';
 const KIT_PACKAGE = 'packages/md3/kit/oh-package.json5';
 const HARMONY_PACKAGE = 'packages/harmony/kit-harmony/oh-package.json5';
+const CORE_PACKAGE = 'packages/core/kit-core/oh-package.json5';
 const VERSION_JSON = 'shared/version.json';
 const PACKAGE_MD3 = '@arkui-kit/md3';
 const PACKAGE_HARMONY = '@arkui-kit/harmony';
+const PACKAGE_CORE = '@arkui-kit/core';
 const CHANGELOG = 'CHANGELOG.md';
 const API_DIR = 'docs/api';
 const DEMO_LOCK = 'demo/entry/oh-package-lock.json5';
@@ -110,7 +113,7 @@ function fail(file, line, check, detail) {
   failures.push({ file: file, line: line, check: check, detail: detail });
 }
 
-// ------------------------------------------- 0) 单一真源：shared/version.json 与两包版本锁步
+// ------------------------------------------- 0) 单一真源：shared/version.json 与三包版本锁步
 
 /** 版本源：{ key, pkg, file, line, version }；pkg 为包名，null 表示不绑单一包。 */
 const sources = [];
@@ -137,7 +140,7 @@ function readPackageVersion(file, key, pkg) {
 
 let versionJson = null;
 if (!existsSync(abs(VERSION_JSON))) {
-  fail(VERSION_JSON, null, 'version', '缺少 ' + VERSION_JSON + '（两包版本锁步的单一真源；发版只改本文件）');
+  fail(VERSION_JSON, null, 'version', '缺少 ' + VERSION_JSON + '（三包版本锁步的单一真源；发版只改本文件）');
 } else {
   try {
     versionJson = JSON.parse(readText(VERSION_JSON));
@@ -145,16 +148,16 @@ if (!existsSync(abs(VERSION_JSON))) {
     fail(VERSION_JSON, null, 'version', 'JSON 解析失败：' + (err && err.message ? err.message : String(err)));
   }
 }
-const LOCKSTEP_PACKAGES = [PACKAGE_MD3, PACKAGE_HARMONY];
+const LOCKSTEP_PACKAGES = [PACKAGE_MD3, PACKAGE_HARMONY, PACKAGE_CORE];
 if (versionJson) {
   if (typeof versionJson.version !== 'string') {
-    fail(VERSION_JSON, null, 'version', '缺 "version": "x.y.z"（两包锁步的发布版本）');
+    fail(VERSION_JSON, null, 'version', '缺 "version": "x.y.z"（三包锁步的发布版本）');
   } else {
     sources.push({ key: 'shared/version.json', pkg: null, file: VERSION_JSON, line: null, version: versionJson.version });
   }
   const packages = versionJson.packages;
   if (!packages || typeof packages !== 'object') {
-    fail(VERSION_JSON, null, 'version', '缺 "packages": { "<包名>": "x.y.z" }（两包版本必须都登记）');
+    fail(VERSION_JSON, null, 'version', '缺 "packages": { "<包名>": "x.y.z" }（三包版本必须都登记）');
   } else {
     const declared = Object.keys(packages).sort();
     const expected = LOCKSTEP_PACKAGES.slice().sort();
@@ -174,7 +177,7 @@ if (versionJson) {
     const lockstep = LOCKSTEP_PACKAGES.map((pkg) => packages[pkg]).filter((v) => typeof v === 'string');
     if (typeof versionJson.version === 'string') lockstep.push(versionJson.version);
     if (new Set(lockstep).size > 1) {
-      fail(VERSION_JSON, null, 'lockstep', '两包版本必须全等（版本锁步）：version=' + JSON.stringify(versionJson.version)
+      fail(VERSION_JSON, null, 'lockstep', '三包版本必须全等（版本锁步）：version=' + JSON.stringify(versionJson.version)
         + '、' + LOCKSTEP_PACKAGES.map((pkg) => pkg + '=' + JSON.stringify(packages[pkg])).join('、')
         + ' —— 只 bump 一个包等同分叉');
     }
@@ -184,6 +187,7 @@ if (versionJson) {
 readHarVersion(BUILD_PROFILE, 'HAR_VERSION', PACKAGE_MD3);
 readPackageVersion(KIT_PACKAGE, 'oh-package.version', PACKAGE_MD3);
 readPackageVersion(HARMONY_PACKAGE, 'harmony.oh-package.version', PACKAGE_HARMONY);
+readPackageVersion(CORE_PACKAGE, 'core.oh-package.version', PACKAGE_CORE);
 
 const lockText = readText(DEMO_LOCK);
 const lockMatch = lockText.match(/"@arkui-kit\/md3@[^"]*"[ \t]*:[ \t]*\{[\s\S]*?"version"[ \t]*:[ \t]*"([^"]*)"/);
@@ -543,7 +547,7 @@ const detail = {
   strictFailures: strictNewFailures,
   warnings: warnings,
   hint: failures.length === 0 ? undefined :
-    '发布治理五条：shared/version.json 单一真源（version 与 packages 两包版本全等，只 bump 一包即分叉）/ 各版本源'
+    '发布治理五条：shared/version.json 单一真源（version 与 packages 三包版本全等，只 bump 一包即分叉）/ 各版本源'
     + '（' + BUILD_PROFILE + ' 的 HAR_VERSION、' + KIT_PACKAGE + ' 与 ' + HARMONY_PACKAGE + ' 的 version、两个 demo lock）'
     + '必须等于 shared/version.json 登记值 / ' + CHANGELOG + ' 顶部锚 / semver 单调不降 / docs/api 版本标注 / '
     + '@deprecated 与 ' + DEPRECATIONS + ' 逐条对应。红了一般是「改了版本没改全」或「加了废弃项没登记」，照上面逐条改，别放宽判据。'
