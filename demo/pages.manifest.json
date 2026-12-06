@@ -139,7 +139,7 @@
         "KitText",
         "KitTextScale",
         "KitTextTone",
-        "kitSetMode"
+        "KitThemeShell"
       ],
       "caps": [],
       "essentialCaps": []

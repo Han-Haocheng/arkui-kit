@@ -9,13 +9,25 @@
  *       机器可读 JSON：ELEVATION levelN {radius:X,offsetY:Y,color:"#..."}。
  * 数值一律取 AppTheme.elevation，本文件不写死阴影数值；底部件用 AppTheme.radius/spacing。
  * 主题切换走公共页头（DemoPageHeader → AppTheme.setMode + @StorageProp('md3.revision')）。
+ *
+ * 不直连 @arkui-kit/md3：所有取值经适配层（AppTheme / KitColorScheme 由适配层按 canonical 重导出），
+ * 阴影只按字段读（radius / offsetY / opacity / color），不引用某一包的 KitShadow 类型。
+ * 鸿蒙风格下本页由 pages.manifest.json 的 essentialCaps=['elevation'] 整页移出路由（KIT_CAPS.elevation=false 同判据）。
  */
-import { AppTheme, KitColorScheme, KitShadow } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme } from './adapters/kit.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
+
+/** 一档阴影本页真的用到的四个取值（显式逐字段读，避免依赖某一包的 KitShadow 类型）。 */
+interface ElevationValues {
+  radius: number;
+  offsetY: number;
+  opacity: number;
+  color: string;
+}
 
 interface ElevationRow {
   name: string;
-  shadow: KitShadow;
+  shadow: ElevationValues;
 }
 
 /** 一块卡片：把该档 elevation 的三元组真的用到 .shadow 上。 */
@@ -73,21 +85,28 @@ export struct ElevationLadder {
   private rows(): ElevationRow[] {
     const e = AppTheme.elevation;
     return [
-      { name: 'level0', shadow: e.level0 },
-      { name: 'level1', shadow: e.level1 },
-      { name: 'level2', shadow: e.level2 },
-      { name: 'level3', shadow: e.level3 },
-      { name: 'level4', shadow: e.level4 },
-      { name: 'level5', shadow: e.level5 }
+      { name: 'level0', shadow: { radius: e.level0.radius, offsetY: e.level0.offsetY, opacity: e.level0.opacity, color: e.level0.color } },
+      { name: 'level1', shadow: { radius: e.level1.radius, offsetY: e.level1.offsetY, opacity: e.level1.opacity, color: e.level1.color } },
+      { name: 'level2', shadow: { radius: e.level2.radius, offsetY: e.level2.offsetY, opacity: e.level2.opacity, color: e.level2.color } },
+      { name: 'level3', shadow: { radius: e.level3.radius, offsetY: e.level3.offsetY, opacity: e.level3.opacity, color: e.level3.color } },
+      { name: 'level4', shadow: { radius: e.level4.radius, offsetY: e.level4.offsetY, opacity: e.level4.opacity, color: e.level4.color } },
+      { name: 'level5', shadow: { radius: e.level5.radius, offsetY: e.level5.offsetY, opacity: e.level5.opacity, color: e.level5.color } }
     ];
   }
 
   /** 六行取证日志：值取自 AppTheme.elevation，不硬编码。 */
   private logElevation(): void {
     const e = AppTheme.elevation;
-    const levels: KitShadow[] = [e.level0, e.level1, e.level2, e.level3, e.level4, e.level5];
+    const levels: ElevationValues[] = [
+      { radius: e.level0.radius, offsetY: e.level0.offsetY, opacity: e.level0.opacity, color: e.level0.color },
+      { radius: e.level1.radius, offsetY: e.level1.offsetY, opacity: e.level1.opacity, color: e.level1.color },
+      { radius: e.level2.radius, offsetY: e.level2.offsetY, opacity: e.level2.opacity, color: e.level2.color },
+      { radius: e.level3.radius, offsetY: e.level3.offsetY, opacity: e.level3.opacity, color: e.level3.color },
+      { radius: e.level4.radius, offsetY: e.level4.offsetY, opacity: e.level4.opacity, color: e.level4.color },
+      { radius: e.level5.radius, offsetY: e.level5.offsetY, opacity: e.level5.opacity, color: e.level5.color }
+    ];
     for (let i = 0; i < levels.length; i++) {
-      const s: KitShadow = levels[i];
+      const s: ElevationValues = levels[i];
       console.info('ELEVATION level' + i + ' {radius:' + s.radius + ',offsetY:' + s.offsetY + ',opacity:' + s.opacity +
         ',color:"' + s.color + '"}');
     }

@@ -62,11 +62,21 @@ struct Home {
   @StorageLink('demo.reduceMotion') reduceMotion: boolean = false;
   /** 全局设置：色板下标，根节点 KitThemeShell 消费并负责过渡（KIT_CAPS.palettes 为 false 时恒 0）。 */
   @StorageLink('demo.paletteIndex') paletteIndex: number = 0;
+  /**
+   * 沉浸光感开关（设置面板写的 demo.systemMaterial）：本页订阅它，开关一改就重建底栏。
+   * 原来这里直接调 kitMaterialOn()——函数调用不是可观察状态，改了材质底栏不刷新（开关假生效）。
+   */
+  @StorageProp('demo.systemMaterial') systemMaterialOn: boolean = true;
   /** 当前页签：底栏自绘项读它决定选中态，点页签由 Tabs.onChange 回写。 */
   @State activeTab: number = 0;
 
   /** barOverlap(true) 下底栏悬浮在内容之上，TabContent 末尾留出这个内边距，最后一屏不被盖住。 */
   private barInset: number = 76;
+
+  /** 底栏材质是否生效：先取本页订阅的开关（响应式触发器），再问当前生效风格的真实能力。 */
+  private materialOnNow(): boolean {
+    return this.systemMaterialOn && kitMaterialOn();
+  }
 
   private routes: DemoRoute[] = [
     { label: 'Atoms · 10 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 开关 / 复选 / 单选 / 滑块', url: 'pages/Atoms' },
@@ -416,8 +426,9 @@ struct Home {
         .barOverlap(true)
         // 材质开：不设模糊、背景给透明值，避免遮挡材质（官方：悬浮材质下不要再设实色背景 / 模糊）。
         // 材质关：用 token 实色背板，避免 barOverlap 露出内容形成半透明中间态。
-        .barBackgroundColor(kitMaterialOn() ? Color.Transparent : this.colors().surfaceContainer)
-        .barFloatingStyle(kitFloatingTabBarStyle())
+        // 两个属性都经本页订阅的 materialOnNow() 取值：开关一改就重建，不再出现「开了材质底栏不变」。
+        .barBackgroundColor(this.materialOnNow() ? Color.Transparent : this.colors().surfaceContainer)
+        .barFloatingStyle(this.materialOnNow() ? kitFloatingTabBarStyle() : undefined)
         .onChange((index: number) => {
           this.activeTab = index;
         })
