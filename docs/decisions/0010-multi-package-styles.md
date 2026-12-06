@@ -155,3 +155,57 @@
 - **保不住的（如实登记）**：删掉第二个 app 后，仓里**没有**「直接编译即得的鸿蒙风格可运行 HAP」这种形态。要看鸿蒙风格的运行画面，必须人工按序三步：`bash packages/harmony/build.sh` 出 HAR → `node scripts/select-style.mjs --template harmony` 切 demo 的三件落盘面 → `bash demo/build.sh` 出 HAP。不再有「鸿蒙宿主一键出 HAP」的捷径；且切完模板后整链门禁（第 2/3 道消费方、第 14 道 lock）在 harmony 落地态会红，必须切回 md3 再判（`scripts/select-style.mjs` 头注释的已知限制仍成立）。
 - **与上文的关系**：§7「demo 拆成两个宿主」与 §7.1 的「实际是两个宿主」被本条取代（只这两处；§7 的「生成桶 + 生成器 + 生成器即断言器」口径全部保留）；§6 的禁自绘与交集口径不受影响；§4 的 harmony-first 次序不变；门禁总数仍 17（第 14 道只删一处判据，不新增脚本）。
 
+### 9 伞工程 + 运行期切风格 + 三包锁步（2026-12-06 追加，W3 / W4）
+
+> 本节只追加：不改 §1–§8 与上文任何一句。上文与本节冲突处以本节为准，冲突逐条列在 §9.6。
+
+#### 9.1 更正 §2 的「一个工程只能一套 `runtimeOS`」
+
+§2 原文写「`runtimeOS` 与 `compileSdkVersion` 是 product 级配置——一个 hvigor 工程只能有一套，两包无法同根共存」——**前半句准确、后半句被实测证伪，本节更正它，§2 正文保留不动**（本目录只增不改）。
+
+- 准确口径：`runtimeOS`（连同 `compileSdkVersion`）**属 product**，可以在 `build-profile.json5` 的 `app.products[]` 里**按 product 各声明一份**；hvigor 用 `-p product=<name>` 取其一编译。
+- 实测证据（2026-12-06，W3 / issue #190、#192）：仓根伞工程的 `products` 里同时有 `default`（`runtimeOS: OpenHarmony`）与 `harmony`（`runtimeOS: HarmonyOS`），两者**各自出包成功**——`-p product=default -p module=md3@default assembleHar` 与 `-p product=harmony -p module=kit_harmony@default assembleHar` 均 `BUILD SUCCESSFUL`；W3 又加了 `md3_harmony`（同一份 md3 源码再编一份 HarmonyOS 版 HAR）与 `dual`（两包同装），截至本节 `products` 共**四个**。
+- 因此「两包各自保留工程」的**结论不变、理由要换**：不是「一个工程放不下两个 `runtimeOS`」，而是**包产物要落在不同 `runtimeOS` 上、且三包各自保留自己的构建入口与独立性**；伞工程只服务 IDE 索引与本地多 product 调试，不取代三个子工程的构建入口（见 ADR 0011 的追加节）。
+
+#### 9.2 §4 的风格口径：可选装 1 或 N 个模板 + 运行期 `kit.style`
+
+§4 写的是「切换风格 = 换一个生成文件 + 重新构建」（编译期）。W3 之后补一档**运行期**：
+
+- **装 1 个模板**（`md3` 或 `harmony` 单装）：风格是编译期常量，`KitStyleId` 在包内收窄为单字面量——与 §4 原文一致。
+- **装 N 个模板**（`dual` 装配档：两包同装）：适配层把两套实现同时编进宿主，**运行期**按 `kit.style` 分流。门面里 29 个 struct 各自 `@StorageProp('kit.style')`，写该键即按新风格重跑 `build()`。订阅必须下沉到每个 struct：ArkUI 是局部更新，只在页面根放一个订阅不会重建 props 未变的子组件。
+- 能力探测：`KIT_CAPS.styleSwitch` **只在 dual 为 true**；单包档 false，设置页「风格（运行期切换）」整段不渲染，不留死开关。
+- 落盘面单一真源：`node scripts/select-style.mjs --template <md3|harmony|dual>` 重写依赖 / `runtimeOS` / lock / `demo/templates.json` 的 `installed`；后者是「装了哪几个包」的唯一真源（第 17 道的 A 与 C1 / C2 / C3 都判它）。
+
+#### 9.3 §6 的第 17 道：从「三方对拍」演进为 A + C1/C2/C3/C4
+
+§6 定的是「contract == 两包都能实现的交集」，只提导出集 / 差集 / 文档三方对拍。第 17 道落地后判据扩成下面五组（**脚本仍是同一个，门禁总数仍 17**）：
+
+| 判据 | 判什么 |
+|---|---|
+| A | `demo/templates.json` 的 `installed` == `demo/entry/oh-package.json5` 的 `@arkui-kit/*` 依赖集；适配层的 `@arkui-kit/*` import 集 ⊆ 依赖集 |
+| C1 | 门面 `demo/entry/src/main/ets/facade.generated.ets` 的 `@arkui-kit/*` import 集 ⊆ `installed`（多引一个包 = 把没装的风格编进了宿主） |
+| C2 | `installed` 里每个包都必须被门面 import（少引一个 = 声明装了却没接进面） |
+| C3 | 门面 `kitFaceStyle` 分支里出现的风格 id 也必须在 `installed`（import 与 if 分支是两处真源） |
+| C4a / C4b | 伞工程存在名为 `dual` 的 product 且 `runtimeOS = HarmonyOS`；该 product 的模块覆盖 `md3` 与 `kit_harmony` 两个包模块 |
+
+原来的导出集对拍、`notProvided` / `renamed` / `harmonyOnly` / `counts` 差集对拍、`docs/api` 与 `docs/api-harmony` 组件页对拍**全部保留**。
+
+#### 9.4 两条保不住项（如实登记）
+
+1. **`@BuilderParam` 槽跨包承载不全**：两包合计 **9** 个 `@BuilderParam` 槽形态，门面只承载其中 **6** 个（生成物 `demo/entry/src/main/ets/facade.generated.ets` 里 `@BuilderParam` 计数 = 6）；余下 3 个是包内专有 builder，中性门面原样转交承载不了，双包装配下只能走各包自己的实现。9 / 6 的计数取自门面生成期对拍（W2b / issue #194），本节不重算。
+2. **切风格必然重建子树**：`kit.style` 一变，29 个 struct 全部重新 `build()`，子树整体重建、状态层与动效从头开始。这是「运行期切风格」的固有代价；用局部更新保住子树状态的做法与 ArkUI 的更新模型相悖，不做补偿。
+
+#### 9.5 当前限制：切换只作用于组件实现
+
+- **适配层只装一套主题入口**：`AppTheme` / `KitTheme` / 色板全部取 **md3** 那一套；因此设置页的**主题模式 / 色板 / 沉浸光感**三段**不受** `kit.style` 影响——切风格只切「组件实现用哪个包」。
+- **为什么不做两套主题入口**：把两套同名 `AppTheme` 同时进适配层等于把**风格塞进主题层**，与 §4「风格是包、主题是正交维度」相悖（ADR 0001 / 0005）。要让主题也跟着切，得先新增一条裁决，不在本节范围。
+- 口径：`styleSwitch` 的语义是「组件实现可切」，**不是**「整套视觉可切」；文档不得表述成后者。
+
+#### 9.6 与上文的已知不一致（只声明，不回改）
+
+- §2 的「一个工程只能一套 `runtimeOS`」→ 见 §9.1 更正（原文保留）。
+- §4 的「风格切换 = 编译期」→ 见 §9.2 补运行期一档（原文保留）。
+- §6 的「第 17 道 = 三方对拍」→ 见 §9.3 扩成 A + C1/C2/C3/C4（原文保留）。
+- 本节 §1 说的「两包锁步」→ 本节起为**三包锁步**：`@arkui-kit/md3` / `@arkui-kit/harmony` / `@arkui-kit/core` 版本全等，当前 **0.19.0**；第 14 道判据扩成三包全等，脚本不变。
+
+

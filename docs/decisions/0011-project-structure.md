@@ -69,3 +69,14 @@ hvigor 的 `abstract-pre-build.js` → `PreBuild.checkOutModule` 在预构建阶
 
 - issue #172（布局重排 P4：README/CI/CONTRIBUTING 改写 + 新增 ADR 0011）。
 - 落地提交：`70170c1`（删除第二个 app，布局 P3）之后的结构形状；P1 `shared/` 收拢、P2a demo 独立工程、P2b 切模板三件同源分别见 `CHANGELOG.md` 的对应条目。
+
+## 追加：仓根伞工程（2026-12-06，W3 / #191、#193）
+
+> 本节只追加，不改上文任何一句（含「三个 hvigor 工程」的结论）：三个子工程仍是唯一构建入口，仓根新增的是**索引与多 product 调试**用的伞工程。
+
+- **仓根新增伞工程**：`build-profile.json5`（`products` 四个：`default` / `harmony` / `md3_harmony` / `dual`）+ `hvigorfile.ts` + `hvigor/` + `AppScope/` + `oh-package.json5`。它只服务 DevEco Studio 索引与本地多 product 调试；**真实模块位置未变**——`modules[].srcPath` 指到既有工程里的**模块目录**：`packages/md3/kit`、`packages/core/kit-core`、`packages/harmony/kit-harmony`、`demo/entry`，仓里没有第二份源码。
+- **products 的分派**（`applyToProducts`）：`default`（OpenHarmony）挂 `md3` / `core` / `demo`；`harmony`（HarmonyOS）挂 `kit_harmony`；`md3_harmony`（HarmonyOS）挂 `md3` / `core` / `demo`（再编一份 HarmonyOS 版 md3 HAR）；`dual`（HarmonyOS）挂 `md3` / `core` / `kit_harmony` / `demo`（两包同装）。两个 `runtimeOS` 的模块因此永不落在同一个 product 里，避免跨 `runtimeOS` 混编。
+- **硬约束一：必须有一个叫 `default` 的 product**，否则 `00303040 Configuration Error / Unable to find or load the default product`——显式传 `-p product=<别的名字>` 也救不回来。
+- **硬约束二：伞工程内所有模块必须解析到同一份 `hvigor-ohos-plugin`**，否则模型类 `instanceof` 失效，报 `00308018 / e.getModule is not a function`；模块级 `node_modules/@ohos` 软链指向与工程根不同的物理副本就会触发（双向可复现，与模块名 / 模块依赖 / `module.json5` 无关）。对策：动伞工程前清掉模块级软链、统一 `HVIGOR_HOME`，或按 `scripts/build.sh` 的 `run_umbrella` 做法让 node 统一向上解析。
+- **构建入口与判据不变**：上文「决定 3」仍成立，`bash scripts/build.sh` / `bash packages/harmony/build.sh` / `bash demo/build.sh` 的语义、判据、产物路径全部不动。伞工程要的是 **DevEco Studio 自带**那份 hvigor（cmdline-tools 那份同为 6.26.21，但在伞工程上报 `00302013 Script Error / The root node is not yet available for build`），可用 `UMBRELLA_HVIGOR_HOME` 覆盖。
+

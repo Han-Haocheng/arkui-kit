@@ -7,24 +7,32 @@
 - 零第三方依赖：只用 ArkUI 内置能力与 `.ets` 源码，不新增 npm 依赖。
 - 实测 API：API 26 / compileSdk 26.0.0（SDK `/opt/deveco-sdk/openharmony-sdk/26.0.0`），Stage 模型。
 
-## 0 双包结构：`@arkui-kit/md3` 与 `@arkui-kit/harmony`
+## 0 三包结构：`@arkui-kit/md3`、`@arkui-kit/harmony` 与 `@arkui-kit/core`
 
-本仓从 0.18.0 起是**两个包 + 一个 demo、共三个 hvigor 工程**（ADR 0010 / ADR 0011）：两个模板包接口一致、只打包不同，`demo/` 是唯一可运行的 HAP。`runtimeOS` 与 `compileSdkVersion` 是 product 级配置，一个工程只能有一套；entry HAP 模块还必须落在工程根内（hvigor `00306052`）——所以三个工程并列、不能同根共存。
+本仓从 0.19.0 起是**三个包 + 一个 demo**（ADR 0010 / ADR 0011）：两个模板包接口一致、只打包不同（`@arkui-kit/md3` 出 md3 风格、`@arkui-kit/harmony` 出鸿蒙风格；`@arkui-kit/core` 只出两套模板共用的契约类型、不含组件），`demo/` 是唯一可运行的 HAP。三个子工程各有一个构建入口；仓根另有**伞工程**（见 `docs/decisions/0011-project-structure.md` 的追加节），只服务 DevEco Studio 索引与本地多 product 调试。`runtimeOS` / `compileSdkVersion` 属 product 级、可在伞工程的 `products[]` 里按 product 各声明一份（ADR 0010 §9.1 更正了旧表述）；entry HAP 模块必须落在工程根内（hvigor `00306052`），所以三个子工程仍并列。
 
 | 包 | 目录 | runtimeOS | 本地构建 | 现状 |
 |---|---|---|---|---|
-| `@arkui-kit/md3` | `packages/md3/kit/` | `OpenHarmony` | `bash scripts/build.sh`（17 道门禁 + HAR + demo HAP） | 0.18.0，31 个组件、两套风格 token |
-| `@arkui-kit/harmony` | `packages/harmony/` | `HarmonyOS` | `bash packages/harmony/build.sh`（只出 HAR，不出 HAP、不装设备；demo 只有仓根 `demo/` 一个） | 0.18.0，29 个组件（与 md3 的差集登记在 `shared/contract/index.contract.json` 的 `notProvided`） |
+| `@arkui-kit/md3` | `packages/md3/kit/` | `OpenHarmony` | `bash scripts/build.sh`（17 道门禁 + HAR + demo HAP） | 0.19.0，31 个组件、两套风格 token |
+| `@arkui-kit/harmony` | `packages/harmony/` | `HarmonyOS` | `bash packages/harmony/build.sh`（只出 HAR，不出 HAP、不装设备；demo 只有仓根 `demo/` 一个） | 0.19.0，29 个组件（与 md3 的差集登记在 `shared/contract/index.contract.json` 的 `notProvided`） |
+| `@arkui-kit/core` | `packages/core/kit-core/` | `OpenHarmony` | 随 `bash scripts/build.sh` 一起编（无独立入口；它是 md3 的模块依赖） | 0.19.0，只出 `KitMode` / `KitCaps` / `KitConfig` / `KitTemplateInfo` 与中性数据接口，**不含组件** |
 
 - **接口单一源**：`shared/contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`packages/harmony/` 每进一个组件，同笔更新它。
-- **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `shared/version.json` 为源（波 3 落地）；波 0 不 bump 版本。
+- **版本锁步（三包全等）**：`@arkui-kit/md3` / `@arkui-kit/harmony` / `@arkui-kit/core` 同版本，当前 **0.19.0**；单一 `shared/version.json` 为源（`version` 与 `packages` 三包登记者必须全等），第 14 道 `check-release.mjs` 判「只 bump 一包即 FAIL」。
+- **仓根伞工程**：仓根 `build-profile.json5` 是伞工程（`products` 四个：`default` / `harmony` / `md3_harmony` / `dual`），`modules[].srcPath` 指到既有模块目录（`packages/md3/kit`、`packages/core/kit-core`、`packages/harmony/kit-harmony`、`demo/entry`），**真实模块位置未变**；命令与 Studio 打开方式见 §1.1。
+- **第 17 道的四条判据（A + C1–C4）**：A 判 `demo/templates.json` 的 `installed` == demo 的 `@arkui-kit/*` 依赖集（且适配层 import ⊆ 依赖集）；C1/C2 判门面 import 集 ⊆ `installed` 且 `installed` 每包都被门面 import；C3 判门面 `kitFaceStyle` 分支只指向 `installed`；C4 判伞工程 `dual` product 存在、`runtimeOS=HarmonyOS` 且模块覆盖 `md3` + `kit_harmony`。导出集 / 差集 / 两包文档三方对拍照旧。
 - **鸿蒙包禁自绘**：只允许「官方组件 + 样式属性」，禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` / `.drawModifier`；第 10 道门禁已扩第二维守它。
 - **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。三条构建命令与平台前置见下面 §1.1 / §1.2，事实与逐条依据见 `docs/ci.md` §10。
 
 ## 1 目录结构
 
 ```text
-# ① 仓根（两个模板包 + 唯一 demo + 文档 + 脚本；仓根不再是 hvigor 工程）
+# ① 仓根（伞工程 + 三个子工程 + 唯一 demo + 文档 + 脚本）
+build-profile.json5          # 伞工程：products = default / harmony / md3_harmony / dual
+hvigorfile.ts  hvigor/  AppScope/  oh-package.json5
+packages/core/                # 契约骨架包工程：@arkui-kit/core（只出类型，不含组件）
+  kit-core/                   # HAR 模块：KitMode / KitCaps / KitConfig / KitTemplateInfo / 中性数据接口
+    Index.ets  oh-package.json5  build-profile.json5  hvigorfile.ts  BuildProfile.ets
 packages/md3/                # 模板包工程①：@arkui-kit/md3（runtimeOS: OpenHarmony）
   build-profile.json5  hvigorfile.ts  oh-package.json5  hvigor/  AppScope/
   build.sh                   # 单包入口：只出 HAR（编号门禁只在仓根 scripts/build.sh）
@@ -58,9 +66,9 @@ docs/                        # api/ api-harmony/ decisions/ facts/ + ci.md、ark
 ATOMIC.md  CHANGELOG.md  CONTRIBUTING.md  DEPRECATIONS.md  HARMONY.md  README.md
 ```
 
-### 1.1 三条本地构建命令
+### 1.1 构建命令（三个子工程 + 仓根伞工程）
 
-三个工程各有一个构建入口，互不影响（只共享 `shared/` 与仓根产物目录）：
+三个子工程各有一个构建入口，互不影响（只共享 `shared/` 与仓根产物目录）；仓根伞工程是第四条路径，只在「一次编多个 product」时用（日常构建仍走子工程入口）：
 
 | 命令 | 编的是 | 产物 | 说明 |
 |---|---|---|---|
@@ -68,15 +76,29 @@ ATOMIC.md  CHANGELOG.md  CONTRIBUTING.md  DEPRECATIONS.md  HARMONY.md  README.md
 | `bash packages/harmony/build.sh` | harmony 包 | `packages/harmony/` 的产物目录 `out` 下的 `harmony.har` | 只 `assembleHar`：不出 HAP、不签名、不上设备；CI 只有 SKIP 占位（ADR 0010 §3） |
 | `bash demo/build.sh` | 仓根 demo | `demo/` 的产物目录 `out` 下的 HAP | 只出 HAP：`select-style --check` → `ohpm install --all` → `assembleHap`；消费**已构建**的预构建 HAR |
 
-只想要一个 md3 HAR 时用 `bash packages/md3/build.sh`（零门禁调用）。顺序不可倒：先出 HAR 再装 demo；要换模板先 `node scripts/select-style.mjs --template <md3|harmony>`，**验完必须切回 md3** 再跑整链门禁（`scripts/build.sh` 开头有前置检查）。
+只想要一个 md3 HAR 时用 `bash packages/md3/build.sh`（零门禁调用）。顺序不可倒：先出 HAR 再装 demo；要换模板先 `node scripts/select-style.mjs --template <md3|harmony|dual>`，**验完必须切回 md3** 再跑整链门禁（`scripts/build.sh` 开头有前置检查；dual 档本身可直接跑门禁）。
 
-### 1.2 平台前置（三条命令共同）
+**仓根伞工程的命令**（档位见下表；统一前缀 `node $UMBRELLA_HVIGOR_HOME/hvigor/bin/hvigor.js --no-daemon --mode module -p product=<档位>`）：
+
+| product | 用途 | 接的模块参数 |
+|---|---|---|
+| `default` | md3 的 OpenHarmony 版 HAR / demo HAP | `-p module=md3@default assembleHar` |
+| `harmony` | 鸿蒙包的 HAR | `-p module=kit_harmony@default assembleHar` |
+| `md3_harmony` | md3 的 HarmonyOS 版 HAR（dual 装配用） | `-p module=md3@default assembleHar` |
+| `dual` | 双包装配的 HAP（两包同装） | `-p module=demo@default assembleHap` |
+
+- **`UMBRELLA_HVIGOR_HOME`**（缺省 `/opt/deveco-studio/tools/hvigor`）：伞工程必须用 **DevEco Studio 自带**那份 hvigor——cmdline-tools 那份同为 6.26.21，但在伞工程上报 `00302013 Script Error / The root node is not yet available for build`；子工程继续用 `HVIGOR_HOME` 那份，行为不变。
+- 日常不必手敲上表：`bash scripts/build.sh` 的 2/5b 段在 dual 落地态自动走 `-p product=md3_harmony`，`bash demo/build.sh` 在 dual 档自动走 `-p product=dual`。
+- **用 DevEco Studio 打开仓根**（不是 `packages/md3`）：伞工程把四个模块挂进一个工程根，索引与多 product 切换才有全局视图。
+
+### 1.2 平台前置（各构建路径共同）
 
 - **Node / JDK**：本地脚本与 CI 都用 Node 20（门禁是零依赖 `.mjs`）；`JAVA_HOME` 指 JDK 17。
 - **md3 / demo（OpenHarmony）**：`OHOS_BASE_SDK_HOME`（缺省 `/opt/deveco-sdk/openharmony-sdk`）；`HVIGOR_HOME` 必须指到能编 OpenHarmony 工程的 hvigor——本机 cmdline 版（`/opt/deveco-sdk/cmdline-tools/hvigor`）报 `00302013`，用 DevEco Studio 自带的那份（`/opt/deveco-studio/tools/hvigor`）。`compileSdkVersion` 26.0.0。
 - **harmony（HarmonyOS）**：`DEVECO_SDK_HOME`（缺省 `/opt/deveco-sdk`；hvigor 按 runtimeOS 二选一读 `hwsdk.dir`）。hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 期望 SDK 目录名带 `-B1` 后缀，Arch 包装出来是 `26.0.1`，缺了报 `00303312` → 需一个 `26.0.1-B1` 指向 `26.0.1` 的软链；`/opt/deveco-sdk` 只读时在可写目录建同形 `HarmonySDK` 并用 `DEVECO_SDK_HOME` 指过去（不改仓内配置）。`compileSdkVersion` 故意省略（官方 00303-1）。
 - **ohpm**：`~/.ohpm` 不可写时 `demo/build.sh` 把 ohpm 的 `HOME` 落到 `demo/` 的产物目录 `out` 下的 `ohpm-home`，不会在 install 阶段报系统错。
 - **产物**：仓根 `out` 与三个工程各自的 `out` 目录都是构建产物（`.gitignore`），不入库——**文档里不要把它们写成反引号路径**（第 5 道会在没有产物的 CI checkout 上判缺失）。
+- **伞工程（仓根）**：`UMBRELLA_HVIGOR_HOME` 与命令见 §1.1；另两条实测硬约束——必须有一个叫 `default` 的 product（否则 `00303040`）、所有模块必须解析到同一份 `hvigor-ohos-plugin`（否则 `00308018`），依据见 ADR 0011 的追加节。
 
 ## 2 接入步骤
 

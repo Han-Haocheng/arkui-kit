@@ -87,6 +87,8 @@ BUILD_MODE=release bash scripts/build.sh   # 等价 -p buildMode=release，只�
 
 ## 6. 目录速查
 
+- `packages/core/kit-core/`：契约骨架包 `@arkui-kit/core`（HAR，只出 `KitMode` / `KitCaps` / `KitConfig` / `KitTemplateInfo` 与中性数据接口，**不含组件**；依赖方向 core ← 模板包 ← demo）。
+- 仓根 `build-profile.json5` / `hvigorfile.ts` / `hvigor/` / `AppScope/`：**伞工程**（ADR 0011 追加节），只服务 DevEco Studio 索引与本地多 product 调试，`modules[].srcPath` 指到既有模块目录，不另存源码。
 - `packages/md3/kit/`：HAR 包（`tokens` / `theme` / `atoms` / `molecules` / `organisms` 五层，层序单向，门禁 3 守）。
 - `packages/harmony/`：第二个包（`@arkui-kit/harmony`，独立 hvigor 工程，`runtimeOS: HarmonyOS`）；本地 `bash packages/harmony/build.sh`，CI 只 SKIP。
 - `packages/md3/build.sh` / `packages/harmony/build.sh` / `demo/build.sh`：三个工程的单包入口；**编号门禁只在 `scripts/build.sh`**（见 §3）。
@@ -97,12 +99,15 @@ BUILD_MODE=release bash scripts/build.sh   # 等价 -p buildMode=release，只�
 - `scripts/`：门禁与工具（`facts-report.mjs` 是工具，其余是门禁）；`.github/scripts/`：CI 专用门禁。
 - `docs/snapshots/`：本地截图与临时产物，**不入库**。
 
-## 7. 双包与三工程（md3 / harmony / demo）
+## 7. 三包与三个子工程（md3 / harmony / core + demo）
 
-- 两包 + 一个 demo、三个工程（ADR 0011）：`packages/md3/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`）、`packages/harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`）、`demo/`（HAP，`runtimeOS` 由 `scripts/select-style.mjs` 按模板写）；`runtimeOS` 是 product 级配置，一个工程只能有一套（ADR 0010 §2），且 entry HAP 模块必须落在工程根内（hvigor `00306052`）。
+- 三包 + 一个 demo、三个子工程（ADR 0011）：`packages/md3/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`）、`packages/harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`）、`packages/core/`（`@arkui-kit/core`，契约骨架、无组件）、`demo/`（HAP，`runtimeOS` 由 `scripts/select-style.mjs` 按模板写）；`runtimeOS` / `compileSdkVersion` 是 **product 级**配置——可在同一个伞工程的 `products[]` 里按 product 各声明一份（ADR 0010 §9.1 更正了旧表述），三个子工程仍各自保留入口；entry HAP 模块必须落在工程根内（hvigor `00306052`）。
 - 接口以 `shared/contract/index.contract.json` 为**人工维护的单一源**（不从 md3 生成）；harmony 包每进一个组件，同笔更新 contract 与 `docs/api`。
 - **鸿蒙包禁自绘**（ADR 0010 §6）：只调官方组件参数 / 样式属性；禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` 换内容树、禁 `.drawModifier`。第 10 道门禁的第二维守它（只扫 `packages/harmony/`，剥注释与字符串后判红）。用容器拼装仿造控件静态判不出来，只 WARN `@Builder` 数量，靠人审。
 - 三个构建入口互不影响：`bash scripts/build.sh`（md3 的 17 道门禁 + HAR + demo HAP）、`bash packages/harmony/build.sh`（harmony HAR，不安装、不上设备）、`bash demo/build.sh`（只出 HAP，消费已构建的预编译 HAR）。
-- 版本锁步：两包同版本、单一 `shared/version.json` 为源（首发 0.18.0 已落地）；只 bump 一个包等同于分叉，第 14 道门禁断言 `shared/version.json` 的 `version` 与 `packages` 两包版本全等、各版本源等于登记值，一包不同步即 FAIL。
+- 版本锁步（三包全等）：`@arkui-kit/md3` / `@arkui-kit/harmony` / `@arkui-kit/core` 同版本（当前 **0.19.0**）、单一 `shared/version.json` 为源；只 bump 一个包等同于分叉，第 14 道门禁断言 `shared/version.json` 的 `version` 与 `packages` 三包版本全等、各版本源等于登记值，一包不同步即 FAIL。
+- **仓根伞工程**（`docs/decisions/0011-project-structure.md` 的追加节）：`build-profile.json5` 的 `products` 四个（`default` / `harmony` / `md3_harmony` / `dual`），`modules[].srcPath` 指向 `packages/md3/kit` / `packages/core/kit-core` / `packages/harmony/kit-harmony` / `demo/entry`，真实模块位置未变；用 DevEco Studio 打开**仓根**。两条硬约束：必须有一个叫 `default` 的 product（否则 `00303040`）、所有模块必须解析到同一份 `hvigor-ohos-plugin`（否则 `00308018`）；伞工程必须用 DevEco 自带 hvigor（`UMBRELLA_HVIGOR_HOME`，cmdline-tools 报 `00302013`）。
+- **dual 装配档**：`node scripts/select-style.mjs --template dual` 让 demo 同时消费两包 HAR（`installed=[md3,harmony]`）；dual 的 HAP 由伞工程 `-p product=dual -p module=demo@default assembleHap` 产出；运行期切风格写 `kit.style`，`KIT_CAPS.styleSwitch` 仅 dual 为 true。切换模板后必须重跑 `ohpm install --all`（`bash demo/build.sh` 已含）。
 - 接口契约：`shared/contract/index.contract.json` 是人工维护的单一源，第 17 道 `check-contract.mjs` 判它与两包 `Index.ets` 具名导出集、`docs/api` / `docs/api-harmony` 组件页三方一致；`notProvided` 的差集与 `counts` 也必须对得上。
+- **第 17 道的四条判据（A + C1–C4）**：A = `demo/templates.json` 的 `installed` == demo 的 `@arkui-kit/*` 依赖集（适配层 import ⊆ 依赖集）；C1 = 门面 import 集 ⊆ `installed`；C2 = `installed` 每包都被门面 import；C3 = 门面 `kitFaceStyle` 分支只指向 `installed`；C4 = 伞工程 `dual` product 存在、`runtimeOS=HarmonyOS` 且模块覆盖 `md3` + `kit_harmony`。
 - CI 不编 harmony（ADR 0010 §3）：`.github/workflows/ci.yml` 只有显式 SKIP 的占位 step；本机 SDK 版本与 hvigor 内置版本不匹配的现状与依据见 `docs/ci.md` §10。
