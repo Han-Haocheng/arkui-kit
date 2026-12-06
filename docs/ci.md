@@ -28,7 +28,7 @@
 | 14 | 发布治理一致性 | `node scripts/check-release.mjs --json` | 版本串分叉：单一真源 `shared/version.json` 的 `version` 与 `packages` 两包版本不等（锁步）；`packages/md3/kit/BuildProfile.ets` 的 `HAR_VERSION` / 两包 `oh-package.json5` 的 `version` / `CHANGELOG.md` 顶部版本锚（同源面再加 demo lock 里对应包的 `version`——布局 P3 / #170 删掉第二个 app 后只剩 `demo/entry` 一处，与 `docs/api` 的版本标注）与 `shared/version.json` 登记值不等；版本**降级**（当前版本低于 CHANGELOG 已记录的发布版本或 bump 声明的目标）；`@deprecated` 与 `DEPRECATIONS.md` 不对应（新增未登记 / 已移除仍挂 stale / 符号或文件对不上 / 状态与计划版本矛盾）；也挡 CHANGELOG 顶部 `[Unreleased]` 段没有版本锚 | 把版本串一起改齐（四处同一次提交），降级就改回不低于历史最大值；废弃项在源码与 `DEPRECATIONS.md` 里同步增删；顶部补一行 `> 当前版本：x.y.z`。过期废弃项（`overdue`）与 CHANGELOG 结构缺陷默认只 warn，`--strict` 转红——**不要**为绿删条目或放宽判据 |
 | 15 | 变体映射表 + spec 契约 | `node scripts/check-variant-map.mjs --json` | `docs/variants.md` 与组件源码脱节：表里的组件行与 `packages/md3/kit/src/main/ets/{atoms,molecules,organisms}` 的 `export struct` 枚举不一致（多一行 / 少一行 / 改名）、同一组件写两遍、「MD3 对应 / harmony-next 差异 / 限制或只能人测项」三列留空（只写 `-` / `—` 也算空）、表头缺列；**spec 段（#88）**：`docs/arkui-kit-spec.md` §4 每节的 `props` / `事件` 两行与源码不一致（已实现字段改名 / 多一个 / 少一个；源码侧取 `docs/api/kit-*.md` 的 props / slot / 事件，第 12 道保证它是源码的逐字节投影），未落地的组件或字段没在 §0.1 登记 `planned` + issue，§4 与 §0.1 双向覆盖不全（漏登记 / 幽灵登记），同一组件出现两张契约表 | 按源码枚举逐行补齐或删行；三列写实义内容（不确定就写「未验证」）；改名时「组件」列一起改；spec 段：把 §4 字段名改成源码名，或在 §0.1 登记 `planned` 并指向 issue（两者都不做才红）；**§1 分层计数（#99）**：§1 的「N 个基础组件」「§4.1–§4.19 的 a 个 + §4.20 的 b 个」与三层计数（`atoms` / `molecules` / `organisms`）必须等于源码枚举与 §4 的实际分层，不一致点名 `docs/arkui-kit-spec.md` 的具体行号（`文件:行` 形态），`--json` 里是 `specCounts` |
 | 16 | 包元数据 × HAR 产物对账 | `node scripts/check-package.mjs --json`（需先有 `out/har/*.har`，即先跑 `bash scripts/build.sh`） | `packages/md3/kit/oh-package.json5` 的 `main` / `types` 指向的源码文件不存在（`main` 必选、指源码入口）；默认忽略项漏掉 `Index.ets` 或 `src/main/ets`（`files` 不是官方字段，写了只做前缀兜底）；HAR 里没有包内清单、或包内清单的 `main` / `types` 在包里找不到；源清单声明的入口在包里既非源码、也没有同名 `.d.ets`（byteCodeHAR 还缺 `ets/modules.abc`）；入口文件里某个相对 import、或 `styles.index.json` 列的某个 token 文件没被打进包 | 先 `bash scripts/build.sh` 产出 HAR 再看红在哪：缺文件就修产物来源（**别在脚本里绕过**）；「包里没有 `Index.ets`」是字节码 HAR 官方形态（只记 `note`），别为此删 `main`；要发布形态就用 `BUILD_MODE=release` 构建，debug 那条 `warn` 才会消；**CI 不跑判定**（判据输入是构建产物），step 16 只守脚本存在并打印 SKIP |
-| 17 | 接口契约三方对拍（两包） | `node scripts/check-contract.mjs --json` | `shared/contract/index.contract.json` 与两包事实脱节：`packages.<pkg>.exported` 与对应包 `Index.ets` 的具名导出集不等（契约登记了包里没有 / 包导出了契约没登记）；`packages.harmony.notProvided` 的 `entries` 名字实际已由 harmony 导出、`renamed` / `harmonyOnly` 对不上、`counts` 与两包导出集现算值不等；`docs/api`（md3）或 `docs/api-harmony`（harmony）的组件页多一页 / 缺一页 / README 缺失（与契约组件集不一致） | 改 `shared/contract/index.contract.json` 的登记（**不从源码生成**）；文档页缺 / 多余先跑 `node scripts/gen-api-docs.mjs`（鸿蒙包加 `--pkg harmony`）重出；`notProvided` 只登记「harmony 确实不提供」的名字，改名写进 `renamed`（旧名不得再出现在 harmony 导出集）；**不放宽差集** |
+| 17 | 接口契约三方对拍（两包） | `node scripts/check-contract.mjs --json` | `shared/contract/index.contract.json` 与两包事实脱节：`packages.<pkg>.exported` 与对应包 `Index.ets` 的具名导出集不等（契约登记了包里没有 / 包导出了契约没登记）；`packages.harmony.notProvided` 的 `entries` 名字实际已由 harmony 导出、`renamed` / `harmonyOnly` 对不上、`counts` 与两包导出集现算值不等；`docs/api`（md3）或 `docs/api-harmony`（harmony）的组件页多一页 / 缺一页 / README 缺失（与契约组件集不一致）；**装配面（A + C1/C2/C3/C4）**：A 判 `demo/templates.json` 的 `installed` == demo 的 `@arkui-kit/*` 依赖集（且适配层 import ⊆ 依赖集），C1/C2 判门面 import 集 ⊆ `installed` 且 `installed` 每包都被门面 import，C3 判门面 `kitFaceStyle` 分支只指向 `installed`，C4 判伞工程 `dual` product 存在、`runtimeOS=HarmonyOS` 且模块覆盖 `md3` + `kit_harmony` | 改 `shared/contract/index.contract.json` 的登记（**不从源码生成**）；文档页缺 / 多余先跑 `node scripts/gen-api-docs.mjs`（鸿蒙包加 `--pkg harmony`）重出；`notProvided` 只登记「harmony 确实不提供」的名字，改名写进 `renamed`（旧名不得再出现在 harmony 导出集）；**不放宽差集** |
 
 **门禁 13 的两维口径（#72）**：
 
@@ -306,6 +306,10 @@ gh label create "needs-device-test"  --color FBC02D --description "必须真机�
   - 前提一的失败形态升级：`/opt/deveco-sdk` 所在挂载现在**只读**，`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1` 直接报「只读文件系统」，故 `bash packages/harmony/build.sh` 在本机会停在 `00303312`。替代（同一个 SDK，只换目录名与查找根）：在可写目录建 `<root>/HarmonySDK/26.0.1-B1 -> /opt/deveco-sdk/HarmonySDK/26.0.1`（如 `packages/harmony/out/sdkroot`，已被 out 忽略），构建时 `DEVECO_SDK_HOME=<root> bash packages/harmony/build.sh`。
   - **第二个 app 已删除（布局 P3 / #170，ADR 0010 §8）**：`packages/harmony/` 下的 `demo/` 目录（module `demo_harmony`）随本笔退场，`packages/harmony/build-profile.json5` 只剩 `kit_harmony` 一个模块，`bash packages/harmony/build.sh` **只出 HAR、不出 HAP、不签名、不上设备**（原 `sign-and-install.sh` 在 `packages/harmony/` 下，因唯一消费方是那个 HAP 而一并删除）。要看鸿蒙风格的运行画面走三步：`bash packages/harmony/build.sh` → `node scripts/select-style.mjs --template harmony` → `bash demo/build.sh`；整链门禁仍只在 md3 落地态判（切完必须切回）。
   - 版本口径：`compatibleSdkVersion` / `targetSdkVersion` 是产物 `module.json` 的 `minAPIVersion` 来源，不是装饰。本机模拟器 `const.product.software.version=260000`：写 26.0.1 → 产物 `minAPIVersion=260001026` → `hdc install` 报 `9568297 older sdk version in the device`；写 26.0.0 → `260000026` → 实装 + `aa start` 冷启动通过（签名 901,115 B）。`compileSdkVersion` 仍省略，显式写编不过（`26.0.1` → 00303312、`26.0.1(26)` → 00303313）。
+- **仓根伞工程（W3 / #191、#193；ADR 0011 的追加节）**：仓根 `build-profile.json5` 变成**伞工程**，`products` 四个——`default`（OpenHarmony，挂 `md3` / `core` / `demo`）、`harmony`（HarmonyOS，挂 `kit_harmony`）、`md3_harmony`（HarmonyOS，再编一份 md3 HAR，挂 `md3` / `core` / `demo`）、`dual`（HarmonyOS，两包同装，挂 `md3` / `core` / `kit_harmony` / `demo`）。`modules[].srcPath` 指到既有工程里的**模块目录**（`packages/md3/kit`、`packages/core/kit-core`、`packages/harmony/kit-harmony`、`demo/entry`），**真实模块位置未变**；它只服务 IDE 索引与多 product 调试，不取代三个子工程的构建入口。
+  - 两条硬约束：① **必须有一个叫 `default` 的 product**，否则 `00303040 Configuration Error / Unable to find or load the default product`（显式传别的 product 名也救不回来）；② **伞工程内所有模块必须解析到同一份 `hvigor-ohos-plugin`**，否则 `00308018 e.getModule is not a function`（模块级 `node_modules/@ohos` 软链指向不同物理副本即触发，双向可复现）——动伞工程前清掉模块级软链，让 node 统一向上解析。
+  - **`UMBRELLA_HVIGOR_HOME`**（缺省 `/opt/deveco-studio/tools/hvigor`）：伞工程必须用 **DevEco Studio 自带**那份 hvigor；cmdline-tools 那份同为 6.26.21，但在伞工程上报 `00302013 Script Error / The root node is not yet available for build`。子工程继续用 `HVIGOR_HOME`，行为不变。
+  - 日常不需要手敲伞工程命令：`scripts/build.sh` 的 2/5b 段在 dual 落地态自动跑 `-p product=md3_harmony -p module=md3@default assembleHar`，`demo/build.sh` 在 dual 档自动跑 `-p product=dual -p module=demo@default assembleHap`。
 
 ```
 
@@ -370,3 +374,25 @@ bash scripts/build.sh                 # 十七道门禁 + 产物
 
 - **harmony 落地态下 `bash demo/build.sh` 出 HAP**：原阻塞是 `demo/entry/src/main/ets/pages/Home.ets` 静态 import 了 `demo/entry/src/main/ets/ElevationLadder.ets`（`select-style` 的 `MD3_ONLY_ALLOW` 唯一豁免，用 md3 独有的 `AppTheme.elevation` / `KitShadow`），ArkTS 按可达源集编译 → `10505001 Cannot find module '@arkui-kit/md3'`。现在 Home 不再引它：elevation 页签只留一行提示 + 复用页内已有的路由入口 this.open 跳到 pages/Elevation。正文仍只在那一页里（md3 侧功能不变），鸿蒙侧该页签本来就被 `KIT_CAPS.elevation` 整块裁掉。
 - **`scripts/sign-and-install.sh` 的未签名 HAP 路径**：已从 P2a 之前的 demo/build 下 outputs 改到 demo 内的 demo/out/demo/（`demo/build.sh` 的产物，两种模板都出这一份），签名产物落 out/sign/；缺件时的报错也点名该跑哪条命令。
+
+### 11.3 dual 装配档（两包同装 + 运行期切风格）
+
+`dual` 是第三档模板：demo **同时**消费两包 HAR，运行期按 `kit.style` 切组件实现（ADR 0010 §9.2）。
+
+```bash
+bash scripts/build.sh                            # 2/5 出 md3(OpenHarmony) HAR；dual 落地态时 2/5b 另出 md3_harmony 版
+bash packages/harmony/build.sh                   # 鸿蒙包 HAR
+node scripts/select-style.mjs --template dual    # 写依赖 / runtimeOS / lock / installed
+bash demo/build.sh                               # dual 档走伞工程 -p product=dual -p module=demo@default assembleHap
+node scripts/select-style.mjs --check --template dual   # 只校验：三件同源 + 落地档 == dual
+```
+
+| 判据 | 期望 |
+|---|---|
+| `--check --template dual` | rc=0（`installed=[md3,harmony]`、依赖两条、`runtimeOS=HarmonyOS` 且不写 `compileSdkVersion`） |
+| `bash scripts/build.sh` | 十七道 PASS；第 17 道 C4 判 `dual` product（`runtimeOS=HarmonyOS` + 覆盖 `md3` / `kit_harmony`） |
+| HAP 内 `pkgContextInfo.json` | 同时列 `@arkui-kit/md3` 与 `@arkui-kit/harmony`（两套实现都编进了宿主） |
+
+- **切换只作用于组件实现**：适配层只装一套主题入口（`AppTheme` / `KitTheme` / 色板取 md3），设置页的主题模式 / 色板 / 沉浸光感**不受**风格影响（ADR 0010 §9.5）。
+- **两条保不住项**（ADR 0010 §9.4）：`@BuilderParam` 槽两包合计 9 处、门面只承载 6 处；切风格必然重建子树。
+- 切到别的档之后再跑整链门禁要先切回：`scripts/build.sh` 开头会拦下「纯 harmony 落地」的档（第 2/3/14 道按 md3 消费方判），dual 档本身可直接跑。

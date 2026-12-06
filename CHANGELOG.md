@@ -5,11 +5,16 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
-## [Unreleased]
+## [0.19.0] - 2026-12-06
 
-> 当前版本：0.18.0
+> 三包锁步（`@arkui-kit/md3` / `@arkui-kit/harmony` / `@arkui-kit/core` 全等 **0.19.0**）：W1–W3 的契约层 / 门面 / 双 HAR / 运行期切风格在本版定稿，W4 补文档收口。
 
 ### Added
+
+- **W4 文档收口：伞工程 / 运行期切风格 / 三包锁步落档（#194，Refs #194）**：纯文档笔，改 `README.md`、`CONTRIBUTING.md`、`docs/ci.md`、`docs/decisions/0010-multi-package-styles.md`（追加 §9）、`docs/decisions/0011-project-structure.md`（追加节）与本文件；**不动组件实现、门禁判据与脚本**。
+  - **ADR 0010 §9**：更正 §2 的「一个工程只能一套 `runtimeOS`」——`runtimeOS` 属 product、可在同一工程内按 product 声明（伞工程 `default`=OpenHarmony 与 `harmony`=HarmonyOS 各自出包成功，W3 又加 `md3_harmony` / `dual`）；§4 风格口径补运行期一档（可选装 1 或 N 个模板 + `kit.style` 切换）；§6 第 17 道登记为 A + C1/C2/C3/C4；登记两条保不住项（两包合计 9 个 `@BuilderParam` 槽、门面只承载 6 个；切风格必然重建子树）；登记当前限制（适配层只装一套主题入口，切换只作用于组件实现，主题 / 色板 / 沉浸光感不受影响）。
+  - **ADR 0011 追加节**：仓根伞工程 `products` 四个（`default` / `harmony` / `md3_harmony` / `dual`）、`modules[].srcPath` 指向既有模块目录（真实模块位置未变）、两条实测硬约束（必须有叫 `default` 的 product 否则 `00303040`；所有模块须解析同一份 `hvigor-ohos-plugin` 否则 `00308018`）。
+  - **README / CONTRIBUTING / docs/ci.md 同步**：目录树加伞工程与 `packages/core`；伞工程命令与用 DevEco Studio 打开**仓根**的方式；`UMBRELLA_HVIGOR_HOME`（伞工程必须用 DevEco 自带 hvigor，cmdline-tools 报 `00302013`）；三包锁步；第 17 道四条判据 A + C1–C4；dual 装配档命令。
 
 - **双 HAR + demo 双包装配（W3，Refs #192）**：仓根伞工程从两个 product 扩到四个——新增 `md3_harmony`（**同一份 md3 源码**再编一份 HarmonyOS 版 HAR）与 `dual`（两包同装）。产物侧的铁证是 HAR 内层 `oh-package.json5` 的 `compatibleSdkType`：`default` 档 `OpenHarmony` / `md3_harmony` 档 `HarmonyOS`，且输出目录按 product 分开（`kit/build/<product>/outputs/`），不互相覆盖。`dual` product 的模块必须同时覆盖 `md3` 与 `kit_harmony` 两个包模块（第 17 道新增 **C4** 判它存在、`runtimeOS=HarmonyOS` 且覆盖两包）。
 - **`select-style.mjs --template dual`（装配档）**：demo 同时消费 `out/har/md3_harmony/md3.har` + `out/har/harmony/harmony.har`，落盘四件仍是同源生成物（依赖两条 / `runtimeOS=HarmonyOS` 且不写 `compileSdkVersion` / lock 两条按 key 字典序（与 ohpm 现写一致）/ `installed=["md3","harmony"]`）。`dual` 不是第三个风格包（`contract.packages` 里没有它），是「装配面 = 两包」这一档模板；单包档仍可一键切回。
@@ -20,6 +25,9 @@
 - **已知限制**：风格切换只作用于**组件实现**（门面分流）。适配层只装一套主题入口（`AppTheme` / `KitTheme` / 色板都取 md3），因此设置页的主题模式 / 色板 / 沉浸光感三段不受风格影响——两套 `AppTheme` 同名入口同时进适配层等于把风格塞进主题层，与 ADR 0010 §4 相悖。版本不动（0.18.0），本笔无对外 prop 变更。
 
 ### Changed
+
+- **版本 0.19.0：三包锁步（#194）**：`shared/version.json`（`version` + 三包登记者）、`packages/md3/kit/oh-package.json5`、`packages/harmony/kit-harmony/oh-package.json5`、`packages/core/kit-core/oh-package.json5`、`packages/md3/kit/BuildProfile.ets` 与 `packages/core/kit-core/BuildProfile.ets` 的 `HAR_VERSION`、`demo/entry/oh-package-lock.json5` 两处条目全部同步到 **0.19.0**；第 14 道判「三包全等、各版本源等于登记值」。本笔无对外 prop / token 变更，bump 由 W1–W3 的契约层与装配面改动引发。
+  - **两条废弃项到期处置（`DEPRECATIONS.md`）**：`Md3ThemeMode` / `KitStyleId` 的计划移除版本 0.19.0 已到期而未移除，按登记规则 3 把状态由 `planned` 改记 `overdue` 并继续绑 #182（移除对外契约要先有裁决，版本笔里不顺手删）；不把计划版本往后改来「悄悄续期」。第 14 道读数变为 `deprecated=2 registered=2 overdue=2`（`--strict` 下才转 FAIL）。
 
 - **类型收敛：两包明暗模式 / 风格 id 的对外类型名统一（#182，Refs #182）**：`Md3ThemeMode` 在 md3 包降为 `KitThemeMode` 的 `@deprecated` **类型别名**（成员值仍是 Light=0 / Dark=1 / System=2），两包自此都导出同一套中性名；`KitStyleId` 两包都标 `@deprecated` 但**保留定义**（成员值不变，风格的单一真源迁 `@arkui-kit/core` 的 `kit.style`）。两条都按规则登记到 `DEPRECATIONS.md`，第 14 道读数 `deprecated=2 registered=2 overdue=0`。因 ArkTS `arkts-unique-names` 禁止同名 type 与 const 并存，`Md3ThemeMode` 只有类型位置可用，值位置请写 `KitThemeMode.Dark`（实测编译报错，不做值侧别名）。docs/api 与 docs/api-harmony 已用生成器重出。
 
