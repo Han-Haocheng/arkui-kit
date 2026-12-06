@@ -128,7 +128,7 @@
     },
     {
       "route": "pages/MinimalInstall",
-      "title": "MinimalInstall",
+      "title": "最小接入",
       "exports": [
         "AppTheme",
         "KitButton",

@@ -9,6 +9,17 @@
 
 > 当前版本：0.18.0
 
+### Fixed
+
+- **demo 修包：Organisms 崩溃定因 + 底栏选中态错位 + 顶栏 / 最小接入口径（#178，Closes #178）**：改 `demo/**`、`packages/harmony/kit-harmony/src/main/ets/organisms/{NavigationRail,Drawer,SideSheet}.ets`、`.gitignore` 与本文件；不动 md3 包、门禁判据、版本号。
+  - **Organisms 根因（真机 jscrash 取证，非推断）**：`TypeError: menuItems is not callable, menuItems is undefined`，栈 `KitNavigationRail.sideBarPanel（NavigationRail.ets:75）→ HdsSideBar（HdsSideBar.ts:630）`。鸿蒙包把 `@Builder sideBarPanel` 的方法引用直传给 HDS 的 `@BuilderParam sideBarPanelBuilder`（`@hms.hds.HdsSideBar.d.ets:168`）；HdsSideBar 是 `@ComponentV2`，调用 builder 时用的是它自己的 `this`，builder 体内的 `this.menuItems()` 取到 undefined。NavigationRail / Drawer / SideSheet 三处同型（同一个 `@BuilderParam` 载体），Organisms 页三个都实例化，故整页崩。修法：改传闭包 `(): void => { this.sideBarPanel(); }`，按词法捕获本组件 `this`（与官方 options 里 action 回调同机制），不新增自绘、不改 props / 事件。
+  - **底栏**（`demo/entry/src/main/ets/pages/Home.ets:288` 起：**原生 `Tabs` + 自绘 tabBar**，不是 KitTabs / KitNavigationBar）：① **选中态错位**——栏项位置写死 0/1/2/3，Elevation 页签按 `KIT_CAPS.elevation` 裁剪，鸿蒙下内容位置整体前移一位，点开「设置」后底栏没有任何一项显示选中；改为 `tabPosition(role)` 单点真源 + `isTabActive(role)` 判据。② **指示器缺失**——补 M3 选中指示器（64×32 胶囊，`secondaryContainer` / `onSecondaryContainer`，宽高写死在节点上），③ **无过渡**——补隐式 `.animation`（200ms；「减少动效」开着时归 0）。`.scrollable(false)` / `barMode(Fixed)` / `barOverlap(true)` 不动：属既定交互口径。
+  - **顶栏**：末位页签补 `DemoPageHeader`（= `KitTopBar`：标题「最小接入」+ 设置入口），四个页签顶栏口径统一。鸿蒙侧 `KitTopBar` 的 `actions` **无官方承载位**（HDS 标题栏尾部位只收 IconType，见 `packages/harmony/kit-harmony/src/main/ets/organisms/TopBar.ets:15`），故鸿蒙下页头齿轮不出现、设置入口走底栏「设置」页签——登记为已知差异，不塞假图标。
+  - **「最小安装」→「最小接入」**：底栏文案、页签标题、页面首行改掉，首行一句话说明「本页演示消费 HAR 的最少代码」；文件名与路由名保留 `MinimalInstall`。`demo/pages.manifest.json` 的 `title` 同步（`nav.generated.ets` 重新生成）。
+  - **设置页**：md3 四项齐全（主题模式 / 色板 / 减少动效 / 沉浸光感）；鸿蒙下 `KIT_CAPS` 仅 `themeMode` 为 true，只渲染主题模式段。「减少动效」原先按 `KIT_CAPS.themeMode` 渲染——鸿蒙包 `KitThemeShell` 无 duration 入口，等于是个点了没反应的死开关，改用「本风格是否有主题过渡」判据（现取 `KIT_CAPS.material`，md3 独有）整段不渲染，并在面板末尾印能力表读数（七项 ✓/✗）。根治需给 `CAPS` 加 `reduceMotion` 键（`scripts/select-style.mjs` + 两模板 + 第 17 道同步），超出本笔写域，留后续。
+  - **`.gitignore` 加 `.dsh-ops/`**（DSH 面板运行产物）。注意：`.dsh-ops/panel/` 下有 3 个文件**已被 git 跟踪**（历史误提交），gitignore 对已跟踪文件不生效，需另一笔 `git rm --cached`，本笔不动。
+  - **实测**：`bash scripts/build.sh` 十七道全 PASS（含第 16 道 `check-package`，`check-contract` adapter caps 六项 true）；md3 与 harmony 两模板 `demo/build.sh` 均出 HAP；harmony 装机后 `aa start --ps page pages/Organisms` 页面起来、进程存活、无新 jscrash（修复前同路径必崩，faultlog 有 `jscrash-com.example.arkuikit.harness-20261206131913299.log`）；md3 装机后同一路径亦无异常。设备侧只做 `install -r` / `aa start` / 只读 hilog，未做触摸、`uitest`、截图。
+
 ### Added
 
 - **文档旧路径收口 + 第 17 道剥注释（#176，Closes #176）**：改 `ATOMIC.md`、`shared/theme/harmony/README.md`、`scripts/check-contract.mjs` 与本文件；**不动组件实现、结构、门禁判据、版本号**。
