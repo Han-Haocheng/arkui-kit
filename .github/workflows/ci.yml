@@ -7,7 +7,7 @@
 # 无障碍触控热区（可点元素源码声明尺寸 >= 48vp、必须自带 accessibilityText；已知缺口走只许缩小的棘轮基线）、
 # 发布治理一致性（HAR_VERSION / oh-package.version / CHANGELOG 顶部版本锚三处对齐 + semver 单调不降 + @deprecated 与 DEPRECATIONS.md 逐条对应）。
 # 变体映射表（docs/variants.md 的组件行 == 源码 export struct 枚举、多一行/少一行/改名都红，三列非空）。
-# 包元数据 × HAR 产物对账（kit/oh-package.json5 的 main/types/files 与 md3.har 逐项对上；判定对象是构建产物，CI 只守脚本存在、显式 SKIP）。
+# 包元数据 × HAR 产物对账（packages/md3/kit/oh-package.json5 的 main/types/files 与 md3.har 逐项对上；判定对象是构建产物，CI 只守脚本存在、显式 SKIP）。
 # 能挡什么 / 挡不住什么 / 本地降级 / 接 self-hosted runner 的升级路径见 docs/ci.md。
 name: ci
 
@@ -232,7 +232,7 @@ jobs:
           fi
           node scripts/check-variant-map.mjs --json
 
-      # 门禁 16/17 —— 包元数据 × HAR 产物对账（#73）：kit/oh-package.json5 的 main / types / files 与 hvigor 打出的
+      # 门禁 16/17 —— 包元数据 × HAR 产物对账（#73）：packages/md3/kit/oh-package.json5 的 main / types / files 与 hvigor 打出的
       # md3.har 逐项对上（入口文件真实存在、files 覆盖 Index.ets 与 src/main/ets、包内清单的入口落地、
       # 入口里每个相对 import 与 styles.index.json 的每个 token 文件都在包里）。
       # **CI 不跑判定**：判据的输入是构建产物，GitHub-hosted runner 没有 DevEco / hvigor、不构建（见 docs/ci.md

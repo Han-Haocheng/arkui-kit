@@ -3,7 +3,7 @@
 # KitIcon
 
 - 层：`atoms` · internal（非 §4 契约组件，仅演示与库内复用）
-- 源码：`kit/src/main/ets/atoms/Icon.ets` · 桶导出：`kit/Index.ets`
+- 源码：`packages/md3/kit/src/main/ets/atoms/Icon.ets` · 桶导出：`packages/md3/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props

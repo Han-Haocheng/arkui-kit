@@ -23,12 +23,12 @@
       "why": "官方 dark primary #317AF7 上放白色 filled 按钮标签只有 3.99（独立重算 #FFFFFF on #317AF7 = 3.996，与门禁一致）。filled Button 标签与 Badge 计数是 12–14sp，不适用 WCAG 大字豁免（大字线 24px 或 18.66px bold），4.5 门槛正确。",
       "consumers": [
         {
-          "path": "kit/src/main/ets/atoms/Button.ets",
+          "path": "packages/md3/kit/src/main/ets/atoms/Button.ets",
           "line": 61,
           "usage": "filled Button 标签 onPrimary（LabelLarge 14sp）"
         },
         {
-          "path": "kit/src/main/ets/atoms/Badge.ets",
+          "path": "packages/md3/kit/src/main/ets/atoms/Badge.ets",
           "line": 33,
           "usage": "Badge primary 调容器底 primary，标签走 onPrimary（LabelSmall 12sp）"
         }
@@ -46,17 +46,17 @@
       "assumption": "outline=#66000000 按底 surface=#FFFFFF 合成（40% 黑叠白 = #999999 量级）；表面一旦变叠层/图片/模糊材质，2.85 即失真。",
       "consumers": [
         {
-          "path": "kit/src/main/ets/atoms/Checkbox.ets",
+          "path": "packages/md3/kit/src/main/ets/atoms/Checkbox.ets",
           "line": 125,
           "usage": "Checkbox 未选中边框"
         },
         {
-          "path": "kit/src/main/ets/atoms/Radio.ets",
+          "path": "packages/md3/kit/src/main/ets/atoms/Radio.ets",
           "line": 110,
           "usage": "Radio 未选中边框"
         },
         {
-          "path": "kit/src/main/ets/atoms/Switch.ets",
+          "path": "packages/md3/kit/src/main/ets/atoms/Switch.ets",
           "line": 101,
           "usage": "Switch off track"
         }

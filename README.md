@@ -1,6 +1,6 @@
 # ArkUI Kit · Material 3（第一版，可运行最小闭环）
 
-本仓库是 **HAR 库 + demo 双包结构**：`kit/` 打成 `@arkui-kit/md3`（HAR），`demo/` 是唯一消费方，经 `oh-package.json5` 依赖引入、页面只 `import … from '@arkui-kit/md3'`，**不再拷源码**。`demo` 本身就是 HAR 依赖的活样例——装起来跑通即证明依赖成立；构建产物不入仓。
+本仓库是 **HAR 库 + demo 双包结构**：`packages/md3/kit/` 打成 `@arkui-kit/md3`（HAR），`demo/` 是唯一消费方，经 `oh-package.json5` 依赖引入、页面只 `import … from '@arkui-kit/md3'`，**不再拷源码**。`demo` 本身就是 HAR 依赖的活样例——装起来跑通即证明依赖成立；构建产物不入仓。
 目标不是做完整组件库，而是给出「token → 主题 → 组件 → 演示页」一条能跑通、能对拍、能按同一套纪律扩件的闭环。
 
 - 只读知识目录：不会被 `apk2hap` 的任何命令改写。
@@ -13,7 +13,7 @@
 
 | 包 | 目录 | runtimeOS | 本地构建 | 现状 |
 |---|---|---|---|---|
-| `@arkui-kit/md3` | `kit/` | `OpenHarmony` | `bash scripts/build.sh`（16 道门禁 + HAR + demo HAP） | 0.17.0，31 个组件、两套风格 token |
+| `@arkui-kit/md3` | `packages/md3/kit/` | `OpenHarmony` | `bash scripts/build.sh`（16 道门禁 + HAR + demo HAP） | 0.17.0，31 个组件、两套风格 token |
 | `@arkui-kit/harmony` | `harmony/` | `HarmonyOS` | `bash harmony/build.sh`（HAR + signed HAP，不装设备；加 `--install` 才装模拟器） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
 
 - **接口单一源**：`shared/contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`harmony/` 每进一个组件，同笔更新它。
@@ -24,35 +24,36 @@
 ## 1 目录结构
 
 ```text
-# ① 仓根（两个包 + 文档 + 宿主 + 脚本）
+# ① 仓根（两个包 + 文档 + 宿主 + 脚本；仓根不再是 hvigor 工程）
+packages/md3/               # md3 工程根（@arkui-kit/md3）：hvigor 工程壳 + kit 模块
+  build-profile.json5  hvigorfile.ts  oh-package.json5  hvigor/  AppScope/
+  kit/                      # HAR 模块：唯一真源（@arkui-kit/md3）
+    Index.ets               # 桶：对外 API 显式具名导出（export * 禁用）
+    module.json5  oh-package.json5  hvigorfile.ts  build-profile.json5
+    src/main/ets/
+      tokens/styles.index.json      # 风格索引：{"default":"md3","styles":["md3","harmony-next"]}（换风格先登记这里）
+      tokens/styles/md3.tokens.json # 每个风格一张表（唯一数值源）：颜色/圆角/间距/字号/阴影/动效/材质/透明度
+      theme/AppTheme.ets     # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
+      theme/AppMaterial.ets  # HarmonyOS 7 系统材质与光感封装
+      atoms/                 # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
+      molecules/             # 分子（9）：ListItem/SearchField/CardHeader/FormField/SegmentedControl + #14 的 Snackbar/Tooltip/Menu/Chip
+      organisms/             # 有机体（11）：TopBar/Card/SectionList/Tabs/NavigationRail/NavigationBar/Progress/Drawer/SideSheet/BottomSheet/Dialog
 harmony/                    # 第二包：独立 hvigor 工程（@arkui-kit/harmony，runtimeOS: HarmonyOS；入口 build.sh）
 shared/contract/index.contract.json # 两包接口契约：人工维护的单一源（引导快照，不从 md3 生成）
-kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
-  Index.ets                 # 桶：对外 API 显式具名导出（export * 禁用）
-  module.json5  oh-package.json5  hvigorfile.ts  build-profile.json5
-  src/main/ets/
-    tokens/styles.index.json      # 风格索引：{"default":"md3","styles":["md3","harmony-next"]}（换风格先登记这里）
-    tokens/styles/md3.tokens.json # 每个风格一张表（唯一数值源）：颜色/圆角/间距/字号/阴影/动效/材质/透明度
 shared/theme/harmony/               # 第二套风格（鸿蒙 NEXT）的独立真源：harmony.tokens.json + HarmonyTheme.ets + README
-    theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
-    theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
-    atoms/                   # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
-    molecules/               # 分子（9）：ListItem/SearchField/CardHeader/FormField/SegmentedControl + #14 的 Snackbar/Tooltip/Menu/Chip
-    organisms/               # 有机体（11）：TopBar/Card/SectionList/Tabs/NavigationRail/NavigationBar/Progress/Drawer/SideSheet/BottomSheet/Dialog
 docs/                       # 规格、快照与证据页
-demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../kit"
+demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../packages/md3/kit"
   entry/  AppScope/  build-profile.json5  hvigorfile.ts  oh-package.json5
   Home.ets（底栏 Tabs 导航）+ Atoms/Molecules/Organisms.ets + ElevationLadder.ets + MinimalInstallBody.ets
   shared/DemoPageHeader.ets（页头 + 齿轮半模态）+ shared/SettingsPanel.ets（设置正文，页签与半模态共用）
 scripts/                    # 构建/签名/门禁脚本
 ATOMIC.md  README.md  HARMONY.md
-hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 ```
 
 ## 2 接入步骤
 
-1. **加依赖（HAR，不拷源码）**：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（未发布阶段用本地路径，demo 即 `"file:../kit"`；发布 ohpm 后改版本号 `"0.1.0"`）；宿主与 kit 两侧构建配置都要开 `useNormalizedOHMUrl: true`。**不要再把 `tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/` 拷进宿主**——HAR 之外的深路径 import（如 `../kit/atoms/Button`）不受支持。
-2. **引用组件**：`import { KitButton, KitText, AppTheme, Md3ThemeMode } from '@arkui-kit/md3';`——只经包名入口（桶 `kit/Index.ets` 显式具名导出，`export *` 禁用），颜色圆角字号一律取 `AppTheme.*`，不要写回字面量。
+1. **加依赖（HAR，不拷源码）**：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（未发布阶段用本地路径，demo 即 `"file:../packages/md3/kit"`；发布 ohpm 后改版本号 `"0.1.0"`）；宿主与 kit 两侧构建配置都要开 `useNormalizedOHMUrl: true`。**不要再把 `tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/` 拷进宿主**——HAR 之外的深路径 import（如 `../packages/md3/kit/atoms/Button`）不受支持。
+2. **引用组件**：`import { KitButton, KitText, AppTheme, Md3ThemeMode } from '@arkui-kit/md3';`——只经包名入口（桶 `packages/md3/kit/Index.ets` 显式具名导出，`export *` 禁用），颜色圆角字号一律取 `AppTheme.*`，不要写回字面量。
 3. **切换主题**（只改一处）：
    ```ts
    AppTheme.setMode(Md3ThemeMode.Light);   // 或 Dark / System
@@ -258,11 +259,11 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 ### 4.8 新增一套风格怎么加
 
-1) 新建 `kit/src/main/ets/tokens/styles/<id>.tokens.json`，**键集与 md3 一致**（色角色 50 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10 / state 8 + `overlayMode` 与四档叠色；`schemes` 段可选）——不一致由 `scripts/check-kit-tokens.mjs` 的键集断言直接拦；
-2) 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 数组；
+1) 新建 `packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json`，**键集与 md3 一致**（色角色 50 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10 / state 8 + `overlayMode` 与四档叠色；`schemes` 段可选）——不一致由 `scripts/check-kit-tokens.mjs` 的键集断言直接拦；
+2) 登记 `packages/md3/kit/src/main/ets/tokens/styles.index.json` 的 `styles` 数组；
 3) `shared/tokens.hash` 加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`；
-4) `kit/src/main/ets/theme/AppTheme.ets` 加该风格的镜像常量块（`HARMONY_NEXT_*` 同款，可参照 `scripts/gen-harmony-next-tokens.mjs`），并让 `AppTheme.*` getter 按 `AppTheme.style` 分发——tokens 不随包发布，**只改 JSON 取不到新值**；
-5) bump `kit/oh-package.json5` + `kit/BuildProfile.ets` 的版本、写 CHANGELOG、跑十五道纯静态门禁 + `bash scripts/build.sh`（第 16 道包元数据 × HAR 对账在构建里跑）；
+4) `packages/md3/kit/src/main/ets/theme/AppTheme.ets` 加该风格的镜像常量块（`HARMONY_NEXT_*` 同款，可参照 `scripts/gen-harmony-next-tokens.mjs`），并让 `AppTheme.*` getter 按 `AppTheme.style` 分发——tokens 不随包发布，**只改 JSON 取不到新值**；
+5) bump `packages/md3/kit/oh-package.json5` + `packages/md3/kit/BuildProfile.ets` 的版本、写 CHANGELOG、跑十五道纯静态门禁 + `bash scripts/build.sh`（第 16 道包元数据 × HAR 对账在构建里跑）；
 6) **atoms|molecules|organisms 必须 0 行改动**——若必须改组件才能换风格，说明组件里漏了 token。
 
 ## 5 组件 API
@@ -547,13 +548,13 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 ## 9 编译验证与剩余风险（DevEco SDK 26.0.0 实测）
 
-实测命令（宿主工程按 HAR 接入后：`oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`、两侧开 `useNormalizedOHMUrl`，页面 `import { AppTheme, KitButton } from '@arkui-kit/md3'`；**不自建 `components/` 目录、不拷 `theme/`**。新增组件放进 kit 模块 `kit/src/main/ets/{atoms,molecules,organisms}/`，并在 `kit/Index.ets` 具名导出）：
+实测命令（宿主工程按 HAR 接入后：`oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`、两侧开 `useNormalizedOHMUrl`，页面 `import { AppTheme, KitButton } from '@arkui-kit/md3'`；**不自建 `components/` 目录、不拷 `theme/`**。新增组件放进 kit 模块 `packages/md3/kit/src/main/ets/{atoms,molecules,organisms}/`，并在 `packages/md3/kit/Index.ets` 具名导出）：
 
 ```bash
 hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
 ```
 
-**发布 / 真机回归要用 release 的 HAR**：参数是 `-p buildMode=release`（省略时官方缺省对 HAR 就是 debug），仓内走 `BUILD_MODE=release bash scripts/build.sh`（只作用于 kit HAR；demo HAP 仍 debug）。包声明口径——`main` 必选但指源码入口、`types` 由 hvigor 写进包内清单、官方字段表没有 `files`、裁剪走 `buildOption.packingOptions.asset`——见 `docs/ci.md` §5 与 `kit/oh-package.json5` 的注释。
+**发布 / 真机回归要用 release 的 HAR**：参数是 `-p buildMode=release`（省略时官方缺省对 HAR 就是 debug），仓内走 `BUILD_MODE=release bash scripts/build.sh`（只作用于 kit HAR；demo HAP 仍 debug）。包声明口径——`main` 必选但指源码入口、`types` 由 hvigor 写进包内清单、官方字段表没有 `files`、裁剪走 `buildOption.packingOptions.asset`——见 `docs/ci.md` §5 与 `packages/md3/kit/oh-package.json5` 的注释。
 
 结果：`BUILD SUCCESSFUL`、`ArkTS:ERROR` 0 条、`ArkTS:WARN` 1 条（来自骨架自带 `EntryAbility.ets`，与模板无关）。修复前基线为 `COMPILE RESULT:FAIL {ERROR:13 WARN:9}`；编译器只在失败时打印 `COMPILE RESULT` 汇总行，成功时以 `BUILD SUCCESSFUL` + 0 条 `ArkTS:ERROR` 为准。
 
@@ -578,7 +579,7 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 **材质是全局能力，与风格无关**：`md3` 与 `harmony-next` 下都能开，风格只决定底色 / 圆角 / 字阶（裁决见 `docs/decisions/0005-immersive-material-is-global.md`）。
 **组件不提供 `material` prop**（0.8.0 破坏性变更，裁决见 `docs/decisions/0006-material-auto-at-effective-positions.md`）：
 材质在官方生效位按组件内固定角色**自动生效**，调用方不传材质参数。
-`kit/src/main/ets/theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成**全局策略 + 解析器**：
+`packages/md3/kit/src/main/ets/theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成**全局策略 + 解析器**：
 
 ```ts
 AppMaterial.setEnabled(on) / isEnabled(): boolean         // 应用级总开关，默认开；宿主可整体关掉
@@ -676,7 +677,7 @@ demo 页第 4 节 HARMONY 展示 8 项系统能力（SymbolGlyph、bindSheet、b
 
 本仓库由 `apk2hap-cli` 的设计资产拆分而来（2026-12-04），用 `git subtree split` 导出，保留了设计文件的提交历史。
 
-- 导出源分支：`apk2hap-cli` 的 `feat/arkui-kit-md3`（当时以 `templates/` 下的宿主前缀导出；迁入本仓后该宿主目录已删除，kit 真源落在 `kit/`）
+- 导出源分支：`apk2hap-cli` 的 `feat/arkui-kit-md3`（当时以 `templates/` 下的宿主前缀导出；迁入本仓后该宿主目录已删除，kit 真源落在 `packages/md3/kit/`）
 - 已迁入：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`、`demo/`、`README.md`、`ATOMIC.md`、`HARMONY.md`（历史记录，现行接入见 §2 HAR 依赖）
 - 另迁入规格文档：`docs/arkui-kit-spec.md`（原 `apk2hap-cli` 的 `skills/apk2hap/references/arkui-kit-spec.md`）
 

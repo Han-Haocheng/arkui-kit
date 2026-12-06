@@ -49,8 +49,8 @@ const PACKAGES = [
   {
     id: "kit",
     name: "@arkui-kit/md3",
-    etsRel: "kit/src/main/ets",
-    barrelRel: "kit/Index.ets",
+    etsRel: "packages/md3/kit/src/main/ets",
+    barrelRel: "packages/md3/kit/Index.ets",
     docsRel: "docs/api",
     headerBadge: false
   },

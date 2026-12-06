@@ -3,7 +3,7 @@
 # KitSectionList
 
 - 层：`organisms` · 契约组件
-- 源码：`kit/src/main/ets/organisms/SectionList.ets` · 桶导出：`kit/Index.ets`
+- 源码：`packages/md3/kit/src/main/ets/organisms/SectionList.ets` · 桶导出：`packages/md3/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props

@@ -2,7 +2,7 @@
 # build.sh —— 唯一构建入口：门禁 → kit 出 HAR → 包元数据×HAR 产物对账 → demo（消费 HAR）出 HAP。
 #
 # 产物：out/har/*.har、out/demo/*-unsigned.hap（签名装机走 scripts/sign-and-install.sh）。
-# 不再有 kit 目录拷贝：demo 只经 oh-package.json5 的 "file:../kit" 依赖消费 HAR。
+# 不再有 kit 目录拷贝：demo 只经 oh-package.json5 的 "file:../packages/md3/kit" 依赖消费 HAR。
 set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SDK_HOME="${OHOS_BASE_SDK_HOME:-/opt/deveco-sdk/openharmony-sdk}"
@@ -82,21 +82,21 @@ ln -sfn "$HVIGOR_HOME/hvigor" "$REPO_ROOT/node_modules/@ohos/hvigor"
 ln -sfn "$HVIGOR_HOME/hvigor-ohos-plugin" "$REPO_ROOT/node_modules/@ohos/hvigor-ohos-plugin"
 
 run_hvigor() {
-  ( cd "$REPO_ROOT" && OHOS_BASE_SDK_HOME="$SDK_HOME" NODE_HOME="$NODE_HOME" NODE_PATH="$REPO_ROOT/node_modules" \
+  ( cd "$REPO_ROOT/packages/md3" && OHOS_BASE_SDK_HOME="$SDK_HOME" NODE_HOME="$NODE_HOME" NODE_PATH="$REPO_ROOT/node_modules" \
       node "$HVIGOR_HOME/hvigor/bin/hvigor.js" --no-daemon "$@" )
 }
 
 echo "== 2/5 kit → HAR（-p module=md3@default assembleHar，buildMode=${BUILD_MODE}）=="
 run_hvigor --mode module -p product=default -p module=md3@default -p "buildMode=${BUILD_MODE}" assembleHar
 mkdir -p "$REPO_ROOT/out/har"
-cp -f "$REPO_ROOT/kit/build/default/outputs/default/"*.har "$REPO_ROOT/out/har/"
+cp -f "$REPO_ROOT/packages/md3/kit/build/default/outputs/default/"*.har "$REPO_ROOT/out/har/"
 
 # 第 16 道（唯一执行点）：包元数据 × HAR 产物对账。判定对象是上一步刚产出的 .har，只能构建之后跑；
 # CI 没有构建产物，那里 step 16 显式 SKIP（口径见 docs/ci.md）。
 echo '== 3/5 包元数据 × HAR 产物对账（第 16 道）=='
 node "$REPO_ROOT/scripts/check-package.mjs"
 
-echo '== 4/5 demo 依赖解析（ohpm install，file:../kit）=='
+echo '== 4/5 demo 依赖解析（ohpm install，file:../packages/md3/kit）=='
 ( cd "$REPO_ROOT/demo" && "$OHPM_HOME/bin/ohpm" install --all )
 
 echo '== 5/5 demo → HAP（消费 @arkui-kit/md3）=='

@@ -46,12 +46,12 @@ function sourceComponents() {
   const components = [];
   const tallies = [];
   for (const layer of LAYERS) {
-    const dir = join(ROOT, 'kit/src/main/ets', layer);
+    const dir = join(ROOT, 'packages/md3/kit/src/main/ets', layer);
     if (!existsSync(dir)) continue;
     const files = readdirSync(dir).filter((name) => name.endsWith('.ets')).sort();
     let count = 0;
     for (const name of files) {
-      const rel = 'kit/src/main/ets/' + layer + '/' + name;
+      const rel = 'packages/md3/kit/src/main/ets/' + layer + '/' + name;
       const text = readFileSync(join(ROOT, rel), 'utf8');
       STRUCT_RE.lastIndex = 0;
       let hit;

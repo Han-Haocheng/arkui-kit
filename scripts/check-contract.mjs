@@ -48,7 +48,7 @@ const HARMONY = '@arkui-kit/harmony';
 /** 每包：契约键 / 桶导出 / 文档目录 / 哪些数组算「组件页」。 */
 const PACKAGES = [
   {
-    id: 'md3', contractKey: 'md3', name: MD3, barrel: 'kit/Index.ets', docs: 'docs/api',
+    id: 'md3', contractKey: 'md3', name: MD3, barrel: 'packages/md3/kit/Index.ets', docs: 'docs/api',
     componentKeys: ['contractComponents', 'internalPrimitives']
   },
   {

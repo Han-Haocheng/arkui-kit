@@ -6,6 +6,6 @@
   "author": "arkui-kit",
   "license": "",
   "dependencies": {
-    "@arkui-kit/md3": "file:../kit"
+    "@arkui-kit/md3": "file:../packages/md3/kit"
   }
 }

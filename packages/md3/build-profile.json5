@@ -25,7 +25,7 @@
     { "name": "md3", "srcPath": "./kit" },
     {
       "name": "demo",
-      "srcPath": "./demo",
+      "srcPath": "../../demo",
       "targets": [
         { "name": "default", "applyToProducts": ["default"] }
       ]

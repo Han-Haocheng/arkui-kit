@@ -13,7 +13,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT = join(ROOT, 'kit');
+const KIT = join(ROOT, 'packages/md3/kit');
 const SCAN = [
   { dir: join(KIT, 'src/main/ets'), kind: 'kit' },
   { dir: join(ROOT, 'demo/src/main/ets'), kind: 'consumer' },
