@@ -11,6 +11,7 @@
 
 ### Added
 
+- **工程结构文档收口（布局 P4 / #172，Closes #172）**：新增 `docs/decisions/0011-project-structure.md`（三工程理由、demo 消费预构建 .har、`shared/` 跨包真源，以及「只增不改 vs 路径可随搬迁更新」的边界）；README 换成完整目录树 + 三条构建命令 + 平台前置（新增 §1.1 / §1.2）；CONTRIBUTING 写清「编号门禁只许在 `scripts/build.sh`」（否则 `check-gate-parity` 解析不到）；`docs/ci.md` §10 改为三工程结构并补第 5/14/16/17 道路径口径；全仓**叙述性**旧路径按新布局更新（历史 ADR 与 CHANGELOG 按只增不改豁免）。**不动代码、脚本、门禁判据、版本号**。
 - **demo 切模板三件同源落盘（#168，Closes #168）**：改 `scripts/select-style.mjs`、`scripts/build.sh`、`demo/build.sh`、`demo/build-profile.json5`、`demo/entry/oh-package.json5`、`docs/ci.md` 与本文件；**不动组件实现、demo 页面正文、门禁判据、版本号**。
   - `select-style.mjs --template <id>` 新增三件写盘：① `demo/entry/oh-package.json5` 单包依赖（md3 → `file:../../out/har/md3.har`，harmony → `file:../../out/har/harmony/harmony.har`）；② `demo/build-profile.json5` 的 `products[0].runtimeOS` 随模板切、`compileSdkVersion` 只在 OpenHarmony 写、`compatible` / `target` 恒 26.0.0；③ `demo/entry/oh-package-lock.json5` 按所选 HAR 内层 `package/oh-package.json5` 的 version 重写（HAR 未构建时回落 `shared/version.json`；lock 文本与 `ohpm install` 输出逐字节一致，读 HAR 用 node 自带 zlib 解 tar，不依赖 tar 命令）。
   - `--check` 只校验不写盘：显式 `--template` 时还要求盘上落地的就是这个模板；依赖 / runtimeOS / lock 任一与所选模板不符即 rc=1，点名文件、当前值与应为值。

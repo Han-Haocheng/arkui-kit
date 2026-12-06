@@ -8,7 +8,7 @@ fetched: 2026-12-05
 
 本页记**字段语义与取值口径**：issue #47 把 issue #32 裁决里「token 表达不了」的四类差异做成通用 token 字段，
 两套风格（`md3` / `harmony-next`）**必须同键集**，`md3` 一侧取中性默认值。字段取值本身在
-`kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `shared/theme/harmony/harmony.tokens.json`（鸿蒙主题已拆到仓根独立目录，见 `shared/theme/harmony/README.md`）；
+`packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `shared/theme/harmony/harmony.tokens.json`（鸿蒙主题已拆到仓根独立目录，见 `shared/theme/harmony/README.md`）；
 哪些组件已经消费这些字段属**本仓现状**，用 `node scripts/facts-report.mjs --json` 现算，不写在本页。
 
 ## 1 字段与默认值
@@ -87,5 +87,5 @@ fetched: 2026-12-05
 ```bash
 node scripts/check-kit-tokens.mjs                     # 期望 PASS，且打出 key-set 一致：基准=md3 keys=... 两风格 ✓
 node scripts/gen-harmony-next-tokens.mjs --dry-run    # 期望打印的块与 AppTheme.ets 里的 harmony-next 块逐字相同（无 diff）
-git diff --stat main -- kit/src/main/ets/atoms kit/src/main/ets/molecules kit/src/main/ets/organisms  # 期望空（组件 0 行）
+git diff --stat main -- packages/md3/kit/src/main/ets/atoms packages/md3/kit/src/main/ets/molecules packages/md3/kit/src/main/ets/organisms  # 期望空（组件 0 行）
 ```

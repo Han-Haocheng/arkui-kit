@@ -163,6 +163,7 @@ node scripts/check-package.mjs
 - 只认以仓库根目录真实条目开头的相对路径（如 `packages/`、`demo/`、`scripts/`、`docs/`、`.github/`）；`pages/Home`、`rules/xxx.md` 这类别仓或组件约定名直接跳过，不误报。
 - 含空白、`<`、`>`、`@`、`*`、花括号、圆括号、引号、竖线等明显非路径字符的一律跳过；URL 跳过；`..` 开头的越界路径跳过。
 - 路径末尾的 `:行` / `:行-行` 锚点先剥掉再判存在性。
+- **历史路径的豁免边界（ADR 0011）**：本道只校验「首段是仓库根真实条目」的相对路径；拆包前的 `kit/src/…`、`harmony/build.sh` 这类首段已不存在的写法会被跳过，所以旧路径不会被本道兜住。这类旧路径只在**叙述性文档**（README / CONTRIBUTING / 本页 / `docs/arkui-kit-spec.md` / `docs/variants.md` / `docs/facts/`）随搬迁更新；**历史 ADR 与 CHANGELOG 一字不动**（只增不改）。
 
 **门禁 6（色板生成块）**：纯文本比对，离线。`--check` 只读 tokens 与 `AppTheme.ets`，不装 `@material/material-color-utilities`、不联网；只有**重新生成**（不带 `--check`）才需要依赖。
 
@@ -286,13 +287,15 @@ gh label create "area/ci"            --color 455A64 --description "workflow / �
 gh label create "breaking"           --color B00020 --description "破坏性变更" --force
 gh label create "needs-device-test"  --color FBC02D --description "必须真机或模拟器实测" --force
 
-## 10. 双包结构与鸿蒙包编译（本地判据 / CI SKIP / 本机阻塞）
+## 10. 三工程结构与鸿蒙包编译（本地判据 / CI SKIP / 本机阻塞）
 
-- **两个工程、两套 runtimeOS**：`packages/md3/kit/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`，入口 `bash scripts/build.sh`）与 `packages/harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`，**独立 hvigor 工程**，入口 `bash packages/harmony/build.sh`）。`runtimeOS` / `compileSdkVersion` 是 product 级配置，一个工程只能有一套，所以两包必须两个工程（ADR 0010 §2）；两包版本锁步、接口以 `shared/contract/index.contract.json` 为单一源（ADR 0010 §1、§2）。
+- **三工程 = 两个 HAR 模板包 + 一个 HAP demo**（ADR 0011）：仓根不再是 hvigor 工程。`packages/md3/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`，入口 `bash scripts/build.sh`）与 `packages/harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`，**独立 hvigor 工程**，入口 `bash packages/harmony/build.sh`）各带一个 HAR 模块（`kit/` / `kit-harmony/`），只出 HAR；`demo/` 是第三个工程（HAP），入口 `bash demo/build.sh`。`runtimeOS` / `compileSdkVersion` 是 product 级配置，一个工程只能有一套，所以两包必须两个工程（ADR 0010 §2）；两包版本锁步、接口以 `shared/contract/index.contract.json` 为单一源（ADR 0010 §1、§2）。
 - **demo 是第三个工程（布局 P2a / #165）**：`demo/` 是独立 HAP 工程（`runtimeOS: OpenHarmony`、`compileSdkVersion` 26.0.0），源码模块在 `demo/entry/`（原 `demo/src/` 用 `git mv` 搬入），工程壳是 `demo/build-profile.json5` / `demo/hvigorfile.ts` / `demo/hvigor/` / `demo/AppScope/`。为什么必须独立：hvigor 的 entry HAP 模块必须落在工程根内，挂在 `packages/md3/` 下会报 `00306052 Cannot depend on HAP modules outside of this project`。依赖口径是**预构建 HAR**：`demo/entry/oh-package.json5` → `file:../../out/har/md3.har`，**不写**源码 `file:` 依赖（源码依赖会继承消费工程 runtimeOS，ADR 0010 §7）。入口 `bash demo/build.sh`（select-style --check → ohpm install --all → assembleHap，零门禁调用）；`scripts/build.sh` 的 4/5 段委托它，5/5 段把 HAP 收到仓根产物目录。
 - **CI 形态**：`.github/workflows/ci.yml` 加了 `harmony build rehearsal (needs HarmonyOS SDK, skipped)` step，只守 `packages/harmony/build.sh` 存在并打印 `SKIP`，**不编、也不假装编过**（ADR 0010 §3）。它不满足 `node ... .mjs` 的解析形状，所以不进入第 1.1 节的集合校验，白名单无需扩条。
 - **两包导出集差集（contract 新字段，波 3a / #149）**：`shared/contract/index.contract.json` 的 `packages.harmony.notProvided` 记录「md3 有、鸿蒙包不提供」的 24 个导出名与理由，`reasonEnum` 只允许两种取值——`官方无对应件`、`必须自绘（违禁自绘约束）`；`renamed`（当前 1 条：`Md3ThemeMode` → `KitThemeMode`）与 `harmonyOnly`（当前 2 条）把两侧导出集的差集账做平：`counts` 里写死 `73 − 51 = 25 = 24（entries）+ 1（renamed）`，`onlyInHarmony` = 3（其中 1 个是改名目标名）。差集按两包 `Index.ets` 的**实际**导出集现算，不按组件清单抄。
 - **本地判据**：`bash packages/harmony/build.sh` → 产出 `harmony.har`（构建产物目录，走 `.gitignore` 的 out 规则）并打印包内 tar 清单；**不安装、不上设备**。SDK 解析走 `DEVECO_SDK_HOME`：hvigor 按 runtimeOS 二选一（HarmonyOS 读 `DEVECO_SDK_HOME` 的 `hwsdk.dir`，OpenHarmony 才读 `OHOS_BASE_SDK_HOME`，见 `hvigor-ohos-plugin/src/sdk/lib/property-get.js`）。
+- **三条命令的共同前置**：Node 20 + JDK 17；`OHOS_BASE_SDK_HOME`（md3 / demo，缺省 `/opt/deveco-sdk/openharmony-sdk`）、`DEVECO_SDK_HOME`（harmony，缺省 `/opt/deveco-sdk`）、`HVIGOR_HOME`（缺省取 cmdline 版；编 OpenHarmony 工程需指到 DevEco Studio 自带的那份，否则 `00302013`）；`~/.ohpm` 不可写时 `demo/build.sh` 把 ohpm 的 `HOME` 落到 `demo/` 的产物目录 `out` 下的 `ohpm-home`。
+- **门禁的路径口径**（三工程落地后）：第 5 道扫 `README.md`、`ATOMIC.md` 与 `docs/` 全部 `.md`（规则见 §5）；第 14 道的版本源 8 处含 `demo/entry/oh-package-lock.json5`；第 16 道只吃 md3 的 `out/har/*.har`；第 17 道吃两包 `Index.ets` 与 `docs/api` / `docs/api-harmony`。
 - **本机构建状态（2026-12-05 实测，已跑通；两个环境前提都不改仓配置）**：
   - 工具链：Command Line Tools `26.0.1.290` + hvigor `6.26.21`，内置 HarmonyOS SDK `26.0.1`；本机已装 `deveco-sdk 26.0.1.290-6`（`/opt/deveco-sdk/HarmonySDK/26.0.1/sdk-pkg.json`，`displayName: HarmonyOS 26.0.1`）。`compileSdkVersion` 仍按官方 00303-1 省略，由内置 SDK 决定。
   - 前提一（SDK 目录名）：`hos-sdkmanager-common/build/src/hos/loader/hos-location-mapper.js` 的 `generateSdkName()` 按 `sdk-pkg.json` 的 `stage: Beta1` 把期望目录名算成 `26.0.1-B1`，而 Arch 包装成 `26.0.1` → `00303312 SDK_COMPONENT_NOT_FOUND`。环境侧修法（不入仓）：`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1`。

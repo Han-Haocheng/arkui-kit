@@ -1,6 +1,6 @@
 # ArkUI Kit · Material 3（第一版，可运行最小闭环）
 
-本仓库是 **HAR 库 + demo 双包结构**：`packages/md3/kit/` 打成 `@arkui-kit/md3`（HAR），`demo/` 是唯一消费方，经 `oh-package.json5` 依赖引入、页面只 `import … from '@arkui-kit/md3'`，**不再拷源码**。`demo` 本身就是 HAR 依赖的活样例——装起来跑通即证明依赖成立；构建产物不入仓。
+本仓库是 **两个模板包 + 一个 demo** 的工程结构（ADR 0011）：`packages/md3/` 出 `@arkui-kit/md3`（HAR，`runtimeOS: OpenHarmony`），`packages/harmony/` 出 `@arkui-kit/harmony`（HAR，`runtimeOS: HarmonyOS`），`demo/` 是**唯一**可运行的 HAP——它经预构建 `.har` 消费所选模板包，页面只 `import … from '@arkui-kit/md3'`（切到鸿蒙模板后是 `@arkui-kit/harmony`），**不再拷源码**。`demo` 本身就是 HAR 依赖的活样例——装起来跑通即证明依赖成立；构建产物不入仓。
 目标不是做完整组件库，而是给出「token → 主题 → 组件 → 演示页」一条能跑通、能对拍、能按同一套纪律扩件的闭环。
 
 - 只读知识目录：不会被 `apk2hap` 的任何命令改写。
@@ -9,46 +9,74 @@
 
 ## 0 双包结构：`@arkui-kit/md3` 与 `@arkui-kit/harmony`
 
-本仓从 0.18.0 起是**两个包、两个 hvigor 工程**（ADR 0010）：接口一致、只打包不同。`runtimeOS` 与 `compileSdkVersion` 是 product 级配置，一个工程只能有一套，所以两包并列、不能同根共存。
+本仓从 0.18.0 起是**两个包 + 一个 demo、共三个 hvigor 工程**（ADR 0010 / ADR 0011）：两个模板包接口一致、只打包不同，`demo/` 是唯一可运行的 HAP。`runtimeOS` 与 `compileSdkVersion` 是 product 级配置，一个工程只能有一套；entry HAP 模块还必须落在工程根内（hvigor `00306052`）——所以三个工程并列、不能同根共存。
 
 | 包 | 目录 | runtimeOS | 本地构建 | 现状 |
 |---|---|---|---|---|
-| `@arkui-kit/md3` | `packages/md3/kit/` | `OpenHarmony` | `bash scripts/build.sh`（16 道门禁 + HAR + demo HAP） | 0.17.0，31 个组件、两套风格 token |
-| `@arkui-kit/harmony` | `packages/harmony/` | `HarmonyOS` | `bash packages/harmony/build.sh`（只出 HAR，不出 HAP、不装设备；demo 只有仓根 `demo/` 一个） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
+| `@arkui-kit/md3` | `packages/md3/kit/` | `OpenHarmony` | `bash scripts/build.sh`（17 道门禁 + HAR + demo HAP） | 0.18.0，31 个组件、两套风格 token |
+| `@arkui-kit/harmony` | `packages/harmony/` | `HarmonyOS` | `bash packages/harmony/build.sh`（只出 HAR，不出 HAP、不装设备；demo 只有仓根 `demo/` 一个） | 0.18.0，29 个组件（与 md3 的差集登记在 `shared/contract/index.contract.json` 的 `notProvided`） |
 
 - **接口单一源**：`shared/contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`packages/harmony/` 每进一个组件，同笔更新它。
 - **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `shared/version.json` 为源（波 3 落地）；波 0 不 bump 版本。
 - **鸿蒙包禁自绘**：只允许「官方组件 + 样式属性」，禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` / `.drawModifier`；第 10 道门禁已扩第二维守它。
-- **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。本机构建前置两条：`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1`（hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 期望带后缀的 SDK 目录名，缺了报 `00303312`）；md3 构建需 `HVIGOR_HOME=/opt/deveco-studio/tools/hvigor`。事实与依据见 `docs/ci.md` §10。
+- **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。三条构建命令与平台前置见下面 §1.1 / §1.2，事实与逐条依据见 `docs/ci.md` §10。
 
 ## 1 目录结构
 
 ```text
-# ① 仓根（两个包 + 文档 + 宿主 + 脚本；仓根不再是 hvigor 工程）
-packages/md3/               # md3 工程根（@arkui-kit/md3）：hvigor 工程壳 + kit 模块
+# ① 仓根（两个模板包 + 唯一 demo + 文档 + 脚本；仓根不再是 hvigor 工程）
+packages/md3/                # 模板包工程①：@arkui-kit/md3（runtimeOS: OpenHarmony）
   build-profile.json5  hvigorfile.ts  oh-package.json5  hvigor/  AppScope/
-  kit/                      # HAR 模块：唯一真源（@arkui-kit/md3）
-    Index.ets               # 桶：对外 API 显式具名导出（export * 禁用）
-    module.json5  oh-package.json5  hvigorfile.ts  build-profile.json5
+  build.sh                   # 单包入口：只出 HAR（编号门禁只在仓根 scripts/build.sh）
+  kit/                       # HAR 模块：md3 包真源
+    Index.ets                # 桶：对外 API 显式具名导出（export * 禁用）
+    oh-package.json5  build-profile.json5  hvigorfile.ts  BuildProfile.ets
     src/main/ets/
-      tokens/styles.index.json      # 风格索引：{"default":"md3","styles":["md3","harmony-next"]}（换风格先登记这里）
-      tokens/styles/md3.tokens.json # 每个风格一张表（唯一数值源）：颜色/圆角/间距/字号/阴影/动效/材质/透明度
-      theme/AppTheme.ets     # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
-      theme/AppMaterial.ets  # HarmonyOS 7 系统材质与光感封装
-      atoms/                 # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
-      molecules/             # 分子（9）：ListItem/SearchField/CardHeader/FormField/SegmentedControl + #14 的 Snackbar/Tooltip/Menu/Chip
-      organisms/             # 有机体（11）：TopBar/Card/SectionList/Tabs/NavigationRail/NavigationBar/Progress/Drawer/SideSheet/BottomSheet/Dialog
-packages/harmony/           # 第二包：独立 hvigor 工程（@arkui-kit/harmony，runtimeOS: HarmonyOS；入口 build.sh）
-shared/contract/index.contract.json # 两包接口契约：人工维护的单一源（引导快照，不从 md3 生成）
-shared/theme/harmony/               # 第二套风格（鸿蒙 NEXT）的独立真源：harmony.tokens.json + HarmonyTheme.ets + README
-docs/                       # 规格、快照与证据页
-demo/                       # 消费方（独立 HAP 工程，布局 P2a）：entry/oh-package.json5 写 "@arkui-kit/md3": "file:../../out/har/md3.har"
-  entry/  AppScope/  build-profile.json5  hvigorfile.ts  oh-package.json5
-  Home.ets（底栏 Tabs 导航）+ Atoms/Molecules/Organisms.ets + ElevationLadder.ets + MinimalInstallBody.ets
-  shared/DemoPageHeader.ets（页头 + 齿轮半模态）+ shared/SettingsPanel.ets（设置正文，页签与半模态共用）
-scripts/                    # 构建/签名/门禁脚本
-ATOMIC.md  README.md  HARMONY.md
+      tokens/styles.index.json       # 风格索引：{"default":"md3","styles":["md3","harmony-next"]}
+      tokens/styles/md3.tokens.json  # 每个风格一张表（唯一数值源）
+      theme/AppTheme.ets  theme/AppMaterial.ets  theme/FocusRing.ets
+      atoms/  molecules/  organisms/  # 11 / 9 / 11 个组件（清单用 node scripts/facts-report.mjs 现算）
+packages/harmony/            # 模板包工程②：@arkui-kit/harmony（runtimeOS: HarmonyOS）
+  build-profile.json5  hvigorfile.ts  oh-package.json5  hvigor/  AppScope/
+  build.sh                   # 单包入口：只 assembleHar（不出 HAP、不签名、不上设备）
+  kit-harmony/               # HAR 模块：鸿蒙风格包真源（同样 tokens/theme/atoms/molecules/organisms 五层）
+    Index.ets  oh-package.json5  build-profile.json5  hvigorfile.ts
+    src/main/ets/{tokens,theme,atoms,molecules,organisms}
+demo/                        # 唯一可运行宿主：独立 HAP 工程（第三个 hvigor 工程）
+  build.sh                   # select-style --check → ohpm install --all → assembleHap（零门禁调用）
+  build-profile.json5  hvigorfile.ts  hvigor/  AppScope/  oh-package.json5  pages.manifest.json
+  entry/                     # entry 模块（HAP 必须落在工程根内，否则 00306052）
+    oh-package.json5         # 消费预构建 HAR：{"@arkui-kit/md3":"file:../../out/har/md3.har"}
+    oh-package-lock.json5  build-profile.json5  src/main/ets/（pages/ 分页 + shared/ 页头与设置）
+shared/                      # 跨包真源（仓根不再有 theme/、contract/、version.json）
+  contract/index.contract.json   # 两包接口契约：人工维护的单一源，不从 md3 生成
+  theme/harmony/                 # 鸿蒙风格 token 真源：harmony.tokens.json + HarmonyTheme.ets
+  version.json  tokens.hash
+scripts/                     # 唯一编号门禁入口 build.sh + 门禁/工具脚本（check-*.mjs / gen-*.mjs / select-style.mjs）
+.github/                     # workflows/ci.yml（17 道轻门禁）+ scripts/（CI 专用第 4/5 道）
+docs/                        # api/ api-harmony/ decisions/ facts/ + ci.md、arkui-kit-spec.md、variants.md
+ATOMIC.md  CHANGELOG.md  CONTRIBUTING.md  DEPRECATIONS.md  HARMONY.md  README.md
 ```
+
+### 1.1 三条本地构建命令
+
+三个工程各有一个构建入口，互不影响（只共享 `shared/` 与仓根产物目录）：
+
+| 命令 | 编的是 | 产物 | 说明 |
+|---|---|---|---|
+| `bash scripts/build.sh` | md3 包 + 仓根 demo | 仓根产物目录 `out` 下的 `md3.har` 与 HAP | **唯一整链入口**：16 道静态门禁（第 1–15 道与第 17 道）→ md3 HAR → 第 16 道产物对账 → demo HAP；`BUILD_MODE=release` 只作用于 HAR |
+| `bash packages/harmony/build.sh` | harmony 包 | `packages/harmony/` 的产物目录 `out` 下的 `harmony.har` | 只 `assembleHar`：不出 HAP、不签名、不上设备；CI 只有 SKIP 占位（ADR 0010 §3） |
+| `bash demo/build.sh` | 仓根 demo | `demo/` 的产物目录 `out` 下的 HAP | 只出 HAP：`select-style --check` → `ohpm install --all` → `assembleHap`；消费**已构建**的预构建 HAR |
+
+只想要一个 md3 HAR 时用 `bash packages/md3/build.sh`（零门禁调用）。顺序不可倒：先出 HAR 再装 demo；要换模板先 `node scripts/select-style.mjs --template <md3|harmony>`，**验完必须切回 md3** 再跑整链门禁（`scripts/build.sh` 开头有前置检查）。
+
+### 1.2 平台前置（三条命令共同）
+
+- **Node / JDK**：本地脚本与 CI 都用 Node 20（门禁是零依赖 `.mjs`）；`JAVA_HOME` 指 JDK 17。
+- **md3 / demo（OpenHarmony）**：`OHOS_BASE_SDK_HOME`（缺省 `/opt/deveco-sdk/openharmony-sdk`）；`HVIGOR_HOME` 必须指到能编 OpenHarmony 工程的 hvigor——本机 cmdline 版（`/opt/deveco-sdk/cmdline-tools/hvigor`）报 `00302013`，用 DevEco Studio 自带的那份（`/opt/deveco-studio/tools/hvigor`）。`compileSdkVersion` 26.0.0。
+- **harmony（HarmonyOS）**：`DEVECO_SDK_HOME`（缺省 `/opt/deveco-sdk`；hvigor 按 runtimeOS 二选一读 `hwsdk.dir`）。hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 期望 SDK 目录名带 `-B1` 后缀，Arch 包装出来是 `26.0.1`，缺了报 `00303312` → 需一个 `26.0.1-B1` 指向 `26.0.1` 的软链；`/opt/deveco-sdk` 只读时在可写目录建同形 `HarmonySDK` 并用 `DEVECO_SDK_HOME` 指过去（不改仓内配置）。`compileSdkVersion` 故意省略（官方 00303-1）。
+- **ohpm**：`~/.ohpm` 不可写时 `demo/build.sh` 把 ohpm 的 `HOME` 落到 `demo/` 的产物目录 `out` 下的 `ohpm-home`，不会在 install 阶段报系统错。
+- **产物**：仓根 `out` 与三个工程各自的 `out` 目录都是构建产物（`.gitignore`），不入库——**文档里不要把它们写成反引号路径**（第 5 道会在没有产物的 CI checkout 上判缺失）。
 
 ## 2 接入步骤
 
@@ -261,7 +289,7 @@ ATOMIC.md  README.md  HARMONY.md
 
 1) 新建 `packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json`，**键集与 md3 一致**（色角色 50 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10 / state 8 + `overlayMode` 与四档叠色；`schemes` 段可选）——不一致由 `scripts/check-kit-tokens.mjs` 的键集断言直接拦；
 2) 登记 `packages/md3/kit/src/main/ets/tokens/styles.index.json` 的 `styles` 数组；
-3) `shared/tokens.hash` 加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`；
+3) `shared/tokens.hash` 加一条 `<sha256>  packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json`；
 4) `packages/md3/kit/src/main/ets/theme/AppTheme.ets` 加该风格的镜像常量块（`HARMONY_NEXT_*` 同款，可参照 `scripts/gen-harmony-next-tokens.mjs`），并让 `AppTheme.*` getter 按 `AppTheme.style` 分发——tokens 不随包发布，**只改 JSON 取不到新值**；
 5) bump `packages/md3/kit/oh-package.json5` + `packages/md3/kit/BuildProfile.ets` 的版本、写 CHANGELOG、跑十五道纯静态门禁 + `bash scripts/build.sh`（第 16 道包元数据 × HAR 对账在构建里跑）；
 6) **atoms|molecules|organisms 必须 0 行改动**——若必须改组件才能换风格，说明组件里漏了 token。

@@ -9,7 +9,7 @@
   `docs/facts/harmony-immersive-constraints.md`（材质生效位与退化行为）、
   `docs/api`（逐组件公开 API）、`docs/arkui-kit-spec.md` 的第 3.2 节（两风格差异表）。
 - 一致性：`node scripts/check-variant-map.mjs`（第 15 道门禁）比对「表的行」与
-  `kit/src/main/ets/{atoms,molecules,organisms}` 下的 `export struct` 枚举——多一行、少一行、
+  `packages/md3/kit/src/main/ets/{atoms,molecules,organisms}` 下的 `export struct` 枚举——多一行、少一行、
   改名、三列留空都红。**改组件就同步改这张表**，否则 CI 过不了。
 
 ## 1 取舍原则：什么时候选 md3，什么时候选 harmony-next
@@ -26,12 +26,12 @@
 |---|---|---|
 | 要和 Web / Flutter 的 Material 3 对齐，跨端一致性优先 | `md3` | M3 是默认风格；`schemes` 的四套色板（紫 / 绿 / 蓝 / 橙）只在 md3 下有效，官方 typescale 与 elevation 原样保留 |
 | 纯鸿蒙应用，要和系统组件排在一起不突兀 | `harmony-next` | 品牌色取官方 `brand`、层级线取官方 `comp_divider`、圆角用官方 4/8/16/20/32 档、字阶用官方 15 档；**但不含模糊材质**，也不是「原味鸿蒙」（见第 2 节） |
-| 要换品牌色但保留 M3 结构 | `md3` | 换 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `scheme` 段即可，不算换风格 |
+| 要换品牌色但保留 M3 结构 | `md3` | 换 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `scheme` 段即可，不算换风格 |
 | 要用系统深色板与沉浸光感 | 两者皆可，看底座 | 材质走 `AppMaterial`，与风格无关；harmony-next 只是把层级从阴影换成 1vp 线 |
 | 需要真模糊、真弹性、定制字重的「原汁原味鸿蒙」 | **都不用** | 直接用系统组件；本库把这五项登记为 token 表达不到（第 2 节），不假装做到 |
 
 切换方式：运行时一处切 `AppTheme.setStyle`（两个 id：`md3` / `harmony-next`），默认风格见
-`kit/src/main/ets/tokens/styles.index.json` 的 `default`。
+`packages/md3/kit/src/main/ets/tokens/styles.index.json` 的 `default`。
 
 ## 2 已知不可表达的项（别在这儿找答案，去事实页）
 

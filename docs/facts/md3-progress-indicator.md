@@ -48,7 +48,7 @@ token 常量与绘制实现里（见 §2）。所以「停止点：M3 有 / mate
 
 ## 3. 结论：本仓钉 v0_192（环 48vp），不跟随 40dp
 
-- 本仓 token 真源 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `upstreamVersion` = `material-web@v0_192`
+- 本仓 token 真源 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `upstreamVersion` = `material-web@v0_192`
   （由 `scripts/check-facts-version.mjs` 守），故组件几何按 v0_192 的 **size: 48px** 落 **48vp**。
 - 现行 M3 的 **40dp** 是**另一版基线**：改成 40 要先换 `upstreamVersion` 与整表，属**拍板项**（#113 只登记、不改）。
 - 停止点与 gap 在 v0_192 无 token，故两者都只能取 Compose 常量（4dp / 4dp）；本仓把停止点按 `spacing.xs`(4vp) 落，
