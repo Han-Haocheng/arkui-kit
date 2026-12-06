@@ -8,8 +8,9 @@
  * 门面，鸿蒙包无 AppMaterial → 恒 false，回落 token 实色背板）。官方生效条件是 barPosition(End) +
  * vertical(false) + barOverlap(true) 三条件同时满足；**材质是否真的出观感只能人测**（本笔未在任何设备上验收）。
  *
- * 裁剪（#162）：Elevation 页签按 KIT_CAPS.elevation 渲染——鸿蒙包不提供 elevation（contract notProvided），
- * 该页签与 pages/Elevation 在鸿蒙风格下都不出现（后者由 pages.manifest.json 的 essentialCaps 移出路由）。
+ * 裁剪（#162 / W5b）：Elevation 页签 = 生成的可用页清单（nav.generated 的 KIT_NAV_ENTRIES）里有 pages/Elevation
+ * ∩ 当前生效风格提供 elevation（KIT_CAPS）。前半按模板裁（鸿蒙单装档该页由 pages.manifest.json 的 essentialCaps
+ * 移出路由），后半在 dual 下按 kit.style 现算——故本页订阅 'kit.style'，切风格后页签集合跟着重建。
  * 主容器**不 import** Elevation 正文（demo/ElevationLadder.ets）：正文只在 pages/Elevation 里渲染，本页签只留
  * 一行提示 + 复用页内已有的路由入口 this.open。静态 import 会把那份正文拉进每个风格的编译图，缺其依赖的风格编不过。
  *
@@ -36,6 +37,8 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 import { SettingsPanel } from '../shared/SettingsPanel';
 import { MinimalInstallPage } from '../MinimalInstallBody';
+// 页签裁剪读生成的可用页清单（select-style 按模板裁出）：清单里没有的页，页签也不该出现。
+import { KIT_NAV_ENTRIES } from '../nav.generated';
 
 interface DemoRoute {
   label: string;
@@ -47,6 +50,12 @@ interface DemoRoute {
 @Component
 struct Home {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /**
+   * 运行期风格订阅（双包装配）：门面各 struct 各自 @StorageProp('kit.style')，Home 订阅同一个键（写法照门面）。
+   * 为什么本页必须订阅：底栏页签集合由 KIT_CAPS 现算（适配层 StyleCaps 是 getter，鸿蒙风格无 elevation），
+   * 而 KIT_CAPS 不是可观察状态——不订阅就只在别的原因触发重渲染时才重算，切走 / 切回 md3 后页签会停在旧值。
+   */
+  @StorageProp('kit.style') @Watch('onStyleChange') kitFaceStyle: string = 'md3';
   /** 全局设置：主题模式（设置页 / 页头半模态写入），根节点 KitThemeShell 消费并负责过渡。 */
   @StorageLink('demo.themeMode') themeMode: KitMode = KitMode.System;
   /** 全局设置：减少动效 —— 只把主题壳的 duration 置 0，不改 motion token。 */
@@ -64,6 +73,45 @@ struct Home {
     { label: 'Molecules · 8 个', desc: '列表行 / 搜索框 / 卡片头 / 表单字段 / 分段控制 / 芯片 / 轻提示 / 菜单', url: 'pages/Molecules' },
     { label: 'Organisms · 11 个', desc: '顶栏 / 卡片 / 分区列表 / 页签 / 导航条 / 导航栏 / 进度 / 抽屉 / 侧板 / 底部弹层 / 对话框', url: 'pages/Organisms' }
   ];
+
+  /** 生成的可用页清单里有没有这一页（判据不硬编码整份页面集合，清单本身由 select-style 裁）。 */
+  private pageInNav(route: string): boolean {
+    for (let i = 0; i < KIT_NAV_ENTRIES.length; i++) {
+      if (KIT_NAV_ENTRIES[i].route === route) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Elevation 页签存在 = 生成的可用页清单里有它 ∩ 当前生效风格提供 elevation。
+   * 两半来源不同：清单是编译期按模板裁的（鸿蒙单装档根本没有这一页），
+   * 能力是 dual 下现算的（鸿蒙风格 false）。合成一个判据，切风格重建时页签随之消失 / 回来。
+   */
+  private hasElevationTab(): boolean {
+    return this.pageInNav('pages/Elevation') && KIT_CAPS.elevation;
+  }
+
+  /** 底栏项数：基础三项（组件分组 / 设置 / 最小接入）+ 条件项 Elevation。 */
+  private tabCount(): number {
+    return this.hasElevationTab() ? 4 : 3;
+  }
+
+  /** 底栏项文案：与 build() 里 TabContent 的实际顺序同源，不写死「四页」。 */
+  private tabLabelsText(): string {
+    if (this.hasElevationTab()) {
+      return '组件分组 / Elevation / 设置 / 最小接入';
+    }
+    return '组件分组 / 设置 / 最小接入';
+  }
+
+  /** 切风格后页签可能变少（Elevation 消失）：index 越界会让 Tabs 停在不存在的页，回落到第一项。 */
+  onStyleChange(): void {
+    if (this.activeTab > this.tabCount() - 1) {
+      this.activeTab = 0;
+    }
+  }
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -100,10 +148,10 @@ struct Home {
       return 1;
     }
     if (role === 'settings') {
-      return KIT_CAPS.elevation ? 2 : 1;
+      return this.hasElevationTab() ? 2 : 1;
     }
     if (role === 'minimal') {
-      return KIT_CAPS.elevation ? 3 : 2;
+      return this.hasElevationTab() ? 3 : 2;
     }
     return 0;
   }
@@ -207,7 +255,8 @@ struct Home {
             tone: KitTextTone.Primary
           })
           KitText({
-            content: '底栏四页：组件分组 / Elevation / 设置 / 最小接入。色板、模式、减少动效与沉浸光感都在「设置」里，切页不丢；风格由构建期的适配层决定，不在运行时切换。',
+            content: '底栏 ' + String(this.tabCount()) + ' 页：' + this.tabLabelsText() +
+              '。色板、模式、减少动效与沉浸光感都在「设置」里，切页不丢；页签集合按当前生效风格裁剪（风格在「设置」里运行期切换，仅双包装配可见）。',
             textScale: KitTextScale.BodyMedium,
             tone: KitTextTone.OnSurfaceVariant
           })
@@ -341,7 +390,7 @@ struct Home {
           }
           .tabBar(this.tabBar('group', '组件'))
 
-          if (KIT_CAPS.elevation) {
+          if (this.hasElevationTab()) {
             TabContent() {
               this.elevationTab()
             }
