@@ -1,0 +1,7 @@
+{
+  // 伞工程根清单：只声明 modelVersion / devDependencies（与 packages/md3/oh-package.json5、
+  // packages/core/oh-package.json5、packages/harmony/oh-package.json5、demo/oh-package.json5 同口径）。
+  // 模块级依赖留在各模块自己的 oh-package.json5，工程根不放 dependencies。
+  "modelVersion": "6.0.0",
+  "devDependencies": {}
+}

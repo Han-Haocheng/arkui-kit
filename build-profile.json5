@@ -1,0 +1,76 @@
+{
+  // 仓根伞工程（umbrella，Refs #190）：把 md3 / core / harmony / demo 四个既有工程壳挂进**一个** hvigor
+  // 工程根，用一个 IDE 窗口同时索引四个模块。只服务 IDE 索引与本地调试，**不是发布入口**：
+  // 发布仍是 scripts/build.sh（md3 HAR + 第 16 道包元数据对账 + demo HAP）与 packages/harmony/build.sh
+  // （鸿蒙 HAR），两者各自 cd 到自己的工程根，不经过这里，语义未改。
+  //
+  // 环境前提（实测 2026-12-06，hvigor 6.26.21）：伞工程里**所有模块必须解析到同一份 hvigor-ohos-plugin**。
+  // 各子工程（packages/md3、packages/core、packages/harmony、demo）的 build.sh 会在自己的
+  // node_modules/@ohos 下建 hvigor / hvigor-ohos-plugin 软链，默认值并不统一；一旦某模块解析到的软链与
+  // 工程根 node_modules/@ohos 指向**不同物理副本**，模型类 instanceof 判断失效，报
+  //   00308018 Unknown Error / e.getModule is not a function
+  // （实测对称可复现：把 core 的软链指到 deveco-studio 副本 → 转绿；把 md3 的软链改指 cmdline-tools
+  //   副本 → 转红。与模块名、模块依赖、module.json5 均无关，换任何模块都只是谁先不匹配的问题）。
+  // 对策（二者取一）：① 统一 HVIGOR_HOME 后再跑各子工程 build.sh；② 构建伞工程前删掉各模块的
+  // node_modules/@ohos（缺省时 node 向上解析到本工程根的 node_modules/@ohos）。
+  "app": {
+    "signingConfigs": [],
+    "products": [
+      {
+        // 名字必须是 "default"：hvigor 强制存在名为 default 的 product，否则报 00303040
+        // 「Configuration Error / Unable to find or load the default product / Add the product named
+        // 'default'」。实测（2026-12-06，hvigor 6.26.21）即使显式传 -p product=md3 也救不回来，
+        // 故本 product 承担原计划的「md3 product」角色：OpenHarmony 侧（md3 / core / demo 三个模块）。
+        "name": "default",
+        // OpenHarmony SDK 不内置版本，compileSdkVersion 必须显式写（与 packages/md3、packages/core、
+        // demo 三份 build-profile.json5 同值 26.0.0）。
+        "compileSdkVersion": "26.0.0",
+        // compatible/target 恒 26.0.0：产物 module.json 的 minAPIVersion 来源；写 26.0.1 会让
+        // hdc install 报 9568297「older sdk version in the device」（#157 的教训）。
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "OpenHarmony",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      },
+      {
+        // 与 packages/harmony/build-profile.json5 逐字同口径：runtimeOS 是 product 级配置，
+        // 两个 runtimeOS 靠 product 分流，而不是靠第二个工程。
+        "name": "harmony",
+        // compileSdkVersion 故意不写：官方 00303-1（ide-hvigor-errorcode-00303-1）明确 HarmonyOS 工程
+        // 不需要显式配置 compileSdkVersion，默认用 DevEco 内置 SDK 版本；显式写 26.0.1 / 26.0.1(26)
+        // 分别撞 00303312 / 00303313（packages/harmony/build-profile.json5 有完整取证）。
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      { "name": "debug" },
+      { "name": "release" }
+    ]
+  },
+  "modules": [
+    // 模块名必须等于各模块 src/main/module.json5 的 name（官方 schema 要求）：
+    // md3 / core / kit_harmony（HAR，名字带下划线是 schema 限制）、demo（entry HAP）。
+    // srcPath 指到既有工程里的**模块目录**（不是工程根）：模块级 build-profile.json5 各自只声明
+    // targets[default]，本工程只负责把它们的 target 分派到 product。
+    // applyToProducts 决定「哪个 product 编哪些模块」：HAP 的 demo 只挂 OpenHarmony 侧（demo/entry 经
+    // 预构建 HAR 消费 @arkui-kit/md3，见 ADR 0010 §7），HarmonyOS 侧只挂 kit_harmony——
+    // 两个 runtimeOS 的模块因此永不落在同一个 product 里，避免跨 runtimeOS 混编。
+    { "name": "md3", "srcPath": "./packages/md3/kit", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] },
+    { "name": "core", "srcPath": "./packages/core/kit-core", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] },
+    { "name": "kit_harmony", "srcPath": "./packages/harmony/kit-harmony", "targets": [ { "name": "default", "applyToProducts": ["harmony"] } ] },
+    { "name": "demo", "srcPath": "./demo/entry", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] }
+  ]
+}
