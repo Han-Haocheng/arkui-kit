@@ -20,5 +20,5 @@ export const KIT_NAV_ENTRIES: KitNavEntry[] = [
   { route: 'pages/Molecules', title: 'Molecules' },
   { route: 'pages/Organisms', title: 'Organisms' },
   { route: 'pages/Elevation', title: 'Elevation' },
-  { route: 'pages/MinimalInstall', title: 'MinimalInstall' }
+  { route: 'pages/MinimalInstall', title: '最小接入' }
 ];

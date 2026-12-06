@@ -89,15 +89,49 @@ struct Home {
     return 'System';
   }
 
+  /**
+   * 页签的「内容位置」：必须与 build() 里 TabContent 的实际顺序同源。
+   * Elevation 页签按 KIT_CAPS.elevation 裁剪（鸿蒙风格不提供 elevation），裁掉后后面两项的位置整体前移一位。
+   * 旧实现把位置写死成 0/1/2/3，鸿蒙下「设置 / 最小接入」两项的内容位置与栏项编号错开一位，
+   * 表现是点开设置页后底栏没有任何一项显示选中（选中态错位，不是延迟）。本函数是唯一真源。
+   */
+  private tabPosition(role: string): number {
+    if (role === 'elevation') {
+      return 1;
+    }
+    if (role === 'settings') {
+      return KIT_CAPS.elevation ? 2 : 1;
+    }
+    if (role === 'minimal') {
+      return KIT_CAPS.elevation ? 3 : 2;
+    }
+    return 0;
+  }
+
+  /** 选中态判据：按内容位置比，不按角色硬编码。 */
+  private isTabActive(role: string): boolean {
+    return this.activeTab === this.tabPosition(role);
+  }
+
+  /**
+   * 选中态过渡时长：设置页的「减少动效」开着时归 0（只影响底栏选中态过渡）。
+   * 用 demo 侧常量而不是 AppTheme.motion.duration.short4：鸿蒙包的 AppTheme 没有 motion 入口
+   * （contract packages.harmony.notProvided），取 token 会让本文件在 harmony 模板下编不过。
+   * 200ms = md3 motion.duration.short4（M3 官方 medium1 档）。
+   */
+  private tabMotionDuration(): number {
+    return this.reduceMotion ? 0 : 200;
+  }
+
   /** 页签图标：只用系统符号（逐个在 SDK 的 id_defined.json 里核对过存在性）。 */
-  private tabSymbol(index: number): Resource {
-    if (index === 1) {
+  private tabSymbol(role: string): Resource {
+    if (role === 'elevation') {
       return $r('sys.symbol.layer');
     }
-    if (index === 2) {
+    if (role === 'settings') {
       return $r('sys.symbol.gearshape');
     }
-    if (index === 3) {
+    if (role === 'minimal') {
       return $r('sys.symbol.arrow_down_circle');
     }
     return $r('sys.symbol.square_grid_2x2');
@@ -122,19 +156,34 @@ struct Home {
     console.info('DEMO_PAGE home tabs');
   }
 
-  /** 底栏项：符号 + 文字，选中态 primary（不靠单色填充表达，文字与图标同时换色）。 */
+  /**
+   * 底栏项（M3 navigation bar 的收窄实现）：64×32 选中指示器胶囊 + 符号 + 文字。
+   * 指示器用 secondaryContainer + onSecondaryContainer（M3 官方配色位，颜色只取 token）；
+   * 选中态过渡走隐式动画（.animation），「减少动效」开着时 duration 归 0 = 直接切。
+   * 尺寸全部写死在本节点上：指示器 64×32 自带宽高，不靠父级撑，避免布局测量抖动。
+   */
   @Builder
-  tabBar(index: number, label: string) {
-    Column({ space: AppTheme.spacing.xs / 2 }) {
-      KitIcon({
-        symbol: this.tabSymbol(index),
-        iconSize: AppTheme.spacing.xl,
-        tone: index === this.activeTab ? KitTextTone.Primary : KitTextTone.OnSurfaceVariant
-      })
+  tabBar(role: string, label: string) {
+    Column({ space: AppTheme.spacing.xs }) {
+      Column() {
+        KitIcon({
+          symbol: this.tabSymbol(role),
+          iconSize: AppTheme.spacing.xl,
+          tone: this.isTabActive(role) ? KitTextTone.OnSecondaryContainer : KitTextTone.OnSurfaceVariant
+        })
+      }
+      .width(AppTheme.spacing.xxl * 2)
+      .height(AppTheme.spacing.xxl)
+      .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
+      .borderRadius(AppTheme.radius.full)
+      .backgroundColor(this.isTabActive(role) ? this.colors().secondaryContainer : Color.Transparent)
+      .animation({ duration: this.tabMotionDuration(), curve: Curve.FastOutSlowIn })
+
       KitText({
         content: label,
         textScale: KitTextScale.LabelSmall,
-        tone: index === this.activeTab ? KitTextTone.Primary : KitTextTone.OnSurfaceVariant
+        tone: this.isTabActive(role) ? KitTextTone.OnSurface : KitTextTone.OnSurfaceVariant
       })
     }
     .width('100%')
@@ -158,7 +207,7 @@ struct Home {
             tone: KitTextTone.Primary
           })
           KitText({
-            content: '底栏四页：组件分组 / Elevation / 设置 / 最小安装。色板、模式、减少动效与沉浸光感都在「设置」里，切页不丢；风格由构建期的适配层决定，不在运行时切换。',
+            content: '底栏四页：组件分组 / Elevation / 设置 / 最小接入。色板、模式、减少动效与沉浸光感都在「设置」里，切页不丢；风格由构建期的适配层决定，不在运行时切换。',
             textScale: KitTextScale.BodyMedium,
             tone: KitTextTone.OnSurfaceVariant
           })
@@ -268,10 +317,11 @@ struct Home {
     .backgroundColor(this.colors().surface)
   }
 
-  /** 页签 3：最小安装（正文复用 MinimalInstallPage，页签里不切模式）。 */
+  /** 末位页签：最小接入 —— 顶栏沿用 KitTopBar（标题 + 设置入口），正文复用 MinimalInstallPage，页签里不切模式。 */
   @Builder
   minimalTab() {
     Column() {
+      DemoPageHeader({ title: '最小接入', showBack: false })
       MinimalInstallPage()
     }
     .width('100%')
@@ -289,24 +339,24 @@ struct Home {
           TabContent() {
             this.groupList()
           }
-          .tabBar(this.tabBar(0, '组件'))
+          .tabBar(this.tabBar('group', '组件'))
 
           if (KIT_CAPS.elevation) {
             TabContent() {
               this.elevationTab()
             }
-            .tabBar(this.tabBar(1, 'Elevation'))
+            .tabBar(this.tabBar('elevation', 'Elevation'))
           }
 
           TabContent() {
             this.settingsTab()
           }
-          .tabBar(this.tabBar(2, '设置'))
+          .tabBar(this.tabBar('settings', '设置'))
 
           TabContent() {
             this.minimalTab()
           }
-          .tabBar(this.tabBar(3, '最小安装'))
+          .tabBar(this.tabBar('minimal', '最小接入'))
         }
         .width('100%')
         .height('100%')

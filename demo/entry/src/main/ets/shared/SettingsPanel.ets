@@ -71,9 +71,29 @@ export struct SettingsPanel {
     return 0;
   }
 
+  /**
+   * 本风格是否有「主题过渡」——「减少动效」只有把过渡时长置 0 才有效，没有过渡就没有可减的东西。
+   * KIT_CAPS 目前没有独立的 reduceMotion 键（CAPS 表在 scripts/select-style.mjs，超出本笔写域），
+   * 现有六项里 material 是 md3 独有，而鸿蒙包 KitThemeShell 无 duration 入口（生成物里 reduceMotion 收下不用），
+   * 故用「本风格是否提供沉浸光感（material）」判「有没有过渡」：md3 true / harmony false。
+   * 根治 = 给 CAPS 加 reduceMotion 键（脚本 + 两模板生成 + 第 17 道同步），已登记在 #178 回报里。
+   */
+  private hasMotionReduction(): boolean {
+    return KIT_CAPS.material;
+  }
+
+  /** 能力表读数：把本风格到底有哪些能力如实摆出来（false 的段不渲染，这里说明原因）。 */
+  private capsReadout(): string {
+    const mark = (on: boolean): string => (on ? '✓' : '✗');
+    return '能力表：主题模式 ' + mark(KIT_CAPS.themeMode) + ' / 色板 ' + mark(KIT_CAPS.palettes) +
+      ' / 沉浸光感 ' + mark(KIT_CAPS.material) + ' / 减少动效 ' + mark(this.hasMotionReduction()) +
+      ' / 阴影 ' + mark(KIT_CAPS.elevation) + ' / 骨架 ' + mark(KIT_CAPS.skeleton) + ' / 气泡 ' + mark(KIT_CAPS.tooltip) +
+      '（✗ 的段整段不渲染）';
+  }
+
   /** 本风格下是否有任何可调项；全 false 时给一行说明，不留空白面板。 */
   private hasAnySection(): boolean {
-    return KIT_CAPS.themeMode || KIT_CAPS.palettes || KIT_CAPS.material;
+    return KIT_CAPS.themeMode || KIT_CAPS.palettes || this.hasMotionReduction() || KIT_CAPS.material;
   }
 
   build() {
@@ -118,8 +138,9 @@ export struct SettingsPanel {
         .alignItems(HorizontalAlign.Start)
       }
 
-      // 3 减少动效：只把主题壳的 duration 置 0，不改 motion token。没有主题过渡就没有可减的动效。
-      if (KIT_CAPS.themeMode) {
+      // 3 减少动效：只把主题壳的 duration 置 0，不改 motion token。没有主题过渡（鸿蒙包）就不渲染——
+      //    否则是一个点了没反应的死开关（假实现禁令）。
+      if (this.hasMotionReduction()) {
         Row() {
           Column({ space: AppTheme.spacing.xs }) {
             KitText({ content: '减少动效', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
@@ -182,6 +203,8 @@ export struct SettingsPanel {
       if (!this.hasAnySection()) {
         KitText({ content: '本风格包在本笔没有可调项（KIT_CAPS 全 false）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
       }
+      // 能力表读数放最后：本风格到底能控什么、哪几段因能力为 false 整段不渲染，都在这一行里。
+      KitText({ content: this.capsReadout(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)

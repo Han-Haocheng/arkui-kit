@@ -101,7 +101,13 @@ export struct KitNavigationRail {
         maxSideBarWidth: this.railWidth(),
         minContentWidth: 0,
         sideBarColor: this.colors().surfaceContainerLow,
-        sideBarPanelBuilder: this.sideBarPanel,
+        // 传闭包而不是 this.sideBarPanel 方法引用：HdsSideBar 是 @ComponentV2，它调 @BuilderParam 时
+        // 用的是自己的 this，方法引用里的 this.menuItems() 会变成 undefined（#178，真机 jscrash：
+        // TypeError: menuItems is not callable, menuItems is undefined @NavigationRail.ets:75）。
+        // 闭包按词法捕获本组件的 this，等价于官方 options 里的 action 回调写法。
+        sideBarPanelBuilder: (): void => {
+          this.sideBarPanel();
+        },
         contentPanelBuilder: this.emptyContent
       })
         .width('100%')
