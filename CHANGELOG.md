@@ -11,6 +11,13 @@
 
 ### Added
 
+- **风格选择参数化 + demo 页面清单（#158，布局 P0，Closes #158）**：只改 `scripts/select-style.mjs`、新增 `demo/pages.manifest.json` 与其生成物、本文件；**不动 kit/、theme/、contract 内容、门禁脚本、版本号、runtimeOS**。
+  - `scripts/select-style.mjs` 参数化：`--template md3|harmony`（默认 `md3`）、`--host demo|harmony-demo`；**默认目标从 `harmony/demo` 改为 `demo/`**，旧宿主只保留生成桶兼容（P3 随目录删）。不给参数的历史调用口径（`harmony/build.sh`）仍跑「demo=md3 + 旧宿主=harmony」两支。
+  - 每个宿主三样生成物：① `kit.generated.ets`——该风格包的显式具名 re-export（禁 `export *`，md3 73 名 / harmony 51 名）；② `nav.generated.ets`——底栏项 = 页面清单 ∩ 导出集（md3 6 项）；③ `demo/src/main/resources/base/profile/main_pages.json`——可用页（同 ②，逐字节不变）。旧宿主只出 ①。
+  - 新增 `demo/pages.manifest.json`：6 页（Home / Atoms / Molecules / Organisms / Elevation / MinimalInstall）逐页登记「该页及其本地子模块从 `@arkui-kit/md3` 需要的导出名集合」（8–30 个/页，取自现有页面的 import 图）。
+  - 断言：清单里每页所需导出 ⊆ 所选风格导出集，缺就 exit 1 点名页面与缺失名字。**两次 `--check` 实测**：`--check --template md3` → rc=0（`exports=73 pages=6 nav=6`）；`--check --template harmony` → rc=1，点名「packages.harmony 下 6/6 页所需导出不全」，例如 `pages/Home 需要 16 个导出，packages.harmony.exported 缺：AppMaterial, KitShadow, KitTheme, MaterialRole, Md3SchemeId, Md3ThemeMode`——鸿蒙风格要灌进同一个 `demo/` 得先裁页或补导出，属预期红灯。
+  - 已知限制：`nav.generated.ets` / `main_pages.json` 目前按 md3 生成，页面尚未 import 生成桶（迁移在后续波次）；`--template harmony` 的写盘档要等清单收敛到两风格交集才可用。
+
 - **版本单一真源 `version.json` + 第 17 道接口契约门禁（#155，波 3c，Closes #155）**：新增 `version.json`（`version` + `packages["@arkui-kit/md3"]` / `packages["@arkui-kit/harmony"]`，三者必须全等——版本锁步、只 bump 一包等同分叉）；第 14 道 `check-release.mjs` 改为以它为单一真源，并新增 harmony 侧版本源（`harmony/kit-harmony/oh-package.json5`、`harmony/demo/oh-package-lock.json5`），断言每个版本源等于 `version.json` 里该包的登记值；两包版本同步到 0.18.0（`kit/oh-package.json5` / `kit/BuildProfile.ets` / `harmony/kit-harmony/oh-package.json5` / 两个 demo lock；鸿蒙包的 `BuildProfile.ets` 由 hvigor 生成、不入库，不列判据输入）。
   - 新增 `scripts/check-contract.mjs`（第 17 道，接入 `scripts/build.sh` 与 `.github/workflows/ci.yml`，门禁总数 16 → 17）：① `contract/index.contract.json` 的 `packages.<pkg>.exported` 并集 == 两包 `Index.ets` 具名导出集（多一个 / 少一个都点名）；② `packages.harmony.notProvided` 的 `entries` 确实不在 harmony 导出集、`renamed` / `harmonyOnly` 对得上、`counts` == 现算值；③ `docs/api`（md3）与 `docs/api-harmony`（harmony）的组件页集合 == 契约组件集。
   - `contract/index.contract.json` 的 `packages.md3.exported.dataTypes` 补 `KitCardVariant`（`kit/Index.ets` 一直导出，引导快照漏登）；`notProvided.fieldNote` / `gates.implemented` 改为第 17 道已落地。
