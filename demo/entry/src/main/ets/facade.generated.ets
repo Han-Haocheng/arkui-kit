@@ -7,12 +7,75 @@
  * 为什么门面不放 core：门面要同时引用两包才能 if 分流，放 core 会破坏「只装一个不编入」（ADR 0010 §1）。
  * core 只放风格无关的映射入口（KitMode ⇄ 包内枚举成员名，见 kit-core 的 kitModeToMd3 / kitModeToHarmony）。
  * 本文件只 import installed 里的包：第 17 道 check-contract.mjs 的 C1 / C3 段判这条（多引一个包、或 if 分支写了没装的包，即红）。
- * 覆盖范围（W2b，25 个）：KitText / KitIcon / KitDivider / KitButton / KitBadge / KitSpinner / KitSwitch / KitCheckbox / KitRadio / KitSlider / KitCardHeader / KitFormField / KitSearchField / KitSegmentedControl / KitSnackbar / KitChip / KitCard / KitTopBar / KitTabs / KitBottomSheet / KitDialog / KitProgress / KitListItem / KitDrawer / KitSideSheet。
- * 不在门面的 4 个（props 带跨包数据结构数组，原样转交承载不了）：KitMenu / KitSectionList / KitNavigationRail / KitNavigationBar。
- * 默认值取「类型零值 / 枚举首档」（.d.ets 不含初值，未读实现正文）：页面应显式传值。
+ * 覆盖范围（W2c，29 个）：KitText / KitIcon / KitDivider / KitButton / KitBadge / KitSpinner / KitSwitch / KitCheckbox / KitRadio / KitSlider / KitCardHeader / KitFormField / KitSearchField / KitSegmentedControl / KitSnackbar / KitChip / KitCard / KitTopBar / KitTabs / KitBottomSheet / KitDialog / KitProgress / KitListItem / KitDrawer / KitSideSheet / KitMenu / KitSectionList / KitNavigationRail / KitNavigationBar。
+ * 异形组件（props 带包内专有数组类型）全部在册：KitMenu / KitSectionList / KitNavigationRail / KitNavigationBar；
+ * 它们的 props 用 core 的中性数据接口（本文件已投影），build() 里经 kitMenuItemDataTo<Pkg> 等逐字段转成各包同名类型。
+ * 默认值取自包内 export struct 成员上的初值（生成期解析源码，两包一致才采用）：全部字段都有稳定默认值。
  * 重新生成：node scripts/select-style.mjs --template md3；校验：node scripts/select-style.mjs --check --template md3
  */
-import { KitText as Md3KitText, KitIcon as Md3KitIcon, KitDivider as Md3KitDivider, KitButton as Md3KitButton, KitBadge as Md3KitBadge, KitSpinner as Md3KitSpinner, KitSwitch as Md3KitSwitch, KitCheckbox as Md3KitCheckbox, KitRadio as Md3KitRadio, KitSlider as Md3KitSlider, KitCardHeader as Md3KitCardHeader, KitFormField as Md3KitFormField, KitSearchField as Md3KitSearchField, KitSegmentedControl as Md3KitSegmentedControl, KitSnackbar as Md3KitSnackbar, KitChip as Md3KitChip, KitCard as Md3KitCard, KitTopBar as Md3KitTopBar, KitTabs as Md3KitTabs, KitBottomSheet as Md3KitBottomSheet, KitDialog as Md3KitDialog, KitProgress as Md3KitProgress, KitListItem as Md3KitListItem, KitDrawer as Md3KitDrawer, KitSideSheet as Md3KitSideSheet, KitTextScale, KitTextTone, KitButtonVariant, KitBadgeTone, KitSpinnerSize, KitChipVariant, KitCardVariant, KitProgressType } from '@arkui-kit/md3';
+import { KitText as Md3KitText, KitIcon as Md3KitIcon, KitDivider as Md3KitDivider, KitButton as Md3KitButton, KitBadge as Md3KitBadge, KitSpinner as Md3KitSpinner, KitSwitch as Md3KitSwitch, KitCheckbox as Md3KitCheckbox, KitRadio as Md3KitRadio, KitSlider as Md3KitSlider, KitCardHeader as Md3KitCardHeader, KitFormField as Md3KitFormField, KitSearchField as Md3KitSearchField, KitSegmentedControl as Md3KitSegmentedControl, KitSnackbar as Md3KitSnackbar, KitChip as Md3KitChip, KitCard as Md3KitCard, KitTopBar as Md3KitTopBar, KitTabs as Md3KitTabs, KitBottomSheet as Md3KitBottomSheet, KitDialog as Md3KitDialog, KitProgress as Md3KitProgress, KitListItem as Md3KitListItem, KitDrawer as Md3KitDrawer, KitSideSheet as Md3KitSideSheet, KitMenu as Md3KitMenu, KitSectionList as Md3KitSectionList, KitNavigationRail as Md3KitNavigationRail, KitNavigationBar as Md3KitNavigationBar, KitMenuItem as Md3KitMenuItem, KitSection as Md3KitSection, KitNavItem as Md3KitNavItem, KitTextScale, KitTextTone, KitButtonVariant, KitBadgeTone, KitSpinnerSize, KitChipVariant, KitCardVariant, KitProgressType } from '@arkui-kit/md3';
+
+/**
+ * 中性数据接口：原样投影自 packages/core/kit-core/Index.ets 的 marker 段（单一真源在 core，勿在此手改）。
+ * 为什么是投影而不是 import：门面只许 import installed 里的包（第 17 道 C1），而 @arkui-kit/core 不是
+ * demo 的依赖（依赖集必须等于 installed，第 17 道 A）——「同源」由生成器保证，--check 逐字节对账。
+ */
+// 谁用：props 带「包内专有数组类型」的 4 个组件（KitMenu / KitSectionList / KitNavigationRail / KitNavigationBar）。
+// 两包里同名的 KitMenuItem / KitSection / KitNavItem 属各自模块的不同类型，门面不能把一侧的类型当另一侧传，
+// 所以在 core 定义这套风格无关的中性数据接口：门面按它声明 props，调用侧再逐字段映射成各包同名类型
+// （ADR 0010 §6：门面只做纯数据映射，不猜语义、不自绘）。
+// 字段口径：两包同名类型的**公共投影**（两包字段集合逐项一致，见 packages/*/src/main/ets 的 KitMenuItem / KitSection / KitNavItem）。
+// 为什么门面不直接 import 本段：demo 的 @arkui-kit/* 依赖集必须等于 templates.json 的 installed（风格包），
+// 门面的 @arkui-kit/* import 也必须是 installed 子集（第 17 道 check-contract.mjs 的 A / C1 判据）。
+// 故本段是**单一真源**：scripts/select-style.mjs 生成门面时把它原样投影进去，--check 逐字节对账防漂移。
+export interface KitMenuItemData {
+  label: string
+  selected?: boolean
+  disabled?: boolean
+  divider?: boolean
+}
+
+export interface KitSectionData {
+  title: string
+  items: string[]
+}
+
+export interface KitNavItemData {
+  label: string
+  symbol?: Resource
+  glyph?: string
+  badge?: number
+  badgeDot?: boolean
+  disabled?: boolean
+}
+
+/** KitMenuItemData（core 的中性数据）→ md3 包的 KitMenuItem[]：逐字段纯数据映射。 */
+function kitMenuItemDataToMd3(v: KitMenuItemData[]): Md3KitMenuItem[] {
+  const out: Md3KitMenuItem[] = [];
+  for (let i = 0; i < v.length; i++) {
+    out.push({ label: v[i].label, selected: v[i].selected, disabled: v[i].disabled, divider: v[i].divider });
+  }
+  return out;
+}
+
+/** KitSectionData（core 的中性数据）→ md3 包的 KitSection[]：逐字段纯数据映射。 */
+function kitSectionDataToMd3(v: KitSectionData[]): Md3KitSection[] {
+  const out: Md3KitSection[] = [];
+  for (let i = 0; i < v.length; i++) {
+    out.push({ title: v[i].title, items: v[i].items });
+  }
+  return out;
+}
+
+/** KitNavItemData（core 的中性数据）→ md3 包的 KitNavItem[]：逐字段纯数据映射。 */
+function kitNavItemDataToMd3(v: KitNavItemData[]): Md3KitNavItem[] {
+  const out: Md3KitNavItem[] = [];
+  for (let i = 0; i < v.length; i++) {
+    out.push({ label: v[i].label, symbol: v[i].symbol, glyph: v[i].glyph, badge: v[i].badge, badgeDot: v[i].badgeDot, disabled: v[i].disabled });
+  }
+  return out;
+}
+
 
 /**
  * KitText 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
@@ -46,7 +109,7 @@ export struct KitIcon {
   @Prop symbol: Resource | undefined = undefined;
   @Prop glyph: string = '';
   @Prop iconSize: number = 0;
-  @Prop tone: KitTextTone = KitTextTone.OnSurface;
+  @Prop tone: KitTextTone = KitTextTone.OnSurfaceVariant;
 
   build() {
     Md3KitIcon({
@@ -85,7 +148,7 @@ export struct KitDivider {
 export struct KitButton {
   @Prop label: string = '';
   @Prop variant: KitButtonVariant = KitButtonVariant.Filled;
-  @Prop isEnabled: boolean = false;
+  @Prop isEnabled: boolean = true;
   @Prop loading: boolean = false;
   @Prop fullWidth: boolean = false;
   onTap: () => void = () => {};
@@ -109,7 +172,7 @@ export struct KitButton {
 @Component
 export struct KitBadge {
   @Prop count: number = 0;
-  @Prop maxCount: number = 0;
+  @Prop maxCount: number = 99;
   @Prop dot: boolean = false;
   @Prop tone: KitBadgeTone = KitBadgeTone.Error;
 
@@ -130,7 +193,7 @@ export struct KitBadge {
 @Component
 export struct KitSpinner {
   @Prop spinnerSize: KitSpinnerSize = KitSpinnerSize.Small;
-  @Prop tone: KitTextTone = KitTextTone.OnSurface;
+  @Prop tone: KitTextTone = KitTextTone.Primary;
 
   build() {
     Md3KitSpinner({
@@ -217,8 +280,8 @@ export struct KitRadio {
 export struct KitSlider {
   @Prop value: number = 0;
   @Prop min: number = 0;
-  @Prop max: number = 0;
-  @Prop step: number = 0;
+  @Prop max: number = 100;
+  @Prop step: number = 1;
   @Prop disabled: boolean = false;
   onChange: (v: number) => void = () => {};
   onChangeEnd: (v: number) => void = () => {};
@@ -246,7 +309,7 @@ export struct KitCardHeader {
   @Prop subtitle: string = '';
   @Prop badgeCount: number = 0;
   @Prop actionLabel: string = '';
-  @Prop isEnabled: boolean = false;
+  @Prop isEnabled: boolean = true;
   onAction: () => void = () => {};
 
   build() {
@@ -272,7 +335,7 @@ export struct KitFormField {
   @Prop placeholder: string = '';
   @Prop helper: string = '';
   @Prop error: string = '';
-  @Prop isEnabled: boolean = false;
+  @Prop isEnabled: boolean = true;
   onChange: (value: string) => void = () => {};
 
   build() {
@@ -294,9 +357,9 @@ export struct KitFormField {
  */
 @Component
 export struct KitSearchField {
-  @Prop placeholder: string = '';
+  @Prop placeholder: string = '搜索';
   @Prop value: string = '';
-  @Prop isEnabled: boolean = false;
+  @Prop isEnabled: boolean = true;
   onChange: (value: string) => void = () => {};
   onSubmit: () => void = () => {};
   onClear: () => void = () => {};
@@ -321,7 +384,7 @@ export struct KitSearchField {
 export struct KitSegmentedControl {
   @Prop items: string[] = [];
   @Prop selectedIndex: number = 0;
-  @Prop isEnabled: boolean = false;
+  @Prop isEnabled: boolean = true;
   onSelect: (index: number) => void = () => {};
 
   build() {
@@ -343,7 +406,7 @@ export struct KitSnackbar {
   @Prop show: boolean = false;
   @Prop message: ResourceStr = '';
   @Prop actionLabel: string = '';
-  @Prop duration: number = 0;
+  @Prop duration: number = 4000;
   onAction: () => void = () => {};
   onHide: () => void = () => {};
 
@@ -368,7 +431,7 @@ export struct KitChip {
   @Prop label: ResourceStr = '';
   @Prop variant: KitChipVariant = KitChipVariant.Assist;
   @Prop selected: boolean = false;
-  @Prop isEnabled: boolean = false;
+  @Prop isEnabled: boolean = true;
   onTap: () => void = () => {};
   onToggle: (selected: boolean) => void = () => {};
 
@@ -391,7 +454,7 @@ export struct KitChip {
 @Component
 export struct KitCard {
   @Prop variant: KitCardVariant = KitCardVariant.Filled;
-  @Prop isEnabled: boolean = false;
+  @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
   @Prop accessibilityLabel: string = '';
   @BuilderParam content: () => void = this.emptyContent;
@@ -422,8 +485,8 @@ export struct KitCard {
 @Component
 export struct KitTopBar {
   @Prop title: string = '';
-  @Prop showBack: boolean = false;
-  @Prop backEnabled: boolean = false;
+  @Prop showBack: boolean = true;
+  @Prop backEnabled: boolean = true;
   @Prop elevated: boolean = false;
   @Prop busy: boolean = false;
   @BuilderParam actions: () => void = this.emptyActions;
@@ -456,7 +519,7 @@ export struct KitTopBar {
 export struct KitTabs {
   @Prop tabs: string[] = [];
   @Prop activeIndex: number = 0;
-  @Prop boxHeight: number = 0;
+  @Prop boxHeight: number = 360;
   @BuilderParam content: () => void = this.emptyContent;
   onTabChange: (index: number) => void = () => {};
 
@@ -513,8 +576,8 @@ export struct KitDialog {
   @Prop visible: boolean = false;
   @Prop title: string = '';
   @Prop message: string = '';
-  @Prop confirmLabel: string = '';
-  @Prop cancelLabel: string = '';
+  @Prop confirmLabel: string = '确定';
+  @Prop cancelLabel: string = '取消';
   onConfirm: () => void = () => {};
   onCancel: () => void = () => {};
 
@@ -561,9 +624,9 @@ export struct KitListItem {
   @Prop title: string = '';
   @Prop subtitle: string = '';
   @Prop trailing: string = '';
-  @Prop showChevron: boolean = false;
-  @Prop showDivider: boolean = false;
-  @Prop isEnabled: boolean = false;
+  @Prop showChevron: boolean = true;
+  @Prop showDivider: boolean = true;
+  @Prop isEnabled: boolean = true;
   @Prop selected: boolean = false;
   onItemTap: () => void = () => {};
 
@@ -637,6 +700,100 @@ export struct KitSideSheet {
       sheetWidth: this.sheetWidth,
       content: this.content,
       onClose: this.onClose
+    })
+  }
+}
+
+/**
+ * KitMenu 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitMenu {
+  @Prop show: boolean = false;
+  @Prop items: KitMenuItemData[] = [];
+  @Prop anchorX: number = 0;
+  @Prop anchorY: number = 0;
+  @Prop minMenuWidth: number = 0;
+  onSelect: (index: number) => void = () => {};
+  onClose: () => void = () => {};
+
+  build() {
+    Md3KitMenu({
+      show: this.show,
+      items: kitMenuItemDataToMd3(this.items),
+      anchorX: this.anchorX,
+      anchorY: this.anchorY,
+      minMenuWidth: this.minMenuWidth,
+      onSelect: this.onSelect,
+      onClose: this.onClose
+    })
+  }
+}
+
+/**
+ * KitSectionList 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSectionList {
+  @Prop sections: KitSectionData[] = [];
+  @Prop selected: string = '';
+  onItemTap: (title: string, sectionTitle: string) => void = () => {};
+
+  build() {
+    Md3KitSectionList({
+      sections: kitSectionDataToMd3(this.sections),
+      selected: this.selected,
+      onItemTap: this.onItemTap
+    })
+  }
+}
+
+/**
+ * KitNavigationRail 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitNavigationRail {
+  @Prop items: KitNavItemData[] = [];
+  @Prop selectedIndex: number = 0;
+  @Prop isExpanded: boolean = false;
+  @Prop showLabels: boolean = true;
+  @Prop isEnabled: boolean = true;
+  onSelect: (index: number) => void = () => {};
+
+  build() {
+    Md3KitNavigationRail({
+      items: kitNavItemDataToMd3(this.items),
+      selectedIndex: this.selectedIndex,
+      isExpanded: this.isExpanded,
+      showLabels: this.showLabels,
+      isEnabled: this.isEnabled,
+      onSelect: this.onSelect
+    })
+  }
+}
+
+/**
+ * KitNavigationBar 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitNavigationBar {
+  @Prop items: KitNavItemData[] = [];
+  @Prop selectedIndex: number = 0;
+  @Prop showLabels: boolean = true;
+  @Prop isEnabled: boolean = true;
+  onSelect: (index: number) => void = () => {};
+
+  build() {
+    Md3KitNavigationBar({
+      items: kitNavItemDataToMd3(this.items),
+      selectedIndex: this.selectedIndex,
+      showLabels: this.showLabels,
+      isEnabled: this.isEnabled,
+      onSelect: this.onSelect
     })
   }
 }
