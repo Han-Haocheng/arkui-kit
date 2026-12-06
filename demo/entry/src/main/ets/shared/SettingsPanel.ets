@@ -257,8 +257,9 @@ export struct SettingsPanel {
           }
           .width('100%')
           KitText({ content: this.styleReadout(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
-          // 如实说明边界：适配层只装一套主题入口（md3），故主题/色板/沉浸光感那几段与风格无关。
-          KitText({ content: '已知限制：主题入口（AppTheme / KitTheme / 色板）只装 md3 一套，上面主题与色板段不受风格影响；风格只切组件实现', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          // 如实说明边界（W5b 更新）：写入口与页面根主题壳在 dual 下按生效风格分流，两包主题状态各存各的；
+          // 颜色读取 AppTheme 仍是 md3 那一套（适配层按 canonical 重导出），不假装两包都有。
+          KitText({ content: '双包装配下：主题状态按生效风格各存各的（模式只写当前包、页面根主题壳按风格分流），颜色读取 AppTheme 仍是 md3 那一套；色板 / 沉浸光感 / 减少动效只在 md3 风格出现', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
