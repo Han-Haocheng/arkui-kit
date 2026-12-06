@@ -22,6 +22,8 @@
  *      不读磁盘，避免「磁盘只剩一种风格」的假绿）；磁盘内容 == 它自己声明风格的生成结果。
  *   5) demo 消费面（#182）：demo/templates.json 的 installed == demo/entry/oh-package.json5 的 @arkui-kit/* 依赖集；
  *      且适配层的 @arkui-kit/* import 集 ⊆ 依赖集（装配面三处必须同源，多装 / 少装都红并点名包名）。
+ *   6) 门面装配面（#184 W2a）：demo/entry/src/main/ets/facade.generated.ets 的 @arkui-kit/* import 集 ⊆ installed，
+ *      且 installed 里每个包都必须被门面 import（门面只许引用装了的包；多引 = 把没装的风格编进去）。
  *   0) （原第 1 条）导出集对拍：contract 的 packages.<pkg>.exported 各数组并集 == 该包 <barrel> 的具名导出集。
  *      多一个（契约登记了、包里没有）/ 少一个（包里导出、契约没登记）都 FAIL 并点名。
  *   2) 差集对拍：packages.harmony.notProvided.entries[].name 必须确实不在 harmony 导出集
@@ -577,6 +579,35 @@ if (existsSync(adapterAbs)) {
   }
 }
 
+// ------------------------------------------------ 6) 门面装配面（#184 W2a）
+// 门面（demo/entry/src/main/ets/facade.generated.ets）是按 installed 集合生成的产物：它只许 import 装了的包。
+//   C1) 门面的 @arkui-kit/* import 集 ⊆ installed：多引一个包 = 把没装的风格编进了宿主（「只装一个不编入」破了）；
+//   C2) installed 里每个包都必须被门面 import：少引一个 = 声明装了却没接进面门，调用方仍只看得到单包。
+// 两个方向都点名包名，不报「生成物过期」这种看不出根因的话。
+const FACADE = 'demo/entry/src/main/ets/facade.generated.ets';
+const facadeImportNames = new Set();
+const facadeAbs = join(ROOT, FACADE);
+if (!existsSync(facadeAbs)) {
+  fail(FACADE, null, 'facade-missing', '门面生成物缺失（用 node scripts/select-style.mjs --template <id> 产出）');
+} else {
+  const facadeText = readFileSync(facadeAbs, 'utf8');
+  const facadeImportRe = /from\s+['"](@arkui-kit\/[^'"]+)['"]/g;
+  let fm;
+  while ((fm = facadeImportRe.exec(facadeText)) !== null) {
+    const pkgName = fm[1];
+    if (facadeImportNames.has(pkgName)) continue;
+    facadeImportNames.add(pkgName);
+    if (!demoInstalledPkgs.has(pkgName)) {
+      fail(FACADE, lineAt(facadeText, fm.index), 'facade-import-undeclared', '门面从 ' + pkgName + ' import，但 ' + DEMO_TEMPLATES + ' 的 installed=[' + demoTemplateIds.join(',') + '] 没有声明它（门面只许 import installed 里的包：多引一个 = 把没装的风格编进宿主）');
+    }
+  }
+  for (const pkgName of demoInstalledPkgs) {
+    if (!facadeImportNames.has(pkgName)) {
+      fail(FACADE, null, 'facade-package-missing', DEMO_TEMPLATES + ' 的 installed 声明装了 ' + pkgName + '，但门面没有 import 它（门面没把这个包接进装配面）');
+    }
+  }
+}
+
 // ------------------------------------------------ 3) 文档对拍（组件页集合）
 const docStats = [];
 for (const pkg of PACKAGES) {
@@ -618,7 +649,8 @@ if (json) {
   console.log(
     'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +
       ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps
-        + ' demo=installed:[' + demoTemplateIds.join(',') + '],deps:' + demoDepNames.size + ',imports:' + demoImportNames.size + ' problems=0',
+        + ' demo=installed:[' + demoTemplateIds.join(',') + '],deps:' + demoDepNames.size + ',imports:' + demoImportNames.size
+        + ',facade=' + facadeImportNames.size + ' problems=0',
   );
 } else {
   console.log('FAIL check-contract problems=' + problems.length + ' md3=' + md3Count + ' harmony=' + harmonyCount);
