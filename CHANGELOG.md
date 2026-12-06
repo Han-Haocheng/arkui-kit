@@ -13,6 +13,9 @@
 
 - **类型收敛：两包明暗模式 / 风格 id 的对外类型名统一（#182，Refs #182）**：`Md3ThemeMode` 在 md3 包降为 `KitThemeMode` 的 `@deprecated` **类型别名**（成员值仍是 Light=0 / Dark=1 / System=2），两包自此都导出同一套中性名；`KitStyleId` 两包都标 `@deprecated` 但**保留定义**（成员值不变，风格的单一真源迁 `@arkui-kit/core` 的 `kit.style`）。两条都按规则登记到 `DEPRECATIONS.md`，第 14 道读数 `deprecated=2 registered=2 overdue=0`。因 ArkTS `arkts-unique-names` 禁止同名 type 与 const 并存，`Md3ThemeMode` 只有类型位置可用，值位置请写 `KitThemeMode.Dark`（实测编译报错，不做值侧别名）。docs/api 与 docs/api-harmony 已用生成器重出。
 
+- **风格门面扩到契约全集 + 枚举跨包映射 + 第 17 道 C3（W2b，Refs #186）**：`scripts/select-style.mjs` 的门面从 W2a 的 5 个试点扩到「两包 exported 交集」里的全部组件 —— 交集 49 个名字中 25 个是 `@Component` struct（其余 24 个是枚举 / 主题入口 / 类，不是 struct 能表达的东西），逐组件对拍两包的 `@Prop` / `@BuilderParam` / `on*` 三个集合后**公开 props 逐个同名同型**，故无组件因类型不兼容退场。`packages/core/kit-core` 新增 `KitMode ⇄ 包内枚举成员名` 的双向映射（`kitModeToMd3` / `kitModeFromMd3` / `kitModeToHarmony` / `kitModeFromHarmony`）：core 不许 import 模板包（ADR 0010 §1），所以 core 只到「成员名」这一层，成员名 ⇄ 包内枚举值由门面在双包装配时按成员逐枚转换。`scripts/check-contract.mjs` 新增 **C3**：门面 `kitFaceStyle` 分支里出现的风格 id 也必须落在 `installed`（C1 只看 import，分支条件是另一处真源）。门禁脚本总数不变（仍 17）。
+- **已知限制**：`KitMenu` / `KitSectionList` / `KitNavigationRail` / `KitNavigationBar` 的 props 带 `KitMenuItem[]` / `KitSection[]` / `KitNavItem[]`，两包同名但属各自模块类型，原样转交无法承载，**不进双包门面**（单装时照旧经适配层使用）；修法见生成器 `FACADE_EXCLUDED` 注释。门面 props 的默认值取「类型零值 / 枚举首档」（`.d.ets` 只有类型没有初值，未读实现正文），页面应显式传值。
+
 ### Fixed
 
 - **demo 修包：Organisms 崩溃定因 + 底栏选中态错位 + 顶栏 / 最小接入口径（#178，Closes #178）**：改 `demo/**`、`packages/harmony/kit-harmony/src/main/ets/organisms/{NavigationRail,Drawer,SideSheet}.ets`、`.gitignore` 与本文件；不动 md3 包、门禁判据、版本号。
