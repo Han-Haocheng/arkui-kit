@@ -3,7 +3,7 @@
   "name": "md3",
   "style": "md3",
   "upstreamVersion": "material-web@v0_192",
-  "source": "Material 3 baseline ColorScheme（androidx.compose.material3 ColorLightTokens/ColorDarkTokens 与 PaletteTokens，androidx-main，2026-12-04 核对）：48 个语义色 + shadow/transparent 扩展；radius/spacing/type/elevation/motion/material 为本地令牌。",
+  "source": "Material 3 baseline ColorScheme（androidx.compose.material3 ColorLightTokens/ColorDarkTokens 与 PaletteTokens，androidx-main，2026-12-04 核对）：48 个语义色 + shadow/transparent 扩展；radius/spacing/type/elevation/motion/material 为本地令牌；progress 组 = M3 Expressive 组件级几何（androidx-main WavyProgressIndicator.kt 与 LinearProgressIndicatorTokens.kt VERSION 41.1.19，2026-12-06 取证：波幅 3dp、波长 40dp（不确定档 20dp）、波浪容器高 10dp、轨道间隙 4dp、环径 48dp（v0_192 size）、波长周期 1000ms）。",
   "color": {
     "light": {
       "primary": "#6750A4",
@@ -564,6 +564,15 @@
     "lg": 16,
     "xl": 24,
     "xxl": 32
+  },
+  "progress": {
+    "waveAmplitude": 3,
+    "waveWavelength": 40,
+    "waveWavelengthIndeterminate": 20,
+    "waveHeight": 10,
+    "trackGap": 4,
+    "circularSize": 48,
+    "waveCycleDuration": 1000
   },
   "typography": {
     "displayLarge": {

@@ -643,7 +643,7 @@ KitSnackbar({
 |---|---|---|---|---|
 | `KitNavigationRail` | organisms | `items: KitNavItem[] = []`；`selectedIndex: number = 0`；`isExpanded: boolean = false`；`showLabels: boolean = true`；`isEnabled: boolean = true` | `onSelect: () => void` | normal / pressed（state layer）/ disabled（逐项或整件）/ selected（pill=`secondaryContainer`、图标=`onSecondaryContainer`、label=`onSurface`） |
 | `KitNavigationBar` | organisms | `items: KitNavItem[] = []`；`selectedIndex: number = 0`；`showLabels: boolean = true`；`isEnabled: boolean = true` | `onSelect: () => void` | 同上 |
-| `KitProgress` | organisms | `value: number = 0`；`type: KitProgressType = KitProgressType.Linear`；`strokeWidth: number = 0`；`boxSize: number = 0` | 无（组件不派发事件） | normal / 不确定循环（`AppTheme.reduceMotion` 为真时退化为静态条）；**无 disabled / 无 loading**——进度是只读展示，不存在禁用语义，不造假态 |
+| `KitProgress` | organisms | `value: number = 0`；`type: KitProgressType = KitProgressType.Linear`；`strokeWidth: number = 0`；`boxSize: number = 0`；`waveAmplitude: number = -1`；`trackGap: number = -1`；`barHeight: number = 0` | 无（组件不派发事件） | normal / 不确定循环（`AppTheme.reduceMotion` 为真时退化为静态条）；**无 disabled / 无 loading**——进度是只读展示，不存在禁用语义，不造假态 |
 
 `KitNavItem`（纯数据，导航条与导航栏共用，不是组件）：`{ label；symbol?（系统符号）；glyph?（文本字形，`symbol` 缺省时生效）；badge?（>0 才显示）；badgeDot?；disabled? }`。
 
@@ -656,6 +656,11 @@ KitSnackbar({
   `KitProgress` 的 Ring 档是**确定的圆形**、Linear 两档是线性进度。不确定的圆形继续用 `KitSpinner`，
   不拿 Progress 拼转圈。三档合成一个 `type` 枚举而不是 `type + indeterminate` 两个 prop，是为了不给
   「对 Ring 无效」的 `indeterminate` 留一个存在却 no-op 的假 prop。
+- **波浪（M3 Expressive，#200）**：`waveAmplitude` -1 = token（官方 `ActiveWaveAmplitude` 3vp）、**0 = 直线**、>0 覆盖；
+  实际振幅还乘官方包络（`value` ≤10% 或 ≥95% 归 0）。容器高 0 = 自动 = 轨道厚 + 2×振幅 = 10vp
+  （官方 `LinearContainerHeight`）；`trackGap` -1 = 官方 `TrackActiveSpace` 4vp、0 = 贴合，只作用于线性确定档。
+  官方环形波浪（1.6dp / 15dp）与环形 gap 本笔不做（环形需整环自绘），不确定档的 gap 也不做（本仓单片段简化），
+  逐条登记在 `Progress.ets` 头注释与 `docs/facts/md3-progress-indicator.md`。
 - **都不实现路由**：点选只上报 `onSelect(index)`，选中态由调用方回写（H3 禁组件持跨页状态）；
   目的地页面怎么打开（Navigation 栈 / router / 状态驱动）不属组件职责（§4.0 禁业务耦合）。
 

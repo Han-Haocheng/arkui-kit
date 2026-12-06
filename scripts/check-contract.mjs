@@ -469,9 +469,11 @@ if (!existsSync(adapterAbs)) {
   //       ②KIT_CAPS 本身不得退化成字面量（退化 = 切到 harmony 会渲染点了没反应的控件）；
   //       ③每个键的 getter 形状确实是「按 kitStyleIsMd3() 在两张表之间二选一」（写死 / 造第三张表都算违约）。
   const truth = {
-    md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false },
-    harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false },
-    dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true }
+    // wave（#200）：进度条波浪与轨道间隙是 md3 独有能力——鸿蒙包 KitProgress 只有 type/strokeWidth/boxSize，
+    // m3 Expressive 的 waveAmplitude 在鸿蒙包不存在，故 md3/dual 为 true、harmony 为 false。
+    md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true },
+    harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false },
+    dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true }
   };
   const CAP_KEYS = Object.keys(truth.md3);
 

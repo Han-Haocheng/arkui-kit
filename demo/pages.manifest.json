@@ -89,6 +89,7 @@
       "title": "Organisms",
       "exports": [
         "AppTheme",
+        "KIT_CAPS",
         "KitBottomSheet",
         "KitButton",
         "KitButtonVariant",
@@ -116,7 +117,7 @@
         "KitThemeShell",
         "KitTopBar"
       ],
-      "caps": [],
+      "caps": ["wave"],
       "essentialCaps": []
     },
     {

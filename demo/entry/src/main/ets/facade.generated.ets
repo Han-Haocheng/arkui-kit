@@ -1040,6 +1040,9 @@ export struct KitProgress {
   @Prop type: KitProgressType = KitProgressType.Linear;
   @Prop strokeWidth: number = 0;
   @Prop boxSize: number = 0;
+  @Prop waveAmplitude: number = -1;
+  @Prop trackGap: number = -1;
+  @Prop barHeight: number = 0;
 
   /** 运行期风格（双包装配）：'md3' | 'harmony'。订阅 AppStorage 的 kit.style，值一变本 struct 重跑 build()。 */
   @StorageProp('kit.style') kitFaceStyle: string = 'md3';
@@ -1057,7 +1060,10 @@ export struct KitProgress {
         value: this.value,
         type: this.type,
         strokeWidth: this.strokeWidth,
-        boxSize: this.boxSize
+        boxSize: this.boxSize,
+        waveAmplitude: this.waveAmplitude,
+        trackGap: this.trackGap,
+        barHeight: this.barHeight
       })
     }
   }
