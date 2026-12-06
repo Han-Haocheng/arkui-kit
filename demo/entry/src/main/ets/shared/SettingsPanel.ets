@@ -31,6 +31,7 @@ import {
   KitTextTone,
   kitMaterialStateText,
   kitMaterialSupported,
+  kitSetFontScale,
   kitSetMaterialEnabled
 } from '../adapters/kit.generated';
 
@@ -44,6 +45,18 @@ const THEME_OPTIONS: ThemeOption[] = [
   { mode: KitMode.Light, label: 'Light' },
   { mode: KitMode.Dark, label: 'Dark' },
   { mode: KitMode.System, label: 'System' }
+];
+
+/** 字号倍数三档（库级；与系统级放大相乘后封顶，见 AppTheme.fontScale）。 */
+interface FontScaleOption {
+  value: number;
+  label: string;
+}
+
+const FONT_SCALE_OPTIONS: FontScaleOption[] = [
+  { value: 1.0, label: '1.0' },
+  { value: 1.15, label: '1.15' },
+  { value: 1.3, label: '1.3' }
 ];
 
 /** 运行期风格二选一（只有双包装配才渲染这一段；id 即门面 if 分支比对的值）。 */
@@ -66,6 +79,8 @@ export struct SettingsPanel {
   @StorageLink('demo.systemMaterial') systemMaterialOn: boolean = true;
   /** 面板写入的唯一色板来源（下标）；各页根的 KitThemeShell 消费它并负责过渡。 */
   @StorageLink('demo.paletteIndex') paletteIndex: number = 0;
+  /** 字号倍数（库级）：KIT_CAPS.fontScale 为 true 的包才渲染这一段；启动时由 EntryAbility 经 kitApplyConfig 落盘。 */
+  @StorageLink('demo.fontScale') fontScale: number = 1;
   /**
    * 运行期风格（双包装配）：门面里每个 struct 各自 @StorageProp('kit.style') 订阅这个键，
    * 因此写它 = 所有经门面取的组件按新风格重跑 build()（等价于整棵组件树按新风格重建）。
@@ -74,6 +89,11 @@ export struct SettingsPanel {
   @StorageLink('kit.style') styleId: string = 'md3';
   /** 风格版本号：切风格时 +1，供本面板的读数行跟随刷新（页面级读数，不是重建开关）。 */
   @StorageProp('kit.style.revision') styleRevision: number = 0;
+
+  aboutToAppear(): void {
+    // 进面板先把已存倍数落回包内主题（@StorageLink 的初值可能与包内状态不同步）。
+    kitSetFontScale(this.fontScale);
+  }
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -129,12 +149,14 @@ export struct SettingsPanel {
     return '能力表：主题模式 ' + mark(KIT_CAPS.themeMode) + ' / 色板 ' + mark(KIT_CAPS.palettes) +
       ' / 沉浸光感 ' + mark(KIT_CAPS.material) + ' / 减少动效 ' + mark(this.hasMotionReduction()) +
       ' / 阴影 ' + mark(KIT_CAPS.elevation) + ' / 骨架 ' + mark(KIT_CAPS.skeleton) + ' / 气泡 ' + mark(KIT_CAPS.tooltip) +
+      ' / 字号倍数 ' + mark(KIT_CAPS.fontScale) +
       '（✗ 的段整段不渲染）';
   }
 
   /** 本风格下是否有任何可调项；全 false 时给一行说明，不留空白面板。 */
   private hasAnySection(): boolean {
-    return KIT_CAPS.themeMode || KIT_CAPS.palettes || this.hasMotionReduction() || KIT_CAPS.material || KIT_CAPS.styleSwitch;
+    return KIT_CAPS.themeMode || KIT_CAPS.palettes || KIT_CAPS.fontScale || this.hasMotionReduction() ||
+      KIT_CAPS.material || KIT_CAPS.styleSwitch;
   }
 
   build() {
@@ -179,7 +201,37 @@ export struct SettingsPanel {
         .alignItems(HorizontalAlign.Start)
       }
 
-      // 3 减少动效：只把主题壳的 duration 置 0，不改 motion token。没有主题过渡（鸿蒙包）就不渲染——
+      // 3 字号倍数（库级）：唯一收口在 AppTheme.typography getter，组件一行不改；与系统级放大相乘后封顶，
+      //    故不替代系统设置。KIT_CAPS.fontScale 两包都为 true，这段一定渲染（不是点了没反应的开关）。
+      if (KIT_CAPS.fontScale) {
+        Column({ space: AppTheme.spacing.sm }) {
+          KitText({ content: '字号倍数', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+          KitText({
+            content: '库级倍数，乘在 typography 的 size / lineHeight 上；与系统字号放大相乘后封顶 2.0，不替代系统设置',
+            textScale: KitTextScale.LabelSmall,
+            tone: KitTextTone.OnSurfaceVariant
+          })
+          Row({ space: AppTheme.spacing.sm }) {
+            ForEach(FONT_SCALE_OPTIONS, (item: FontScaleOption) => {
+              KitButton({
+                label: item.label,
+                variant: this.fontScale === item.value ? KitButtonVariant.Filled : KitButtonVariant.Outlined,
+                onTap: () => {
+                  this.fontScale = item.value;
+                  kitSetFontScale(item.value);
+                }
+              })
+            }, (item: FontScaleOption) => item.label)
+          }
+          .width('100%')
+
+          KitText({ content: '读数：' + String(this.fontScale), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      // 4 减少动效：只把主题壳的 duration 置 0，不改 motion token。没有主题过渡（鸿蒙包）就不渲染——
       //    否则是一个点了没反应的死开关（假实现禁令）。
       if (this.hasMotionReduction()) {
         Row() {

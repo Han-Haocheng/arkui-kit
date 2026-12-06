@@ -46,12 +46,25 @@ export struct AtomsPage {
       DemoPageHeader({ title: 'Atoms · 10 个', showBack: this.showBack })
       Scroll() {
         Column({ space: AppTheme.spacing.md }) {
-          DemoSection({ title: 'Text · 五档字号' }) {
-            KitText({ content: 'HeadlineSmall 24/32', textScale: KitTextScale.HeadlineSmall, tone: KitTextTone.OnSurface })
-            KitText({ content: 'TitleLarge 22/28', textScale: KitTextScale.TitleLarge, tone: KitTextTone.OnSurface })
-            KitText({ content: 'TitleMedium 16/24', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
-            KitText({ content: 'BodyMedium 14/20', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
-            KitText({ content: 'LabelSmall 11/16', textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
+          DemoSection({
+            title: 'Text · 十五档字号',
+            hint: '一档一行，行文是该档枚举名；字号 / 行高取自当前风格的 typography token（设置面板的「字号倍数」会整体放大）'
+          }) {
+            KitText({ content: 'DisplayLarge', textScale: KitTextScale.DisplayLarge, tone: KitTextTone.OnSurface })
+            KitText({ content: 'DisplayMedium', textScale: KitTextScale.DisplayMedium, tone: KitTextTone.OnSurface })
+            KitText({ content: 'DisplaySmall', textScale: KitTextScale.DisplaySmall, tone: KitTextTone.OnSurface })
+            KitText({ content: 'HeadlineLarge', textScale: KitTextScale.HeadlineLarge, tone: KitTextTone.OnSurface })
+            KitText({ content: 'HeadlineMedium', textScale: KitTextScale.HeadlineMedium, tone: KitTextTone.OnSurface })
+            KitText({ content: 'HeadlineSmall', textScale: KitTextScale.HeadlineSmall, tone: KitTextTone.OnSurface })
+            KitText({ content: 'TitleLarge', textScale: KitTextScale.TitleLarge, tone: KitTextTone.OnSurface })
+            KitText({ content: 'TitleMedium', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+            KitText({ content: 'TitleSmall', textScale: KitTextScale.TitleSmall, tone: KitTextTone.OnSurface })
+            KitText({ content: 'BodyLarge', textScale: KitTextScale.BodyLarge, tone: KitTextTone.OnSurface })
+            KitText({ content: 'BodyMedium', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
+            KitText({ content: 'BodySmall', textScale: KitTextScale.BodySmall, tone: KitTextTone.OnSurface })
+            KitText({ content: 'LabelLarge', textScale: KitTextScale.LabelLarge, tone: KitTextTone.OnSurface })
+            KitText({ content: 'LabelMedium', textScale: KitTextScale.LabelMedium, tone: KitTextTone.OnSurface })
+            KitText({ content: 'LabelSmall', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurface })
           }
 
           DemoSection({ title: 'Button · 五变体（Filled / Tonal / Outlined / Text / Elevated）' }) {

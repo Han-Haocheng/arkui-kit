@@ -519,6 +519,18 @@ const KEY_STYLE: string = 'md3.style';
 const KEY_SYSTEM_DARK: string = 'md3.systemDark';
 /** 'md3.reduceMotion'：宿主把「减少动效」写进来，动效时长降级为 0。 */
 const KEY_REDUCE_MOTION: string = 'md3.reduceMotion';
+/** 'md3.systemFontScale'：宿主把系统字号放大倍数（Configuration.fontSizeScale）写进来，用于「叠加后封顶」。 */
+const KEY_SYSTEM_FONT_SCALE: string = 'md3.systemFontScale';
+
+/**
+ * 字号倍数（typography 缩放钩子）的三条边界：
+ *   - FONT_SCALE_MIN / FONT_SCALE_MAX：库级倍数自身的合法区间（越界按边界收口，非法值回落 1）；
+ *   - FONT_SCALE_TOTAL_MAX：库级 × 系统级 叠加后的**总倍数**上限。系统级的 Configuration.fontSizeScale
+ *     是用户权利，本库不改写它；叠加超限时压低的是库级因子，所以不会双重放大。
+ */
+const FONT_SCALE_MIN: number = 0.8;
+const FONT_SCALE_MAX: number = 2;
+const FONT_SCALE_TOTAL_MAX: number = 2;
 
 const RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
 const SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
@@ -817,8 +829,99 @@ export class AppTheme {
     return AppTheme.style === 'md3' ? PROGRESS : HARMONY_NEXT_PROGRESS;
   }
 
+  /**
+   * 排版 token：先按风格选表，再乘库级字号倍数（唯一收口——组件一行不改，全部经这里取）。
+   * 乘的是 size 与 lineHeight；tracking / weight / fontFamily 不随倍数变（倍数只放大字号与行高）。
+   */
   static get typography(): KitTypography {
-    return AppTheme.style === 'md3' ? TYPOGRAPHY : HARMONY_NEXT_TYPOGRAPHY;
+    const table: KitTypography = AppTheme.style === 'md3' ? TYPOGRAPHY : HARMONY_NEXT_TYPOGRAPHY;
+    return AppTheme.scaledTypography(table, AppTheme.fontScale);
+  }
+
+  /**
+   * 库级字号倍数（用户 / 宿主的显式选择）：1 = 恒等，缺省 1。
+   * 与系统级放大是乘法关系（fp 单位自带系统缩放）：系统设置照常生效，本库只在叠加超限时压低自己的因子。
+   */
+  private static fontScaleValue: number = 1;
+
+  /** 设库级字号倍数（越界按 [0.8, 2] 收口、非数回落 1），改后 bump 让订阅 'md3.revision' 的组件重建。 */
+  static setFontScale(scale: number): void {
+    AppTheme.fontScaleValue = AppTheme.clampFactor(scale);
+    AppTheme.bump();
+  }
+
+  /** 宿主同步系统字号放大倍数（读 Configuration.fontSizeScale 后传进来）；缺省按 1 处理。 */
+  static setSystemFontScale(scale: number): void {
+    AppStorage.setOrCreate<number>(KEY_SYSTEM_FONT_SCALE, scale);
+    AppTheme.bump();
+  }
+
+  /** 生效的字号倍数：库级因子 × 系统因子，叠加超过总上限时压低库级因子（防双重放大）。 */
+  static get fontScale(): number {
+    const base: number = AppTheme.clampFactor(AppTheme.fontScaleValue);
+    const system: number = AppTheme.systemFontScale();
+    const total: number = base * system;
+    if (total <= FONT_SCALE_TOTAL_MAX) {
+      return base;
+    }
+    return FONT_SCALE_TOTAL_MAX / system;
+  }
+
+  /** 库级因子收口：非正数 / 非法值回落 1，越界取边界。 */
+  private static clampFactor(scale: number): number {
+    if (!(scale > 0)) {
+      return 1;
+    }
+    if (scale < FONT_SCALE_MIN) {
+      return FONT_SCALE_MIN;
+    }
+    if (scale > FONT_SCALE_MAX) {
+      return FONT_SCALE_MAX;
+    }
+    return scale;
+  }
+
+  private static systemFontScale(): number {
+    const raw: number | undefined = AppStorage.get<number>(KEY_SYSTEM_FONT_SCALE);
+    if (raw === undefined || !(raw > 0)) {
+      return 1;
+    }
+    return raw;
+  }
+
+  /** 一档排版 × 倍数：只缩放 size / lineHeight，其余字段原样。 */
+  private static scaleType(t: KitTypeScale, s: number): KitTypeScale {
+    return {
+      size: t.size * s,
+      lineHeight: t.lineHeight * s,
+      tracking: t.tracking,
+      weight: t.weight,
+      fontFamily: t.fontFamily
+    };
+  }
+
+  /** 整张排版表 × 倍数：逐档都走 scaleType（没有任何一档直通原值，否则那档就不随倍数变）。 */
+  private static scaledTypography(src: KitTypography, s: number): KitTypography {
+    if (s === 1) {
+      return src;
+    }
+    return {
+      displayLarge: AppTheme.scaleType(src.displayLarge, s),
+      displayMedium: AppTheme.scaleType(src.displayMedium, s),
+      displaySmall: AppTheme.scaleType(src.displaySmall, s),
+      headlineLarge: AppTheme.scaleType(src.headlineLarge, s),
+      headlineMedium: AppTheme.scaleType(src.headlineMedium, s),
+      headlineSmall: AppTheme.scaleType(src.headlineSmall, s),
+      titleLarge: AppTheme.scaleType(src.titleLarge, s),
+      titleMedium: AppTheme.scaleType(src.titleMedium, s),
+      titleSmall: AppTheme.scaleType(src.titleSmall, s),
+      bodyLarge: AppTheme.scaleType(src.bodyLarge, s),
+      bodyMedium: AppTheme.scaleType(src.bodyMedium, s),
+      bodySmall: AppTheme.scaleType(src.bodySmall, s),
+      labelLarge: AppTheme.scaleType(src.labelLarge, s),
+      labelMedium: AppTheme.scaleType(src.labelMedium, s),
+      labelSmall: AppTheme.scaleType(src.labelSmall, s)
+    };
   }
 
   static get elevation(): KitElevation {

@@ -10,11 +10,23 @@
 import { AppTheme, KitColorScheme, KitTypeScale } from '../theme/AppTheme';
 
 export enum KitTextScale {
+  /** 0–4：v0.9.0 起的五档（数值与顺序保持不变，既有调用方零改动）。 */
   LabelSmall = 0,
   BodyMedium = 1,
   TitleMedium = 2,
   TitleLarge = 3,
-  HeadlineSmall = 4
+  HeadlineSmall = 4,
+  /** 5–14：补全 M3 的 15 档 typescale（非 breaking 的新增；每档直连 AppTheme.typography 的同名 token 档位）。 */
+  DisplayLarge = 5,
+  DisplayMedium = 6,
+  DisplaySmall = 7,
+  HeadlineLarge = 8,
+  HeadlineMedium = 9,
+  TitleSmall = 10,
+  BodyLarge = 11,
+  BodySmall = 12,
+  LabelLarge = 13,
+  LabelMedium = 14
 }
 
 export enum KitTextTone {
@@ -54,6 +66,36 @@ export struct KitText {
     }
     if (this.textScale === KitTextScale.HeadlineSmall) {
       return AppTheme.typography.headlineSmall;
+    }
+    if (this.textScale === KitTextScale.DisplayLarge) {
+      return AppTheme.typography.displayLarge;
+    }
+    if (this.textScale === KitTextScale.DisplayMedium) {
+      return AppTheme.typography.displayMedium;
+    }
+    if (this.textScale === KitTextScale.DisplaySmall) {
+      return AppTheme.typography.displaySmall;
+    }
+    if (this.textScale === KitTextScale.HeadlineLarge) {
+      return AppTheme.typography.headlineLarge;
+    }
+    if (this.textScale === KitTextScale.HeadlineMedium) {
+      return AppTheme.typography.headlineMedium;
+    }
+    if (this.textScale === KitTextScale.TitleSmall) {
+      return AppTheme.typography.titleSmall;
+    }
+    if (this.textScale === KitTextScale.BodyLarge) {
+      return AppTheme.typography.bodyLarge;
+    }
+    if (this.textScale === KitTextScale.BodySmall) {
+      return AppTheme.typography.bodySmall;
+    }
+    if (this.textScale === KitTextScale.LabelLarge) {
+      return AppTheme.typography.labelLarge;
+    }
+    if (this.textScale === KitTextScale.LabelMedium) {
+      return AppTheme.typography.labelMedium;
     }
     return AppTheme.typography.bodyMedium;
   }

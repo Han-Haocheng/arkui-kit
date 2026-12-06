@@ -124,6 +124,36 @@ function KitTextScaleToHarmony(v: KitTextScale): HarmonyKitTextScale {
   if (v === KitTextScale.HeadlineSmall) {
     return HarmonyKitTextScale.HeadlineSmall;
   }
+  if (v === KitTextScale.DisplayLarge) {
+    return HarmonyKitTextScale.DisplayLarge;
+  }
+  if (v === KitTextScale.DisplayMedium) {
+    return HarmonyKitTextScale.DisplayMedium;
+  }
+  if (v === KitTextScale.DisplaySmall) {
+    return HarmonyKitTextScale.DisplaySmall;
+  }
+  if (v === KitTextScale.HeadlineLarge) {
+    return HarmonyKitTextScale.HeadlineLarge;
+  }
+  if (v === KitTextScale.HeadlineMedium) {
+    return HarmonyKitTextScale.HeadlineMedium;
+  }
+  if (v === KitTextScale.TitleSmall) {
+    return HarmonyKitTextScale.TitleSmall;
+  }
+  if (v === KitTextScale.BodyLarge) {
+    return HarmonyKitTextScale.BodyLarge;
+  }
+  if (v === KitTextScale.BodySmall) {
+    return HarmonyKitTextScale.BodySmall;
+  }
+  if (v === KitTextScale.LabelLarge) {
+    return HarmonyKitTextScale.LabelLarge;
+  }
+  if (v === KitTextScale.LabelMedium) {
+    return HarmonyKitTextScale.LabelMedium;
+  }
   return HarmonyKitTextScale.LabelSmall;
 }
 

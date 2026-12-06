@@ -333,7 +333,11 @@ const ADAPTER_MEMBERS = [
   'kitMaterialEnabled',
   'kitSetMaterialEnabled',
   'kitMaterialStateText',
-  'kitFloatingTabBarStyle'
+  'kitFloatingTabBarStyle',
+  'KitConfig',
+  'kitSetFontScale',
+  'kitFontScale',
+  'kitApplyConfig'
 ];
 // 行白名单：只放生成器真会产出的行形状。if (true) { } 这类手塞的行不在其中。
 const ADAPTER_LINE_RULES = [
@@ -355,6 +359,7 @@ const ADAPTER_LINE_RULES = [
   /^  [A-Za-z_$][A-Za-z0-9_$]*\(\)(?:: void)? \{$/, // 无参方法开（emptyContent / build / aboutToAppear）
   /^  [A-Za-z_$][A-Za-z0-9_$]*\([^)]*\): void \{$/, // 带参方法开（@Watch 回调）
   /^  [A-Za-z_$][A-Za-z0-9_$]*: (?:boolean|true|false|[A-Za-z_$][A-Za-z0-9_$]*(?:\[\])?|'[^']*')[,;]?$/, // interface 字段 / 对象字面量字段
+  /^  [A-Za-z_$][A-Za-z0-9_$]*\?: (?:number|string|boolean|[A-Za-z_$][A-Za-z0-9_$]*);$/, // 可选 interface 字段（core 的 KitConfig 投影）
   /^  [A-Za-z_$][A-Za-z0-9_$]* = -?[0-9]+,?$/, // enum 成员
   /^  (?:if|for) \(.*\) \{$/, // 控制流开
   /^  \}.*$/, // 2 空格块收尾（含 else if）
@@ -471,9 +476,10 @@ if (!existsSync(adapterAbs)) {
   const truth = {
     // wave（#200）：进度条波浪与轨道间隙是 md3 独有能力——鸿蒙包 KitProgress 只有 type/strokeWidth/boxSize，
     // m3 Expressive 的 waveAmplitude 在鸿蒙包不存在，故 md3/dual 为 true、harmony 为 false。
-    md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true },
-    harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false },
-    dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true }
+    // fontScale（B 域）：两包的 typography getter 都收口到同一套缩放（AppTheme.setFontScale），故三档都是 true。
+    md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true, fontScale: true },
+    harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false, fontScale: true },
+    dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true, fontScale: true }
   };
   const CAP_KEYS = Object.keys(truth.md3);
 
@@ -759,6 +765,232 @@ if (!existsSync(umbrellaAbs)) {
   dualStats.push('modules=' + UMBRELLA_PACKAGE_MODULES.join('+'));
 }
 
+// ------------------------------------------------ 8) 字号体系（15 档 + 缩放线性）
+// KitTextScale 是两包同名同值的公开枚举（contract 的 exported 里就有它），而 typography 是它的数值真源。
+// 这一段把「枚举 ↔ token 档位 ↔ 缩放算术」钉在一起判，判据全部现算、不读 docs：
+//   8a) 两包枚举成员名 / 数值 / 顺序一致，且是 15 档 0–14（追加成员不许改动既有 5 档的数值）；
+//   8b) 每档都解析到 AppTheme.typography 的一个档位：映射 15 档全覆盖、无重复、无遗漏；
+//       映射到的 token 键集 == 两包 KitTypography 的键集（同键集），且两包映射逐项一致；
+//   8c) 缩放只乘 size / lineHeight：把 AppTheme.scaleType 的对象字面量取出来**真执行**（new Function），
+//       在 s = 1.15 / 2 下逐档验 size / lineHeight 线性、tracking / weight / fontFamily 原样；
+//   8d) 缩放不漏档：scaledTypography 的每一档都必须写成 AppTheme.scaleType(src.<tier>, s)；
+//   8e) clamp 三个边界常量都在，且 fontScale getter 在「库级 × 系统级」超总上限时压低库级因子
+//       ——系统级的 Configuration.fontSizeScale 是用户权利，本库不替代它。
+// 变异自测：删掉某包 scaleType 的 lineHeight 乘法 → 8c 红；某档直通原值 → 8d 红（都点名包与档）。
+const TYPO_PACKAGES = [
+  { id: 'md3', text: 'packages/md3/kit/src/main/ets/atoms/Text.ets', theme: 'packages/md3/kit/src/main/ets/theme/AppTheme.ets' },
+  { id: 'harmony', text: 'packages/harmony/kit-harmony/src/main/ets/atoms/Text.ets', theme: 'packages/harmony/kit-harmony/src/main/ets/theme/AppTheme.ets' }
+];
+const TYPO_TIER_COUNT = 15;
+const TYPO_PROBES = [1.15, 2];
+const typographyStats = [];
+
+/** head 之后、首个 tail 之前的块内文；任一侧缺失返回 null。 */
+function typoBlock(text, head, tail) {
+  const start = text.indexOf(head);
+  if (start < 0) return null;
+  const end = text.indexOf(tail, start + head.length);
+  if (end < 0) return null;
+  return text.slice(start + head.length, end);
+}
+
+/** KitTextScale 的成员（跳过注释行）：[{ name, value }]。 */
+function typoMembers(text) {
+  const body = typoBlock(text, 'export enum KitTextScale {', '\n}');
+  if (body === null) return null;
+  const out = [];
+  for (const raw of body.split('\n')) {
+    const line = raw.trim();
+    if (line === '' || line.startsWith('/**') || line.startsWith('*') || line.startsWith('//')) continue;
+    const m = /^([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(-?\d+),?$/.exec(line);
+    if (m !== null) out.push({ name: m[1], value: Number(m[2]) });
+  }
+  return out;
+}
+
+/** typeOf 的映射：分支（成员 → token 档位）+ 末尾默认分支（BodyMedium 走默认）。 */
+function typoTypeOf(text) {
+  const body = typoBlock(text, 'private typeOf(): KitTypeScale {', '\n  }');
+  if (body === null) return null;
+  const map = new Map();
+  const re = /if \(this\.textScale === KitTextScale\.([A-Za-z_$][A-Za-z0-9_$]*)\) \{\s*\n\s*return AppTheme\.typography\.([A-Za-z_$][A-Za-z0-9_$]*);/g;
+  let m;
+  while ((m = re.exec(body)) !== null) map.set(m[1], m[2]);
+  const fb = /return AppTheme\.typography\.([A-Za-z_$][A-Za-z0-9_$]*);\s*$/.exec(body.trim());
+  return { map, fallback: fb === null ? null : fb[1] };
+}
+
+/** TYPOGRAPHY 表（数值真源）：Map<tier, { size, lineHeight, tracking, weight, fontFamily }>。 */
+function typoTable(text) {
+  const body = typoBlock(text, 'const TYPOGRAPHY: KitTypography = {', '\n};');
+  if (body === null) return null;
+  const table = new Map();
+  const re = /([A-Za-z_$][A-Za-z0-9_$]*): \{ size: (-?[\d.]+), lineHeight: (-?[\d.]+), tracking: (-?[\d.]+), weight: (-?[\d.]+), fontFamily: '([^']*)' \},?/g;
+  let m;
+  while ((m = re.exec(body)) !== null) {
+    table.set(m[1], { size: Number(m[2]), lineHeight: Number(m[3]), tracking: Number(m[4]), weight: Number(m[5]), fontFamily: m[6] });
+  }
+  return table;
+}
+
+/** KitTypography 接口的字段集合（同键集的源码侧）。 */
+function typoIface(text) {
+  const body = typoBlock(text, 'export interface KitTypography {', '\n}');
+  if (body === null) return null;
+  const keys = [];
+  const re = /^\s*([A-Za-z_$][A-Za-z0-9_$]*): KitTypeScale;$/gm;
+  let m;
+  while ((m = re.exec(body)) !== null) keys.push(m[1]);
+  return keys;
+}
+
+/** 取出 scaleType 的对象字面量并执行：(tier 对象, s) → 实际缩放结果。 */
+function typoScaleFn(pkg, themeText) {
+  const body = typoBlock(themeText, 'private static scaleType(t: KitTypeScale, s: number): KitTypeScale {', '\n  }');
+  if (body === null) {
+    fail(pkg.theme, null, 'typography-scale-type', pkg.id + ' 的 AppTheme 里找不到 scaleType（typography 缩放的唯一算术处）');
+    return null;
+  }
+  const start = body.indexOf('return {');
+  const end = body.indexOf('};', start);
+  if (start < 0 || end < 0) {
+    fail(pkg.theme, null, 'typography-scale-shape', pkg.id + ' 的 scaleType 不是返回对象字面量的形状（取不出可执行体）');
+    return null;
+  }
+  const literal = body.slice(start + 'return '.length, end + 1);
+  try {
+    return new Function('t', 's', 'return ' + literal + ';');
+  } catch (err) {
+    fail(pkg.theme, null, 'typography-scale-eval', pkg.id + ' 的 scaleType 对象字面量执行不了：' + String(err && err.message ? err.message : err));
+    return null;
+  }
+}
+
+const typoSeen = [];
+for (const pkg of TYPO_PACKAGES) {
+  const textAbs = join(ROOT, pkg.text);
+  const themeAbs = join(ROOT, pkg.theme);
+  if (!existsSync(textAbs) || !existsSync(themeAbs)) {
+    fail(pkg.text, null, 'typography-missing', pkg.id + ' 的 Text.ets / AppTheme.ets 不存在（字号体系判据无处落地）');
+    continue;
+  }
+  const text = readFileSync(textAbs, 'utf8');
+  const theme = readFileSync(themeAbs, 'utf8');
+
+  // 8a) 枚举：15 档、按序 0–14
+  const members = typoMembers(text);
+  if (members === null) {
+    fail(pkg.text, null, 'typography-enum', pkg.id + ' 的 Text.ets 里找不到 export enum KitTextScale');
+    continue;
+  }
+  if (members.length !== TYPO_TIER_COUNT) {
+    fail(pkg.text, null, 'typography-enum-count', pkg.id + ' 的 KitTextScale 有 ' + members.length + ' 个成员，应为 ' + TYPO_TIER_COUNT + ' 档（0–14）');
+  }
+  for (let i = 0; i < members.length; i += 1) {
+    if (members[i].value !== i) {
+      fail(pkg.text, null, 'typography-enum-value', pkg.id + ' 的 KitTextScale.' + members[i].name + ' = ' + members[i].value + '，按序应为 ' + i + '（追加成员不许改动既有数值）');
+    }
+  }
+
+  // 8b) 映射与同键集
+  const typeOf = typoTypeOf(text);
+  const table = typoTable(theme);
+  const iface = typoIface(theme);
+  if (typeOf === null || table === null || iface === null) {
+    fail(pkg.text, null, 'typography-parse', pkg.id + ' 的 typeOf / TYPOGRAPHY / KitTypography 之一解析不到');
+    continue;
+  }
+  const mapping = new Map(typeOf.map);
+  if (typeOf.fallback !== null) mapping.set('BodyMedium', typeOf.fallback);
+  for (const member of members) {
+    if (!mapping.has(member.name)) {
+      fail(pkg.text, null, 'typography-unmapped', pkg.id + ' 的 KitTextScale.' + member.name + ' 没有解析分支（会静默落到默认档）');
+    }
+  }
+  const mappedTiers = [...mapping.values()];
+  const uniqueTiers = new Set(mappedTiers);
+  if (uniqueTiers.size !== mappedTiers.length) {
+    fail(pkg.text, null, 'typography-collision', pkg.id + ' 有两个枚举成员映到同一个 token 档位（15 档必须一一对应）');
+  }
+  for (const tier of mappedTiers) {
+    if (!table.has(tier)) fail(pkg.text, null, 'typography-token', pkg.id + ' 的映射目标 typography.' + tier + ' 不在 TYPOGRAPHY 表里');
+  }
+  if (table.size !== TYPO_TIER_COUNT) {
+    fail(pkg.theme, null, 'typography-token-count', pkg.id + ' 的 TYPOGRAPHY 有 ' + table.size + ' 档，应为 ' + TYPO_TIER_COUNT);
+  }
+  for (const tier of table.keys()) {
+    if (!mappedTiers.includes(tier)) fail(pkg.theme, null, 'typography-token-unmapped', pkg.id + ' 的 TYPOGRAPHY.' + tier + ' 没有任何 KitTextScale 映射过去');
+  }
+  if (iface.slice().sort().join(',') !== [...table.keys()].sort().join(',')) {
+    fail(pkg.theme, null, 'typography-interface', pkg.id + ' 的 KitTypography 接口字段与 TYPOGRAPHY 的键集不一致');
+  }
+
+  // 8c) 缩放算术：真执行 scaleType
+  const scaleFn = typoScaleFn(pkg, theme);
+  if (scaleFn !== null) {
+    for (const s of TYPO_PROBES) {
+      for (const entry of table) {
+        const tier = entry[0];
+        const src = entry[1];
+        const out = scaleFn(src, s);
+        for (const field of ['size', 'lineHeight', 'tracking', 'weight', 'fontFamily']) {
+          const scaled = field === 'size' || field === 'lineHeight';
+          const expect = scaled ? src[field] * s : src[field];
+          if (out[field] !== expect) {
+            fail(pkg.theme, null, 'typography-scale-linear', pkg.id + ' 的 scaleType(' + tier + ', ' + s + ').' + field + ' = ' + String(out[field]) +
+              '，应为 ' + String(expect) + (scaled ? '（原值 × 倍数）' : '（原值不变）'));
+          }
+        }
+      }
+    }
+  }
+
+  // 8d) 不漏档
+  const scaled = typoBlock(theme, 'private static scaledTypography(src: KitTypography, s: number): KitTypography {', '\n  }');
+  if (scaled === null) {
+    fail(pkg.theme, null, 'typography-scaled-missing', pkg.id + ' 的 AppTheme 里找不到 scaledTypography（整表缩放处）');
+  } else {
+    for (const tier of table.keys()) {
+      if (scaled.indexOf(tier + ': AppTheme.scaleType(src.' + tier + ', s)') < 0) {
+        fail(pkg.theme, null, 'typography-scaled-tier', pkg.id + ' 的 scaledTypography 里 ' + tier + ' 不是「AppTheme.scaleType(src.' + tier + ', s)」（这一档不会随倍数变）');
+      }
+    }
+  }
+
+  // 8e) clamp 与接线
+  for (const name of ['FONT_SCALE_MIN', 'FONT_SCALE_MAX', 'FONT_SCALE_TOTAL_MAX']) {
+    if (theme.indexOf('const ' + name + ': number =') < 0) {
+      fail(pkg.theme, null, 'typography-clamp', pkg.id + ' 的 AppTheme 缺边界常量 ' + name + '（字号倍数必须有上下界）');
+    }
+  }
+  if (!/return FONT_SCALE_TOTAL_MAX \/ system;/.test(theme)) {
+    fail(pkg.theme, null, 'typography-clamp-total', pkg.id + ' 的 fontScale getter 没有「叠加超总上限时压低库级因子」（会与系统级放大双重放大）');
+  }
+  if (theme.indexOf('AppTheme.scaledTypography(') < 0 || theme.indexOf('AppTheme.fontScale') < 0) {
+    fail(pkg.theme, null, 'typography-wired', pkg.id + ' 的 typography getter 没有走 AppTheme.scaledTypography(..., AppTheme.fontScale)');
+  }
+
+  typoSeen.push({ id: pkg.id, members, mapping, table });
+}
+
+// 两包一致：枚举、token 键集、映射
+if (typoSeen.length === 2) {
+  const a = typoSeen[0];
+  const b = typoSeen[1];
+  if (a.members.map((m) => m.name + '=' + m.value).join(',') !== b.members.map((m) => m.name + '=' + m.value).join(',')) {
+    fail(PACKAGES[0].barrel, null, 'typography-enum-parity', '两包 KitTextScale 的成员 / 数值 / 顺序不一致（同名枚举必须逐枚对拍）');
+  }
+  if ([...a.table.keys()].sort().join(',') !== [...b.table.keys()].sort().join(',')) {
+    fail(PACKAGES[0].barrel, null, 'typography-tier-parity', '两包 typography 的 token 键集不一致（15 档必须同键集）');
+  }
+  if ([...a.mapping.entries()].map((e) => e[0] + '->' + e[1]).sort().join(',') !== [...b.mapping.entries()].map((e) => e[0] + '->' + e[1]).sort().join(',')) {
+    fail(PACKAGES[0].barrel, null, 'typography-mapping-parity', '两包「枚举成员 → token 档位」的映射不一致');
+  }
+  typographyStats.push('tiers=' + a.members.length, 'tokens=' + a.table.size, 'probes=' + TYPO_PROBES.join('/'), 'linear=ok');
+} else {
+  typographyStats.push('tiers=?', 'linear=?');
+}
+
 // ------------------------------------------------ 输出
 const md3Count = sets.has('md3') ? sets.get('md3').declared.size : 0;
 const harmonyCount = sets.has('harmony') ? sets.get('harmony').declared.size : 0;
@@ -768,10 +1000,11 @@ const renamedCount = np && Array.isArray(np.renamed) ? np.renamed.length : 0;
 const ok = problems.length === 0;
 
 if (json) {
-  console.log(JSON.stringify({ ok, md3: md3Count, harmony: harmonyCount, docs: docStats, notProvided: notProvidedCount, renamed: renamedCount, problems }, null, 2));
+  console.log(JSON.stringify({ ok, md3: md3Count, harmony: harmonyCount, docs: docStats, notProvided: notProvidedCount, renamed: renamedCount, typography: typographyStats, problems }, null, 2));
 } else if (ok) {
   console.log(
     'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +
+      ' typography=[' + typographyStats.join(',') + ']' +
       ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps
         + ' demo=installed:[' + demoTemplateIds.join(',') + '],deps:' + demoDepNames.size + ',imports:' + demoImportNames.size
         + ',facade=' + facadeImportNames.size + ',branches:' + facadeBranchIds.join('|')

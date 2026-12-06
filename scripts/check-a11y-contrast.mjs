@@ -90,7 +90,7 @@ const PAIRS = [
   // ---- 正文（>= 4.5）----
   {
     fg: 'onSurface', bg: 'surface', min: TEXT, level: 'text', why: '正文/标题默认前景（Text 默认色落在 surface）',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/atoms/Text.ets', line: 77, usage: 'KitText 默认前景 onSurface' }]
+    consumers: [{ path: 'packages/md3/kit/src/main/ets/atoms/Text.ets', line: 119, usage: 'KitText 默认前景 onSurface' }]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerLowest', min: TEXT, level: 'text', why: '正文落在最低层容器底',
@@ -172,7 +172,7 @@ const PAIRS = [
     fg: 'onErrorContainer', bg: 'surface', min: TEXT, level: 'text',
     why: '错误文本色落在 surface（KitText tone=error / FormField 错误文案）：#59 起取 onErrorContainer',
     consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Text.ets', line: 69, usage: 'KitText tone=error 前景色' },
+      { path: 'packages/md3/kit/src/main/ets/atoms/Text.ets', line: 111, usage: 'KitText tone=error 前景色' },
       { path: 'packages/md3/kit/src/main/ets/molecules/FormField.ets', line: 85, usage: 'FormField 错误文案 LabelSmall' }
     ]
   },
