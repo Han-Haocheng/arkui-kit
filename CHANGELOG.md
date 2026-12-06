@@ -5,6 +5,14 @@
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
 
+## [Unreleased]
+
+当前版本：0.19.0
+
+### Fixed
+
+- **W5：主题入口按风格切换（#196，Refs #196）**：dual 装配档的适配层主题段改为双实现——主题模式 / 系统深浅色 / 材质三入口与页面根主题壳都按 AppStorage 的 kit.style 分流到两包的 AppTheme。两包状态仍按 md3.* 与 harmony.* 键名隔离：切风格只写当前生效包的键，不做状态复制；系统深浅色属宿主事实，两包都喂，切换后各自 isDark 才算得对。KIT_CAPS 在 dual 下从静态字面量改为「按包两张能力表 + getter 现算」，切到 harmony 风格时色板 / 沉浸光感 / 减少动效三段整段不渲染（不是渲染成无效控件）；第 17 道的 caps 判据随之加严（两张表各自对真值表 + getter 形状必须在两表间二选一）。md3 / harmony 单装档的生成物逐字节不变，版本不动（无对外 prop 变更）。
+
 ## [0.19.0] - 2026-12-06
 
 > 三包锁步（`@arkui-kit/md3` / `@arkui-kit/harmony` / `@arkui-kit/core` 全等 **0.19.0**）：W1–W3 的契约层 / 门面 / 双 HAR / 运行期切风格在本版定稿，W4 补文档收口。
