@@ -16,8 +16,8 @@
 | `@arkui-kit/md3` | `kit/` | `OpenHarmony` | `bash scripts/build.sh`（16 道门禁 + HAR + demo HAP） | 0.17.0，31 个组件、两套风格 token |
 | `@arkui-kit/harmony` | `harmony/` | `HarmonyOS` | `bash harmony/build.sh`（HAR + signed HAP，不装设备；加 `--install` 才装模拟器） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
 
-- **接口单一源**：`contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`harmony/` 每进一个组件，同笔更新它。
-- **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `version.json` 为源（波 3 落地）；波 0 不 bump 版本。
+- **接口单一源**：`shared/contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`harmony/` 每进一个组件，同笔更新它。
+- **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `shared/version.json` 为源（波 3 落地）；波 0 不 bump 版本。
 - **鸿蒙包禁自绘**：只允许「官方组件 + 样式属性」，禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` / `.drawModifier`；第 10 道门禁已扩第二维守它。
 - **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。本机构建前置两条：`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1`（hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 期望带后缀的 SDK 目录名，缺了报 `00303312`）；md3 构建需 `HVIGOR_HOME=/opt/deveco-studio/tools/hvigor`。事实与依据见 `docs/ci.md` §10。
 
@@ -26,14 +26,14 @@
 ```text
 # ① 仓根（两个包 + 文档 + 宿主 + 脚本）
 harmony/                    # 第二包：独立 hvigor 工程（@arkui-kit/harmony，runtimeOS: HarmonyOS；入口 build.sh）
-contract/index.contract.json # 两包接口契约：人工维护的单一源（引导快照，不从 md3 生成）
+shared/contract/index.contract.json # 两包接口契约：人工维护的单一源（引导快照，不从 md3 生成）
 kit/                        # HAR 模块：唯一真源（@arkui-kit/md3）
   Index.ets                 # 桶：对外 API 显式具名导出（export * 禁用）
   module.json5  oh-package.json5  hvigorfile.ts  build-profile.json5
   src/main/ets/
     tokens/styles.index.json      # 风格索引：{"default":"md3","styles":["md3","harmony-next"]}（换风格先登记这里）
     tokens/styles/md3.tokens.json # 每个风格一张表（唯一数值源）：颜色/圆角/间距/字号/阴影/动效/材质/透明度
-theme/harmony/               # 第二套风格（鸿蒙 NEXT）的独立真源：harmony.tokens.json + HarmonyTheme.ets + README
+shared/theme/harmony/               # 第二套风格（鸿蒙 NEXT）的独立真源：harmony.tokens.json + HarmonyTheme.ets + README
     theme/AppTheme.ets       # token 的只读 ArkTS 映射 + 主题切换（light/dark/system）
     theme/AppMaterial.ets    # HarmonyOS 7 系统材质与光感封装
     atoms/                   # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
@@ -231,7 +231,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 ### 4.7 第二套风格 `harmony-next`（鸿蒙 NEXT，v0.7.0 落地）
 
-数值源：`theme/harmony/harmony.tokens.json`（仓根独立目录 `theme/harmony/`，ArkTS 投影见 `theme/harmony/HarmonyTheme.ets`；键集与 `md3` 完全一致：50 色角色 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10（easing 可为 spring 对象）/ state 8 + `overlayMode` 与四档叠色；**不写 `schemes` 段**）。
+数值源：`shared/theme/harmony/harmony.tokens.json`（仓根独立目录 `shared/theme/harmony/`，ArkTS 投影见 `shared/theme/harmony/HarmonyTheme.ets`；键集与 `md3` 完全一致：50 色角色 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10（easing 可为 spring 对象）/ state 8 + `overlayMode` 与四档叠色；**不写 `schemes` 段**）。
 官方出处：HarmonyOS Design guides —— `color-0000001776857164`《系统基础与语义 Token 全量表》（50 项语义色全表，2026-12-04 取证）、`typography-0000002622688363`、`corner-radius-parameter-0000002556468705`、`interval-parameter-0000002562577161`、`animation-attributes-0000001797117229`、`immersivelight-0000002612101053`。逐项取证与「存疑」条目见 `docs/facts/harmony-next-upstream.md`。
 
 | 组 | md3 | `harmony-next` | 口径 |
@@ -260,7 +260,7 @@ hvigorfile.ts  oh-package.json5  build-profile.json5   # 仓根工程壳
 
 1) 新建 `kit/src/main/ets/tokens/styles/<id>.tokens.json`，**键集与 md3 一致**（色角色 50 / 圆角 7 / 间距 6 / 字阶 15（含 `fontFamily`）/ elevation 6（含 `divider`）/ motion 16+10 / state 8 + `overlayMode` 与四档叠色；`schemes` 段可选）——不一致由 `scripts/check-kit-tokens.mjs` 的键集断言直接拦；
 2) 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 数组；
-3) `tokens.hash` 加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`；
+3) `shared/tokens.hash` 加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`；
 4) `kit/src/main/ets/theme/AppTheme.ets` 加该风格的镜像常量块（`HARMONY_NEXT_*` 同款，可参照 `scripts/gen-harmony-next-tokens.mjs`），并让 `AppTheme.*` getter 按 `AppTheme.style` 分发——tokens 不随包发布，**只改 JSON 取不到新值**；
 5) bump `kit/oh-package.json5` + `kit/BuildProfile.ets` 的版本、写 CHANGELOG、跑十五道纯静态门禁 + `bash scripts/build.sh`（第 16 道包元数据 × HAR 对账在构建里跑）；
 6) **atoms|molecules|organisms 必须 0 行改动**——若必须改组件才能换风格，说明组件里漏了 token。

@@ -584,7 +584,7 @@ function renderPage(c) {
   const kind = c.barrel === null ? "未桶导出" : c.barrel.internal ? "internal（非 §4 契约组件，仅演示与库内复用）" : "契约组件";
   L.push("- 层：" + BT + c.layer + BT + " · " + kind);
   if (ACTIVE.headerBadge) {
-    L.push("- 包：" + BT + ACTIVE.name + BT + "（与 " + BT + PACKAGES[0].name + BT + " 互斥，props 同名同义；缺项与理由见 " + BT + "contract/index.contract.json" + BT + "）");
+    L.push("- 包：" + BT + ACTIVE.name + BT + "（与 " + BT + PACKAGES[0].name + BT + " 互斥，props 同名同义；缺项与理由见 " + BT + "shared/contract/index.contract.json" + BT + "）");
   }
   L.push("- 源码：" + BT + c.fileRel + BT + " · 桶导出：" + BT + ACTIVE.barrelRel + BT);
   L.push("- 重新生成：" + BT + regenCommand(ACTIVE) + BT + " · 校验：" + BT + "node scripts/gen-api-docs.mjs --check" + BT);
@@ -696,7 +696,7 @@ function renderReadme(components) {
     L.push(
       "本目录是 " + BT + ACTIVE.name + BT + " 的源码投影（源码根 " + BT + ACTIVE.etsRel + BT + "，桶导出 " + BT +
         ACTIVE.barrelRel + BT + "）；" + BT + PACKAGES[0].name + BT + " 的对应文档在 " + BT + PACKAGES[0].docsRel +
-        BT + "。两包组件 props 同名同义，本包**不提供**的条目与理由见 " + BT + "contract/index.contract.json" + BT +
+        BT + "。两包组件 props 同名同义，本包**不提供**的条目与理由见 " + BT + "shared/contract/index.contract.json" + BT +
         " 的 " + BT + "packages.harmony.notProvided" + BT + "。"
     );
   }

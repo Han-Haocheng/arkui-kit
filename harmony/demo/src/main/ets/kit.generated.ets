@@ -1,7 +1,7 @@
 /**
  * kit.generated.ets —— 风格宿主的生成桶（**勿手改**）。
  *
- * 由 scripts/select-style.mjs 从 contract/index.contract.json 的 packages.harmony.exported 生成（51 个名字）。
+ * 由 scripts/select-style.mjs 从 shared/contract/index.contract.json 的 packages.harmony.exported 生成（51 个名字）。
  * 风格：harmony（包 @arkui-kit/harmony）。显式具名 re-export，禁 export *（ADR 0010 §2 / §4）。
  * 重新生成：node scripts/select-style.mjs；校验：node scripts/select-style.mjs --check
  */

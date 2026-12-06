@@ -1,10 +1,10 @@
 /**
  * HarmonyTheme —— 鸿蒙 NEXT 风格（style id harmony-next）的 token 投影。
  *
- * 数值真源只有一份：theme/harmony/harmony.tokens.json。
+ * 数值真源只有一份：shared/theme/harmony/harmony.tokens.json。
  * 由 scripts/gen-harmony-next-tokens.mjs 生成，勿手改；--check 由第 1 道门禁调用。
  * 同一份内容生成两处（除本 import 行外逐字节相同）：
- *   theme/harmony/HarmonyTheme.ets           仓根可读版（给人看，不参与编译）
+ *   shared/theme/harmony/HarmonyTheme.ets           仓根可读版（给人看，不参与编译）
  *   kit/src/main/ets/theme/HarmonyTheme.ets  编译投影（AppTheme 从这里 import）
  * 两份并存是 ArkTS 的硬约束：跨模块相对导入被编译器拒绝（hvigor 00309001
  * "Cannot import files from an external module using relative paths"），

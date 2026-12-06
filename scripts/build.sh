@@ -27,7 +27,7 @@ esac
 # 顺序与 .github/workflows/ci.yml 的 light-gates 逐项一致），第 16 道要构建产物、在 3/5 段跑。
 # 本段最后一行是集合一致性校验（#104）：本地静态集合必须 == CI 集合，见 docs/ci.md §1.1。
 echo '== 1/5 静态门禁（第 1–15 道 + 第 17 道，共 16 道：纯 node、离线，先于构建）=='
-# token 数值源门禁（第 1 道）：tokens.hash / 版本 / CHANGELOG 三处必须同步。
+# token 数值源门禁（第 1 道）：shared/tokens.hash / 版本 / CHANGELOG 三处必须同步。
 node "$REPO_ROOT/scripts/check-kit-tokens.mjs"
 # 导入边界门禁（第 2 道）：kit 内不得越出模块根，消费方不得相对路径摸源码或走深路径。
 node "$REPO_ROOT/scripts/check-kit-imports.mjs"
@@ -59,7 +59,7 @@ node "$REPO_ROOT/scripts/gen-api-docs.mjs" --check
 # 必须自带 accessibilityText / accessibilityDescription，且必须键盘可达（#89：链上 .focusable(...) 或 .onKeyEvent(...)，
 # 否则记 kind: 'keyboard' 缺口）；已知缺口走 scripts/a11y-touch-baseline.json 棘轮（只许缩小，stale 转红）。
 node "$REPO_ROOT/scripts/check-a11y-touch.mjs"
-# 发布治理门禁（第 14 道）：version.json 是单一真源——version 与 packages 两包版本必须全等（锁步）；
+# 发布治理门禁（第 14 道）：shared/version.json 是单一真源——version 与 packages 两包版本必须全等（锁步）；
 # 两包各版本源（HAR_VERSION / oh-package.version / 两个 demo lock / CHANGELOG 顶部锚 / docs/api 标注）必须等于登记值；
 # semver 单调不降；源码 @deprecated 条数 == DEPRECATIONS.md 登记行数。过期废弃项默认只 warn，--strict 转 FAIL。
 node "$REPO_ROOT/scripts/check-release.mjs"
@@ -68,7 +68,7 @@ node "$REPO_ROOT/scripts/check-release.mjs"
 # 同笔的 spec 段（#88）把 docs/arkui-kit-spec.md §4 的 props / 事件两行与 docs/api（源码投影）对账，
 # 未落地的组件或字段必须在 §0.1 登记 planned + issue。
 node "$REPO_ROOT/scripts/check-variant-map.mjs"
-# 接口契约门禁（第 17 道）：contract/index.contract.json 是人工维护的单一源，判它与两包事实是否还一致——
+# 接口契约门禁（第 17 道）：shared/contract/index.contract.json 是人工维护的单一源，判它与两包事实是否还一致——
 # packages.<pkg>.exported == 两包 Index.ets 具名导出集；packages.harmony.notProvided 确实不在 harmony 导出集；
 # docs/api 与 docs/api-harmony 的组件页 == 契约组件集。三方任何一侧多/少名字都点名（#155）。
 node "$REPO_ROOT/scripts/check-contract.mjs"

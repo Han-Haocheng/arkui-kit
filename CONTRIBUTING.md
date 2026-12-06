@@ -61,7 +61,7 @@ node scripts/check-contract.mjs --json
 
 1. bump `kit/oh-package.json5` 的 `version`（`kit/BuildProfile.ets` 的 `HAR_VERSION` 同步）；
 2. 在 `CHANGELOG.md` 写清改了什么（数值改了要逐档说明，纯元数据要写明「数值零变更」）；
-3. 重算 `tokens.hash`（`sha256sum <token 文件>`，每风格一条）。
+3. 重算 `shared/tokens.hash`（`sha256sum <token 文件>`，每风格一条）。
 
 少任何一件，门禁 1 会红。新增风格还需登记 `kit/src/main/ets/tokens/styles.index.json`。
 
@@ -95,9 +95,9 @@ BUILD_MODE=release bash scripts/build.sh   # 等价 -p buildMode=release，只�
 ## 7. 双包结构（md3 与 harmony）
 
 - 两包、两工程：`kit/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`）与 `harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`）；`runtimeOS` 是 product 级配置，一个工程只能有一套（ADR 0010 §2）。
-- 接口以 `contract/index.contract.json` 为**人工维护的单一源**（不从 md3 生成）；harmony 包每进一个组件，同笔更新 contract 与 `docs/api`。
+- 接口以 `shared/contract/index.contract.json` 为**人工维护的单一源**（不从 md3 生成）；harmony 包每进一个组件，同笔更新 contract 与 `docs/api`。
 - **鸿蒙包禁自绘**（ADR 0010 §6）：只调官方组件参数 / 样式属性；禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` 换内容树、禁 `.drawModifier`。第 10 道门禁的第二维守它（只扫 `harmony/`，剥注释与字符串后判红）。用容器拼装仿造控件静态判不出来，只 WARN `@Builder` 数量，靠人审。
 - 两条本地构建命令互不影响：`bash scripts/build.sh`（md3 的 17 道门禁 + HAR + demo HAP）、`bash harmony/build.sh`（harmony HAR，不安装、不上设备）。
-- 版本锁步：两包同版本、单一 `version.json` 为源（首发 0.18.0 已落地）；只 bump 一个包等同于分叉，第 14 道门禁断言 `version.json` 的 `version` 与 `packages` 两包版本全等、各版本源等于登记值，一包不同步即 FAIL。
-- 接口契约：`contract/index.contract.json` 是人工维护的单一源，第 17 道 `check-contract.mjs` 判它与两包 `Index.ets` 具名导出集、`docs/api` / `docs/api-harmony` 组件页三方一致；`notProvided` 的差集与 `counts` 也必须对得上。
+- 版本锁步：两包同版本、单一 `shared/version.json` 为源（首发 0.18.0 已落地）；只 bump 一个包等同于分叉，第 14 道门禁断言 `shared/version.json` 的 `version` 与 `packages` 两包版本全等、各版本源等于登记值，一包不同步即 FAIL。
+- 接口契约：`shared/contract/index.contract.json` 是人工维护的单一源，第 17 道 `check-contract.mjs` 判它与两包 `Index.ets` 具名导出集、`docs/api` / `docs/api-harmony` 组件页三方一致；`notProvided` 的差集与 `counts` 也必须对得上。
 - CI 不编 harmony（ADR 0010 §3）：`.github/workflows/ci.yml` 只有显式 SKIP 的占位 step；本机 SDK 版本与 hvigor 内置版本不匹配的现状与依据见 `docs/ci.md` §10。

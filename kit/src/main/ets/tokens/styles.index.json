@@ -2,6 +2,6 @@
   "default": "md3",
   "styles": ["md3", "harmony-next"],
   "sources": {
-    "harmony-next": "theme/harmony/harmony.tokens.json"
+    "harmony-next": "shared/theme/harmony/harmony.tokens.json"
   }
 }

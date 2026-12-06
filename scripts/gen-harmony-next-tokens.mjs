@@ -13,15 +13,15 @@
  *   node scripts/gen-harmony-next-tokens.mjs --check  只比对不写（第 1 道门禁调用）：漂移即 FAIL
  *   node scripts/gen-harmony-next-tokens.mjs --dry-run 只打印将写入的 ArkTS 块
  *
- * 产物（单一真源 theme/harmony/，与 kit/、demo/、scripts/ 平级）：
- *   theme/harmony/harmony.tokens.json          鸿蒙主题数值真源（唯一一份）
- *   theme/harmony/HarmonyTheme.ets             仓根可读版（给人看，不参与编译）
+ * 产物（单一真源 shared/theme/harmony/，与 kit/、demo/、scripts/ 平级）：
+ *   shared/theme/harmony/harmony.tokens.json          鸿蒙主题数值真源（唯一一份）
+ *   shared/theme/harmony/HarmonyTheme.ets             仓根可读版（给人看，不参与编译）
  *   kit/src/main/ets/theme/HarmonyTheme.ets    编译投影（AppTheme 从这里 import）
  *
  * 为什么 .ets 有两份：ArkTS 编译器拒绝跨模块相对导入（hvigor 00309001
  * "Cannot import files from an external module using relative paths"），kit 模块内不能直接
  * import 仓根 theme/。两份由本脚本一次写完、除 import 行外逐字节相同，由第 1 道门禁断言不漂移。
- * 重跑后必须：bump kit/oh-package.json5 + kit/BuildProfile.ets 的版本、写 CHANGELOG、更新 tokens.hash。
+ * 重跑后必须：bump kit/oh-package.json5 + kit/BuildProfile.ets 的版本、写 CHANGELOG、更新 shared/tokens.hash。
  *
  * 取值出处（2026-12-04 取证，OpenViking viking://resources/huawei/ux-design/color-0000001776857164.md，
  * 官方 design-guides《系统基础与语义 Token 全量表》）：
@@ -39,14 +39,14 @@ import { createRequire } from 'node:module';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STYLE_ID = 'harmony-next';
-const TOKENS_REL = 'theme/harmony/harmony.tokens.json';
+const TOKENS_REL = 'shared/theme/harmony/harmony.tokens.json';
 const TOKENS_PATH = join(ROOT, TOKENS_REL);
 const MD3_PATH = join(ROOT, 'kit/src/main/ets/tokens/styles/md3.tokens.json');
 /** 编译投影：在 kit 模块内（与 AppTheme.ets 同目录），AppTheme 由它 import。 */
 const OUT_KIT_REL = 'kit/src/main/ets/theme/HarmonyTheme.ets';
 const OUT_KIT_PATH = join(ROOT, OUT_KIT_REL);
 /** 仓根可读版：与上面那份除 import 行外逐字节相同。 */
-const OUT_ROOT_REL = 'theme/harmony/HarmonyTheme.ets';
+const OUT_ROOT_REL = 'shared/theme/harmony/HarmonyTheme.ets';
 const OUT_ROOT_PATH = join(ROOT, OUT_ROOT_REL);
 const MCU_PKG = '@material/material-color-utilities';
 const MODES = ['light', 'dark'];
@@ -347,10 +347,10 @@ function renderBlock(tokens, roles, importSpec) {
   out.push('/**');
   out.push(' * HarmonyTheme —— 鸿蒙 NEXT 风格（style id harmony-next）的 token 投影。');
   out.push(' *');
-  out.push(' * 数值真源只有一份：theme/harmony/harmony.tokens.json。');
+  out.push(' * 数值真源只有一份：shared/theme/harmony/harmony.tokens.json。');
   out.push(' * 由 scripts/gen-harmony-next-tokens.mjs 生成，勿手改；--check 由第 1 道门禁调用。');
   out.push(' * 同一份内容生成两处（除本 import 行外逐字节相同）：');
-  out.push(' *   theme/harmony/HarmonyTheme.ets           仓根可读版（给人看，不参与编译）');
+  out.push(' *   shared/theme/harmony/HarmonyTheme.ets           仓根可读版（给人看，不参与编译）');
   out.push(' *   kit/src/main/ets/theme/HarmonyTheme.ets  编译投影（AppTheme 从这里 import）');
   out.push(' * 两份并存是 ArkTS 的硬约束：跨模块相对导入被编译器拒绝（hvigor 00309001');
   out.push(' * "Cannot import files from an external module using relative paths"），');
@@ -482,7 +482,7 @@ function checkOutputs() {
     }
     if (drift.length > 0) {
       console.error('FAIL gen-harmony-next-tokens --check：' + drift.join('、')
-        + '（重跑 node scripts/gen-harmony-next-tokens.mjs 后更新 tokens.hash）');
+        + '（重跑 node scripts/gen-harmony-next-tokens.mjs 后更新 shared/tokens.hash）');
       process.exit(1);
     }
     console.log('PASS gen-harmony-next-tokens --check files=3 style=' + STYLE_ID + ' roles=' + roles.length);
@@ -510,7 +510,7 @@ async function main() {
   writeFileSync(TOKENS_PATH, json);
   console.log('generated ' + STYLE_ID + ' roles=' + roles.length + ' seeds=' + SEEDS.light + '/' + SEEDS.dark);
   console.log('写回：' + TOKENS_REL + ' · ' + OUT_KIT_REL + ' · ' + OUT_ROOT_REL);
-  console.log('下一步：token 数值变时 bump kit/oh-package.json5 + kit/BuildProfile.ets、写 CHANGELOG、更新 tokens.hash');
+  console.log('下一步：token 数值变时 bump kit/oh-package.json5 + kit/BuildProfile.ets、写 CHANGELOG、更新 shared/tokens.hash');
 }
 
 await main();

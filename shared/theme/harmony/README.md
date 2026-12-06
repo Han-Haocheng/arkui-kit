@@ -1,9 +1,9 @@
-# theme/harmony —— 鸿蒙主题（style id `harmony-next`）的独立真源
+# shared/theme/harmony —— 鸿蒙主题（style id `harmony-next`）的独立真源
 
 第二套风格 `harmony-next`（鸿蒙 NEXT）从 md3 包里拆出来，放在仓根独立目录：
 
 ```text
-theme/harmony/
+shared/theme/harmony/
   harmony.tokens.json   # 鸿蒙主题全量数值（50 色角色 x 明暗 / 圆角 7 / 间距 6 / 字阶 15 / elevation 6 / motion 16+10 / state 8 + 叠色模式）
   HarmonyTheme.ets      # 同一份数据的 ArkTS 投影（仓根可读版）
   README.md             # 本页
@@ -14,26 +14,26 @@ theme/harmony/
 ```text
 scripts/gen-harmony-next-tokens.mjs     官方色表 OFFICIAL / ROLE_TONES / 非颜色常量（全部带官方出处注释）
         │  node scripts/gen-harmony-next-tokens.mjs
-        ├──▶ theme/harmony/harmony.tokens.json       数值真源（门禁 1 校验 hash / 键集）
-        ├──▶ theme/harmony/HarmonyTheme.ets          仓根可读版（给人看，不参与编译）
+        ├──▶ shared/theme/harmony/harmony.tokens.json       数值真源（门禁 1 校验 hash / 键集）
+        ├──▶ shared/theme/harmony/HarmonyTheme.ets          仓根可读版（给人看，不参与编译）
         └──▶ kit/src/main/ets/theme/HarmonyTheme.ets 编译投影（AppTheme.ets 从这里 import）
 
 kit/src/main/ets/theme/AppTheme.ets   ← import HARMONY_NEXT_*；AppTheme.styleIds = ['md3','harmony-next']
-kit/src/main/ets/tokens/styles.index.json ← {"sources":{"harmony-next":"theme/harmony/harmony.tokens.json"}}
+kit/src/main/ets/tokens/styles.index.json ← {"sources":{"harmony-next":"shared/theme/harmony/harmony.tokens.json"}}
 demo/src/main/ets/shared/SettingsPanel.ets ← 读 AppTheme.styleIds 渲染「风格」切换（不手写第二份列表）
 ```
 
 **改数值要改脚本，不要手改 JSON / .ets**：三份产物都由生成器写出，`node scripts/gen-harmony-next-tokens.mjs --check`
-（第 1 道门禁 `check-kit-tokens` 会调它）比对不上就 FAIL。改完按仓规同步 `tokens.hash`，token 数值变了才 bump 版本。
+（第 1 道门禁 `check-kit-tokens` 会调它）比对不上就 FAIL。改完按仓规同步 `shared/tokens.hash`，token 数值变了才 bump 版本。
 
 ## 为什么 `.ets` 有两份
 
-ArkTS 编译器**禁止跨模块相对导入**，kit 模块内不能直接 `import '../../theme/harmony/HarmonyTheme'`：
+ArkTS 编译器**禁止跨模块相对导入**，kit 模块内不能直接 `import '../../shared/theme/harmony/HarmonyTheme'`：
 
 ```text
 00309001 ArkTS Compiler Error
 Cannot import files from an external module using relative paths.
-Import statement: '../../../../../theme/harmony/HarmonyTheme'.
+Import statement: '../../../../../shared/theme/harmony/HarmonyTheme'.
 → https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-hvigor-errorcode-00309
 ```
 

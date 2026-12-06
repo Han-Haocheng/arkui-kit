@@ -2,7 +2,7 @@
 /**
  * check-release.mjs —— 第 14 道门禁：发布治理一致性（#64）。
  *
- * 为什么需要这道：版本号由 version.json 单一真源下发，落到多处——kit/BuildProfile.ets 的 HAR_VERSION、
+ * 为什么需要这道：版本号由 shared/version.json 单一真源下发，落到多处——kit/BuildProfile.ets 的 HAR_VERSION、
  * kit/oh-package.json5 的 version、harmony/kit-harmony/oh-package.json5 的版本（鸿蒙包的 BuildProfile.ets
  * 由 hvigor 生成、不入库，故不列为判据输入）、
  * 两个 demo 的 oh-package-lock.json5、CHANGELOG.md 的顶部条目，以及 docs/api 的版本标注；
@@ -10,8 +10,8 @@
  * 发布出去的产物自称另一个版本、或承诺的移除版本过期了没人发现。
  *
  * 五条判据（全部离线：无网络、不读 git、不依赖 tag）：
- *   0) 单一真源：version.json 的 version == packages["@arkui-kit/md3"] == packages["@arkui-kit/harmony"]
- *      （两包版本锁步）；每个版本源必须等于 version.json 里该包的登记值——只 bump 一包即 FAIL。
+ *   0) 单一真源：shared/version.json 的 version == packages["@arkui-kit/md3"] == packages["@arkui-kit/harmony"]
+ *      （两包版本锁步）；每个版本源必须等于 shared/version.json 里该包的登记值——只 bump 一包即 FAIL。
  *   1) 版本对齐：HAR_VERSION == 包 oh-package.json5 的 version == CHANGELOG 顶部版本锚；
  *      同源面一并对齐：两个 demo lock 里对应包的 version、docs/api 的版本标注（若有）。
  *   2) semver 单调不降：当前版本 >= CHANGELOG 里出现过的每一个发布版本（## [x.y.z] 标题），
@@ -44,7 +44,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD_PROFILE = 'kit/BuildProfile.ets';
 const KIT_PACKAGE = 'kit/oh-package.json5';
 const HARMONY_PACKAGE = 'harmony/kit-harmony/oh-package.json5';
-const VERSION_JSON = 'version.json';
+const VERSION_JSON = 'shared/version.json';
 const PACKAGE_MD3 = '@arkui-kit/md3';
 const PACKAGE_HARMONY = '@arkui-kit/harmony';
 const CHANGELOG = 'CHANGELOG.md';
@@ -110,7 +110,7 @@ function fail(file, line, check, detail) {
   failures.push({ file: file, line: line, check: check, detail: detail });
 }
 
-// ------------------------------------------- 0) 单一真源：version.json 与两包版本锁步
+// ------------------------------------------- 0) 单一真源：shared/version.json 与两包版本锁步
 
 /** 版本源：{ key, pkg, file, line, version }；pkg 为包名，null 表示不绑单一包。 */
 const sources = [];
@@ -150,7 +150,7 @@ if (versionJson) {
   if (typeof versionJson.version !== 'string') {
     fail(VERSION_JSON, null, 'version', '缺 "version": "x.y.z"（两包锁步的发布版本）');
   } else {
-    sources.push({ key: 'version.json', pkg: null, file: VERSION_JSON, line: null, version: versionJson.version });
+    sources.push({ key: 'shared/version.json', pkg: null, file: VERSION_JSON, line: null, version: versionJson.version });
   }
   const packages = versionJson.packages;
   if (!packages || typeof packages !== 'object') {
@@ -168,7 +168,7 @@ if (versionJson) {
         continue;
       }
       sources.push({
-        key: 'version.json.packages[' + pkg + ']', pkg: pkg, file: VERSION_JSON, line: null, version: packages[pkg]
+        key: 'shared/version.json.packages[' + pkg + ']', pkg: pkg, file: VERSION_JSON, line: null, version: packages[pkg]
       });
     }
     const lockstep = LOCKSTEP_PACKAGES.map((pkg) => packages[pkg]).filter((v) => typeof v === 'string');
@@ -289,7 +289,7 @@ if (current) {
       + ' 不一致（' + agreeing.length + ' 处；发布治理要求这组版本串必须相等）');
   }
 }
-// 单包归属：每个版本源必须等于 version.json 里该包的登记值（锁步的强判据，只 bump 一包必红）。
+// 单包归属：每个版本源必须等于 shared/version.json 里该包的登记值（锁步的强判据，只 bump 一包必红）。
 if (versionJson && versionJson.packages && typeof versionJson.packages === 'object') {
   for (const s of sources) {
     if (!s.pkg) continue;
@@ -554,9 +554,9 @@ const detail = {
   strictFailures: strictNewFailures,
   warnings: warnings,
   hint: failures.length === 0 ? undefined :
-    '发布治理五条：version.json 单一真源（version 与 packages 两包版本全等，只 bump 一包即分叉）/ 各版本源'
+    '发布治理五条：shared/version.json 单一真源（version 与 packages 两包版本全等，只 bump 一包即分叉）/ 各版本源'
     + '（' + BUILD_PROFILE + ' 的 HAR_VERSION、' + KIT_PACKAGE + ' 与 ' + HARMONY_PACKAGE + ' 的 version、两个 demo lock）'
-    + '必须等于 version.json 登记值 / ' + CHANGELOG + ' 顶部锚 / semver 单调不降 / docs/api 版本标注 / '
+    + '必须等于 shared/version.json 登记值 / ' + CHANGELOG + ' 顶部锚 / semver 单调不降 / docs/api 版本标注 / '
     + '@deprecated 与 ' + DEPRECATIONS + ' 逐条对应。红了一般是「改了版本没改全」或「加了废弃项没登记」，照上面逐条改，别放宽判据。'
 };
 

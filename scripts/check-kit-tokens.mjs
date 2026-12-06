@@ -5,18 +5,18 @@
  * 结构（v0.3.0 起，风格维度落地）：
  *   kit/src/main/ets/tokens/styles.index.json        索引：{"default":"md3","styles":["md3"]}
  *   kit/src/main/ets/tokens/styles/<id>.tokens.json  每个风格一张 token 表
- *   tokens.hash                                      每个 style 一条：<sha256>  <仓内相对路径>
+ *   shared/tokens.hash                                      每个 style 一条：<sha256>  <仓内相对路径>
  *
  * 校验项：
  *   1) 索引可解析；styles 非空、无重复；default 必在 styles 里；
  *   2) 每个 style 的 token 文件存在、可解析，且文件内 name 与索引 id 一致（防索引指向错文件）；
- *   3) tokens.hash 每个 style 恰好一条条目、路径指向该 style 的 token 文件，sha256 与文件一致；
- *   4) tokens.hash 里没有索引之外的孤儿条目（风格删掉后 hash 也必须删）；
+ *   3) shared/tokens.hash 每个 style 恰好一条条目、路径指向该 style 的 token 文件，sha256 与文件一致；
+ *   4) shared/tokens.hash 里没有索引之外的孤儿条目（风格删掉后 hash 也必须删）；
  *   5) 跨风格键集一致（#47）：除可选的 schemes 段外，所有风格的 token 键路径集合必须与默认风格相同，
  *      schemaVersion 也要相同——某风格少一个键时 AppTheme 会静默拿到 undefined，只比 hash 拦不住。
  *
  * 不一致说明数值源变了，必须（1）bump kit/oh-package.json5 的 version，（2）在 CHANGELOG 写清改了什么，
- * （3）确认后再更新 tokens.hash —— 避免「token 改了、包版本没动」的静默分叉。
+ * （3）确认后再更新 shared/tokens.hash —— 避免「token 改了、包版本没动」的静默分叉。
  * 用法：node scripts/check-kit-tokens.mjs [--json]；退出码 0=PASS / 1=FAIL。
  */
 import { createHash } from 'node:crypto';
@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TOKENS_DIR = join(ROOT, 'kit/src/main/ets/tokens');
 const INDEX_FILE = join(TOKENS_DIR, 'styles.index.json');
-const HASH_FILE = join(ROOT, 'tokens.hash');
+const HASH_FILE = join(ROOT, 'shared/tokens.hash');
 const KIT_PKG = join(ROOT, 'kit/oh-package.json5');
 
 function sha256(p) {
@@ -44,12 +44,12 @@ const UNION_PATHS = new Set(['motion.easing']);
 
 /**
  * 鸿蒙包 token 副本 ↔ 仓根真源（波 3a / #149）：
- *   theme/harmony/harmony.tokens.json                                    鸿蒙主题数值真源（唯一一份）
+ *   shared/theme/harmony/harmony.tokens.json                                    鸿蒙主题数值真源（唯一一份）
  *   harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json   鸿蒙包内的副本
  * 副本只允许改包身份（顶层 name / style 两个键），其余必须逐键相等——两份手维护的表一旦分叉，
  * 两个包的同名 token 会在设备上出不同颜色，而 md3 侧的 hash / 键集断言看不见另一份。
  */
-const HARMONY_SOURCE_REL = 'theme/harmony/harmony.tokens.json';
+const HARMONY_SOURCE_REL = 'shared/theme/harmony/harmony.tokens.json';
 const HARMONY_COPY_REL = 'harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json';
 const HARMONY_IDENTITY_KEYS = new Set(['name', 'style']);
 
@@ -136,7 +136,7 @@ function compareHarmonyCopy() {
   return meta;
 }
 
-/** tokens.hash：一行一条 `<sha256>  <相对路径>`；允许 # 注释行与空行。 */
+/** shared/tokens.hash：一行一条 `<sha256>  <相对路径>`；允许 # 注释行与空行。 */
 function readHashFile() {
   const entries = new Map();
   const lines = readFileSync(HASH_FILE, 'utf8').split(/\r?\n/);
@@ -144,10 +144,10 @@ function readHashFile() {
     const line = lines[i].trim();
     if (line === '' || line.startsWith('#')) continue;
     const parts = line.split(/\s+/);
-    if (parts.length < 2) throw new Error('tokens.hash 第 ' + (i + 1) + ' 行格式错（应为 <sha256>  <路径>）');
+    if (parts.length < 2) throw new Error('shared/tokens.hash 第 ' + (i + 1) + ' 行格式错（应为 <sha256>  <路径>）');
     let path = parts[1];
     if (path.startsWith('./')) path = path.slice(2);
-    if (entries.has(path)) throw new Error('tokens.hash 路径重复：' + path);
+    if (entries.has(path)) throw new Error('shared/tokens.hash 路径重复：' + path);
     entries.set(path, parts[0].toLowerCase());
   }
   return entries;
@@ -167,7 +167,7 @@ function tokenRel(id) {
 
 try {
   if (!existsSync(INDEX_FILE)) throw new Error('missing ' + INDEX_FILE + '（风格索引是 token 校验的入口）');
-  if (!existsSync(HASH_FILE)) throw new Error('missing tokens.hash（先确认 token 后写入 sha256）');
+  if (!existsSync(HASH_FILE)) throw new Error('missing shared/tokens.hash（先确认 token 后写入 sha256）');
 
   const index = JSON.parse(readFileSync(INDEX_FILE, 'utf8'));
   indexSources = (index && index.sources) || {};
@@ -212,7 +212,7 @@ try {
     item.actual = sha256(abs);
     parsed.set(id, tokens);
     if (item.recorded === null) {
-      problems.push(id + '：tokens.hash 缺该风格的条目（' + rel + '）');
+      problems.push(id + '：shared/tokens.hash 缺该风格的条目（' + rel + '）');
     } else if (item.recorded !== item.actual) {
       item.ok = false;
       problems.push(id + '：sha256 不一致 actual=' + item.actual + ' recorded=' + item.recorded);
@@ -288,9 +288,9 @@ try {
   for (const path of recorded.keys()) {
     if (seen.has(path)) continue;
     if (!path.startsWith('kit/src/main/ets/tokens/styles/')) {
-      problems.push('tokens.hash 含非风格条目路径：' + path);
+      problems.push('shared/tokens.hash 含非风格条目路径：' + path);
     } else {
-      problems.push('tokens.hash 含索引之外的孤儿条目：' + path);
+      problems.push('shared/tokens.hash 含索引之外的孤儿条目：' + path);
     }
   }
 
@@ -306,7 +306,7 @@ try {
     }
   }
 
-  // 8) 鸿蒙包 token 副本 ↔ 真源不漂移（波 3a / #149）：theme/harmony 是唯一真源，
+  // 8) 鸿蒙包 token 副本 ↔ 真源不漂移（波 3a / #149）：shared/theme/harmony 是唯一真源，
   //    harmony/kit-harmony 里那份只许改顶层 name/style；逐键比数值与嵌套键路径，分叉即点名。
   const harmonyCopy = compareHarmonyCopy();
   for (const problem of harmonyCopy.problems) problems.push(problem);
@@ -326,7 +326,7 @@ try {
   };
   if (!result.ok) {
     result.hint = 'token 数值已变：先 bump kit/oh-package.json5 的 version（当前 ' + version + '）并在 CHANGELOG 登记，'
-      + '确认后按风格更新 tokens.hash；新增风格需同时加 styles.index.json 与 tokens/styles/<id>.tokens.json';
+      + '确认后按风格更新 shared/tokens.hash；新增风格需同时加 styles.index.json 与 tokens/styles/<id>.tokens.json';
   }
 } catch (error) {
   result = { ok: false, error: String(error && error.message ? error.message : error) };

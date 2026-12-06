@@ -78,7 +78,7 @@ fetched: 2026-12-04
 
 - **`background_primary` 暗色**：全量表 Dark 列写 `#E5E5E5`（浅灰），与同体系「暗色背景为黑」的正文以及
   `comp_background_focus`(dark)=`#000000`、`comp_common_contrary`(dark)=`#000000` 矛盾。本仓暗色取 `#000000`，
-  并在 `theme/harmony/harmony.tokens.json` 里逐项可查；若上游后续修订，以新版全量表为准。
+  并在 `shared/theme/harmony/harmony.tokens.json` 里逐项可查；若上游后续修订，以新版全量表为准。
 - **行高 / 字距**：官方未定义，本仓按 1.15–1.4 档给出（非权威）。
 - **加速曲线 / 弹性数值**：官方只看得到标准与减速两条 cubic-bezier；ElasticSpring（Response 0.555 / DampingFraction 0.53）装不进 cubic-bezier 字符串，`#47` 起 `motion.easing` 允许 `{ spring }` 对象承接（见 `docs/facts/token-capability-fields.md`）。
 - **聚焦态透明度**：官方 `interactive_focus` 是品牌色实色而非 alpha，本仓取 pressed 同档 0.098（非权威）。

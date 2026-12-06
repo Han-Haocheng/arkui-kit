@@ -107,7 +107,7 @@
       "name": "@arkui-kit/harmony",
       "entry": "harmony/kit-harmony/Index.ets",
       "runtimeOS": "HarmonyOS",
-      "versionPolicy": "与 @arkui-kit/md3 版本锁步（ADR 0010 §1，单一 version.json 为源，首发 0.18.0）；波 0 不 bump 版本。",
+      "versionPolicy": "与 @arkui-kit/md3 版本锁步（ADR 0010 §1，单一 shared/version.json 为源，首发 0.18.0）；波 0 不 bump 版本。",
       "exported": {
         "components": [
           "KitText",

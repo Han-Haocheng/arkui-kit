@@ -311,7 +311,7 @@ if (pkg.size && (mode === 'bytecode' || mode === 'source')) {
         stylesChecked++;
         const declared = typeof sources[id] === 'string' ? sources[id] : '';
         if (declared !== '' && declared.indexOf('kit/src/main/ets/tokens/styles/') !== 0) {
-          // 真源在模块外（拆分后 harmony-next 的数值真源在 theme/harmony/）：不随包发布。
+          // 真源在模块外（拆分后 harmony-next 的数值真源在 shared/theme/harmony/）：不随包发布。
           // 包里若仍带副本 = 旧文件没删干净或缓存串了，报错口径与「缺文件」分开。
           if (pkg.has(p)) fail('tokens', harPath, id + ' 的真源在 ' + declared + '（模块外、不随包发布），但包里仍有副本 ' + p);
           else notes.push(id + ' 的 token 真源在 ' + declared + '（模块外，不随包发布）');

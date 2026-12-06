@@ -1,9 +1,17 @@
 # CHANGELOG
 
-版本口径：`tokens.hash` **每个风格一条** sha256 条目（路径默认 `kit/src/main/ets/tokens/styles/<id>.tokens.json`；
-真源在模块外的风格按 `styles.index.json` 的 `sources` 登记，如 `harmony-next` → `theme/harmony/harmony.tokens.json`），
+版本口径：`shared/tokens.hash` **每个风格一条** sha256 条目（路径默认 `kit/src/main/ets/tokens/styles/<id>.tokens.json`；
+真源在模块外的风格按 `styles.index.json` 的 `sources` 登记，如 `harmony-next` → `shared/theme/harmony/harmony.tokens.json`），
 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准；任一 token 数值变化，必须同时 bump
 `kit/oh-package.json5` 的 version 并在此登记（`scripts/check-kit-tokens.mjs` 会拦「token 改了、版本没动」的静默分叉）。
+
+## [Unreleased]
+
+> 当前版本：0.18.0
+
+### Changed
+
+- **仓根共享物收进 `shared/`（#160，布局 P1）**：`theme/harmony/`、`contract/`、`version.json`、`tokens.hash` 四处用 `git mv` 移到 `shared/` 下（`shared/theme/harmony/`、`shared/contract/`、`shared/version.json`、`shared/tokens.hash`），**只改路径引用，不改门禁逻辑、不动组件与版本号**；第 1 / 14 / 17 道门禁脚本的路径常量、`styles.index.json` 的 `sources`、`tokens.hash` 条目、生成器文案、CI 注释与文档路径同步更新。
 
 ## [0.18.0] - 2026-12-06
 

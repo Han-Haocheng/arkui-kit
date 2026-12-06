@@ -5,7 +5,7 @@
   description: MD3 风格与视觉口径（圆角、间距、层级、排版）
 - name: area/tokens
   color: "1E88E5"
-  description: tokens/md3.tokens.json 与 tokens.hash（改这里必须 bump version + CHANGELOG）
+  description: tokens/md3.tokens.json 与 shared/tokens.hash（改这里必须 bump version + CHANGELOG）
 - name: area/theme
   color: "7B1FA2"
   description: theme/ 下的 AppTheme / 色板 / 深浅主题 / 动效时长
