@@ -108,3 +108,34 @@ export function kitModeFromHarmony(name: string): KitMode {
   }
   return 'system'
 }
+
+// ──────────── 门面中性数据接口（开始）────────────
+// 谁用：props 带「包内专有数组类型」的 4 个组件（KitMenu / KitSectionList / KitNavigationRail / KitNavigationBar）。
+// 两包里同名的 KitMenuItem / KitSection / KitNavItem 属各自模块的不同类型，门面不能把一侧的类型当另一侧传，
+// 所以在 core 定义这套风格无关的中性数据接口：门面按它声明 props，调用侧再逐字段映射成各包同名类型
+// （ADR 0010 §6：门面只做纯数据映射，不猜语义、不自绘）。
+// 字段口径：两包同名类型的**公共投影**（两包字段集合逐项一致，见 packages/*/src/main/ets 的 KitMenuItem / KitSection / KitNavItem）。
+// 为什么门面不直接 import 本段：demo 的 @arkui-kit/* 依赖集必须等于 templates.json 的 installed（风格包），
+// 门面的 @arkui-kit/* import 也必须是 installed 子集（第 17 道 check-contract.mjs 的 A / C1 判据）。
+// 故本段是**单一真源**：scripts/select-style.mjs 生成门面时把它原样投影进去，--check 逐字节对账防漂移。
+export interface KitMenuItemData {
+  label: string
+  selected?: boolean
+  disabled?: boolean
+  divider?: boolean
+}
+
+export interface KitSectionData {
+  title: string
+  items: string[]
+}
+
+export interface KitNavItemData {
+  label: string
+  symbol?: Resource
+  glyph?: string
+  badge?: number
+  badgeDot?: boolean
+  disabled?: boolean
+}
+// ──────────── 门面中性数据接口（结束）────────────

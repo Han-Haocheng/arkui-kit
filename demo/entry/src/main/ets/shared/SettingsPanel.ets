@@ -9,18 +9,21 @@
  * 「风格」段已删除——ADR 0010 §4 把风格切换改成编译期（换风格 = 重新生成适配层 + 重新构建），
  * 运行时切风格不再成立。
  *
+ * #188 W2c：组件（KitText / KitButton）改由风格门面 facade.generated 提供，caps 判据与状态 key 一行未动。
+ *
  * 面板本身不调 animateTo：主题过渡统一交给页面根的 KitThemeShell。
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
+// 组件经**风格门面**取（facade.generated.ets：#188 W2c 起 demo 的组件消费面统一走门面）；
+// 能力表 / 色板 / 主题入口仍走适配层（门面只承载组件，caps 与主题不是组件）。
+import { KitButton, KitText } from '../facade.generated';
 import {
   AppTheme,
   KIT_CAPS,
   KIT_PALETTES,
-  KitButton,
   KitButtonVariant,
   KitColorScheme,
   KitMode,
-  KitText,
   KitTextScale,
   KitTextTone,
   kitMaterialStateText,

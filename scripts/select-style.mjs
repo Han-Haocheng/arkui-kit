@@ -82,15 +82,18 @@ const FACADE_FILE = 'facade.generated.ets';
  * 三个集合并求差：29 个交集组件的公开 props / slots / 事件**逐个同名同型**（差异只出现在 @State 内部态，
  * 不是 props），所以「中性 props」就是这份交集本身，没有任何组件因类型不兼容而退场。
  *
- * 默认值：.d.ets 只有类型没有初值，门面取「类型零值 / 枚举首档」（见 defaultOfProp）。
- * 这与包内实现自己的默认值可能不同——页面应显式传值；差异属已知限制（门面恒把每个 prop 传给实现，
- * 所以未显式传值时生效的是这里的中性默认值）。
+ * 默认值（W2c / #188）：取自 installed 包 `export struct` 成员上写的初值——生成期解析源码
+ * （packages/<pkg>/.../src/main/ets），两包一致才采用；不一致或初值依赖运行期计算的字段回落
+ * 「类型零值 / 枚举首档」并在生成物里标 no-stable-default。为什么不能只看 .d.ets：它只有类型没有初值。
  *
  * slots 是 @BuilderParam 槽：门面 struct 自己持有一份默认 @Builder，再把 this.<slot> 下传给实现。
  *
- * 退场名单（FACADE_EXCLUDED）：props 里带**跨包数据结构数组**的 4 个组件。两包同名的 KitMenuItem[] /
- * KitSection[] / KitNavItem[] 是各自模块里的不同类型，不经「字段级语义映射」无法直传；门面承诺只做原样转交，
- * 所以这 4 个不进双包门面（单装时它们照旧经适配层使用，能力不缺）。
+ * 异形组件（W2c / #188 起全部并入）：props 带包内专有数组类型的 4 个（KitMenu / KitSectionList /
+ * KitNavigationRail / KitNavigationBar）。两包同名的 KitMenuItem[] / KitSection[] / KitNavItem[] 属各自模块的
+ * 不同类型、不能直传，故门面 props 改用 `@arkui-kit/core` 的中性数据接口（KitMenuItemData / KitSectionData /
+ * KitNavItemData），调用侧逐字段映射成各包同名类型（生成物里的 kitMenuItemDataTo<Pkg> 等）。
+ * 中性接口的**单一真源在 core**；门面不能 import core（demo 依赖集 == installed、门面 import ⊆ installed，
+ * 第 17 道 A/C1 判据），故生成器把 core 里那段接口原样投影进门面，--check 逐字节对账防漂移。
  */
 const FACADE_COMPONENTS = [
   {
@@ -369,6 +372,54 @@ const FACADE_COMPONENTS = [
     ],
     slots: ['content'],
     events: [['onClose', '() => void']]
+  },
+  // ── 异形组件（W2c / #188）────────────────────────────────────────────────────
+  // 这 4 个的 props 里带包内专有数组类型：门面声明 core 的中性数据接口（*Data[]），调用侧逐字段映射成
+  // 各包同名类型。中性接口的字段集合由 core 的同一段接口派生（见 readNeutralDataInterfaces），
+  // 生成器据此产出 kitMenuItemDataTo<Pkg> / kitSectionDataTo<Pkg> / kitNavItemDataTo<Pkg> 三个映射器。
+  {
+    name: 'KitMenu',
+    props: [
+      ['show', 'boolean'],
+      ['items', 'KitMenuItemData[]'],
+      ['anchorX', 'number'],
+      ['anchorY', 'number'],
+      ['minMenuWidth', 'number']
+    ],
+    slots: [],
+    events: [['onSelect', '(index: number) => void'], ['onClose', '() => void']]
+  },
+  {
+    name: 'KitSectionList',
+    props: [
+      ['sections', 'KitSectionData[]'],
+      ['selected', 'string']
+    ],
+    slots: [],
+    events: [['onItemTap', '(title: string, sectionTitle: string) => void']]
+  },
+  {
+    name: 'KitNavigationRail',
+    props: [
+      ['items', 'KitNavItemData[]'],
+      ['selectedIndex', 'number'],
+      ['isExpanded', 'boolean'],
+      ['showLabels', 'boolean'],
+      ['isEnabled', 'boolean']
+    ],
+    slots: [],
+    events: [['onSelect', '(index: number) => void']]
+  },
+  {
+    name: 'KitNavigationBar',
+    props: [
+      ['items', 'KitNavItemData[]'],
+      ['selectedIndex', 'number'],
+      ['showLabels', 'boolean'],
+      ['isEnabled', 'boolean']
+    ],
+    slots: [],
+    events: [['onSelect', '(index: number) => void']]
   }
 ];
 
@@ -379,10 +430,8 @@ const FACADE_COMPONENTS = [
  * ② 门面为这几个件生成字段级转换器（代价：门面不再是纯转交，需要逐字段对拍测试）。
  */
 const FACADE_EXCLUDED = new Map([
-  ['KitMenu', 'props.items: KitMenuItem[]（跨包数据结构数组）'],
-  ['KitSectionList', 'props.sections: KitSection[]（跨包数据结构数组）'],
-  ['KitNavigationRail', 'props.items: KitNavItem[]（跨包数据结构数组）'],
-  ['KitNavigationBar', 'props.items: KitNavItem[]（跨包数据结构数组）']
+  // W2c / #188 起清空：4 个异形组件改用 core 的中性数据接口 + 门面字段映射接进门面（见上方注释）。
+  // 保留这个常量是为了头部注释与 FACADE_COMPONENTS 的「覆盖范围」仍按同一处真源描述（空表 = 无退场项）。
 ]);
 
 /**
@@ -410,6 +459,136 @@ const ENUM_MEMBERS = {
 
 /** 非「首档」的枚举默认值（保持 W2a 试点已有的取值，避免整份生成物无意义 diff）。 */
 const ENUM_DEFAULT = { KitTextScale: 'BodyMedium', KitTextTone: 'OnSurface' };
+
+// ── 门面 props 的真实默认值（W2c / #188）─────────────────────────────────────
+// 门面恒把每个 prop 传给实现，所以「没显式传值时生效的是门面的默认值」。取「类型零值 / 枚举首档」会与包内真实
+// 默认错配（实测：KitButton.isEnabled 包内 true → 门面 false 等于默认禁用；KitBadge.maxCount 包内 99 →
+// 门面 0 会把 50 显示成「0+」）。初值只在源码里（.d.ets 只有类型），故这里解析 packages/<pkg> 的源码。
+const PACKAGE_SRC_ROOTS = {
+  md3: 'packages/md3/kit/src/main/ets',
+  harmony: 'packages/harmony/kit-harmony/src/main/ets'
+};
+
+/** 成员行可能叠多个装饰器（实测 @Prop @Watch('…')）：逐个剥掉，只记它带没带 @Prop。 */
+const MEMBER_DECO_RE =
+  /^(?:@(?:Prop|State|Link|ObjectLink|Provide|Consume|BuilderParam|StorageProp|StorageLink|Watch|Require|Track)(?:\([^()]*\))?\s*)+/;
+
+/** 可原样写进门面的初值：字面量、枚举成员、数组字面量。其余（方法调用 / this.* / 常量引用）算不稳定。 */
+const STABLE_DEFAULT_RE =
+  /^(?:-?\d+(?:\.\d+)?|'(?:[^'\\]|\\.)*'|true|false|undefined|\[[^\]]*\]|[A-Z][A-Za-z0-9_$]*\.[A-Za-z0-9_$]+)$/;
+
+/** 门面中性数据接口 → 包内目标类型：映射器按目标类型名逐包生成（W2c 的 4 个异形组件）。 */
+const NEUTRAL_ARRAY_TYPES = {
+  'KitMenuItemData[]': { target: 'KitMenuItem', fn: 'kitMenuItemDataTo' },
+  'KitSectionData[]': { target: 'KitSection', fn: 'kitSectionDataTo' },
+  'KitNavItemData[]': { target: 'KitNavItem', fn: 'kitNavItemDataTo' }
+};
+
+/** core 里中性数据接口段的 marker：门面不许 import core，故由生成器把这段原样投影进门面（单一真源仍是 core）。 */
+const NEUTRAL_DATA_FILE = 'packages/core/kit-core/Index.ets';
+const NEUTRAL_DATA_BEGIN = '// ──────────── 门面中性数据接口（开始）────────────';
+const NEUTRAL_DATA_END = '// ──────────── 门面中性数据接口（结束）────────────';
+
+/** 递归收集某包源码树里的 .ets（跳过 build / oh_modules 等，SKIP_DIRS 与页面扫描同源）。 */
+function walkEtsFiles(dir, out) {
+  if (!existsSync(dir)) return out;
+  for (const name of readdirSync(dir)) {
+    if (SKIP_DIRS.has(name)) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walkEtsFiles(p, out);
+    else if (name.endsWith('.ets')) out.push(p);
+  }
+  return out;
+}
+
+/**
+ * pkgId → Map<structName, Map<propName, { expr, stable }>>。
+ * 只读 export struct 的成员声明区（顶格 } 结束），不看方法体：初值必须在成员声明上。
+ * 只看 @Prop：@State / @StorageProp / @BuilderParam / plain on* 都不是调用方 prop。
+ */
+function readPropDefaults(pkgId) {
+  const root = PACKAGE_SRC_ROOTS[pkgId];
+  const table = new Map();
+  if (root === undefined) return table;
+  for (const file of walkEtsFiles(join(ROOT, root), [])) {
+    const lines = readFileSync(file, 'utf8').split('\n');
+    for (let i = 0; i < lines.length; i += 1) {
+      const head = lines[i].match(/^\s*export\s+struct\s+([A-Za-z_$][\w$]*)\s*\{/);
+      if (head === null) continue;
+      const props = new Map();
+      for (let j = i + 1; j < lines.length; j += 1) {
+        if (/^\}/.test(lines[j])) break;
+        let text = lines[j].trim();
+        if (text === '' || text.startsWith('//') || text.startsWith('/*') || text.startsWith('*')) continue;
+        const deco = text.match(MEMBER_DECO_RE);
+        const decorators = deco === null ? '' : deco[0];
+        if (decorators !== '') text = text.slice(decorators.length).trim();
+        if (decorators.indexOf('@Prop') < 0) continue;
+        const member = text.match(/^([A-Za-z_$][\w$]*)\??\s*:\s*(.+)$/);
+        if (member === null) continue;
+        const eq = member[2].indexOf(' = ');
+        if (eq < 0) {
+          props.set(member[1], { expr: '<no-initializer>', stable: false });
+          continue;
+        }
+        const expr = member[2].slice(eq + 3).replace(/;.*$/, '').replace(/\s*\/\/.*$/, '').trim();
+        props.set(member[1], { expr: expr, stable: STABLE_DEFAULT_RE.test(expr) });
+      }
+      table.set(head[1], props);
+    }
+  }
+  return table;
+}
+
+/** core 的中性数据接口段（原样文本 + 逐接口字段表）：门面投影与映射器都以它为源。 */
+function readNeutralData() {
+  const text = readTextIfExists(NEUTRAL_DATA_FILE);
+  if (text === null) fail([NEUTRAL_DATA_FILE + ' 不存在：门面中性数据接口的投影源没了']);
+  const begin = text.indexOf(NEUTRAL_DATA_BEGIN);
+  const end = text.indexOf(NEUTRAL_DATA_END);
+  if (begin < 0 || end < 0 || end <= begin) {
+    fail([NEUTRAL_DATA_FILE + ' 缺少中性数据接口 marker 段（以「' + NEUTRAL_DATA_BEGIN + '」开头、「' + NEUTRAL_DATA_END + '」结尾）']);
+  }
+  const body = text.slice(begin + NEUTRAL_DATA_BEGIN.length, end).replace(/^\n+/, '').replace(/\s+$/, '');
+  const fields = new Map();
+  const lines = body.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    const head = lines[i].match(/^export\s+interface\s+([A-Za-z_$][\w$]*)\s*\{/);
+    if (head === null) continue;
+    const list = [];
+    for (let j = i + 1; j < lines.length; j += 1) {
+      const line = lines[j].trim();
+      if (line === '}') break;
+      if (line === '' || line.startsWith('//')) continue;
+      const m = line.match(/^([A-Za-z_$][\w$]*)(\??)\s*:\s*(.+)$/);
+      if (m !== null) list.push({ name: m[1], optional: m[2] === '?', type: m[3].trim() });
+    }
+    fields.set(head[1], list);
+  }
+  return { text: body, fields: fields };
+}
+
+/**
+ * 门面某个 prop 的中性默认值：已装各包都稳定且逐字相同时才采用。
+ * 返回 { expr } 或 { reason }——reason 会写成生成物里的 no-stable-default 注释，并回落类型零值。
+ */
+function makeDefaultResolver(installed) {
+  const tables = new Map();
+  for (const id of installed) tables.set(id, readPropDefaults(id));
+  return function resolve(componentName, propName) {
+    const seen = [];
+    for (const id of installed) {
+      const structProps = tables.get(id).get(componentName);
+      if (structProps === undefined) return { reason: id + ' 包缺 export struct ' + componentName };
+      const found = structProps.get(propName);
+      if (found === undefined) return { reason: id + ' 包的 ' + componentName + ' 没有 @Prop ' + propName };
+      if (!found.stable) return { reason: id + ' 包的初值不是字面量（' + found.expr + '）' };
+      seen.push(found.expr);
+    }
+    for (const expr of seen) if (expr !== seen[0]) return { reason: '两包初值不一致（' + seen.join(' / ') + '）' };
+    return { expr: seen[0] };
+  };
+}
 
 /** 两包之外、由 ArkUI 提供的枚举：同一类型，双包装配时不需要转换。 */
 const ARKUI_TYPES = new Set(['TextAlign', 'ResourceStr', 'Resource']);
@@ -491,6 +670,10 @@ function facadeCallLines(pilot, id, canonical, indent) {
     for (const p of pilot.props) {
       if (p[0] !== name) continue;
       const t = p[1];
+      // 中性数据接口数组 → 该包同名类型：逐字段纯数据映射（两包同名数组元素属不同模块类型，不能直传）。
+      if (NEUTRAL_ARRAY_TYPES[t] !== undefined) {
+        return NEUTRAL_ARRAY_TYPES[t].fn + facadePrefix(id) + '(this.' + name + ')';
+      }
       if (id !== canonical && ENUM_MEMBERS[t] !== undefined) {
         return t + 'To' + facadePrefix(id) + '(this.' + name + ')';
       }
@@ -506,8 +689,12 @@ function facadeCallLines(pilot, id, canonical, indent) {
   return lines;
 }
 
-/** 一个门面 struct：中性 props + @BuilderParam 槽 + 事件，build() 只做转交。 */
-function renderFacadeStruct(pilot, installed) {
+/**
+ * 一个门面 struct：中性 props + @BuilderParam 槽 + 事件，build() 只做转交。
+ * 默认值取 defaultResolve(<组件>.<prop>)（包内 struct 成员初值）；取不到才回落 defaultOfProp，
+ * 并在该行尾写 no-stable-default 注释（noStable 收集起来写进文件头，便于一眼看出哪些字段没有稳定默认）。
+ */
+function renderFacadeStruct(pilot, installed, defaultResolve, noStable) {
   const canonical = installed[0];
   const lines = [];
   lines.push('/**');
@@ -516,7 +703,15 @@ function renderFacadeStruct(pilot, installed) {
   lines.push(' */');
   lines.push('@Component');
   lines.push('export struct ' + pilot.name + ' {');
-  for (const p of pilot.props) lines.push('  @Prop ' + p[0] + ': ' + p[1] + ' = ' + defaultOfProp(p[1]) + ';');
+  for (const p of pilot.props) {
+    const real = defaultResolve(pilot.name, p[0]);
+    if (real.expr !== undefined) {
+      lines.push('  @Prop ' + p[0] + ': ' + p[1] + ' = ' + real.expr + ';');
+    } else {
+      noStable.push(pilot.name + '.' + p[0] + '（' + real.reason + '）');
+      lines.push('  @Prop ' + p[0] + ': ' + p[1] + ' = ' + defaultOfProp(p[1]) + '; // no-stable-default: ' + real.reason);
+    }
+  }
   for (const s of pilot.slots) lines.push('  @BuilderParam ' + s + ': () => void = this.empty' + capFirst(s) + ';');
   for (const e of pilot.events) lines.push('  ' + e[0] + ': ' + e[1] + ' = () => {};');
   for (const s of pilot.slots) {
@@ -570,12 +765,78 @@ function renderFacadeEnumConverters(installed) {
   return lines;
 }
 
-/** 整份门面生成物：头注释 + 按 installed 的别名 import + 全量门面 struct（多装时附枚举转换器）。 */
+/**
+ * 中性数据接口 → 各包同名类型的逐字段映射器（W2c 的 4 个异形组件）。
+ * 为什么必须映射：两包的 KitMenuItem[] / KitSection[] / KitNavItem[] 是各自模块里的不同类型，
+ * 门面声明的是 core 的中性接口（*Data），直传会被 ArkTS 判成不同类型；映射只搬纯数据、不改语义。
+ * 字段表来自 core marker 段（readNeutralData），所以中性接口加字段会自动跟上，不靠手抄。
+ */
+function renderNeutralConverters(installed, fields) {
+  const lines = [];
+  for (const key of Object.keys(NEUTRAL_ARRAY_TYPES)) {
+    const spec = NEUTRAL_ARRAY_TYPES[key];
+    const iface = key.replace('[]', '');
+    const list = fields.get(iface);
+    if (list === undefined) {
+      fail(['core 的中性数据接口段里找不到 ' + iface + '：NEUTRAL_ARRAY_TYPES 与 ' + NEUTRAL_DATA_FILE + ' 必须同源']);
+    }
+    for (const id of installed) {
+      const prefix = facadePrefix(id);
+      lines.push('/** ' + iface + '（core 的中性数据）→ ' + id + ' 包的 ' + spec.target + '[]：逐字段纯数据映射。 */');
+      lines.push('function ' + spec.fn + prefix + '(v: ' + iface + '[]): ' + prefix + spec.target + '[] {');
+      lines.push('  const out: ' + prefix + spec.target + '[] = [];');
+      lines.push('  for (let i = 0; i < v.length; i++) {');
+      lines.push('    out.push({ ' + list.map((f) => f.name + ': v[i].' + f.name).join(', ') + ' });');
+      lines.push('  }');
+      lines.push('  return out;');
+      lines.push('}');
+      lines.push('');
+    }
+  }
+  return lines;
+}
+
+/** 整份门面生成物：头注释 + 按 installed 的别名 import + 中性接口投影 + 映射器 + 全量门面 struct。 */
 function renderFacadeOf(template, installed, inter) {
   if (installed.length > 2) fail(['门面只支持装 1~2 个风格包（当前 installed=' + JSON.stringify(installed) + '）']);
   const specifierOf = (id) => (id === 'md3' ? inter.md3.specifier : inter.harmony.specifier);
   const canonical = installed[0];
   const names = FACADE_COMPONENTS.map((p) => p.name);
+  const defaultResolve = makeDefaultResolver(installed);
+  const noStable = [];
+  const neutral = readNeutralData();
+  const neutralTargets = [];
+  for (const key of Object.keys(NEUTRAL_ARRAY_TYPES)) {
+    const target = NEUTRAL_ARRAY_TYPES[key].target;
+    if (neutralTargets.indexOf(target) < 0) neutralTargets.push(target);
+  }
+  // 先渲染正文：struct 渲染期间才收集得到 noStable，头注释要按它写「哪些字段没有稳定默认值」。
+  const body = [];
+  body.push('');
+  body.push('/**');
+  body.push(' * 中性数据接口：原样投影自 ' + NEUTRAL_DATA_FILE + ' 的 marker 段（单一真源在 core，勿在此手改）。');
+  body.push(' * 为什么是投影而不是 import：门面只许 import installed 里的包（第 17 道 C1），而 @arkui-kit/core 不是');
+  body.push(' * demo 的依赖（依赖集必须等于 installed，第 17 道 A）——「同源」由生成器保证，--check 逐字节对账。');
+  body.push(' */');
+  for (const line of neutral.text.split('\n')) body.push(line);
+  body.push('');
+  for (const line of renderNeutralConverters(installed, neutral.fields)) body.push(line);
+  if (installed.length > 1) {
+    body.push('/** 当前生效的风格 id（多装装配时由宿主写入；缺省 = 本次生成的模板）。 */');
+    body.push("let kitFaceStyle: string = '" + canonical + "';");
+    body.push('');
+    body.push('/** 切门面落到哪个包的实现（只改选择，不重建页面本身）。 */');
+    body.push('export function kitSetFaceStyle(id: string): void {');
+    body.push('  kitFaceStyle = id;');
+    body.push('}');
+    body.push('');
+    for (const line of renderFacadeEnumConverters(installed)) body.push(line);
+  }
+  for (const pilot of FACADE_COMPONENTS) {
+    body.push('');
+    for (const line of renderFacadeStruct(pilot, installed, defaultResolve, noStable)) body.push(line);
+  }
+
   const lines = [];
   lines.push('/**');
   lines.push(' * facade.generated.ets —— 风格门面（**勿手改**）。');
@@ -586,14 +847,21 @@ function renderFacadeOf(template, installed, inter) {
   lines.push(' * 为什么门面不放 core：门面要同时引用两包才能 if 分流，放 core 会破坏「只装一个不编入」（ADR 0010 §1）。');
   lines.push(' * core 只放风格无关的映射入口（KitMode ⇄ 包内枚举成员名，见 kit-core 的 kitModeToMd3 / kitModeToHarmony）。');
   lines.push(' * 本文件只 import installed 里的包：第 17 道 check-contract.mjs 的 C1 / C3 段判这条（多引一个包、或 if 分支写了没装的包，即红）。');
-  lines.push(' * 覆盖范围（W2b，' + names.length + ' 个）：' + names.join(' / ') + '。');
-  lines.push(' * 不在门面的 4 个（props 带跨包数据结构数组，原样转交承载不了）：' + Array.from(FACADE_EXCLUDED.keys()).join(' / ') + '。');
-  lines.push(' * 默认值取「类型零值 / 枚举首档」（.d.ets 不含初值，未读实现正文）：页面应显式传值。');
+  lines.push(' * 覆盖范围（W2c，' + names.length + ' 个）：' + names.join(' / ') + '。');
+  if (FACADE_EXCLUDED.size > 0) {
+    lines.push(' * 不在门面的 ' + FACADE_EXCLUDED.size + ' 个（props 带跨包数据结构数组，原样转交承载不了）：' + Array.from(FACADE_EXCLUDED.keys()).join(' / ') + '。');
+  } else {
+    lines.push(' * 异形组件（props 带包内专有数组类型）全部在册：KitMenu / KitSectionList / KitNavigationRail / KitNavigationBar；');
+    lines.push(' * 它们的 props 用 core 的中性数据接口（本文件已投影），build() 里经 kitMenuItemDataTo<Pkg> 等逐字段转成各包同名类型。');
+  }
+  lines.push(' * 默认值取自包内 export struct 成员上的初值（生成期解析源码，两包一致才采用）：' +
+    (noStable.length === 0 ? '全部字段都有稳定默认值。' : '下列字段回落类型零值 —— ' + noStable.join('；')));
   lines.push(' * 重新生成：node scripts/select-style.mjs --template ' + template + '；校验：node scripts/select-style.mjs --check --template ' + template);
   lines.push(' */');
   for (const id of installed) {
     const list = [];
     for (const name of names) list.push(name + ' as ' + facadePrefix(id) + name);
+    for (const t of neutralTargets) list.push(t + ' as ' + facadePrefix(id) + t);
     if (id === canonical) {
       for (const t of FACADE_ENUM_TYPES) list.push(t);
     } else {
@@ -601,22 +869,7 @@ function renderFacadeOf(template, installed, inter) {
     }
     lines.push('import { ' + list.join(', ') + " } from '" + specifierOf(id) + "';");
   }
-  if (installed.length > 1) {
-    lines.push('');
-    lines.push('/** 当前生效的风格 id（多装装配时由宿主写入；缺省 = 本次生成的模板）。 */');
-    lines.push("let kitFaceStyle: string = '" + canonical + "';");
-    lines.push('');
-    lines.push('/** 切门面落到哪个包的实现（只改选择，不重建页面本身）。 */');
-    lines.push('export function kitSetFaceStyle(id: string): void {');
-    lines.push('  kitFaceStyle = id;');
-    lines.push('}');
-    lines.push('');
-    for (const line of renderFacadeEnumConverters(installed)) lines.push(line);
-  }
-  for (const pilot of FACADE_COMPONENTS) {
-    lines.push('');
-    for (const line of renderFacadeStruct(pilot, installed)) lines.push(line);
-  }
+  for (const line of body) lines.push(line);
   return lines.join('\n') + '\n';
 }
 
