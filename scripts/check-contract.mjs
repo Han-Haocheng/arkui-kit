@@ -16,7 +16,7 @@
  *   3) 文档对拍：docs/api（md3）与 docs/api-harmony（harmony）的组件页集合 == 契约里该包的组件名集合
  *      （md3: contractComponents + internalPrimitives；harmony: components）；页文件名沿用
  *      gen-api-docs 的 kit-<kebab>.md 口径；多页 / 缺页 / README 缺失都 FAIL。
- *   4) 适配层对拍（#162）：demo/src/main/ets/adapters/kit.generated.ets 的重导出名字 == 两包交集
+ *   4) 适配层对拍（#162）：demo/entry/src/main/ets/adapters/kit.generated.ets 的重导出名字 == 两包交集
  *      （notProvided / renamed 因此天然被拒）；每一行都在行白名单里（手塞一行即红）；两套风格的
  *      KIT_CAPS 必须等于真值表（md3 全 true / harmony 全 false，用 select-style.mjs --print-adapters 现算，
  *      不读磁盘，避免「磁盘只剩一种风格」的假绿）；磁盘内容 == 它自己声明风格的生成结果。
@@ -271,7 +271,7 @@ if (contract && contract.packages && contract.packages.harmony) {
 //   4c) KIT_CAPS：两套风格的 KIT_CAPS 必须等于真值表（md3 全 true / harmony 全 false）——
 //       用 select-style.mjs --print-adapters 现算，不读磁盘，避免「磁盘上刚好只有一种风格」的假绿；
 //   4d) 生成物对账：磁盘上的适配层必须等于它自己声明的风格的生成结果（手改即红）。
-const ADAPTER = 'demo/src/main/ets/adapters/kit.generated.ets';
+const ADAPTER = 'demo/entry/src/main/ets/adapters/kit.generated.ets';
 const ADAPTER_MEMBERS = [
   'KitMode',
   'KitThemeShell',

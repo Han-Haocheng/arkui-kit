@@ -25,7 +25,7 @@ tokens/  ←  theme/  ←  atoms  ←  molecules  ←  organisms
 - 反向（theme→atoms、atoms→molecules/organisms、molecules→organisms）一律违规；
 - 任何一层都不许 import `demo/`、`pages/` 或仓内其他目录。
 
-守卫脚本扫描 `kit/src/main/ets/tokens`、`kit/src/main/ets/theme`、`kit/src/main/ets/atoms`、`kit/src/main/ets/molecules`、`kit/src/main/ets/organisms`、`kit/Index.ets` 与 `demo/src/main/ets` 下全部 `.ets`/`.ts` 的 import，违规会点名 `文件:行` 与那条 import；demo 引用 kit 只许 `from '@arkui-kit/md3'`。
+守卫脚本扫描 `kit/src/main/ets/tokens`、`kit/src/main/ets/theme`、`kit/src/main/ets/atoms`、`kit/src/main/ets/molecules`、`kit/src/main/ets/organisms`、`kit/Index.ets` 与 `demo/entry/src/main/ets` 下全部 `.ets`/`.ts` 的 import，违规会点名 `文件:行` 与那条 import；demo 引用 kit 只许 `from '@arkui-kit/md3'`。
 
 ## 3 组件表
 

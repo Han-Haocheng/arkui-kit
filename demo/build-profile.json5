@@ -1,6 +1,33 @@
 {
-  "apiType": "stageMode",
-  "targets": [
-    { "name": "default" }
+  // demo 宿主工程的工程级（app）配置 —— 布局 P2a（#165）把 demo 拆成「HAP 工程 + entry 模块」。
+  // 为什么必须独立工程：hvigor 报 00306052「Cannot depend on HAP modules outside of this project」——
+  // entry HAP 模块必须落在本工程根内；packages/md3/ 是 HAR 工程，不能把工程外的 HAP 目录挂进它的 modules[]。
+  // runtimeOS / compileSdkVersion 是 product 级配置，一个工程只能有一套（ADR 0010 §2），故 md3 / harmony / demo
+  // 各一个工程。依赖口径：本工程只消费**预构建 HAR**（demo/entry/oh-package.json5 → file:../../out/har/md3.har），
+  // 不写源码 file: 依赖——源码依赖会继承消费工程的 runtimeOS 并被按本工程 product 重编（ADR 0010 §7）。
+  "app": {
+    "signingConfigs": [],
+    "products": [
+      {
+        "name": "default",
+        "compileSdkVersion": "26.0.0",
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "OpenHarmony",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      }
+    ],
+    "buildModeSet": [
+      { "name": "debug" },
+      { "name": "release" }
+    ]
+  },
+  "modules": [
+    { "name": "demo", "srcPath": "./entry", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] }
   ]
 }

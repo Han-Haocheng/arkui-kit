@@ -4,7 +4,7 @@
  *
  * 规则：
  *   1) kit/src/main/ets/** 的 import 若解析到 kit/ 之外 → FAIL（HAR 包内会出现越界 `..`）。
- *   2) demo/src/main/ets/** 的 import 若解析到 kit/ 内 → FAIL（应改为 `from '@arkui-kit/md3'`）。
+ *   2) demo/entry/src/main/ets/** 的 import 若解析到 kit/ 内 → FAIL（应改为 `from '@arkui-kit/md3'`）。
  *   3) 消费方裸包名只允许 `@arkui-kit/md3`，禁止 `@arkui-kit/md3/atoms/...` 这类深路径。
  * 用法：node scripts/check-kit-imports.mjs [--json]；退出码 0=PASS / 1=FAIL。
  */
@@ -16,7 +16,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT = join(ROOT, 'packages/md3/kit');
 const SCAN = [
   { dir: join(KIT, 'src/main/ets'), kind: 'kit' },
-  { dir: join(ROOT, 'demo/src/main/ets'), kind: 'consumer' },
+  { dir: join(ROOT, 'demo/entry/src/main/ets'), kind: 'consumer' },
   { file: join(KIT, 'Index.ets'), kind: 'kit' }
 ];
 const EXPORT_STAR_RE = /(?:^|\s)export\s*\*/;

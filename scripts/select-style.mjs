@@ -9,7 +9,7 @@
  *      demo 页面只许经它取组件与主题入口，换风格 = 重新生成本文件 + 重新构建（ADR 0010 §2 / §4）。
  *   ② <host>/nav.generated.ets —— 底栏导航项 = demo/pages.manifest.json 里「exports ⊆ 适配层可见名
  *      且 essentialCaps 全满足」的页；
- *   ③ demo/src/main/resources/base/profile/main_pages.json —— 可用页（同 ②），编译不进去的页不写进路由。
+ *   ③ demo/entry/src/main/resources/base/profile/main_pages.json —— 可用页（同 ②），编译不进去的页不写进路由。
  * 并断言：manifest 每页「所需导出 ⊆ 适配层可见名」，缺就 exit 1 点名缺哪些名字；
  * 页的 essentialCaps 在当前风格下不全为 true 时该页移出路由（预期裁剪，不判红，见 PASS 行的 trimmed=）。
  *
@@ -101,7 +101,7 @@ const CAPS_BY_TEMPLATE = {
 // demo 侧允许直连包名的文件：只有「适配层不提供该名」的 md3 独有页面正文，逐条写明理由。
 const MD3_ONLY_ALLOW = new Map([
   [
-    'demo/src/main/ets/ElevationLadder.ets',
+    'demo/entry/src/main/ets/ElevationLadder.ets',
     '用 AppTheme.elevation / KitShadow（contract packages.harmony.notProvided：鸿蒙包 elevation 六档全为 0、无 shadow 档），' +
       "适配层不提供该名；对应页面 pages/Elevation 在 pages.manifest.json 里 essentialCaps=['elevation']，鸿蒙风格下移出路由"
   ]
@@ -111,8 +111,8 @@ const MD3_ONLY_ALLOW = new Map([
 const HOSTS = [
   {
     id: 'demo',
-    ets: 'demo/src/main/ets',
-    resources: 'demo/src/main/resources/base/profile',
+    ets: 'demo/entry/src/main/ets',
+    resources: 'demo/entry/src/main/resources/base/profile',
     templates: ['md3', 'harmony'],
     manifest: MANIFEST_PATH,
     adapters: true

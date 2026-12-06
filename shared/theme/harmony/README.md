@@ -20,7 +20,7 @@ scripts/gen-harmony-next-tokens.mjs     官方色表 OFFICIAL / ROLE_TONES / 非
 
 kit/src/main/ets/theme/AppTheme.ets   ← import HARMONY_NEXT_*；AppTheme.styleIds = ['md3','harmony-next']
 kit/src/main/ets/tokens/styles.index.json ← {"sources":{"harmony-next":"shared/theme/harmony/harmony.tokens.json"}}
-demo/src/main/ets/shared/SettingsPanel.ets ← 读 AppTheme.styleIds 渲染「风格」切换（不手写第二份列表）
+demo/entry/src/main/ets/shared/SettingsPanel.ets ← 读 AppTheme.styleIds 渲染「风格」切换（不手写第二份列表）
 ```
 
 **改数值要改脚本，不要手改 JSON / .ets**：三份产物都由生成器写出，`node scripts/gen-harmony-next-tokens.mjs --check`

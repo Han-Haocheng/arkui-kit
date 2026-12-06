@@ -42,7 +42,7 @@ harmony/                    # 第二包：独立 hvigor 工程（@arkui-kit/harm
 shared/contract/index.contract.json # 两包接口契约：人工维护的单一源（引导快照，不从 md3 生成）
 shared/theme/harmony/               # 第二套风格（鸿蒙 NEXT）的独立真源：harmony.tokens.json + HarmonyTheme.ets + README
 docs/                       # 规格、快照与证据页
-demo/                       # 消费方（唯一使用 kit 的工程）：oh-package.json5 写 "@arkui-kit/md3": "file:../packages/md3/kit"
+demo/                       # 消费方（独立 HAP 工程，布局 P2a）：entry/oh-package.json5 写 "@arkui-kit/md3": "file:../../out/har/md3.har"
   entry/  AppScope/  build-profile.json5  hvigorfile.ts  oh-package.json5
   Home.ets（底栏 Tabs 导航）+ Atoms/Molecules/Organisms.ets + ElevationLadder.ets + MinimalInstallBody.ets
   shared/DemoPageHeader.ets（页头 + 齿轮半模态）+ shared/SettingsPanel.ets（设置正文，页签与半模态共用）
@@ -52,7 +52,7 @@ ATOMIC.md  README.md  HARMONY.md
 
 ## 2 接入步骤
 
-1. **加依赖（HAR，不拷源码）**：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（未发布阶段用本地路径，demo 即 `"file:../packages/md3/kit"`；发布 ohpm 后改版本号 `"0.1.0"`）；宿主与 kit 两侧构建配置都要开 `useNormalizedOHMUrl: true`。**不要再把 `tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/` 拷进宿主**——HAR 之外的深路径 import（如 `../packages/md3/kit/atoms/Button`）不受支持。
+1. **加依赖（HAR，不拷源码）**：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:../../out/har/md3.har"`（未发布阶段用本地路径，demo 即 `"file:../../out/har/md3.har"`；发布 ohpm 后改版本号 `"0.1.0"`）；宿主与 kit 两侧构建配置都要开 `useNormalizedOHMUrl: true`。**不要再把 `tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/` 拷进宿主**——HAR 之外的深路径 import（如 `../packages/md3/kit/atoms/Button`）不受支持。
 2. **引用组件**：`import { KitButton, KitText, AppTheme, Md3ThemeMode } from '@arkui-kit/md3';`——只经包名入口（桶 `packages/md3/kit/Index.ets` 显式具名导出，`export *` 禁用），颜色圆角字号一律取 `AppTheme.*`，不要写回字面量。
 3. **切换主题**（只改一处）：
    ```ts
@@ -65,7 +65,7 @@ ATOMIC.md  README.md  HARMONY.md
    AppTheme.setSystemDark(cfg.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
    ```
    拿不到该 API 时保持默认（浅色），并在 README 里登记降级。
-5. **演示页**：底栏 Tabs 导航——`pages/Home` 是 `Tabs(barPosition: BarPosition.End)` 主容器，底栏 4 项（组件分组 / Elevation / 设置 / 最小安装），页签用 `TabContent.tabBar(builder)` 自绘；组件分组仍按种类分 route——`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Elevation`。源码在 `demo/src/main/ets/pages/`，公共页头与设置正文在 `demo/src/main/ets/shared/`（`DemoPageHeader.ets` 齿轮半模态 + `SettingsPanel.ets` 底栏设置页共用同一份），最小接入正文在 `demo/src/main/ets/MinimalInstallBody.ets`；沉浸光感是**全局能力、不单设页面**（§10.4）：开关与 `state/level/supported/enabled` 读数在设置面板（底栏「设置」页或页头齿轮半模态），生效位分散在 Atoms / Organisms 页与 Home 底栏。先在真机/模拟器上过一眼视觉，再谈业务接入。
+5. **演示页**：底栏 Tabs 导航——`pages/Home` 是 `Tabs(barPosition: BarPosition.End)` 主容器，底栏 4 项（组件分组 / Elevation / 设置 / 最小安装），页签用 `TabContent.tabBar(builder)` 自绘；组件分组仍按种类分 route——`pages/Atoms`、`pages/Molecules`、`pages/Organisms`、`pages/Elevation`。源码在 `demo/entry/src/main/ets/pages/`，公共页头与设置正文在 `demo/entry/src/main/ets/shared/`（`DemoPageHeader.ets` 齿轮半模态 + `SettingsPanel.ets` 底栏设置页共用同一份），最小接入正文在 `demo/entry/src/main/ets/MinimalInstallBody.ets`；沉浸光感是**全局能力、不单设页面**（§10.4）：开关与 `state/level/supported/enabled` 读数在设置面板（底栏「设置」页或页头齿轮半模态），生效位分散在 Atoms / Organisms 页与 Home 底栏。先在真机/模拟器上过一眼视觉，再谈业务接入。
 
 ## 3 主题 API（对外只读）
 
@@ -548,7 +548,7 @@ ATOMIC.md  README.md  HARMONY.md
 
 ## 9 编译验证与剩余风险（DevEco SDK 26.0.0 实测）
 
-实测命令（宿主工程按 HAR 接入后：`oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`、两侧开 `useNormalizedOHMUrl`，页面 `import { AppTheme, KitButton } from '@arkui-kit/md3'`；**不自建 `components/` 目录、不拷 `theme/`**。新增组件放进 kit 模块 `packages/md3/kit/src/main/ets/{atoms,molecules,organisms}/`，并在 `packages/md3/kit/Index.ets` 具名导出）：
+实测命令（宿主工程按 HAR 接入后：`oh-package.json5` 加 `"@arkui-kit/md3": "file:../../out/har/md3.har"`、两侧开 `useNormalizedOHMUrl`，页面 `import { AppTheme, KitButton } from '@arkui-kit/md3'`；**不自建 `components/` 目录、不拷 `theme/`**。新增组件放进 kit 模块 `packages/md3/kit/src/main/ets/{atoms,molecules,organisms}/`，并在 `packages/md3/kit/Index.ets` 具名导出）：
 
 ```bash
 hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-daemon
@@ -572,7 +572,7 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 | `ConfigurationConstant` 与 `getConfigurationSync` | README 片段（宿主侧） | 需要 API 12；低版本用 `resourceManager.getConfiguration()`（异步）替代 |
 | 文本字形 `←` / `›` | TopBar/ListItem | 为避免系统资源名跨版本差异，先用文本字形；生产建议换 `SymbolGlyph($r('sys.symbol.*'))`，换的时候只改这两个文件 |
 
-本地验证口径：本目录是只读模板包，不含构建脚本；按 §2 以 HAR 依赖（`"@arkui-kit/md3": "file:<kit 路径>"`）接入真实工程后跑 `hvigor assembleHap`（或 `apk2hap lint-arkts`）才算编译验证。
+本地验证口径：本目录是只读模板包，不含构建脚本；按 §2 以 HAR 依赖（`"@arkui-kit/md3": "file:../../out/har/md3.har"`）接入真实工程后跑 `hvigor assembleHap`（或 `apk2hap lint-arkts`）才算编译验证。
 
 ## 10 系统材质与光感（HarmonyOS 7 / API 26）
 
@@ -657,18 +657,18 @@ Text('state=' + AppMaterial.state() + ' level=' + AppMaterial.level())
 ### 10.4 demo 对照
 
 沉浸光感**不单设演示页**（#41 已删除独立 Material 页）：开关与 `state` / `level` / `supported` / `isEnabled` 四个真值都在页头齿轮面板的
-「⑤ 沉浸光感（全局）」区块（`demo/src/main/ets/shared/DemoPageHeader.ets`，落到 `AppMaterial.setEnabled()` 与 `demo.systemMaterial`），
+「⑤ 沉浸光感（全局）」区块（`demo/entry/src/main/ets/shared/DemoPageHeader.ets`，落到 `AppMaterial.setEnabled()` 与 `demo.systemMaterial`），
 生效位分散在既有分页里：Organisms 页的 `KitTabs` 底栏 / `KitBottomSheet` / `KitDialog`，Atoms 页的 `KitSlider` / `KitSwitch` / `Select`。
 面板只给一行**静态**生效位清单（Tabs 底栏 / 半模态 / 弹窗 / Slider·Toggle·Select）——库不暴露「哪个组件已生效」，动态列表只能造假。
 风格切到 `harmony-next` 后同样能开——这就是「材质与风格正交」的证据。设备不支持时看到的是降级后的 token 外观。
 
-复现方式（HAR 依赖，**拷贝源码的旧做法已废弃**）：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:<kit 路径>"`（发布后改 `"0.1.0"`），宿主与 kit 两侧构建配置都开 `useNormalizedOHMUrl: true`；页面按 `import { AppTheme, KitButton } from '@arkui-kit/md3';` 引入，不再把 `theme/`、`atoms/`、`molecules/`、`organisms/` 拷到 `entry/src/main/ets/`；`demo/src/main/ets/pages/Home.ets` 等分页文件按 `main_pages.json` 的 `pages/*` 归档（`@Entry` 保留）。配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
+复现方式（HAR 依赖，**拷贝源码的旧做法已废弃**）：宿主 `oh-package.json5` 加 `"@arkui-kit/md3": "file:../../out/har/md3.har"`（发布后改 `"0.1.0"`），宿主与 kit 两侧构建配置都开 `useNormalizedOHMUrl: true`；页面按 `import { AppTheme, KitButton } from '@arkui-kit/md3';` 引入，不再把 `theme/`、`atoms/`、`molecules/`、`organisms/` 拷到 `entry/src/main/ets/`；`demo/entry/src/main/ets/pages/Home.ets` 等分页文件按 `main_pages.json` 的 `pages/*` 归档（`@Entry` 保留）。配置 `compileSdkVersion` 26.0.0 后执行上面的命令；预期 `BUILD SUCCESSFUL` 且 `ArkTS:ERROR` 为 0。
 
 注意：`HVIGOR_USER_HOME` 要指到工作区内（如 `$PWD/.hvigor-home`），`JAVA_HOME` 用 JDK 17；`/usr/bin/hvigorw` 会联网自举 pnpm，离线环境不要用。
 
 ## 12 鸿蒙系统能力示例（HARMONY 节）
 
-demo 页第 4 节 HARMONY 展示 8 项系统能力（SymbolGlyph、bindSheet、bindContentCover、bindMenu、Navigation+NavDestination、SegmentButtonV2、Refresh、LazyForEach），源码随 demo 分页提供（原独立 HarmonyShowcase 页已删除，能力分散在 `demo/src/main/ets/pages/` 的各分页里）。
+demo 页第 4 节 HARMONY 展示 8 项系统能力（SymbolGlyph、bindSheet、bindContentCover、bindMenu、Navigation+NavDestination、SegmentButtonV2、Refresh、LazyForEach），源码随 demo 分页提供（原独立 HarmonyShowcase 页已删除，能力分散在 `demo/entry/src/main/ets/pages/` 的各分页里）。
 它们**不属于**原子/分子/有机体三层，也不参与依赖方向守卫；能力清单与「何时用系统、何时用自研」的取舍见 [HARMONY.md](./HARMONY.md)。
 
 ---

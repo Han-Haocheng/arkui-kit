@@ -1,6 +1,6 @@
 # ArkUI 组件库规格（arkui-kit-spec）
 
-对象：`kit/` HAR 包（源码在 `kit/src/main/ets/`：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`；对外仅经 `kit/Index.ets` 具名导出，包名 `@arkui-kit/md3`；截至 2026-12-04 为**部分落地**）；`demo/` 是唯一消费方（`demo/oh-package.json5` 写 `"@arkui-kit/md3": "file:../kit"`，页面只 `import … from '@arkui-kit/md3'`）。本文件是设计与契约，不含 ArkTS 实现代码。
+对象：`kit/` HAR 包（源码在 `kit/src/main/ets/`：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`；对外仅经 `kit/Index.ets` 具名导出，包名 `@arkui-kit/md3`；截至 2026-12-04 为**部分落地**）；`demo/` 是唯一消费方（`demo/entry/oh-package.json5` 写 `"@arkui-kit/md3": "file:../../out/har/md3.har"`，页面只 `import … from '@arkui-kit/md3'`）。本文件是设计与契约，不含 ArkTS 实现代码。
 口径：**风格 = token 表 + theme 映射表**，不是组件里的分支。第一套 token 值按 Material 3 取（M3 是默认值，不是硬编码），换风格只换 token 表，组件源码不动。
 前提：决策 `D-20261203-01`（是否确认 Material 3 为第一套风格）已于 2026-12-04 由用户确认「Material 3 为第一套风格」；本文仍**不把任何 M3 专有视觉写进组件契约**，只写进 tokens，换肤成本 = 一张 token 映射表。
 
@@ -69,7 +69,7 @@
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
 | kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **31 个基础组件**（atoms 11 / molecules 9 / organisms 11；§4.1–§4.19 的 24 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
-| demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../kit" }` |
+| demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/entry/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../../out/har/md3.har" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
 
@@ -849,7 +849,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 判据（每张）：① 两种主题都拍；② 组件边界在快照里的位置与 gallery 固定布局一致（同 route 同坐标，便于肉眼 diff）；③ 大字模式下（系统字体 200%）至少重新拍一次 Button / ListItem / TopBar 三张，确认不截断。
 
-> **elevation 档位覆盖现状（2026-12-05 更新）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但生产组件的 `.shadow()` 调用点只有三处：`atoms/Button.ets:166`（elevated 按交互态取 `level1` / `level2`，disabled 与非 elevated 走 `level0` 零阴影档）、`organisms/Card.ets:94`、`organisms/TopBar.ets:74`；`level3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
+> **elevation 档位覆盖现状（2026-12-05 更新）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但生产组件的 `.shadow()` 调用点只有三处：`atoms/Button.ets:166`（elevated 按交互态取 `level1` / `level2`，disabled 与非 elevated 走 `level0` 零阴影档）、`organisms/Card.ets:94`、`organisms/TopBar.ets:74`；`level3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/entry/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
 
 > **未验收项登记（2026-12-04）**：Spinner、Badge error 色阶、Dialog、Material 三档、HarmonyShowcase 系统组件 5 类未纳入本批实测矩阵，**不记为已验收**，留待下一批。
 
@@ -934,7 +934,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 | TBD-2 | theme 切换 API 的真机实测 | 未实测（现实现不用 `WithTheme` / `ColorMode`，实际用 `AppStorage` + `@StorageProp('md3.revision')`） | 阻塞点：真机两主题切换实测证据不足；补齐实测证据后才把该口径写成已证结论 |
 | TBD-3 | 视觉基线 diff | `ui-check` 只写快照不做基线比对 | 先人工比对；要自动化需另做基线比对工具，不在本文件承诺 |
 | TBD-4 | gallery 坐标与设备绑定 | `enter.tap` 用设备像素 | 换设备/换缩放必须重算坐标（§8.2 坐标纪律）；坐标与 expectKey 一起 review |
-| TBD-5 | kit 落地进度 | **kit 已 HAR 化，demo 为消费方**（`demo/oh-package.json5` → `"@arkui-kit/md3": "file:../kit"`）；`scripts/check-kit-tokens.mjs` 与 §8.3 token 检查、§8.2 ui-check 用例仍缺 | 补检查脚本与 ui-check 用例；设备侧自动验收已停（用户接管点击与样式测试） |
+| TBD-5 | kit 落地进度 | **kit 已 HAR 化，demo 为消费方**（`demo/entry/oh-package.json5` → `"@arkui-kit/md3": "file:../../out/har/md3.har"`）；`scripts/check-kit-tokens.mjs` 与 §8.3 token 检查、§8.2 ui-check 用例仍缺 | 补检查脚本与 ui-check 用例；设备侧自动验收已停（用户接管点击与样式测试） |
 | TBD-7 | HAR 化 | 包形态已建（`@arkui-kit/md3` 0.1.0），尚未发布 ohpm；`check-kit-imports` 已建，`check-kit-tokens` 未建（见 TBD-5） | 发布前确认 `kit/Index.ets` 具名导出完整、两侧 `useNormalizedOHMUrl` 均开启；发布后改按版本号依赖 |
 | TBD-6 | 组件与 Top50 的对齐关系 | 本文 15 个基础件 ≠ Top50 全量 | 每落一个 Top50 组件就在 `ui-component-contracts.md` 的「ArkUI 目标组件」格回填 `kit/<Name>`，形成单向映射 |
 | TBD-8 | 鸿蒙 NEXT 风格（HarmonyOS Design） | **已实现为第二套风格 `harmony-next`（v0.7.0 / issue #16）**：色/圆角/字阶/间距/动效曲线按官方档换表，`AppTheme.setStyle('harmony-next')` 可切，`atoms|molecules|organisms` **0 行改动**；仍是「数值对齐」，视觉骨架是 MD3 | 五项 token 表达不了的差异（模糊材质 5 档 / spring / 字体族 / 阴影→材质分层 / 状态层 alpha 合成）需组件级适配，另开批次；「原味鸿蒙」仍是直接用系统组件 |

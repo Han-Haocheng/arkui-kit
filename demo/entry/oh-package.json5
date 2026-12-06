@@ -1,0 +1,14 @@
+{
+  // demo entry（HAP）模块：跨工程消费 @arkui-kit/md3 的**预构建 HAR**（ADR 0010 §7）。
+  // 不写 file:../packages/md3/kit：源码依赖会把 md3 模块拉进本工程并继承消费工程的 runtimeOS，跨工程必须走 .har。
+  // 构建顺序：scripts/build.sh 的 2/5 段先出仓根 out/har/md3.har，4/5 段再跑 demo 构建。
+  "name": "demo",
+  "version": "1.0.0",
+  "description": "arkui-kit demo 宿主 entry 模块，经预构建 HAR 消费 @arkui-kit/md3",
+  "main": "",
+  "author": "arkui-kit",
+  "license": "",
+  "dependencies": {
+    "@arkui-kit/md3": "file:../../out/har/md3.har"
+  }
+}
