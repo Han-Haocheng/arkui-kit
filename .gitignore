@@ -8,3 +8,8 @@ build/
 docs/snapshots/
 # hvigor 在鸿蒙包模块根生成的编译期文件（md3 侧 kit/BuildProfile.ets 是手写真源，不在此列）
 harmony/kit-harmony/BuildProfile.ets
+# demo 工程（布局 P2a / #165）：工程根与 entry 模块的依赖 / 构建产物。
+# 上面的 out/ 、oh_modules/ 、build/ 已按目录名全局覆盖，这里显式登记关键三处，便于 grep 与 review。
+demo/entry/oh_modules/
+demo/entry/build/
+demo/build/

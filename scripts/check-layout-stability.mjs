@@ -25,7 +25,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT_ETS = join(ROOT, 'kit/src/main/ets');
+const KIT_ETS = join(ROOT, 'packages/md3/kit/src/main/ets');
 const EXT = new Set(['.ets', '.ts']);
 const SKIP_DIRS = new Set(['build', 'oh_modules', 'node_modules', '.git', '.hvigor']);
 

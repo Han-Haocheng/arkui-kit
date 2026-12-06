@@ -70,7 +70,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT = 'kit/src/main/ets';
+const KIT = 'packages/md3/kit/src/main/ets';
 const LAYERS = ['atoms', 'molecules', 'organisms'];
 const THEME_PATH = join(ROOT, KIT, 'theme/AppTheme.ets');
 const BASELINE_PATH = join(ROOT, 'scripts/a11y-touch-baseline.json');

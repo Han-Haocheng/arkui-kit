@@ -41,9 +41,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const STYLE_ID = 'harmony-next';
 const TOKENS_REL = 'shared/theme/harmony/harmony.tokens.json';
 const TOKENS_PATH = join(ROOT, TOKENS_REL);
-const MD3_PATH = join(ROOT, 'kit/src/main/ets/tokens/styles/md3.tokens.json');
+const MD3_PATH = join(ROOT, 'packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json');
 /** 编译投影：在 kit 模块内（与 AppTheme.ets 同目录），AppTheme 由它 import。 */
-const OUT_KIT_REL = 'kit/src/main/ets/theme/HarmonyTheme.ets';
+const OUT_KIT_REL = 'packages/md3/kit/src/main/ets/theme/HarmonyTheme.ets';
 const OUT_KIT_PATH = join(ROOT, OUT_KIT_REL);
 /** 仓根可读版：与上面那份除 import 行外逐字节相同。 */
 const OUT_ROOT_REL = 'shared/theme/harmony/HarmonyTheme.ets';

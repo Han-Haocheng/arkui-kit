@@ -25,9 +25,9 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT_ETS = join(ROOT, 'kit/src/main/ets');
-const KIT_BARREL = join(ROOT, 'kit/Index.ets');
-const DEMO_ETS = join(ROOT, 'demo/src/main/ets');
+const KIT_ETS = join(ROOT, 'packages/md3/kit/src/main/ets');
+const KIT_BARREL = join(ROOT, 'packages/md3/kit/Index.ets');
+const DEMO_ETS = join(ROOT, 'demo/entry/src/main/ets');
 
 // 层序表：下标越小越底层。kit 包内五层 + 顶层 demo。
 const KIT_LAYERS = ['tokens', 'theme', 'atoms', 'molecules', 'organisms'];

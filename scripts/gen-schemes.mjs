@@ -39,12 +39,12 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const INDEX_PATH = join(ROOT, 'kit/src/main/ets/tokens/styles.index.json');
+const INDEX_PATH = join(ROOT, 'packages/md3/kit/src/main/ets/tokens/styles.index.json');
 /** 风格索引（styles.index.json）：色板生成/校验只吃 default 风格那张 token 表。 */
 const STYLES_INDEX = JSON.parse(readFileSync(INDEX_PATH, 'utf8'));
-const TOKENS_REL = 'kit/src/main/ets/tokens/styles/' + STYLES_INDEX.default + '.tokens.json';
+const TOKENS_REL = 'packages/md3/kit/src/main/ets/tokens/styles/' + STYLES_INDEX.default + '.tokens.json';
 const TOKENS_PATH = join(ROOT, TOKENS_REL);
-const THEME_PATH = join(ROOT, 'kit/src/main/ets/theme/AppTheme.ets');
+const THEME_PATH = join(ROOT, 'packages/md3/kit/src/main/ets/theme/AppTheme.ets');
 const MCU_PKG = '@material/material-color-utilities';
 const MCU_VERSION = '0.4.0';
 const BLOCK_BEGIN = '// ==== gen-schemes:begin（由 scripts/gen-schemes.mjs 生成，勿手改）====';
@@ -341,7 +341,7 @@ function check() {
     roles: roles.length,
     perSchemeRoles: schemes ? Object.fromEntries(Object.keys(schemes).map((id) => [id, MODES.map((m) => Object.keys(schemes[id][m] || {}).length)])) : {},
     tokens: TOKENS_REL,
-    theme: 'kit/src/main/ets/theme/AppTheme.ets',
+    theme: 'packages/md3/kit/src/main/ets/theme/AppTheme.ets',
     problems
   };
   if (process.argv.includes('--json')) {

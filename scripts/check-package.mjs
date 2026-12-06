@@ -38,8 +38,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const KIT_ROOT = 'kit';
-const KIT_PACKAGE = 'kit/oh-package.json5';
+const KIT_ROOT = 'packages/md3/kit';
+const KIT_PACKAGE = 'packages/md3/kit/oh-package.json5';
 const HAR_DIRS = ['out/har', 'kit/build/default/outputs/default'];
 const REQUIRED_COVERAGE = ['Index.ets', 'src/main/ets'];
 const DEFAULT_EXCLUDES = ['build', 'oh_modules', 'node_modules', '.git', '.hvigor', '.dsh-ops', 'out'];
@@ -310,7 +310,7 @@ if (pkg.size && (mode === 'bytecode' || mode === 'source')) {
         const p = 'ets/tokens/styles/' + id + '.tokens.json';
         stylesChecked++;
         const declared = typeof sources[id] === 'string' ? sources[id] : '';
-        if (declared !== '' && declared.indexOf('kit/src/main/ets/tokens/styles/') !== 0) {
+        if (declared !== '' && declared.indexOf('packages/md3/kit/src/main/ets/tokens/styles/') !== 0) {
           // 真源在模块外（拆分后 harmony-next 的数值真源在 shared/theme/harmony/）：不随包发布。
           // 包里若仍带副本 = 旧文件没删干净或缓存串了，报错口径与「缺文件」分开。
           if (pkg.has(p)) fail('tokens', harPath, id + ' 的真源在 ' + declared + '（模块外、不随包发布），但包里仍有副本 ' + p);

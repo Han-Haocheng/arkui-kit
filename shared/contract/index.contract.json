@@ -4,7 +4,7 @@
   "status": "bootstrap",
   "note": "本快照是 @arkui-kit/harmony 波 0 的**引导**（bootstrap）：一次性冻结 @arkui-kit/md3 在 e45fd52 的导出集，作为两包接口对拍的起点。**不是永久以 md3 为源**——ADR 0010 §2 已把 contract/ 定为人工维护的单一源（不从 md3 生成）；波次落地时第 17 道 check-contract.mjs 判 contract ↔ 两包导出集 ↔ 两包 API 文档三方一致，本文件的后续增删一律手写，不跑生成器。",
   "provenance": {
-    "source": "kit/Index.ets",
+    "source": "packages/md3/kit/Index.ets",
     "sourceCommit": "e45fd52",
     "frozenAt": "2026-12-05",
     "frozenBy": "#133（鸿蒙包骨架波 0）",
@@ -17,7 +17,7 @@
   "packages": {
     "md3": {
       "name": "@arkui-kit/md3",
-      "entry": "kit/Index.ets",
+      "entry": "packages/md3/kit/Index.ets",
       "runtimeOS": "OpenHarmony",
       "exported": {
         "contractComponents": [

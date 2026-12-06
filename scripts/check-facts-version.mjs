@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FACTS_DIR = join(ROOT, 'docs/facts');
-const INDEX_FILE = join(ROOT, 'kit/src/main/ets/tokens/styles.index.json');
+const INDEX_FILE = join(ROOT, 'packages/md3/kit/src/main/ets/tokens/styles.index.json');
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const REQUIRED_FIELDS = ['upstream', 'source_url', 'fetched'];
 
@@ -47,7 +47,7 @@ function tokenUpstreamVersions() {
   for (const id of styles) {
     const rel = typeof sources[id] === 'string' && sources[id] !== ''
       ? sources[id]
-      : 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
+      : 'packages/md3/kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
     const abs = join(ROOT, rel);
     if (!existsSync(abs)) { byStyle[id] = null; continue; }
     const tokens = JSON.parse(readFileSync(abs, 'utf8'));

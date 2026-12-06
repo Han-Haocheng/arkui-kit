@@ -26,10 +26,10 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TOKENS_DIR = join(ROOT, 'kit/src/main/ets/tokens');
+const TOKENS_DIR = join(ROOT, 'packages/md3/kit/src/main/ets/tokens');
 const INDEX_FILE = join(TOKENS_DIR, 'styles.index.json');
 const HASH_FILE = join(ROOT, 'shared/tokens.hash');
-const KIT_PKG = join(ROOT, 'kit/oh-package.json5');
+const KIT_PKG = join(ROOT, 'packages/md3/kit/oh-package.json5');
 
 function sha256(p) {
   return createHash('sha256').update(readFileSync(p)).digest('hex');
@@ -162,7 +162,7 @@ const generated = [];
 function tokenRel(id) {
   const declared = indexSources[id];
   if (typeof declared === 'string' && declared !== '') return declared;
-  return 'kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
+  return 'packages/md3/kit/src/main/ets/tokens/styles/' + id + '.tokens.json';
 }
 
 try {
@@ -287,7 +287,7 @@ try {
 
   for (const path of recorded.keys()) {
     if (seen.has(path)) continue;
-    if (!path.startsWith('kit/src/main/ets/tokens/styles/')) {
+    if (!path.startsWith('packages/md3/kit/src/main/ets/tokens/styles/')) {
       problems.push('shared/tokens.hash 含非风格条目路径：' + path);
     } else {
       problems.push('shared/tokens.hash 含索引之外的孤儿条目：' + path);

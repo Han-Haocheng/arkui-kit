@@ -36,7 +36,7 @@
   **调用方不需要改代码**；变化在内部——浮层由系统渲染、宿主节点 0 尺寸、遮罩点击与下拉关闭统一经系统回调回写。
 - `kit/Index.ets` 的 `MATERIAL_SUPPORT` 矩阵：`KitBottomSheet` / `KitDialog` 从空数组改为五档全支持。
 - demo 的材质演示**不单设页面**（#41 删除独立 Material 页）：开关与 `state()` / `level()` / `supported()` / `isEnabled()`
-  读数并入页头齿轮面板（`demo/src/main/ets/shared/DemoPageHeader.ets`）的「沉浸光感（全局）」区块，
+  读数并入页头齿轮面板（`demo/entry/src/main/ets/shared/DemoPageHeader.ets`）的「沉浸光感（全局）」区块，
   官方生效位分散在 Atoms / Organisms 页；两套风格下都能开。
 - 材质层不许用进布局的叠层节点，需要叠层一律 `.overlay()`（#33 的教训）。
 

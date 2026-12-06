@@ -41,18 +41,18 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const BUILD_PROFILE = 'kit/BuildProfile.ets';
-const KIT_PACKAGE = 'kit/oh-package.json5';
+const BUILD_PROFILE = 'packages/md3/kit/BuildProfile.ets';
+const KIT_PACKAGE = 'packages/md3/kit/oh-package.json5';
 const HARMONY_PACKAGE = 'harmony/kit-harmony/oh-package.json5';
 const VERSION_JSON = 'shared/version.json';
 const PACKAGE_MD3 = '@arkui-kit/md3';
 const PACKAGE_HARMONY = '@arkui-kit/harmony';
 const CHANGELOG = 'CHANGELOG.md';
 const API_DIR = 'docs/api';
-const DEMO_LOCK = 'demo/oh-package-lock.json5';
+const DEMO_LOCK = 'demo/entry/oh-package-lock.json5';
 const HARMONY_DEMO_LOCK = 'harmony/demo/oh-package-lock.json5';
 const DEPRECATIONS = 'DEPRECATIONS.md';
-const KIT_SRC = 'kit/src/main/ets';
+const KIT_SRC = 'packages/md3/kit/src/main/ets';
 
 /** 反引号（码点取，免得本文件自身的注释与字符串把外层工具弄坏）。 */
 const BT = String.fromCharCode(96);

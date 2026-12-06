@@ -17,7 +17,7 @@
 落地规则：
 
 1. **能判定的就别写文档**——先想「这条能不能做成门禁」，能就加门禁（并进 `scripts/build.sh` 与 CI）。
-2. **上游值必须带版本锚**：`docs/facts/md3-upstream-*.md` 的 `upstream:` 必须等于 token 真源 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `upstreamVersion`；两边不一致门禁 7 会红。
+2. **上游值必须带版本锚**：`docs/facts/md3-upstream-*.md` 的 `upstream:` 必须等于 token 真源 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `upstreamVersion`；两边不一致门禁 7 会红。
 3. **本仓现状当场复算**：需要组件数 / 档数 / 版本号时跑 `node scripts/facts-report.mjs --json`，把输出贴 issue，不新增 `repo-structure.md` 这类会漂的页。
 4. **裁决只增不改**：`docs/decisions/NNNN-*.md` 每条含「决定 / 背景 / 后果 / 回链 issue」；推翻旧裁决时**新增**一条并在正文回链，不修改历史条目。
 5. **事实页与代码同一次提交**：改了上游版本锚或 token 的 `upstreamVersion`，事实页必须在同一笔提交里一起改，否则门禁 7 红在别人机器上。
@@ -57,21 +57,21 @@ node scripts/check-contract.mjs --json
 
 ## 4. 改 token 真源要动的三件套
 
-`kit/src/main/ets/tokens/styles/<id>.tokens.json` 任何内容变化（含 `upstreamVersion` 这种元数据字段）都必须同一次提交里：
+`packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json` 任何内容变化（含 `upstreamVersion` 这种元数据字段）都必须同一次提交里：
 
-1. bump `kit/oh-package.json5` 的 `version`（`kit/BuildProfile.ets` 的 `HAR_VERSION` 同步）；
+1. bump `packages/md3/kit/oh-package.json5` 的 `version`（`packages/md3/kit/BuildProfile.ets` 的 `HAR_VERSION` 同步）；
 2. 在 `CHANGELOG.md` 写清改了什么（数值改了要逐档说明，纯元数据要写明「数值零变更」）；
 3. 重算 `shared/tokens.hash`（`sha256sum <token 文件>`，每风格一条）。
 
-少任何一件，门禁 1 会红。新增风格还需登记 `kit/src/main/ets/tokens/styles.index.json`。
+少任何一件，门禁 1 会红。新增风格还需登记 `packages/md3/kit/src/main/ets/tokens/styles.index.json`。
 
 ## 5. 包声明与发布用 release 构建
 
-`kit/oh-package.json5` 的三条口径（#80 取证后定下来的，**别凭现象改字段**）：
+`packages/md3/kit/oh-package.json5` 的三条口径（#80 取证后定下来的，**别凭现象改字段**）：
 
 1. `main` **必须保留**：官方 oh-package.json5 模块级字段表把它列为**必选**（「指定加载的入口文件」，省略时默认 `Index.ets`），它指**源码入口**；`types` 才是可选。
 2. `types` **不在源清单声明**：它指向的 `Index.d.ets` 只在构建期生成。包内清单由 hvigor 写成 `"types": "Index.d.ets"`（字节码 HAR 里只有 `.d.ets` + `ets/modules.abc` + token + `src/main/module.json`），由门禁 16 的判据 4 对账。
-3. **不声明 `files`**：ohpm 官方字段表里没有这个字段（只有 `oh-exports`，ohpm 6.1.1.816 起）；HAR 打包裁剪走 `kit/build-profile.json5` 的 `buildOption.packingOptions.asset.include/exclude` 或模块根 `.ohpmignore` / `.gitignore`。
+3. **不声明 `files`**：ohpm 官方字段表里没有这个字段（只有 `oh-exports`，ohpm 6.1.1.816 起）；HAR 打包裁剪走 `packages/md3/kit/build-profile.json5` 的 `buildOption.packingOptions.asset.include/exclude` 或模块根 `.ohpmignore` / `.gitignore`。
 
 发布用 release 构建（演练默认是 debug——官方缺省对 HAR 也是 debug）：
 
@@ -83,7 +83,7 @@ BUILD_MODE=release bash scripts/build.sh   # 等价 -p buildMode=release，只�
 
 ## 6. 目录速查
 
-- `kit/`：HAR 包（`tokens` / `theme` / `atoms` / `molecules` / `organisms` 五层，层序单向，门禁 3 守）。
+- `packages/md3/kit/`：HAR 包（`tokens` / `theme` / `atoms` / `molecules` / `organisms` 五层，层序单向，门禁 3 守）。
 - `harmony/`：第二个包（`@arkui-kit/harmony`，独立 hvigor 工程，`runtimeOS: HarmonyOS`）；本地 `bash harmony/build.sh`，CI 只 SKIP。
 - `contract/`：两包接口契约的人工维护单一源（`index.contract.json`，引导快照，不从 md3 生成）。
 - `demo/`：唯一消费方，只经 `@arkui-kit/md3` 桶导入。
@@ -94,7 +94,7 @@ BUILD_MODE=release bash scripts/build.sh   # 等价 -p buildMode=release，只�
 
 ## 7. 双包结构（md3 与 harmony）
 
-- 两包、两工程：`kit/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`）与 `harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`）；`runtimeOS` 是 product 级配置，一个工程只能有一套（ADR 0010 §2）。
+- 两包、两工程：`packages/md3/kit/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`）与 `harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`）；`runtimeOS` 是 product 级配置，一个工程只能有一套（ADR 0010 §2）。
 - 接口以 `shared/contract/index.contract.json` 为**人工维护的单一源**（不从 md3 生成）；harmony 包每进一个组件，同笔更新 contract 与 `docs/api`。
 - **鸿蒙包禁自绘**（ADR 0010 §6）：只调官方组件参数 / 样式属性；禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` 换内容树、禁 `.drawModifier`。第 10 道门禁的第二维守它（只扫 `harmony/`，剥注释与字符串后判红）。用容器拼装仿造控件静态判不出来，只 WARN `@Builder` 数量，靠人审。
 - 两条本地构建命令互不影响：`bash scripts/build.sh`（md3 的 17 道门禁 + HAR + demo HAP）、`bash harmony/build.sh`（harmony HAR，不安装、不上设备）。

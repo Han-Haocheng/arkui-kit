@@ -22,13 +22,9 @@
     ]
   },
   "modules": [
-    { "name": "md3", "srcPath": "./kit" },
-    {
-      "name": "demo",
-      "srcPath": "./demo",
-      "targets": [
-        { "name": "default", "applyToProducts": ["default"] }
-      ]
-    }
+    // demo 不在本工程：entry HAP 模块必须落在工程根内（否则报 00306052 Cannot depend on HAP modules
+    // outside of this project）。demo 已是独立 HAP 工程 demo/（布局 P2a / #165），经预构建 HAR 消费本包
+    // （demo/entry/oh-package.json5 → file:../../out/har/md3.har）。
+    { "name": "md3", "srcPath": "./kit" }
   ]
 }
