@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# harmony/build.sh —— 鸿蒙风格包（@arkui-kit/harmony）与它自带 demo 宿主（demo_harmony）的唯一本地构建入口。
+# packages/harmony/build.sh —— 鸿蒙风格包（@arkui-kit/harmony）与它自带 demo 宿主（demo_harmony）的唯一本地构建入口。
 #
 # 做两件事（波 3b-1 / #151 起），都在同一个独立 hvigor 工程里（runtimeOS: HarmonyOS）：
-#   ① assembleHar → harmony/out/har/harmony.har（包本身）
-#   ② assembleHap → harmony/out/demo/*-unsigned.hap（同工程内的 entry 宿主，源码依赖 file:../kit-harmony）
+#   ① assembleHar → packages/harmony/out/har/harmony.har（包本身）
+#   ② assembleHap → packages/harmony/out/demo/*-unsigned.hap（同工程内的 entry 宿主，源码依赖 file:../kit-harmony）
 #   ③ 签名（默认）：用 HarmonyOS SDK 自带的「公开调试链」把 ② 签成
-#      harmony/out/demo/demo_harmony-default-signed.hap（材料全在 SDK 里，不落仓；见 harmony/sign-and-install.sh）
+#      packages/harmony/out/demo/demo_harmony-default-signed.hap（材料全在 SDK 里，不落仓；见 packages/harmony/sign-and-install.sh）
 # ② 之前先跑 scripts/select-style.mjs --check：宿主页面对生成桶的 import 名必须 ⊆ contract 的
 # packages.harmony.exported，生成物过期或引到包内没有的名字就红（不自动改写，避免构建静默改工作区）。
 # 开关（#155 起）：--no-sign 只出 unsigned HAP；--install 签名后再 hdc install -r + aa start。
@@ -57,7 +57,7 @@ for arg in "$@"; do
 done
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开
-# （与 scripts/build.sh 同一手法，但链接建在 harmony/ 自己的 node_modules 下，不污染仓根）。
+# （与 scripts/build.sh 同一手法，但链接建在 packages/harmony/ 自己的 node_modules 下，不污染仓根）。
 mkdir -p "$HARMONY_ROOT/node_modules/@ohos"
 ln -sfn "$HVIGOR_HOME/hvigor" "$HARMONY_ROOT/node_modules/@ohos/hvigor"
 ln -sfn "$HVIGOR_HOME/hvigor-ohos-plugin" "$HARMONY_ROOT/node_modules/@ohos/hvigor-ohos-plugin"
@@ -99,7 +99,7 @@ cp -f "$HARMONY_ROOT/kit-harmony/build/default/outputs/default/"*.har "$HARMONY_
 
 # ── demo 宿主（entry HAP；#151 波 3b-1）──────────────────────────────────────────────
 # 生成桶校验先跑：它同时守「生成物与 contract 一致」与「宿主页面没引到包内不存在的名字」。
-REPO_ROOT="$(cd "$HARMONY_ROOT/.." && pwd)"
+REPO_ROOT="$(cd "$HARMONY_ROOT/../.." && pwd)"
 echo '== 生成桶校验（scripts/select-style.mjs --check）=='
 node "$REPO_ROOT/scripts/select-style.mjs" --check
 
@@ -126,7 +126,7 @@ mkdir -p "$HARMONY_ROOT/out/demo"
 cp -f "$HARMONY_ROOT/demo/build/default/outputs/default/"*.hap "$HARMONY_ROOT/out/demo/"
 
 if [ "$SIGN" = "1" ]; then
-  echo '== 签名（harmony/sign-and-install.sh：HarmonyOS SDK 公开调试链，材料不进仓）=='
+  echo '== 签名（packages/harmony/sign-and-install.sh：HarmonyOS SDK 公开调试链，材料不进仓）=='
   if [ "$INSTALL" = "1" ]; then
     bash "$HARMONY_ROOT/sign-and-install.sh" --install
   else

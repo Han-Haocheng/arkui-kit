@@ -1,5 +1,5 @@
 {
-  // demo 工程根清单：只声明 modelVersion / devDependencies（与 packages/md3/oh-package.json5、harmony/oh-package.json5 同口径）。
+  // demo 工程根清单：只声明 modelVersion / devDependencies（与 packages/md3/oh-package.json5、packages/harmony/oh-package.json5 同口径）。
   // 依赖在模块级 demo/entry/oh-package.json5；工程根不放 dependencies。
   "modelVersion": "6.0.0",
   "devDependencies": {}

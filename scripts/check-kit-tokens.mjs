@@ -45,12 +45,12 @@ const UNION_PATHS = new Set(['motion.easing']);
 /**
  * 鸿蒙包 token 副本 ↔ 仓根真源（波 3a / #149）：
  *   shared/theme/harmony/harmony.tokens.json                                    鸿蒙主题数值真源（唯一一份）
- *   harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json   鸿蒙包内的副本
+ *   packages/harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json   鸿蒙包内的副本
  * 副本只允许改包身份（顶层 name / style 两个键），其余必须逐键相等——两份手维护的表一旦分叉，
  * 两个包的同名 token 会在设备上出不同颜色，而 md3 侧的 hash / 键集断言看不见另一份。
  */
 const HARMONY_SOURCE_REL = 'shared/theme/harmony/harmony.tokens.json';
-const HARMONY_COPY_REL = 'harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json';
+const HARMONY_COPY_REL = 'packages/harmony/kit-harmony/src/main/ets/tokens/styles/harmony.tokens.json';
 const HARMONY_IDENTITY_KEYS = new Set(['name', 'style']);
 
 /** 收集 token 表的结构键路径（叶子与嵌套对象都算，空对象记一条）；用于跨风格键集比对（#47）。 */
@@ -307,7 +307,7 @@ try {
   }
 
   // 8) 鸿蒙包 token 副本 ↔ 真源不漂移（波 3a / #149）：shared/theme/harmony 是唯一真源，
-  //    harmony/kit-harmony 里那份只许改顶层 name/style；逐键比数值与嵌套键路径，分叉即点名。
+  //    packages/harmony/kit-harmony 里那份只许改顶层 name/style；逐键比数值与嵌套键路径，分叉即点名。
   const harmonyCopy = compareHarmonyCopy();
   for (const problem of harmonyCopy.problems) problems.push(problem);
 

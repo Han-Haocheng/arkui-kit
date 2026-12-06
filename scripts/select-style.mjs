@@ -22,12 +22,12 @@
  *   node scripts/select-style.mjs --check --template md3   只校验不写盘（build.sh / CI 用这一档）
  *   node scripts/select-style.mjs --print-adapters --template harmony   只把适配层内容打到 stdout（第 17 道用）
  *   node scripts/select-style.mjs --host harmony-demo      只处理旧宿主（兼容期用）
- *   node scripts/select-style.mjs --check                  历史调用口径（如 harmony/build.sh）：demo=md3、旧宿主=harmony 各跑一次
+ *   node scripts/select-style.mjs --check                  历史调用口径（如 packages/harmony/build.sh）：demo=md3、旧宿主=harmony 各跑一次
  * 退出码：0=PASS / 1=FAIL。
  *
  * 宿主（--host 取 id 或 ETS 目录路径）：
  *   - demo（默认目标，单宿主方向）：出 ①②③；
- *   - harmony-demo（旧宿主 harmony/demo，P3 随目录删）：只兼容历史形状的生成桶，不产 nav / main_pages。
+ *   - harmony-demo（旧宿主 packages/harmony/demo，P3 随目录删）：只兼容历史形状的生成桶，不产 nav / main_pages。
  *
  * 已知限制：
  *   - --check 只对「落地风格」（CANONICAL_TEMPLATE = md3）做生成物与磁盘的逐字节对账；其它风格只判
@@ -119,7 +119,7 @@ const HOSTS = [
   },
   {
     id: 'harmony-demo',
-    ets: 'harmony/demo/src/main/ets',
+    ets: 'packages/harmony/demo/src/main/ets',
     resources: null,
     templates: ['harmony'],
     manifest: null,
@@ -127,7 +127,7 @@ const HOSTS = [
     adapters: false
   }
 ];
-// 不给 --template / --host 时的历史调用口径（harmony/build.sh 就是这么调的）：默认 demo 用 md3。
+// 不给 --template / --host 时的历史调用口径（packages/harmony/build.sh 就是这么调的）：默认 demo 用 md3。
 const LEGACY_PAIRS = [
   { host: 'demo', template: 'md3' },
   { host: 'harmony-demo', template: 'harmony' }

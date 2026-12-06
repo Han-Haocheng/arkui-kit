@@ -3,7 +3,7 @@
  * check-release.mjs —— 第 14 道门禁：发布治理一致性（#64）。
  *
  * 为什么需要这道：版本号由 shared/version.json 单一真源下发，落到多处——kit/BuildProfile.ets 的 HAR_VERSION、
- * kit/oh-package.json5 的 version、harmony/kit-harmony/oh-package.json5 的版本（鸿蒙包的 BuildProfile.ets
+ * kit/oh-package.json5 的 version、packages/harmony/kit-harmony/oh-package.json5 的版本（鸿蒙包的 BuildProfile.ets
  * 由 hvigor 生成、不入库，故不列为判据输入）、
  * 两个 demo 的 oh-package-lock.json5、CHANGELOG.md 的顶部条目，以及 docs/api 的版本标注；
  * 废弃项的「计划移除版本」又只写在源码的 @deprecated 注释里。全靠人记的结果不是当场红，而是
@@ -43,14 +43,14 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const BUILD_PROFILE = 'packages/md3/kit/BuildProfile.ets';
 const KIT_PACKAGE = 'packages/md3/kit/oh-package.json5';
-const HARMONY_PACKAGE = 'harmony/kit-harmony/oh-package.json5';
+const HARMONY_PACKAGE = 'packages/harmony/kit-harmony/oh-package.json5';
 const VERSION_JSON = 'shared/version.json';
 const PACKAGE_MD3 = '@arkui-kit/md3';
 const PACKAGE_HARMONY = '@arkui-kit/harmony';
 const CHANGELOG = 'CHANGELOG.md';
 const API_DIR = 'docs/api';
 const DEMO_LOCK = 'demo/entry/oh-package-lock.json5';
-const HARMONY_DEMO_LOCK = 'harmony/demo/oh-package-lock.json5';
+const HARMONY_DEMO_LOCK = 'packages/harmony/demo/oh-package-lock.json5';
 const DEPRECATIONS = 'DEPRECATIONS.md';
 const KIT_SRC = 'packages/md3/kit/src/main/ets';
 

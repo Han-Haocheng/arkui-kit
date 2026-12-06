@@ -1,5 +1,5 @@
 {
-  // demo entry（HAP）的模块级配置：与 harmony/demo 同口径，只声明 stage 模型与 default target。
+  // demo entry（HAP）的模块级配置：与 packages/harmony/demo 同口径，只声明 stage 模型与 default target。
   // 不写 compileSdkVersion / runtimeOS：两者是 product 级配置，由 demo/build-profile.json5 统一给（OpenHarmony）。
   "apiType": "stageMode",
   "buildOption": {},

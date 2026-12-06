@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # packages/md3/build.sh —— md3 包（@arkui-kit/md3，runtimeOS: OpenHarmony）的最小构建入口。
 #
-# 只做一件事：assembleHar → packages/md3/out/har/md3.har（与 harmony/build.sh 同口径）。
+# 只做一件事：assembleHar → packages/md3/out/har/md3.har（与 packages/harmony/build.sh 同口径）。
 # 零门禁调用：编号门禁只留在仓根 scripts/build.sh（check-gate-parity 只解析它和 ci.yml）。
 # 用途：单独把 HAR 喂给 demo 工程；日常整链仍用 bash scripts/build.sh（它跑完 17 道门禁再把产物收到仓根 out/）。
 # 环境前提与 scripts/build.sh 相同：OHOS_BASE_SDK_HOME / HVIGOR_HOME / NODE_HOME 可覆盖。

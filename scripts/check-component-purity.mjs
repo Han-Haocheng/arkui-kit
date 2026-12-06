@@ -18,8 +18,8 @@
  *   overlay-mode      /overlayMode/         叠法判断在 theme，组件只说档位
  *   style-call        /style\(\)/            不得出现 style() 分支判断
  *
- * ── 第二维（#133，同一道门禁扩维、不新增脚本）：鸿蒙包 harmony/ 禁自绘（ADR 0010 §6）──
- * 只扫 harmony/kit-harmony/src/main/ets/ 下的 *.ets，先剥注释与字符串字面量再判（行号与原文对齐）：
+ * ── 第二维（#133，同一道门禁扩维、不新增脚本）：鸿蒙包 packages/harmony/ 禁自绘（ADR 0010 §6）──
+ * 只扫 packages/harmony/kit-harmony/src/main/ets/ 下的 *.ets，先剥注释与字符串字面量再判（行号与原文对齐）：
  *   draw-primitive    /\b(Canvas|Path|Shape|Circle|Ellipse|Rect|Polyline|Polygon)\s*\(/
  *   overlay           /\.overlay\s*\(/           .overlay(builder) 自绘状态层 / 焦点环 / 指示条
  *   content-modifier  /\.contentModifier\s*\(/   换内容树
@@ -125,7 +125,7 @@ function maskSource(text) {
 // 盲区（静态判不出来，只 WARN 并登记为不可自动化项，见 docs/ci.md 第 10 道）：
 //   用 Row/Column/Stack「拼装仿造控件」在语法上就是官方容器 + 样式属性，与允许的排版写法同形，
 //   只能统计 @Builder 数量供人审，不能判红。
-const HARMONY_ETS = join(ROOT, 'harmony/kit-harmony/src/main/ets');
+const HARMONY_ETS = join(ROOT, 'packages/harmony/kit-harmony/src/main/ets');
 const HARMONY_RULES = [
   {
     id: 'draw-primitive',
@@ -227,7 +227,7 @@ try {
   }
   if (result.harmony.warnings.length > 0 && !result.ok) {
     // 只在红时提示，避免 PASS 噪声；完整 WARN 清单在 --json 的 harmony.warnings 里
-    result.hint += ' 另：harmony/ 里存在 @Builder（禁自绘的静态盲区，见 docs/ci.md 第 10 道）。';
+    result.hint += ' 另：packages/harmony/ 里存在 @Builder（禁自绘的静态盲区，见 docs/ci.md 第 10 道）。';
   }
 } catch (error) {
   result = { ok: false, error: String(error && error.message ? error.message : error) };
