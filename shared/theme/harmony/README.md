@@ -16,10 +16,10 @@ scripts/gen-harmony-next-tokens.mjs     官方色表 OFFICIAL / ROLE_TONES / 非
         │  node scripts/gen-harmony-next-tokens.mjs
         ├──▶ shared/theme/harmony/harmony.tokens.json       数值真源（门禁 1 校验 hash / 键集）
         ├──▶ shared/theme/harmony/HarmonyTheme.ets          仓根可读版（给人看，不参与编译）
-        └──▶ kit/src/main/ets/theme/HarmonyTheme.ets 编译投影（AppTheme.ets 从这里 import）
+        └──▶ packages/md3/kit/src/main/ets/theme/HarmonyTheme.ets 编译投影（AppTheme.ets 从这里 import）
 
-kit/src/main/ets/theme/AppTheme.ets   ← import HARMONY_NEXT_*；AppTheme.styleIds = ['md3','harmony-next']
-kit/src/main/ets/tokens/styles.index.json ← {"sources":{"harmony-next":"shared/theme/harmony/harmony.tokens.json"}}
+packages/md3/kit/src/main/ets/theme/AppTheme.ets   ← import HARMONY_NEXT_*；AppTheme.styleIds = ['md3','harmony-next']
+packages/md3/kit/src/main/ets/tokens/styles.index.json ← {"sources":{"harmony-next":"shared/theme/harmony/harmony.tokens.json"}}
 demo/entry/src/main/ets/shared/SettingsPanel.ets ← 读 AppTheme.styleIds 渲染「风格」切换（不手写第二份列表）
 ```
 
@@ -37,7 +37,7 @@ Import statement: '../../../../../shared/theme/harmony/HarmonyTheme'.
 → https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-hvigor-errorcode-00309
 ```
 
-（同一条约束也是第 2 道门禁 `check-kit-imports` 存在的原因：kit 包内 import 不得解析到 `kit/` 之外。）
+（同一条约束也是第 2 道门禁 `check-kit-imports` 存在的原因：kit 包内 import 不得解析到 `packages/md3/kit/` 之外。）
 
 所以：数值真源只有 `harmony.tokens.json` 一份，ArkTS 侧由生成器一次写两份、除 import 行外逐字节相同——
 仓根这份供人阅读与对拍，kit 内那份参与编译。两份都由同一段渲染代码产出，不存在「手抄第二份」的漂移面。
