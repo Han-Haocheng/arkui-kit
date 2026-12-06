@@ -15,3 +15,11 @@ packages/harmony/kit-harmony/BuildProfile.ets
 demo/entry/oh_modules/
 demo/entry/build/
 demo/build/
+# core 包（W1a）：第三个独立 hvigor 工程根的依赖 / 构建产物 / 编译期生成文件。
+# 上面的 out/ 、oh_modules/ 、node_modules/ 、.hvigor/ 、build/ 已按目录名全局覆盖，这里显式登记，
+# 便于 grep 与 review（与 demo 段同一手法）。kit-core/BuildProfile.ets 由 hvigor 生成、不入库（同 harmony）。
+packages/core/out/
+packages/core/oh_modules/
+packages/core/node_modules/
+packages/core/.hvigor/
+packages/core/kit-core/BuildProfile.ets
