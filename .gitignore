@@ -23,3 +23,8 @@ packages/core/oh_modules/
 packages/core/node_modules/
 packages/core/.hvigor/
 packages/core/kit-core/BuildProfile.ets
+# 仓根伞工程（Refs #190）：hvigor 在工程根生成的依赖锁，属本机安装产物，不进仓
+# （各模块自己的 lock 仍在各自工程根，例如 demo/entry/oh-package-lock.json5 是有意入库的）。
+oh-package-lock.json5
+# 伞工程（Refs #190）构建期在工程根生成的索引产物（hvigor 自己写，属本机产物）
+.appanalyzer/
