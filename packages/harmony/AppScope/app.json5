@@ -1,9 +1,10 @@
 {
   // 鸿蒙风格包工程的 app 壳：HAR 模块不消费它，但 hvigor 的 product 解析要求 AppScope/app.json5 存在
   //（官方工程结构：AppScope 是工程级配置与资源的统一入口）。
-  // 波 3b-1（#151）起本工程多一个 entry 模块 demo_harmony（出 HAP），官方 HAP 打包要求 app 级的
-  // icon / label 可解析，故补 AppScope/resources/base/{media/app_icon.png,element/string.json}——
-  // 只是让 HAP 能编出来，不装、不上设备（与 demo 模块自己的 icon 是两张，互不依赖）。
+  // 历史：波 3b-1（#151）～ 布局 P3（#170）之间本工程还有一个 entry 模块 demo_harmony（出 HAP），
+  // 当时补 AppScope/resources/base/{media/app_icon.png,element/string.json} 让 HAP 能编出来。
+  // demo_harmony 已删（ADR 0010 §8），本工程只出 HAR；这两份 app 级资源保留（HAR 不消费它、也不碍事），
+  // 但已没有 HAP 消费方，也不再装设备。
   "app": {
     "bundleName": "com.example.arkuikit.harmony",
     "vendor": "arkui-kit",

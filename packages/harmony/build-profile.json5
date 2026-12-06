@@ -8,7 +8,8 @@
     // default_arkui-kit_*.p12 的 storePassword 未知（非 SDK 公开口令），Debug_arkui-kit_*.p7b 的
     // profile bundle-name 是 com.example.arkuikit.harness（≠ com.example.arkuikit.harmony），
     // default_harmony_*.p12/.cer 没有配套 .p7b profile 签不了 app。
-    // 故签名走构建后一步：packages/harmony/sign-and-install.sh 用 SDK 自带公开调试链现签（材料不进仓）。
+    // 布局 P3（#170）删掉 entry 模块 demo_harmony 后本工程只出 HAR、不签 app，故也不再需要
+    // 构建后一步现签（原 packages/harmony/sign-and-install.sh 随该删除一并退场）。
     "signingConfigs": [],
     "products": [
       {
@@ -41,10 +42,8 @@
   },
   "modules": [
     // 模块名必须匹配 module.json5 的 name 模式 ^[a-zA-Z][0-9a-zA-Z_.]*$（官方 schema 校验），
-    // 故用下划线而不是连字符；目录名 kit-harmony / demo 不受此限制。
-    { "name": "kit_harmony", "srcPath": "./kit-harmony" },
-    // demo 宿主（entry HAP，波 3b-1 / #151）：与 kit_harmony 同一个 hvigor 工程（同 runtimeOS: HarmonyOS），
-    // 故可用源码依赖 file:../kit-harmony 消费组件；跨工程消费仍须走预构建 .har（ADR 0010 §7）。
-    { "name": "demo_harmony", "srcPath": "./demo" }
+    // 故用下划线而不是连字符；目录名 kit-harmony 不受此限制。
+    // entry 模块 demo_harmony 已于布局 P3（#170）删除：本工程只出 HAR，demo 只有仓根那一个（ADR 0010 §8）。
+    { "name": "kit_harmony", "srcPath": "./kit-harmony" }
   ]
 }

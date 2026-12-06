@@ -200,7 +200,7 @@ jobs:
           node scripts/check-a11y-touch.mjs --json
 
       # 门禁 14/17 —— 发布治理一致性：⓪ 单一真源 shared/version.json 的 version 与 packages 两包版本必须全等（锁步）；
-      # ① 两包各版本源（HAR_VERSION / oh-package.version / 两个 demo lock）与 CHANGELOG 顶部版本锚必须等于登记值
+      # ① 两包各版本源（HAR_VERSION / oh-package.version / demo lock——布局 P3 / #170 起只剩一处）与 CHANGELOG 顶部版本锚必须等于登记值
       # （docs/api 的版本标注同源面对齐）；
       # ② semver 单调不降：当前版本 >= CHANGELOG 里每个 ## [x.y.z] 发布标题与每次 bump 声明的目标，不读 git tag、不联网；
       # ③ docs/api 顶部若标版本必须一致（生成器当前不写版本 → unversioned 通过）；

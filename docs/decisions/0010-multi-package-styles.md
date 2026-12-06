@@ -144,4 +144,14 @@
 - **§4 说 demo「只保留一个」**：拆包后实际是**两个宿主**（md3 宿主 + 鸿蒙宿主），因为两个包的 `runtimeOS` 不同、不可能由同一份 entry 消费。§4 中「只保留一个 demo」在拆包后的准确含义是「**每个包一个宿主**，页面统一经生成桶取组件」，本次按后者落地；§4 正文不改。
 - **`select-style.mjs` 当前只覆盖 harmony 一个宿主**：md3 宿主仍直接从 `'@arkui-kit/md3'` import（`harmony` 生成桶对 md3 不适用）。把 md3 也纳入生成桶属后续波次，本节只定「一个宿主一个生成桶」的形状。
 
+### 8 第二个 app 退场：demo 回归唯一（2026-12-06 追加，布局 P3 / #170）
+
+> 本节只追加：不改 §1–§7 与上文任何一句；与 §7 / §7.1 冲突处以本节为准。
+
+- **决定**：删除 `packages/harmony/` 下的 `demo/` 目录（module `demo_harmony`、entry HAP）。`@arkui-kit/harmony` 与 `@arkui-kit/md3` 一样**只出 HAR**：`packages/harmony/build.sh` 只跑 `assembleHar`，不再出 HAP、不签名、不碰设备。demo 回归**唯一**——仓根 `demo/`，经 `scripts/select-style.mjs` 切模板后可编到任一包（md3 / harmony）。
+- **当初为什么会拆两个**：§6 的禁自绘把鸿蒙包的接口面收窄成「与 md3 的交集」（§6 推论二），`KitShadow` / `AppTheme.elevation` 这类 md3 独有能力在鸿蒙包不存在；当时为了「鸿蒙包也能被看见」，又不想让单 demo 的页面出现编不过的引用，就按「一个包一个宿主 + 一个宿主一个生成桶」（§7）落了第二个 entry 工程。布局 P2a（#165）把 md3 宿主独立成 `demo/` 工程、P2b（#168）把切模板的三件落盘面（依赖 / runtimeOS / lock）收成生成器管的单一真源之后，「第二个 app」的唯一职责（让鸿蒙包可编译可运行）已由**同一个 demo 换模板**承担（2026-12-06 三阶段验证通过），它退化成第二份要跟版本、要跟 lock、要在门禁里单列的负担。
+- **连带面同笔处理（不留悬空引用）**：`packages/harmony/build-profile.json5` 的 `demo_harmony` 模块条目、`packages/harmony/build.sh` 的 assembleHap / ohpm / 签名段、`sign-and-install.sh`（原在 `packages/harmony/` 下，唯一消费方就是那个 HAP，已随 HAP 一并删除）、`scripts/select-style.mjs` 的 `harmony-demo` 宿主与 `legacy` 分支、`scripts/check-release.mjs` 的 `HARMONY_DEMO_LOCK`（第 14 道版本源 9 处 → 8 处）。
+- **`packages.harmony.entry` 不动**：contract 里该字段当前是 `packages/harmony/kit-harmony/Index.ets`——它**本来就指包入口**（HAR 的 `Index.ets`），不指任何 demo；第二个 app 从未被它引用，故既不指向 demo 也无需删除。日后若有人想把它改指 demo，请先读本条：demo 不是包的接口面，第 17 道对拍的是包 `Index.ets` 的具名导出集。
+- **保不住的（如实登记）**：删掉第二个 app 后，仓里**没有**「直接编译即得的鸿蒙风格可运行 HAP」这种形态。要看鸿蒙风格的运行画面，必须人工按序三步：`bash packages/harmony/build.sh` 出 HAR → `node scripts/select-style.mjs --template harmony` 切 demo 的三件落盘面 → `bash demo/build.sh` 出 HAP。不再有「鸿蒙宿主一键出 HAP」的捷径；且切完模板后整链门禁（第 2/3 道消费方、第 14 道 lock）在 harmony 落地态会红，必须切回 md3 再判（`scripts/select-style.mjs` 头注释的已知限制仍成立）。
+- **与上文的关系**：§7「demo 拆成两个宿主」与 §7.1 的「实际是两个宿主」被本条取代（只这两处；§7 的「生成桶 + 生成器 + 生成器即断言器」口径全部保留）；§6 的禁自绘与交集口径不受影响；§4 的 harmony-first 次序不变；门禁总数仍 17（第 14 道只删一处判据，不新增脚本）。
 

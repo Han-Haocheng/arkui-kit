@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# packages/harmony/build.sh —— 鸿蒙风格包（@arkui-kit/harmony）与它自带 demo 宿主（demo_harmony）的唯一本地构建入口。
+# packages/harmony/build.sh —— 鸿蒙风格包（@arkui-kit/harmony）的唯一本地构建入口。
 #
-# 做两件事（波 3b-1 / #151 起），都在同一个独立 hvigor 工程里（runtimeOS: HarmonyOS）：
+# 只做一件事，在同一个独立 hvigor 工程里（runtimeOS: HarmonyOS）：
 #   ① assembleHar → packages/harmony/out/har/harmony.har（包本身）
-#   ② assembleHap → packages/harmony/out/demo/*-unsigned.hap（同工程内的 entry 宿主，源码依赖 file:../kit-harmony）
-#   ③ 签名（默认）：用 HarmonyOS SDK 自带的「公开调试链」把 ② 签成
-#      packages/harmony/out/demo/demo_harmony-default-signed.hap（材料全在 SDK 里，不落仓；见 packages/harmony/sign-and-install.sh）
-# ② 之前先跑 scripts/select-style.mjs --check：宿主页面对生成桶的 import 名必须 ⊆ contract 的
-# packages.harmony.exported，生成物过期或引到包内没有的名字就红（不自动改写，避免构建静默改工作区）。
-# 开关（#155 起）：--no-sign 只出 unsigned HAP；--install 签名后再 hdc install -r + aa start。
-# 默认**只出 HAR 与 signed HAP，不碰设备**；md3（OpenHarmony 工程）与仓根 demo 仍走 bash scripts/build.sh。
+# 本脚本**不出 HAP、不签名、不碰设备**：本工程的 entry 宿主 demo_harmony 已于布局 P3（#170）随
+# packages/harmony/demo/ 一并删除（ADR 0010 §8）——demo 只有仓根一个（`demo/`，可切模板编到任一包，
+# 见 demo/build.sh 与 docs/ci.md 的「切风格模板」）。md3（OpenHarmony 工程）与仓根 demo 走
+# bash scripts/build.sh，本脚本与它互不影响。
 #
 # 为什么必须单独一个工程：runtimeOS / compileSdkVersion 是 product 级配置，一个 hvigor 工程只能有一套
 # （ADR 0010 §2）。SDK 解析走 DEVECO_SDK_HOME —— hvigor-ohos-plugin 的 sdk/lib/property-get.js 按 runtimeOS
@@ -27,8 +24,6 @@ set -euo pipefail
 HARMONY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SDK_HOME="${DEVECO_SDK_HOME:-/opt/deveco-sdk}"
 HVIGOR_HOME="${HVIGOR_HOME:-/opt/deveco-sdk/cmdline-tools/hvigor}"
-# ohpm 只用来给 demo 宿主解析本地模块依赖（file:../kit-harmony → oh_modules 软链），与仓根 scripts/build.sh 同口径。
-OHPM_HOME="${OHPM_HOME:-/opt/deveco-sdk/cmdline-tools/ohpm}"
 NODE_HOME="${NODE_HOME:-/usr/bin}"
 
 # 构建模式：官方参数 -p buildMode={debug|release}，缺省构建 HAR 就是 debug（与 scripts/build.sh 同口径）。
@@ -40,21 +35,6 @@ case "$BUILD_MODE" in
     exit 2
     ;;
 esac
-
-# 命令行开关：默认签名（材料来自 SDK，不需要任何仓库内凭据），--install 才真装设备。
-SIGN=1
-INSTALL=0
-for arg in "$@"; do
-  case "$arg" in
-    --sign) SIGN=1 ;;
-    --no-sign) SIGN=0 ;;
-    --install) SIGN=1; INSTALL=1 ;;
-    *)
-      echo "未知参数 '$arg'（只接受 --sign | --no-sign | --install）" >&2
-      exit 2
-      ;;
-  esac
-done
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开
 # （与 scripts/build.sh 同一手法，但链接建在 packages/harmony/ 自己的 node_modules 下，不污染仓根）。
@@ -97,46 +77,7 @@ fi
 mkdir -p "$HARMONY_ROOT/out/har"
 cp -f "$HARMONY_ROOT/kit-harmony/build/default/outputs/default/"*.har "$HARMONY_ROOT/out/har/harmony.har"
 
-# ── demo 宿主（entry HAP；#151 波 3b-1）──────────────────────────────────────────────
-# 生成桶校验先跑：它同时守「生成物与 contract 一致」与「宿主页面没引到包内不存在的名字」。
-REPO_ROOT="$(cd "$HARMONY_ROOT/../.." && pwd)"
-echo '== 生成桶校验（scripts/select-style.mjs --check）=='
-node "$REPO_ROOT/scripts/select-style.mjs" --check
-
-# 本地模块依赖（file:../kit-harmony）要 ohpm 生成 oh_modules 软链，否则 ArkTS 报
-# 「Cannot find module '@arkui-kit/harmony'」——这是依赖解析，不是编译期可绕的（oh_modules 已 ignore）。
-echo '== harmony demo 依赖解析（ohpm install --all，file:../kit-harmony）=='
-( cd "$HARMONY_ROOT" && "$OHPM_HOME/bin/ohpm" install --all )
-
-echo "== harmony demo → HAP（-p module=demo_harmony@default assembleHap，buildMode=${BUILD_MODE}）=="
-mkdir -p "$HARMONY_ROOT/out"
-set +e
-( cd "$HARMONY_ROOT" && DEVECO_SDK_HOME="$SDK_HOME" NODE_HOME="$NODE_HOME" NODE_PATH="$HARMONY_ROOT/node_modules" \
-    node "$HVIGOR_HOME/hvigor/bin/hvigor.js" --no-daemon --mode module -p product=default -p module=demo_harmony@default \
-      -p "buildMode=${BUILD_MODE}" assembleHap ) 2>&1 | tee "$HARMONY_ROOT/out/build-demo.log"
-demo_status=${PIPESTATUS[0]}
-set -e
-
-if [ "$demo_status" -ne 0 ]; then
-  echo "== demo HAP 构建失败（exit ${demo_status}）：完整日志在 out/build-demo.log ==" >&2
-  exit "$demo_status"
-fi
-
-mkdir -p "$HARMONY_ROOT/out/demo"
-cp -f "$HARMONY_ROOT/demo/build/default/outputs/default/"*.hap "$HARMONY_ROOT/out/demo/"
-
-if [ "$SIGN" = "1" ]; then
-  echo '== 签名（packages/harmony/sign-and-install.sh：HarmonyOS SDK 公开调试链，材料不进仓）=='
-  if [ "$INSTALL" = "1" ]; then
-    bash "$HARMONY_ROOT/sign-and-install.sh" --install
-  else
-    bash "$HARMONY_ROOT/sign-and-install.sh"
-  fi
-else
-  echo '== 跳过签名（--no-sign）：只出 unsigned HAP =='
-fi
-
 echo '== 产物 =='
-ls -l "$HARMONY_ROOT/out/har" "$HARMONY_ROOT/out/demo"
+ls -l "$HARMONY_ROOT/out/har"
 echo '== 包内文件（tar 清单；不安装、不上设备）=='
 tar -tzf "$HARMONY_ROOT/out/har/harmony.har"

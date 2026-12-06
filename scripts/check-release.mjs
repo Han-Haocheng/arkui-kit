@@ -5,7 +5,8 @@
  * 为什么需要这道：版本号由 shared/version.json 单一真源下发，落到多处——kit/BuildProfile.ets 的 HAR_VERSION、
  * kit/oh-package.json5 的 version、packages/harmony/kit-harmony/oh-package.json5 的版本（鸿蒙包的 BuildProfile.ets
  * 由 hvigor 生成、不入库，故不列为判据输入）、
- * 两个 demo 的 oh-package-lock.json5、CHANGELOG.md 的顶部条目，以及 docs/api 的版本标注；
+ * demo 的 oh-package-lock.json5（布局 P3 / #170 删掉第二个 app 后只剩一处）、CHANGELOG.md 的顶部条目，
+ * 以及 docs/api 的版本标注；
  * 废弃项的「计划移除版本」又只写在源码的 @deprecated 注释里。全靠人记的结果不是当场红，而是
  * 发布出去的产物自称另一个版本、或承诺的移除版本过期了没人发现。
  *
@@ -13,7 +14,7 @@
  *   0) 单一真源：shared/version.json 的 version == packages["@arkui-kit/md3"] == packages["@arkui-kit/harmony"]
  *      （两包版本锁步）；每个版本源必须等于 shared/version.json 里该包的登记值——只 bump 一包即 FAIL。
  *   1) 版本对齐：HAR_VERSION == 包 oh-package.json5 的 version == CHANGELOG 顶部版本锚；
- *      同源面一并对齐：两个 demo lock 里对应包的 version、docs/api 的版本标注（若有）。
+ *      同源面一并对齐：demo lock 里对应包的 version、docs/api 的版本标注（若有）。
  *   2) semver 单调不降：当前版本 >= CHANGELOG 里出现过的每一个发布版本（## [x.y.z] 标题），
  *      且每一次 bump 声明（版本 'a' → 'b'）必须 b > a（降级即 FAIL）；不依赖 tag，纯靠 CHANGELOG 历史判定。
  *   3) docs/api 顶部若标版本，必须与当前版本一致；不标（当前生成器不写版本）记 unversioned 通过。
@@ -32,7 +33,7 @@
  * （TBD-7 仍待决策）、HAR/HAP 产物里的版本戳与内容是否一致、CHANGELOG 文案写得好不好。
  *
  * 用法：node scripts/check-release.mjs [--json] [--strict]
- * 输出：version=0.18.0 sources=9 fail=0 warn=0 deprecated=0 registered=0 overdue=0
+ * 输出：version=0.18.0 sources=8 fail=0 warn=0 deprecated=0 registered=0 overdue=0
  * 退出码：0 = PASS / 1 = FAIL。
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -50,7 +51,6 @@ const PACKAGE_HARMONY = '@arkui-kit/harmony';
 const CHANGELOG = 'CHANGELOG.md';
 const API_DIR = 'docs/api';
 const DEMO_LOCK = 'demo/entry/oh-package-lock.json5';
-const HARMONY_DEMO_LOCK = 'packages/harmony/demo/oh-package-lock.json5';
 const DEPRECATIONS = 'DEPRECATIONS.md';
 const KIT_SRC = 'packages/md3/kit/src/main/ets';
 
@@ -193,17 +193,6 @@ if (!lockMatch) {
   sources.push({
     key: 'demo-lock.md3', pkg: PACKAGE_MD3, file: DEMO_LOCK, line: lineAt(lockText, lockMatch.index),
     version: lockMatch[1]
-  });
-}
-
-const harmonyLockText = readText(HARMONY_DEMO_LOCK);
-const harmonyLockMatch = harmonyLockText.match(/"@arkui-kit\/harmony@[^"]*"[ \t]*:[ \t]*\{[\s\S]*?"version"[ \t]*:[ \t]*"([^"]*)"/);
-if (!harmonyLockMatch) {
-  fail(HARMONY_DEMO_LOCK, null, 'version', '找不到 packages 里 @arkui-kit/harmony 的 "version"（鸿蒙 demo 消费的是哪个 harmony 版本？）');
-} else {
-  sources.push({
-    key: 'harmony-demo-lock.harmony', pkg: PACKAGE_HARMONY, file: HARMONY_DEMO_LOCK,
-    line: lineAt(harmonyLockText, harmonyLockMatch.index), version: harmonyLockMatch[1]
   });
 }
 
