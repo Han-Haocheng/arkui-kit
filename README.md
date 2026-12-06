@@ -64,9 +64,9 @@ ATOMIC.md  CHANGELOG.md  CONTRIBUTING.md  DEPRECATIONS.md  HARMONY.md  README.md
 
 | 命令 | 编的是 | 产物 | 说明 |
 |---|---|---|---|
-| `bash scripts/build.sh` | md3 包 + 仓根 demo | `out/har/md3.har`、`out/demo/` 下的 HAP | **唯一整链入口**：16 道静态门禁（第 1–15 道与第 17 道）→ md3 HAR → 第 16 道产物对账 → demo HAP；`BUILD_MODE=release` 只作用于 HAR |
-| `bash packages/harmony/build.sh` | harmony 包 | `packages/harmony/out/har/harmony.har` | 只 `assembleHar`：不出 HAP、不签名、不上设备；CI 只有 SKIP 占位（ADR 0010 §3） |
-| `bash demo/build.sh` | 仓根 demo | `demo/out/` 下的 HAP | 只出 HAP：`select-style --check` → `ohpm install --all` → `assembleHap`；消费**已构建**的预构建 HAR |
+| `bash scripts/build.sh` | md3 包 + 仓根 demo | 仓根产物目录 `out` 下的 `md3.har` 与 HAP | **唯一整链入口**：16 道静态门禁（第 1–15 道与第 17 道）→ md3 HAR → 第 16 道产物对账 → demo HAP；`BUILD_MODE=release` 只作用于 HAR |
+| `bash packages/harmony/build.sh` | harmony 包 | `packages/harmony/` 的产物目录 `out` 下的 `harmony.har` | 只 `assembleHar`：不出 HAP、不签名、不上设备；CI 只有 SKIP 占位（ADR 0010 §3） |
+| `bash demo/build.sh` | 仓根 demo | `demo/` 的产物目录 `out` 下的 HAP | 只出 HAP：`select-style --check` → `ohpm install --all` → `assembleHap`；消费**已构建**的预构建 HAR |
 
 只想要一个 md3 HAR 时用 `bash packages/md3/build.sh`（零门禁调用）。顺序不可倒：先出 HAR 再装 demo；要换模板先 `node scripts/select-style.mjs --template <md3|harmony>`，**验完必须切回 md3** 再跑整链门禁（`scripts/build.sh` 开头有前置检查）。
 
@@ -75,8 +75,8 @@ ATOMIC.md  CHANGELOG.md  CONTRIBUTING.md  DEPRECATIONS.md  HARMONY.md  README.md
 - **Node / JDK**：本地脚本与 CI 都用 Node 20（门禁是零依赖 `.mjs`）；`JAVA_HOME` 指 JDK 17。
 - **md3 / demo（OpenHarmony）**：`OHOS_BASE_SDK_HOME`（缺省 `/opt/deveco-sdk/openharmony-sdk`）；`HVIGOR_HOME` 必须指到能编 OpenHarmony 工程的 hvigor——本机 cmdline 版（`/opt/deveco-sdk/cmdline-tools/hvigor`）报 `00302013`，用 DevEco Studio 自带的那份（`/opt/deveco-studio/tools/hvigor`）。`compileSdkVersion` 26.0.0。
 - **harmony（HarmonyOS）**：`DEVECO_SDK_HOME`（缺省 `/opt/deveco-sdk`；hvigor 按 runtimeOS 二选一读 `hwsdk.dir`）。hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 期望 SDK 目录名带 `-B1` 后缀，Arch 包装出来是 `26.0.1`，缺了报 `00303312` → 需一个 `26.0.1-B1` 指向 `26.0.1` 的软链；`/opt/deveco-sdk` 只读时在可写目录建同形 `HarmonySDK` 并用 `DEVECO_SDK_HOME` 指过去（不改仓内配置）。`compileSdkVersion` 故意省略（官方 00303-1）。
-- **ohpm**：`~/.ohpm` 不可写时 `demo/build.sh` 把 ohpm 的 `HOME` 落到 `demo/out/` 下的 `ohpm-home`，不会在 install 阶段报系统错。
-- **产物**：`out/`、`packages/md3/out/`、`packages/harmony/out/`、`demo/out/` 都是构建产物（`.gitignore`），不入库。
+- **ohpm**：`~/.ohpm` 不可写时 `demo/build.sh` 把 ohpm 的 `HOME` 落到 `demo/` 的产物目录 `out` 下的 `ohpm-home`，不会在 install 阶段报系统错。
+- **产物**：仓根 `out` 与三个工程各自的 `out` 目录都是构建产物（`.gitignore`），不入库——**文档里不要把它们写成反引号路径**（第 5 道会在没有产物的 CI checkout 上判缺失）。
 
 ## 2 接入步骤
 
