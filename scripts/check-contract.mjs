@@ -24,6 +24,7 @@
  *      且适配层的 @arkui-kit/* import 集 ⊆ 依赖集（装配面三处必须同源，多装 / 少装都红并点名包名）。
  *   6) 门面装配面（#184 W2a）：demo/entry/src/main/ets/facade.generated.ets 的 @arkui-kit/* import 集 ⊆ installed，
  *      且 installed 里每个包都必须被门面 import（门面只许引用装了的包；多引 = 把没装的风格编进去）。
+ *      C3（#186 W2b）：门面 kitFaceStyle 分支里出现的风格 id 也必须落在 installed（import 与 if 分支两处都判）。
  *   0) （原第 1 条）导出集对拍：contract 的 packages.<pkg>.exported 各数组并集 == 该包 <barrel> 的具名导出集。
  *      多一个（契约登记了、包里没有）/ 少一个（包里导出、契约没登记）都 FAIL 并点名。
  *   2) 差集对拍：packages.harmony.notProvided.entries[].name 必须确实不在 harmony 导出集
@@ -586,6 +587,7 @@ if (existsSync(adapterAbs)) {
 // 两个方向都点名包名，不报「生成物过期」这种看不出根因的话。
 const FACADE = 'demo/entry/src/main/ets/facade.generated.ets';
 const facadeImportNames = new Set();
+const facadeBranchIds = [];
 const facadeAbs = join(ROOT, FACADE);
 if (!existsSync(facadeAbs)) {
   fail(FACADE, null, 'facade-missing', '门面生成物缺失（用 node scripts/select-style.mjs --template <id> 产出）');
@@ -605,6 +607,23 @@ if (!existsSync(facadeAbs)) {
     if (!facadeImportNames.has(pkgName)) {
       fail(FACADE, null, 'facade-package-missing', DEMO_TEMPLATES + ' 的 installed 声明装了 ' + pkgName + '，但门面没有 import 它（门面没把这个包接进装配面）');
     }
+  }
+  // C3) 门面的 kitFaceStyle 分支也必须只指向 installed 里的包。
+  // 为什么单列一条：C1 只看 import 语句——生成器如果把「装了哪个包」（installed）和「分流到哪个包」（if 条件）
+  // 两处真源写岔，import 仍是单一包、C1 绿，但宿主运行期会 if 到一个没编进来的实现。分支条件是另一处真源，必须单独判。
+  const facadeBranchRe = /kitFaceStyle\s*===\s*'([^']+)'/g;
+  let fb;
+  while ((fb = facadeBranchRe.exec(facadeText)) !== null) {
+    const id = fb[1];
+    const pkgName = contract && contract.packages && contract.packages[id] ? contract.packages[id].name : null;
+    if (pkgName === null) {
+      fail(FACADE, lineAt(facadeText, fb.index), 'facade-branch-unknown', "门面 if 分支写了未登记的风格 id '" + id + "'（contract.packages 里没有它，风格 id 只认 contract 的包键）");
+      continue;
+    }
+    if (!demoInstalledPkgs.has(pkgName)) {
+      fail(FACADE, lineAt(facadeText, fb.index), 'facade-branch-undeclared', "门面 if 分支分流到 " + pkgName + "（kitFaceStyle === '" + id + "'），但 " + DEMO_TEMPLATES + ' 的 installed=[' + demoTemplateIds.join(',') + '] 没有声明它：分支指向了一个没装的包（import 集与分支条件必须同源）');
+    }
+    if (facadeBranchIds.indexOf(id) < 0) facadeBranchIds.push(id);
   }
 }
 
@@ -650,7 +669,7 @@ if (json) {
     'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +
       ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps
         + ' demo=installed:[' + demoTemplateIds.join(',') + '],deps:' + demoDepNames.size + ',imports:' + demoImportNames.size
-        + ',facade=' + facadeImportNames.size + ' problems=0',
+        + ',facade=' + facadeImportNames.size + ',branches:' + facadeBranchIds.join('|') + ' problems=0',
   );
 } else {
   console.log('FAIL check-contract problems=' + problems.length + ' md3=' + md3Count + ' harmony=' + harmonyCount);

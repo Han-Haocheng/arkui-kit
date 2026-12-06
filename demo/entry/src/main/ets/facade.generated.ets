@@ -5,11 +5,14 @@
  * installed 包里的同名组件，不含实现 / 不自绘 / 不写兜底空实现（ADR 0010 §6）。
  * installed：md3（装配面声明在 demo/templates.json，第 17 道判它与依赖集同源）。
  * 为什么门面不放 core：门面要同时引用两包才能 if 分流，放 core 会破坏「只装一个不编入」（ADR 0010 §1）。
- * 本文件只 import installed 里的包：第 17 道 check-contract.mjs 的 C) 段判这条（多引一个包即红）。
- * 试点范围（W2a，5 个）：KitText / KitIcon / KitButton / KitCard / KitTopBar；其余组件仍直接走适配层。
+ * core 只放风格无关的映射入口（KitMode ⇄ 包内枚举成员名，见 kit-core 的 kitModeToMd3 / kitModeToHarmony）。
+ * 本文件只 import installed 里的包：第 17 道 check-contract.mjs 的 C1 / C3 段判这条（多引一个包、或 if 分支写了没装的包，即红）。
+ * 覆盖范围（W2b，25 个）：KitText / KitIcon / KitDivider / KitButton / KitBadge / KitSpinner / KitSwitch / KitCheckbox / KitRadio / KitSlider / KitCardHeader / KitFormField / KitSearchField / KitSegmentedControl / KitSnackbar / KitChip / KitCard / KitTopBar / KitTabs / KitBottomSheet / KitDialog / KitProgress / KitListItem / KitDrawer / KitSideSheet。
+ * 不在门面的 4 个（props 带跨包数据结构数组，原样转交承载不了）：KitMenu / KitSectionList / KitNavigationRail / KitNavigationBar。
+ * 默认值取「类型零值 / 枚举首档」（.d.ets 不含初值，未读实现正文）：页面应显式传值。
  * 重新生成：node scripts/select-style.mjs --template md3；校验：node scripts/select-style.mjs --check --template md3
  */
-import { KitText as Md3KitText, KitIcon as Md3KitIcon, KitButton as Md3KitButton, KitCard as Md3KitCard, KitTopBar as Md3KitTopBar, KitButtonVariant, KitCardVariant, KitTextScale, KitTextTone } from '@arkui-kit/md3';
+import { KitText as Md3KitText, KitIcon as Md3KitIcon, KitDivider as Md3KitDivider, KitButton as Md3KitButton, KitBadge as Md3KitBadge, KitSpinner as Md3KitSpinner, KitSwitch as Md3KitSwitch, KitCheckbox as Md3KitCheckbox, KitRadio as Md3KitRadio, KitSlider as Md3KitSlider, KitCardHeader as Md3KitCardHeader, KitFormField as Md3KitFormField, KitSearchField as Md3KitSearchField, KitSegmentedControl as Md3KitSegmentedControl, KitSnackbar as Md3KitSnackbar, KitChip as Md3KitChip, KitCard as Md3KitCard, KitTopBar as Md3KitTopBar, KitTabs as Md3KitTabs, KitBottomSheet as Md3KitBottomSheet, KitDialog as Md3KitDialog, KitProgress as Md3KitProgress, KitListItem as Md3KitListItem, KitDrawer as Md3KitDrawer, KitSideSheet as Md3KitSideSheet, KitTextScale, KitTextTone, KitButtonVariant, KitBadgeTone, KitSpinnerSize, KitChipVariant, KitCardVariant, KitProgressType } from '@arkui-kit/md3';
 
 /**
  * KitText 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
@@ -43,7 +46,7 @@ export struct KitIcon {
   @Prop symbol: Resource | undefined = undefined;
   @Prop glyph: string = '';
   @Prop iconSize: number = 0;
-  @Prop tone: KitTextTone = KitTextTone.OnSurfaceVariant;
+  @Prop tone: KitTextTone = KitTextTone.OnSurface;
 
   build() {
     Md3KitIcon({
@@ -56,6 +59,25 @@ export struct KitIcon {
 }
 
 /**
+ * KitDivider 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitDivider {
+  @Prop vertical: boolean = false;
+  @Prop insetStart: number = 0;
+  @Prop insetEnd: number = 0;
+
+  build() {
+    Md3KitDivider({
+      vertical: this.vertical,
+      insetStart: this.insetStart,
+      insetEnd: this.insetEnd
+    })
+  }
+}
+
+/**
  * KitButton 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
  * 装配：md3（单装：无 if 分支，直接落到该包实现）
  */
@@ -63,7 +85,7 @@ export struct KitIcon {
 export struct KitButton {
   @Prop label: string = '';
   @Prop variant: KitButtonVariant = KitButtonVariant.Filled;
-  @Prop isEnabled: boolean = true;
+  @Prop isEnabled: boolean = false;
   @Prop loading: boolean = false;
   @Prop fullWidth: boolean = false;
   onTap: () => void = () => {};
@@ -81,13 +103,295 @@ export struct KitButton {
 }
 
 /**
+ * KitBadge 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitBadge {
+  @Prop count: number = 0;
+  @Prop maxCount: number = 0;
+  @Prop dot: boolean = false;
+  @Prop tone: KitBadgeTone = KitBadgeTone.Error;
+
+  build() {
+    Md3KitBadge({
+      count: this.count,
+      maxCount: this.maxCount,
+      dot: this.dot,
+      tone: this.tone
+    })
+  }
+}
+
+/**
+ * KitSpinner 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSpinner {
+  @Prop spinnerSize: KitSpinnerSize = KitSpinnerSize.Small;
+  @Prop tone: KitTextTone = KitTextTone.OnSurface;
+
+  build() {
+    Md3KitSpinner({
+      spinnerSize: this.spinnerSize,
+      tone: this.tone
+    })
+  }
+}
+
+/**
+ * KitSwitch 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSwitch {
+  @Prop checked: boolean = false;
+  @Prop onLabel: string = '';
+  @Prop offLabel: string = '';
+  @Prop disabled: boolean = false;
+  onChange: (v: boolean) => void = () => {};
+
+  build() {
+    Md3KitSwitch({
+      checked: this.checked,
+      onLabel: this.onLabel,
+      offLabel: this.offLabel,
+      disabled: this.disabled,
+      onChange: this.onChange
+    })
+  }
+}
+
+/**
+ * KitCheckbox 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitCheckbox {
+  @Prop checked: boolean = false;
+  @Prop indeterminate: boolean = false;
+  @Prop label: ResourceStr = '';
+  @Prop disabled: boolean = false;
+  onChange: (v: boolean) => void = () => {};
+
+  build() {
+    Md3KitCheckbox({
+      checked: this.checked,
+      indeterminate: this.indeterminate,
+      label: this.label,
+      disabled: this.disabled,
+      onChange: this.onChange
+    })
+  }
+}
+
+/**
+ * KitRadio 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitRadio {
+  @Prop value: string = '';
+  @Prop selectedValue: string = '';
+  @Prop label: ResourceStr = '';
+  @Prop disabled: boolean = false;
+  onChange: (v: string) => void = () => {};
+
+  build() {
+    Md3KitRadio({
+      value: this.value,
+      selectedValue: this.selectedValue,
+      label: this.label,
+      disabled: this.disabled,
+      onChange: this.onChange
+    })
+  }
+}
+
+/**
+ * KitSlider 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSlider {
+  @Prop value: number = 0;
+  @Prop min: number = 0;
+  @Prop max: number = 0;
+  @Prop step: number = 0;
+  @Prop disabled: boolean = false;
+  onChange: (v: number) => void = () => {};
+  onChangeEnd: (v: number) => void = () => {};
+
+  build() {
+    Md3KitSlider({
+      value: this.value,
+      min: this.min,
+      max: this.max,
+      step: this.step,
+      disabled: this.disabled,
+      onChange: this.onChange,
+      onChangeEnd: this.onChangeEnd
+    })
+  }
+}
+
+/**
+ * KitCardHeader 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitCardHeader {
+  @Prop title: string = '';
+  @Prop subtitle: string = '';
+  @Prop badgeCount: number = 0;
+  @Prop actionLabel: string = '';
+  @Prop isEnabled: boolean = false;
+  onAction: () => void = () => {};
+
+  build() {
+    Md3KitCardHeader({
+      title: this.title,
+      subtitle: this.subtitle,
+      badgeCount: this.badgeCount,
+      actionLabel: this.actionLabel,
+      isEnabled: this.isEnabled,
+      onAction: this.onAction
+    })
+  }
+}
+
+/**
+ * KitFormField 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitFormField {
+  @Prop label: string = '';
+  @Prop value: string = '';
+  @Prop placeholder: string = '';
+  @Prop helper: string = '';
+  @Prop error: string = '';
+  @Prop isEnabled: boolean = false;
+  onChange: (value: string) => void = () => {};
+
+  build() {
+    Md3KitFormField({
+      label: this.label,
+      value: this.value,
+      placeholder: this.placeholder,
+      helper: this.helper,
+      error: this.error,
+      isEnabled: this.isEnabled,
+      onChange: this.onChange
+    })
+  }
+}
+
+/**
+ * KitSearchField 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSearchField {
+  @Prop placeholder: string = '';
+  @Prop value: string = '';
+  @Prop isEnabled: boolean = false;
+  onChange: (value: string) => void = () => {};
+  onSubmit: () => void = () => {};
+  onClear: () => void = () => {};
+
+  build() {
+    Md3KitSearchField({
+      placeholder: this.placeholder,
+      value: this.value,
+      isEnabled: this.isEnabled,
+      onChange: this.onChange,
+      onSubmit: this.onSubmit,
+      onClear: this.onClear
+    })
+  }
+}
+
+/**
+ * KitSegmentedControl 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSegmentedControl {
+  @Prop items: string[] = [];
+  @Prop selectedIndex: number = 0;
+  @Prop isEnabled: boolean = false;
+  onSelect: (index: number) => void = () => {};
+
+  build() {
+    Md3KitSegmentedControl({
+      items: this.items,
+      selectedIndex: this.selectedIndex,
+      isEnabled: this.isEnabled,
+      onSelect: this.onSelect
+    })
+  }
+}
+
+/**
+ * KitSnackbar 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSnackbar {
+  @Prop show: boolean = false;
+  @Prop message: ResourceStr = '';
+  @Prop actionLabel: string = '';
+  @Prop duration: number = 0;
+  onAction: () => void = () => {};
+  onHide: () => void = () => {};
+
+  build() {
+    Md3KitSnackbar({
+      show: this.show,
+      message: this.message,
+      actionLabel: this.actionLabel,
+      duration: this.duration,
+      onAction: this.onAction,
+      onHide: this.onHide
+    })
+  }
+}
+
+/**
+ * KitChip 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitChip {
+  @Prop label: ResourceStr = '';
+  @Prop variant: KitChipVariant = KitChipVariant.Assist;
+  @Prop selected: boolean = false;
+  @Prop isEnabled: boolean = false;
+  onTap: () => void = () => {};
+  onToggle: (selected: boolean) => void = () => {};
+
+  build() {
+    Md3KitChip({
+      label: this.label,
+      variant: this.variant,
+      selected: this.selected,
+      isEnabled: this.isEnabled,
+      onTap: this.onTap,
+      onToggle: this.onToggle
+    })
+  }
+}
+
+/**
  * KitCard 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
  * 装配：md3（单装：无 if 分支，直接落到该包实现）
  */
 @Component
 export struct KitCard {
   @Prop variant: KitCardVariant = KitCardVariant.Filled;
-  @Prop isEnabled: boolean = true;
+  @Prop isEnabled: boolean = false;
   @Prop selected: boolean = false;
   @Prop accessibilityLabel: string = '';
   @BuilderParam content: () => void = this.emptyContent;
@@ -118,8 +422,8 @@ export struct KitCard {
 @Component
 export struct KitTopBar {
   @Prop title: string = '';
-  @Prop showBack: boolean = true;
-  @Prop backEnabled: boolean = true;
+  @Prop showBack: boolean = false;
+  @Prop backEnabled: boolean = false;
   @Prop elevated: boolean = false;
   @Prop busy: boolean = false;
   @BuilderParam actions: () => void = this.emptyActions;
@@ -140,6 +444,199 @@ export struct KitTopBar {
       busy: this.busy,
       actions: this.actions,
       onBack: this.onBack
+    })
+  }
+}
+
+/**
+ * KitTabs 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitTabs {
+  @Prop tabs: string[] = [];
+  @Prop activeIndex: number = 0;
+  @Prop boxHeight: number = 0;
+  @BuilderParam content: () => void = this.emptyContent;
+  onTabChange: (index: number) => void = () => {};
+
+  @Builder
+  emptyContent() {
+    Column() {
+    }
+  }
+
+  build() {
+    Md3KitTabs({
+      tabs: this.tabs,
+      activeIndex: this.activeIndex,
+      boxHeight: this.boxHeight,
+      content: this.content,
+      onTabChange: this.onTabChange
+    })
+  }
+}
+
+/**
+ * KitBottomSheet 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitBottomSheet {
+  @Prop visible: boolean = false;
+  @Prop title: string = '';
+  @BuilderParam content: () => void = this.emptyContent;
+  onClose: () => void = () => {};
+
+  @Builder
+  emptyContent() {
+    Column() {
+    }
+  }
+
+  build() {
+    Md3KitBottomSheet({
+      visible: this.visible,
+      title: this.title,
+      content: this.content,
+      onClose: this.onClose
+    })
+  }
+}
+
+/**
+ * KitDialog 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitDialog {
+  @Prop visible: boolean = false;
+  @Prop title: string = '';
+  @Prop message: string = '';
+  @Prop confirmLabel: string = '';
+  @Prop cancelLabel: string = '';
+  onConfirm: () => void = () => {};
+  onCancel: () => void = () => {};
+
+  build() {
+    Md3KitDialog({
+      visible: this.visible,
+      title: this.title,
+      message: this.message,
+      confirmLabel: this.confirmLabel,
+      cancelLabel: this.cancelLabel,
+      onConfirm: this.onConfirm,
+      onCancel: this.onCancel
+    })
+  }
+}
+
+/**
+ * KitProgress 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitProgress {
+  @Prop value: number = 0;
+  @Prop type: KitProgressType = KitProgressType.Linear;
+  @Prop strokeWidth: number = 0;
+  @Prop boxSize: number = 0;
+
+  build() {
+    Md3KitProgress({
+      value: this.value,
+      type: this.type,
+      strokeWidth: this.strokeWidth,
+      boxSize: this.boxSize
+    })
+  }
+}
+
+/**
+ * KitListItem 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitListItem {
+  @Prop title: string = '';
+  @Prop subtitle: string = '';
+  @Prop trailing: string = '';
+  @Prop showChevron: boolean = false;
+  @Prop showDivider: boolean = false;
+  @Prop isEnabled: boolean = false;
+  @Prop selected: boolean = false;
+  onItemTap: () => void = () => {};
+
+  build() {
+    Md3KitListItem({
+      title: this.title,
+      subtitle: this.subtitle,
+      trailing: this.trailing,
+      showChevron: this.showChevron,
+      showDivider: this.showDivider,
+      isEnabled: this.isEnabled,
+      selected: this.selected,
+      onItemTap: this.onItemTap
+    })
+  }
+}
+
+/**
+ * KitDrawer 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitDrawer {
+  @Prop open: boolean = false;
+  @Prop isModal: boolean = false;
+  @Prop title: string = '';
+  @BuilderParam content: () => void = this.emptyContent;
+  onClose: () => void = () => {};
+
+  @Builder
+  emptyContent() {
+    Column() {
+    }
+  }
+
+  build() {
+    Md3KitDrawer({
+      open: this.open,
+      isModal: this.isModal,
+      title: this.title,
+      content: this.content,
+      onClose: this.onClose
+    })
+  }
+}
+
+/**
+ * KitSideSheet 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。
+ * 装配：md3（单装：无 if 分支，直接落到该包实现）
+ */
+@Component
+export struct KitSideSheet {
+  @Prop open: boolean = false;
+  @Prop isModal: boolean = false;
+  @Prop title: string = '';
+  @Prop sheetWidth: number = 0;
+  @BuilderParam content: () => void = this.emptyContent;
+  onClose: () => void = () => {};
+
+  @Builder
+  emptyContent() {
+    Column() {
+    }
+  }
+
+  build() {
+    Md3KitSideSheet({
+      open: this.open,
+      isModal: this.isModal,
+      title: this.title,
+      sheetWidth: this.sheetWidth,
+      content: this.content,
+      onClose: this.onClose
     })
   }
 }

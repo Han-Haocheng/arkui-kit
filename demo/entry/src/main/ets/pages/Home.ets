@@ -20,18 +20,18 @@ import {
   AppTheme,
   KIT_CAPS,
   KIT_PALETTES,
-  KitButton,
   KitButtonVariant,
   KitColorScheme,
-  KitIcon,
   KitMode,
-  KitText,
   KitTextScale,
   KitTextTone,
   KitThemeShell,
   kitFloatingTabBarStyle,
   kitMaterialOn
 } from '../adapters/kit.generated';
+// 组件改从门面取（W2b）：门面是风格无关的中性接口，换装风格只换生成物、不改页面。
+// 类型 / 枚举 / 适配层自有成员仍从适配层取——枚举的两包映射由 core 的 kitModeTo* 与门面的 <Enum>To<Prefix> 承担。
+import { KitButton, KitIcon, KitText } from '../facade.generated';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 import { SettingsPanel } from '../shared/SettingsPanel';

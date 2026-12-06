@@ -54,3 +54,57 @@ export struct KitRoot {
     this.content()
   }
 }
+
+/**
+ * 包内明暗模式枚举的**成员名**（两包的 KitThemeMode 成员集合一致：Light / Dark / System）。
+ *
+ * 为什么 core 只给成员名、不给包内枚举：core 不许 import @arkui-kit/md3 / @arkui-kit/harmony
+ * （依赖方向见本文件开头，ADR 0010 §1）。所以映射的落点是「成员名」——core 负责
+ * 中性 KitMode ⇄ 成员名，门面（它本来就要同时 import 两包）负责成员名 ⇄ 包内枚举值。
+ * 这样 core 保持零依赖，两包同名的枚举也不会被当成同一个类型直传（W2b 的限制）。
+ */
+export type KitThemeModeName = 'Light' | 'Dark' | 'System'
+
+/** KitMode → md3 包内枚举成员名（门面按成员名取 KitThemeMode 的值）。 */
+export function kitModeToMd3(mode: KitMode): KitThemeModeName {
+  if (mode === 'light') {
+    return 'Light'
+  }
+  if (mode === 'dark') {
+    return 'Dark'
+  }
+  return 'System'
+}
+
+/** md3 包内枚举成员名 → KitMode（反向映射；未知成员名回落 system，与「跟随系统」同义）。 */
+export function kitModeFromMd3(name: string): KitMode {
+  if (name === 'Light') {
+    return 'light'
+  }
+  if (name === 'Dark') {
+    return 'dark'
+  }
+  return 'system'
+}
+
+/** KitMode → 鸿蒙包内枚举成员名（鸿蒙包同用 KitThemeMode，成员名一致；分开成函数是为了让门面按包名取用、不互相冒充）。 */
+export function kitModeToHarmony(mode: KitMode): KitThemeModeName {
+  if (mode === 'light') {
+    return 'Light'
+  }
+  if (mode === 'dark') {
+    return 'Dark'
+  }
+  return 'System'
+}
+
+/** 鸿蒙包内枚举成员名 → KitMode。 */
+export function kitModeFromHarmony(name: string): KitMode {
+  if (name === 'Light') {
+    return 'light'
+  }
+  if (name === 'Dark') {
+    return 'dark'
+  }
+  return 'system'
+}
