@@ -71,6 +71,47 @@ function lineAt(text, index) {
   return n;
 }
 
+/** 把 // 行注释与块注释（斜杠星号 … 星号斜杠）替换成等长空白（保留换行与字符偏移，行号不变），再交给解析正则。
+ *  字符串字面量（' " `）里的 // 不剥，避免把 URL 当成注释（#176）；注释里的引号也不会被当字符串起点。
+ */
+function stripComments(src) {
+  let out = '';
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    const next = src[i + 1];
+    if (c === '"' || c === "'" || c === '`') {
+      out += c;
+      i += 1;
+      while (i < src.length) {
+        const d = src[i];
+        if (d === '\\') { out += d + (src[i + 1] ?? ''); i += 2; continue; }
+        out += d;
+        i += 1;
+        if (d === c) break;
+      }
+      continue;
+    }
+    if (c === '/' && next === '/') {
+      while (i < src.length && src[i] !== '\n') { out += ' '; i += 1; }
+      continue;
+    }
+    if (c === '/' && next === '*') {
+      out += '  ';
+      i += 2;
+      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
+        out += src[i] === '\n' ? '\n' : ' ';
+        i += 1;
+      }
+      if (i < src.length) { out += '  '; i += 2; }
+      continue;
+    }
+    out += c;
+    i += 1;
+  }
+  return out;
+}
+
 /** 桶导出 → Map<具名导出, 行号>。认两种形状：
  *  - export { A, B } from '...'（可跨行；行内 // 注释剥掉）；
  *  - export class/const/let/var/function/enum/interface/type Name（桶内就地声明）。
@@ -82,13 +123,15 @@ function parseBarrel(relPath) {
     return null;
   }
   const text = readFileSync(abs, 'utf8');
+  // 先剥注释再匹配：被 // 注释掉的导出行不能算「有导出」（#176）。
+  const code = stripComments(text);
   const names = new Map();
   const blockRe = /export\s*\{([\s\S]*?)\}\s*from\s*['"][^'"]+['"]/g;
   let m;
-  while ((m = blockRe.exec(text)) !== null) {
-    const line = lineAt(text, m.index);
+  while ((m = blockRe.exec(code)) !== null) {
+    const line = lineAt(code, m.index);
     for (const raw of m[1].split(',')) {
-      const name = raw.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ').trim();
+      const name = raw.trim();
       if (name === '') continue;
       if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) {
         fail(relPath, line, 'barrel-parse', '具名导出 ' + JSON.stringify(name) + ' 不是单个标识符（re-export 别名 / type 前缀请拆开写）');
@@ -98,7 +141,7 @@ function parseBarrel(relPath) {
     }
   }
   const inlineRe = /^[ \t]*export\s+(?:default\s+)?(?:declare\s+)?(?:class|const|let|var|function|enum|interface|type)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm;
-  while ((m = inlineRe.exec(text)) !== null) names.set(m[1], lineAt(text, m.index));
+  while ((m = inlineRe.exec(code)) !== null) names.set(m[1], lineAt(code, m.index));
   return names;
 }
 

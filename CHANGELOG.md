@@ -11,6 +11,12 @@
 
 ### Added
 
+- **文档旧路径收口 + 第 17 道剥注释（#176，Closes #176）**：改 `ATOMIC.md`、`shared/theme/harmony/README.md`、`scripts/check-contract.mjs` 与本文件；**不动组件实现、结构、门禁判据、版本号**。
+  - `ATOMIC.md` 28 处、`shared/theme/harmony/README.md` 4 处搬迁前路径（`kit/src`、`kit/Index.ets`、`kit/`）改到新布局（`packages/md3/kit/src`、`packages/md3/kit/Index.ets`、`packages/md3/kit/`）；只改路径串、不动结论（`demo/entry/src/main` 已是新布局，无改动）。
+  - 第 17 道 `parseBarrel` 解析前先 `stripComments`：`//` 行注释与块注释替换成**等长空白**（保留换行与字符偏移，行号不变），字符串字面量里的 `//`（URL）不误剥、注释里的引号不会被当字符串起点；被整行注释掉的 `export { … }` 不再算「有导出」。
+  - **变异自测真跑**：`packages/harmony/kit-harmony/Index.ets` 的 `export { KitText, KitTextScale, KitTextTone }` 整行注释 → 第 17 道 rc=1 并点名这三个名字；还原 → rc=0。另一条：插入含 `https://x` 与 `/*` 的行注释 + 字符串探针 → rc=0（未误伤后续解析）；还原。
+  - 实测：`bash scripts/build.sh` 十七道 PASS。
+
 - **鸿蒙模板接上深浅切换（#174，Closes #174）**：改 `scripts/select-style.mjs`、`scripts/check-contract.mjs` 与本文件；**不动组件实现、`packages/harmony/kit-harmony/src/**`、md3 包、版本号**。
   - 事实核对：鸿蒙包 `AppTheme` 自波 0（#133）起就带 `setMode` / `setSystemDark`（写 `harmony.themeMode` / `harmony.systemDark` 并 bump `harmony.revision`，明暗两表 `HARMONY_COLOR`），缺的只是适配层接线——本笔把鸿蒙分支的 `kitSetMode` / `kitSetSystemDark` 由空实现改为真实调用，`KIT_CAPS.themeMode` 改 `true`；第 17 道 caps 真值表同步为「md3 全 true；harmony 仅 themeMode true」，另加「多出未登记能力即红」。
   - 鸿蒙侧 `KitThemeShell` 不再只是透传容器：`@Prop @Watch('onModeChange') mode` + `aboutToAppear` 把模式下发到 `AppTheme.setMode`（本包 `AppTheme` 无 motion 入口，切换无过渡动画，作为已知让步）。
