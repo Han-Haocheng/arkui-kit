@@ -53,7 +53,7 @@ node scripts/check-variant-map.mjs --json
 node scripts/check-contract.mjs --json
 ```
 
-上面十六条（第 1–15 道与第 17 道）全 exit 0，再跑 `bash scripts/build.sh`——它会连带跑第 16 道 `check-package`（判据输入是 HAR 产物，**CI 里 SKIP**；构建只能本地跑，CI 没有 DevEco SDK）。动了 `@arkui-kit/harmony` 时另跑 `bash harmony/build.sh`（同样只能本地，CI 只有 SKIP 占位；环境前提见 `docs/ci.md` §10）。涉及材质 / 动效 / 色板观感的改动，PR 里附真机或模拟器的浅色 + 深色截图。
+上面十六条（第 1–15 道与第 17 道）全 exit 0，再跑 `bash scripts/build.sh`——它会连带跑第 16 道 `check-package`（判据输入是 HAR 产物，**CI 里 SKIP**；构建只能本地跑，CI 没有 DevEco SDK）。动了 `@arkui-kit/harmony` 时另跑 `bash packages/harmony/build.sh`（只出 HAR，同样只能本地，CI 只有 SKIP 占位；环境前提见 `docs/ci.md` §10）。涉及材质 / 动效 / 色板观感的改动，PR 里附真机或模拟器的浅色 + 深色截图。
 
 ## 4. 改 token 真源要动的三件套
 

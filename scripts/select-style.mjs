@@ -26,13 +26,13 @@
  *   node scripts/select-style.mjs --check --template md3   只校验不写盘（demo/build.sh / CI 用这一档）；
  *                                                         同时判 ④ 的三件落盘面是否与所选模板同源
  *   node scripts/select-style.mjs --print-adapters --template harmony   只把适配层内容打到 stdout（第 17 道用）
- *   node scripts/select-style.mjs --host harmony-demo      只处理旧宿主（兼容期用）
- *   node scripts/select-style.mjs --check                  历史调用口径（如 packages/harmony/build.sh）：demo=md3、旧宿主=harmony 各跑一次
+ *   node scripts/select-style.mjs --host demo              只处理仓根 demo 宿主（唯一宿主）
+ *   node scripts/select-style.mjs --check                  不给 --template 时按历史口径跑（demo=md3 一支）
  * 退出码：0=PASS / 1=FAIL。
  *
  * 宿主（--host 取 id 或 ETS 目录路径）：
- *   - demo（默认目标，单宿主方向）：出 ①②③；
- *   - harmony-demo（旧宿主 packages/harmony/demo，P3 随目录删）：只兼容历史形状的生成桶，不产 nav / main_pages。
+ *   - demo（唯一宿主，单宿主方向）：出 ①②③④。
+ *   第二个宿主 harmony-demo（packages/harmony/demo）已随布局 P3 / #170 删除，本脚本不再有旧宿主分支。
  *
  * 已知限制：
  *   - --check 只对「落地风格」（CANONICAL_TEMPLATE = md3）做生成物与磁盘的逐字节对账；其它风格只判
@@ -41,7 +41,6 @@
  *     （runtimeOS / 依赖仍是 @arkui-kit/md3）。ElevationLadder.ets 用 md3 独有的 AppTheme.elevation /
  *     KitShadow（contract packages.harmony.notProvided），是 MD3_ONLY_ALLOW 里的唯一豁免文件，其页面由
  *     pages.manifest.json 的 essentialCaps=["elevation"] 在鸿蒙风格下移出路由。
- *   - 旧宿主不做 nav / main_pages（它页面自带导航，且随 P3 一起删）。
  *   - 切到 harmony 落地态时，第 2/3 道（消费方只许 from '@arkui-kit/md3'）与第 14 道（读 demo lock 的 md3 条目）
  *     按现有判据会红：判据把 demo 消费方钉在 md3，本笔不改门禁逻辑。故整链门禁只在 md3 落地态判，
  *     切完模板验完必须切回 md3 再跑门禁（docs/ci.md 的「切风格模板」一节）。
@@ -148,22 +147,10 @@ const HOSTS = [
     templates: ['md3', 'harmony'],
     manifest: MANIFEST_PATH,
     adapters: true
-  },
-  {
-    id: 'harmony-demo',
-    ets: 'packages/harmony/demo/src/main/ets',
-    resources: null,
-    templates: ['harmony'],
-    manifest: null,
-    legacy: true,
-    adapters: false
   }
 ];
-// 不给 --template / --host 时的历史调用口径（packages/harmony/build.sh 就是这么调的）：默认 demo 用 md3。
-const LEGACY_PAIRS = [
-  { host: 'demo', template: 'md3' },
-  { host: 'harmony-demo', template: 'harmony' }
-];
+// 不给 --template / --host 时的历史调用口径：demo 用 md3（唯一宿主、唯一落地风格；第二宿主已随 #170 删除）。
+const LEGACY_PAIRS = [{ host: 'demo', template: 'md3' }];
 
 const CHECK_ONLY = process.argv.includes('--check');
 const PRINT_ADAPTERS = process.argv.includes('--print-adapters');
@@ -973,7 +960,7 @@ function resolvePairs(contract, templateArg, hostArg) {
     }
   }
   if (pairs.length === 0) {
-    fail(['没有任何可处理的宿主' + (templateArg ? '（风格 ' + templateArg + ' 无可用宿主' : '（demo / harmony-demo 目录都不存在？') + '）']);
+    fail(['没有任何可处理的宿主' + (templateArg ? '（风格 ' + templateArg + ' 无可用宿主' : '（demo 目录不存在？') + '）']);
   }
   const seen = new Set();
   return pairs.filter((p) => {
