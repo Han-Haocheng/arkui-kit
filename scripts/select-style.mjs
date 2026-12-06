@@ -58,7 +58,7 @@ const IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const ROUTE_RE = /^pages\/[A-Za-z0-9_]+$/;
 const SKIP_DIRS = new Set(['build', 'oh_modules', 'node_modules', '.git', '.hvigor', '.preview']);
 // 生成物自己当然会 import 包名 / 互相 import，扫描页面 import 时跳过。
-const GENERATED = new Set(['kit.generated.ets', 'nav.generated.ets']);
+const GENERATED = new Set(['kit.generated.ets', 'nav.generated.ets', 'facade.generated.ets']);
 // 一条 import 可能跨行（生成物会被格式化工具拆行），所以按 {([\s\S]*?)} 取名字清单。
 const IMPORT_RE = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]/g;
 
@@ -67,6 +67,208 @@ const CANONICAL_TEMPLATE = 'md3';
 // 适配层生成物相对宿主 ets 的路径。
 const ADAPTER_DIR = 'adapters';
 const ADAPTER_FILE = 'kit.generated.ets';
+// ── 风格门面（W2a / #184）────────────────────────────────────────────────────
+// 门面不能放 core：门面要同时引用两包才能 if 分流（if (kitFaceStyle === '<id>') Md3X(...) else HarmonyX(...)），
+// 放进 core 就破坏「只装一个不编入」（ADR 0010 §1）。所以门面是按 installed 集合生成的产物：
+// 只装一个包时不生成分支（那个 if 恒真，属死代码），装两个时才按 kitFaceStyle 分流。
+// 门面只 import installed 里的包——第 17 道 check-contract.mjs 的 C) 段判「门面的 @arkui-kit/* import 集 ⊆ installed」。
+const FACADE_FILE = 'facade.generated.ets';
+
+/**
+ * 试点表（W2a 只做 5 个：KitText / KitIcon / KitButton 为叶子 + KitCard / KitTopBar 带 @BuilderParam）。
+ * 中性 props 的类型与默认值取自两包的**公开 props 声明**（docs/api 的生成投影，与两包 .d.ets 对拍一致），
+ * 不读组件实现正文：门面只做原样转交，不猜语义、不补兜底实现。
+ * slots 是 @BuilderParam 槽：门面 struct 自己持有一份默认 @Builder，再把 this.<slot> 下传给实现。
+ */
+const FACADE_PILOTS = [
+  {
+    name: 'KitText',
+    props: [
+      ['content', 'string', "''"],
+      ['textScale', 'KitTextScale', 'KitTextScale.BodyMedium'],
+      ['tone', 'KitTextTone', 'KitTextTone.OnSurface'],
+      ['horizontalAlign', 'TextAlign', 'TextAlign.Start'],
+      ['maxTextLines', 'number', '0']
+    ],
+    slots: [],
+    events: []
+  },
+  {
+    name: 'KitIcon',
+    props: [
+      ['symbol', 'Resource | undefined', 'undefined'],
+      ['glyph', 'string', "''"],
+      ['iconSize', 'number', '0'],
+      ['tone', 'KitTextTone', 'KitTextTone.OnSurfaceVariant']
+    ],
+    slots: [],
+    events: []
+  },
+  {
+    name: 'KitButton',
+    props: [
+      ['label', 'string', "''"],
+      ['variant', 'KitButtonVariant', 'KitButtonVariant.Filled'],
+      ['isEnabled', 'boolean', 'true'],
+      ['loading', 'boolean', 'false'],
+      ['fullWidth', 'boolean', 'false']
+    ],
+    slots: [],
+    events: [['onTap', '() => void']]
+  },
+  {
+    name: 'KitCard',
+    props: [
+      ['variant', 'KitCardVariant', 'KitCardVariant.Filled'],
+      ['isEnabled', 'boolean', 'true'],
+      ['selected', 'boolean', 'false'],
+      ['accessibilityLabel', 'string', "''"]
+    ],
+    slots: ['content'],
+    events: [['onTap', '() => void']]
+  },
+  {
+    name: 'KitTopBar',
+    props: [
+      ['title', 'string', "''"],
+      ['showBack', 'boolean', 'true'],
+      ['backEnabled', 'boolean', 'true'],
+      ['elevated', 'boolean', 'false'],
+      ['busy', 'boolean', 'false']
+    ],
+    slots: ['actions'],
+    events: [['onBack', '() => void']]
+  }
+];
+
+/** 门面里用的数据类型（两包同名同成员；单装时直接取 canonical 包的那一个）。 */
+const FACADE_ENUM_TYPES = ['KitButtonVariant', 'KitCardVariant', 'KitTextScale', 'KitTextTone'];
+
+/** 包 id → 引用别名前缀：md3 → Md3 / harmony → Harmony。 */
+function facadePrefix(id) {
+  return id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+/** 首字母大写（slot 名 → 默认 @Builder 名）。 */
+function capFirst(name) {
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/**
+ * 门面要装配的包集合（#184）：以 demo/templates.json 的 installed 为声明面——
+ * --template 已在 installed 里就沿用（多装装配），否则按「切模板」语义收敛成 [--template]。
+ * 这条规则让 --template harmony 照旧是整套切换，同时手把 installed 改成两包时能生成双包门面
+ * （反向自测：installed 加 harmony → 生成物出现 harmony import；改回 → 消失）。
+ * 返回值的第 0 项恒等于 --template（canonical），门面用它当 kitFaceStyle 的缺省值。
+ */
+function facadeInstalledOf(template) {
+  const text = readTextIfExists(DEMO_TEMPLATES);
+  if (text === null) return [template];
+  let installed = null;
+  try {
+    const parsed = JSON.parse(text);
+    installed = Array.isArray(parsed.installed) ? parsed.installed : null;
+  } catch (err) {
+    installed = null;
+  }
+  if (installed === null || installed.length === 0) return [template];
+  const known = installed.filter((id) => TEMPLATE_PACKAGES.some((entry) => entry[0] === id));
+  if (known.indexOf(template) < 0) return [template];
+  const ordered = [template];
+  for (const id of known) if (id !== template && ordered.indexOf(id) < 0) ordered.push(id);
+  return ordered;
+}
+
+/** 门面 struct 里的一次转交调用：<Prefix><Name>({ ...this })，参序 = props → slots → events。 */
+function facadeCallLines(pilot, id, indent) {
+  const args = [];
+  for (const p of pilot.props) args.push(p[0]);
+  for (const s of pilot.slots) args.push(s);
+  for (const e of pilot.events) args.push(e[0]);
+  const lines = [indent + facadePrefix(id) + pilot.name + '({'];
+  for (let i = 0; i < args.length; i += 1) {
+    lines.push(indent + '  ' + args[i] + ': this.' + args[i] + (i === args.length - 1 ? '' : ','));
+  }
+  lines.push(indent + '})');
+  return lines;
+}
+
+/** 一个门面 struct：中性 props + @BuilderParam 槽 + 事件，build() 只做转交。 */
+function renderFacadeStruct(pilot, installed) {
+  const canonical = installed[0];
+  const lines = [];
+  lines.push('/**');
+  lines.push(' * ' + pilot.name + ' 门面：props 是中性接口（与两包同名 props 同义），build() 只做转交，不含实现。');
+  lines.push(' * 装配：' + installed.join(' / ') + (installed.length === 1 ? '（单装：无 if 分支，直接落到该包实现）' : '（多装：按 kitFaceStyle 分流）'));
+  lines.push(' */');
+  lines.push('@Component');
+  lines.push('export struct ' + pilot.name + ' {');
+  for (const p of pilot.props) lines.push('  @Prop ' + p[0] + ': ' + p[1] + ' = ' + p[2] + ';');
+  for (const s of pilot.slots) lines.push('  @BuilderParam ' + s + ': () => void = this.empty' + capFirst(s) + ';');
+  for (const e of pilot.events) lines.push('  ' + e[0] + ': ' + e[1] + ' = () => {};');
+  for (const s of pilot.slots) {
+    lines.push('');
+    lines.push('  @Builder');
+    lines.push('  empty' + capFirst(s) + '() {');
+    lines.push('    Column() {');
+    lines.push('    }');
+    lines.push('  }');
+  }
+  lines.push('');
+  lines.push('  build() {');
+  if (installed.length === 1) {
+    for (const line of facadeCallLines(pilot, canonical, '    ')) lines.push(line);
+  } else {
+    lines.push("    if (kitFaceStyle === '" + installed[1] + "') {");
+    for (const line of facadeCallLines(pilot, installed[1], '      ')) lines.push(line);
+    lines.push('    } else {');
+    for (const line of facadeCallLines(pilot, canonical, '      ')) lines.push(line);
+    lines.push('    }');
+  }
+  lines.push('  }');
+  lines.push('}');
+  return lines;
+}
+
+/** 整份门面生成物：头注释 + 按 installed 的别名 import + 试点 struct。 */
+function renderFacadeOf(template, installed, inter) {
+  if (installed.length > 2) fail(['门面只支持装 1~2 个风格包（当前 installed=' + JSON.stringify(installed) + '）']);
+  const specifierOf = (id) => (id === 'md3' ? inter.md3.specifier : inter.harmony.specifier);
+  const canonical = installed[0];
+  const lines = [];
+  lines.push('/**');
+  lines.push(' * facade.generated.ets —— 风格门面（**勿手改**）。');
+  lines.push(' *');
+  lines.push(' * 由 scripts/select-style.mjs --template ' + template + ' 生成：每个门面 struct 只把中性 props 原样转交给');
+  lines.push(' * installed 包里的同名组件，不含实现 / 不自绘 / 不写兜底空实现（ADR 0010 §6）。');
+  lines.push(' * installed：' + installed.join(' / ') + '（装配面声明在 ' + DEMO_TEMPLATES + '，第 17 道判它与依赖集同源）。');
+  lines.push(' * 为什么门面不放 core：门面要同时引用两包才能 if 分流，放 core 会破坏「只装一个不编入」（ADR 0010 §1）。');
+  lines.push(' * 本文件只 import installed 里的包：第 17 道 check-contract.mjs 的 C) 段判这条（多引一个包即红）。');
+  lines.push(' * 试点范围（W2a，5 个）：' + FACADE_PILOTS.map((p) => p.name).join(' / ') + '；其余组件仍直接走适配层。');
+  lines.push(' * 重新生成：node scripts/select-style.mjs --template ' + template + '；校验：node scripts/select-style.mjs --check --template ' + template);
+  lines.push(' */');
+  for (const id of installed) {
+    const names = [];
+    for (const p of FACADE_PILOTS) names.push(p.name + ' as ' + facadePrefix(id) + p.name);
+    if (id === canonical) for (const t of FACADE_ENUM_TYPES) names.push(t);
+    lines.push('import { ' + names.join(', ') + " } from '" + specifierOf(id) + "';");
+  }
+  if (installed.length > 1) {
+    lines.push('');
+    lines.push('/** 当前生效的风格 id（多装装配时由宿主写入；缺省 = 本次生成的模板）。 */');
+    lines.push("let kitFaceStyle: string = '" + canonical + "';");
+    lines.push('');
+    lines.push('/** 切门面落到哪个包的实现（只改选择，不重建页面本身）。 */');
+    lines.push('export function kitSetFaceStyle(id: string): void {');
+    lines.push('  kitFaceStyle = id;');
+    lines.push('}');
+  }
+  for (const pilot of FACADE_PILOTS) {
+    lines.push('');
+    for (const line of renderFacadeStruct(pilot, installed)) lines.push(line);
+  }
+  return lines.join('\n') + '\n';
+}
 
 // ── 切模板的落盘面（#168 / #182）──────────────────────────────────────────────
 // demo 消费哪个包、工程的 runtimeOS、entry 的 lock、templates.json 的 installed 必须同源；
@@ -946,6 +1148,8 @@ function evaluate(host, template, contract, inter) {
   const pages = [];
   const trimmedByCaps = [];
   const adapterContent = host.adapters ? renderAdaptersOf(template, inter) : null;
+  // 门面（#184）：按 installed 集合生成的产物；installed 只装一个包时不生成 if 分支。
+  const facadeContent = host.adapters ? renderFacadeOf(template, facadeInstalledOf(template), inter) : null;
   if (host.manifest) {
     const declared = readManifest(host.manifest);
     const missingExports = [];
@@ -973,6 +1177,7 @@ function evaluate(host, template, contract, inter) {
     }
     if (host.resources) {
       if (adapterContent !== null) outputs.push({ path: join(host.ets, ADAPTER_DIR, ADAPTER_FILE), content: adapterContent });
+      if (facadeContent !== null) outputs.push({ path: join(host.ets, FACADE_FILE), content: facadeContent });
       outputs.push({ path: join(host.ets, 'nav.generated.ets'), content: renderNav(template, exp, pages) });
       outputs.push({ path: join(host.resources, 'main_pages.json'), content: renderMainPages(pages) });
     }

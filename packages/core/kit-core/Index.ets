@@ -40,3 +40,17 @@ export interface KitTemplateInfo {
   version: string
   caps: KitCaps
 }
+/**
+ * 页面根壳：只渲染 content，不加容器、不改布局（#184 W2a：宿主 / 门面把自己包一层时用）。
+ *
+ * 为什么放 core：本壳不引用任何风格包的行或组件，是两包与宿主共用的纯壳；
+ * 放进任一份模板包都会让「只装另一个包」的宿主被迫引入它（ADR 0010 §1 的依赖方向）。
+ */
+@Component
+export struct KitRoot {
+  @BuilderParam content: () => void
+
+  build() {
+    this.content()
+  }
+}

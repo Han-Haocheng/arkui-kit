@@ -5,7 +5,10 @@
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize } from './adapters/kit.generated';
+import { AppTheme, KitColorScheme, KitTextScale, KitTextTone, KitButtonVariant, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize } from './adapters/kit.generated';
+// W2a 试点（Refs #184）：这 4 个组件改经风格门面取（门面按 installed 生成、只做转交）。
+// KitCard / KitTopBar 的 @BuilderParam 由门面 struct 持有并下传（cardBody / actions）。
+import { KitText, KitButton, KitTopBar, KitCard } from './facade.generated';
 import { KitNavItem } from './adapters/kit.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 

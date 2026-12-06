@@ -6,7 +6,9 @@
  * 页面壳在 entry/src/main/ets/pages/Atoms.ets（只有 @Entry），route 名 pages/Atoms。
  * 本文件属 demo 层，import kit 组件用 ../atoms/...（宿主 ets/ 下 kit 目录层级不变）。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitIcon, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from './adapters/kit.generated';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from './adapters/kit.generated';
+// W2a 试点（Refs #184）：KitIcon 改经风格门面取（门面只转交，不含实现）。
+import { KitIcon } from './facade.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
