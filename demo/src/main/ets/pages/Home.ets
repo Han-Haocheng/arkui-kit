@@ -1,21 +1,35 @@
 /**
- * Home —— demo 主容器：底栏 Tabs 导航（#119）。
+ * Home —— demo 主容器：底栏 Tabs 导航（#119），#162 起全部经适配层。
  *
  * route 名 pages/Home，是 main_pages.json 的第 0 项（启动页）。底栏 4 项，用 TabContent.tabBar(builder)
  * 自绘（系统符号 + 文字，选中态取 primary），不塞满（3–5 个）。
  *
- * 底栏材质（沉浸光感）：官方生效条件是 barPosition(End) + vertical(false) + barOverlap(true) 三条件同时满足，
- * 再显式设 barFloatingStyle.systemMaterial——应用级 ENABLE 不会让底栏默认出材质。本页照这三条件搭，
- * 材质实例走库的公共入口 AppMaterial.resolveImmersive(MaterialRole.Thin, false)（与 KitTabs 同一入口）；
- * 总开关关 / 设备不支持时返回 undefined = 不设 barFloatingStyle，回落 token 实色背板。
- * **材质是否真的出观感只能人测**（本笔未在任何设备上验收）。
+ * 底栏材质（沉浸光感）：能力与实现在适配层的 kitMaterialOn / kitFloatingTabBarStyle（md3 走 AppMaterial
+ * 门面，鸿蒙包无 AppMaterial → 恒 false，回落 token 实色背板）。官方生效条件是 barPosition(End) +
+ * vertical(false) + barOverlap(true) 三条件同时满足；**材质是否真的出观感只能人测**（本笔未在任何设备上验收）。
+ *
+ * 裁剪（#162）：Elevation 页签按 KIT_CAPS.elevation 渲染——鸿蒙包不提供 elevation（contract notProvided），
+ * 该页签与 pages/Elevation 在鸿蒙风格下都不出现（后者由 pages.manifest.json 的 essentialCaps 移出路由）。
  *
  * 设置自成一页：正文是 shared/SettingsPanel.ets（与页头齿轮半模态同一份），状态落在 AppStorage 的 demo.*，
- * 各页根 KitTheme 消费它，切页不丢、改动立即生效。
- *
- * 组件分组仍是 route（Atoms / Molecules / Organisms 各自分页），不在这里铺 31 个组件的实例。
+ * 各页根 KitThemeShell 消费它，切页不丢、改动立即生效。
  */
-import { AppMaterial, AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitIcon, KitStyleId, KitText, KitTextScale, KitTextTone, KitTheme, MaterialRole, Md3SchemeId, Md3ThemeMode } from '@arkui-kit/md3';
+import {
+  AppTheme,
+  KIT_CAPS,
+  KIT_PALETTES,
+  KitButton,
+  KitButtonVariant,
+  KitColorScheme,
+  KitIcon,
+  KitMode,
+  KitText,
+  KitTextScale,
+  KitTextTone,
+  KitThemeShell,
+  kitFloatingTabBarStyle,
+  kitMaterialOn
+} from '../adapters/kit.generated';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 import { SettingsPanel } from '../shared/SettingsPanel';
@@ -32,14 +46,12 @@ interface DemoRoute {
 @Component
 struct Home {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
-  /** 全局设置：主题模式（设置页 / 页头半模态写入），根节点 KitTheme 消费并负责过渡。 */
-  @StorageLink('demo.themeMode') themeMode: Md3ThemeMode = Md3ThemeMode.System;
-  /** 全局设置：减少动效 —— 只把 KitTheme.duration 置 0，不改 motion token。 */
+  /** 全局设置：主题模式（设置页 / 页头半模态写入），根节点 KitThemeShell 消费并负责过渡。 */
+  @StorageLink('demo.themeMode') themeMode: KitMode = KitMode.System;
+  /** 全局设置：减少动效 —— 只把主题壳的 duration 置 0，不改 motion token。 */
   @StorageLink('demo.reduceMotion') reduceMotion: boolean = false;
-  /** 全局设置：色板，根节点 KitTheme({ scheme }) 消费并负责过渡。 */
-  @StorageLink('demo.scheme') scheme: Md3SchemeId = 'default';
-  /** 全局设置：风格，根节点 KitTheme({ style }) 消费并负责过渡。 */
-  @StorageLink('demo.style') demoStyle: KitStyleId = 'md3';
+  /** 全局设置：色板下标，根节点 KitThemeShell 消费并负责过渡（KIT_CAPS.palettes 为 false 时恒 0）。 */
+  @StorageLink('demo.paletteIndex') paletteIndex: number = 0;
   /** 当前页签：底栏自绘项读它决定选中态，点页签由 Tabs.onChange 回写。 */
   @State activeTab: number = 0;
 
@@ -47,8 +59,8 @@ struct Home {
   private barInset: number = 76;
 
   private routes: DemoRoute[] = [
-    { label: 'Atoms · 11 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 骨架 / 开关 / 复选 / 单选 / 滑块', url: 'pages/Atoms' },
-    { label: 'Molecules · 9 个', desc: '列表行 / 搜索框 / 卡片头 / 表单字段 / 分段控制 / 芯片 / 轻提示 / 气泡 / 菜单', url: 'pages/Molecules' },
+    { label: 'Atoms · 10 个', desc: '文字 / 按钮 / 图标 / 角标 / 加载 / 分隔线 / 开关 / 复选 / 单选 / 滑块', url: 'pages/Atoms' },
+    { label: 'Molecules · 8 个', desc: '列表行 / 搜索框 / 卡片头 / 表单字段 / 分段控制 / 芯片 / 轻提示 / 菜单', url: 'pages/Molecules' },
     { label: 'Organisms · 11 个', desc: '顶栏 / 卡片 / 分区列表 / 页签 / 导航条 / 导航栏 / 进度 / 抽屉 / 侧板 / 底部弹层 / 对话框', url: 'pages/Organisms' }
   ];
 
@@ -56,31 +68,21 @@ struct Home {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
-  /** 底栏材质是否生效：与 KitTabs 同一判定（总开关 && 设备支持 && 角色非 None）。 */
-  private materialOn(): boolean {
-    return AppMaterial.allows(MaterialRole.Thin);
-  }
-
-  /** 悬浮页签样式：材质不生效返回 undefined = 不设该属性（回落实色背板，不留半透明中间态）。 */
-  private floatingStyle(): FloatingTabBarStyle | undefined {
-    if (!this.materialOn()) {
-      return undefined;
+  private paletteLabel(): string {
+    if (!KIT_CAPS.palettes || KIT_PALETTES.length === 0) {
+      return 'n/a';
     }
-    const made = AppMaterial.resolveImmersive(MaterialRole.Thin, false);
-    if (made === undefined) {
-      return undefined;
+    if (this.paletteIndex >= 0 && this.paletteIndex < KIT_PALETTES.length) {
+      return KIT_PALETTES[this.paletteIndex];
     }
-    const style: FloatingTabBarStyle = {
-      systemMaterial: made
-    };
-    return style;
+    return KIT_PALETTES[0];
   }
 
   private modeLabel(): string {
-    if (this.themeMode === Md3ThemeMode.Light) {
+    if (this.themeMode === KitMode.Light) {
       return 'Light';
     }
-    if (this.themeMode === Md3ThemeMode.Dark) {
+    if (this.themeMode === KitMode.Dark) {
       return 'Dark';
     }
     return 'System';
@@ -148,12 +150,14 @@ struct Home {
       Scroll() {
         Column({ space: AppTheme.spacing.md }) {
           KitText({
-            content: '31 个组件 · 当前风格：' + AppTheme.style + '（' + AppTheme.styleIds.join(' / ') + '）· 色板 ' + this.scheme + ' · 模式 ' + this.modeLabel(),
+            content: '模式 ' + this.modeLabel() + ' · 色板 ' + this.paletteLabel() + ' · 能力 material=' +
+              String(KIT_CAPS.material) + ' elevation=' + String(KIT_CAPS.elevation) +
+              ' skeleton=' + String(KIT_CAPS.skeleton) + ' tooltip=' + String(KIT_CAPS.tooltip),
             textScale: KitTextScale.LabelSmall,
             tone: KitTextTone.Primary
           })
           KitText({
-            content: '底栏四页：组件分组 / Elevation / 设置 / 最小安装。风格、色板、模式、减少动效与沉浸光感都在「设置」里，切页不丢。',
+            content: '底栏四页：组件分组 / Elevation / 设置 / 最小安装。色板、模式、减少动效与沉浸光感都在「设置」里，切页不丢；风格由构建期的适配层决定，不在运行时切换。',
             textScale: KitTextScale.BodyMedium,
             tone: KitTextTone.OnSurfaceVariant
           })
@@ -192,7 +196,8 @@ struct Home {
     .backgroundColor(this.colors().surface)
   }
 
-  /** 页签 1：Elevation 六档（正文复用 ElevationLadder，页头不显示返回——这里是页签不是 route）。 */
+  /** 页签 1：Elevation 六档（正文复用 ElevationLadder，页头不显示返回——这里是页签不是 route）。
+   *  鸿蒙风格不提供 elevation（KIT_CAPS.elevation = false），该页签不渲染。 */
   @Builder
   elevationTab() {
     Column() {
@@ -246,19 +251,21 @@ struct Home {
 
   build() {
     // @Entry 的 build() 根节点必须是容器组件（ArkTS 编译期约束），故外层多包一层 Column；
-    // KitTheme 作为唯一子节点负责主题过渡，Tabs 是底栏导航主容器。
+    // KitThemeShell 作为唯一子节点负责主题过渡，Tabs 是底栏导航主容器。
     Column() {
-      KitTheme({ mode: this.themeMode, scheme: this.scheme, style: this.demoStyle, duration: this.reduceMotion ? 0 : AppTheme.motion.duration.short4 }) {
+      KitThemeShell({ mode: this.themeMode, paletteIndex: this.paletteIndex, reduceMotion: this.reduceMotion }) {
         Tabs({ barPosition: BarPosition.End, index: this.activeTab }) {
           TabContent() {
             this.groupList()
           }
           .tabBar(this.tabBar(0, '组件'))
 
-          TabContent() {
-            this.elevationTab()
+          if (KIT_CAPS.elevation) {
+            TabContent() {
+              this.elevationTab()
+            }
+            .tabBar(this.tabBar(1, 'Elevation'))
           }
-          .tabBar(this.tabBar(1, 'Elevation'))
 
           TabContent() {
             this.settingsTab()
@@ -279,8 +286,8 @@ struct Home {
         .barOverlap(true)
         // 材质开：不设模糊、背景给透明值，避免遮挡材质（官方：悬浮材质下不要再设实色背景 / 模糊）。
         // 材质关：用 token 实色背板，避免 barOverlap 露出内容形成半透明中间态。
-        .barBackgroundColor(this.materialOn() ? Color.Transparent : this.colors().surfaceContainer)
-        .barFloatingStyle(this.floatingStyle())
+        .barBackgroundColor(kitMaterialOn() ? Color.Transparent : this.colors().surfaceContainer)
+        .barFloatingStyle(kitFloatingTabBarStyle())
         .onChange((index: number) => {
           this.activeTab = index;
         })

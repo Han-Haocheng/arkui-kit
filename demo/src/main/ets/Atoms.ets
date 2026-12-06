@@ -1,11 +1,12 @@
 /**
- * AtomsPage —— demo 的 ATOMS 页正文（11 个原子：Text / Button / Icon / Badge / Spinner / Divider / SkeletonBar
- * + #13 的输入控件 Switch / Checkbox / Radio / Slider）。
+ * AtomsPage —— demo 的 ATOMS 页正文（10 个原子：Text / Button / Icon / Badge / Spinner / Divider
+ * + #13 的输入控件 Switch / Checkbox / Radio / Slider）。#162 起去掉 SkeletonBar 段：鸿蒙包不提供骨架屏
+ * （contract notProvided：只能自绘，撞 ADR 0010 §6 的禁自绘），由适配层 KIT_CAPS.skeleton 表达，本段不渲染。
  *
  * 页面壳在 entry/src/main/ets/pages/Atoms.ets（只有 @Entry），route 名 pages/Atoms。
  * 本文件属 demo 层，import kit 组件用 ../atoms/...（宿主 ets/ 下 kit 目录层级不变）。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitIcon, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitSkeletonBar, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitIcon, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from './adapters/kit.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
@@ -28,7 +29,7 @@ export struct AtomsPage {
 
   build() {
     Column() {
-      DemoPageHeader({ title: 'Atoms · 11 个' })
+      DemoPageHeader({ title: 'Atoms · 10 个' })
       Scroll() {
         Column({ space: AppTheme.spacing.lg }) {
           KitText({ content: 'Text · 五档字号', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -84,11 +85,6 @@ export struct AtomsPage {
           .alignItems(VerticalAlign.Center)
 
           KitDivider()
-          Row({ space: AppTheme.spacing.md }) {
-            KitSkeletonBar({ widthValue: '40%' })
-            KitSkeletonBar({ widthValue: '30%' })
-          }
-          .width('100%')
 
           KitText({ content: 'Switch · 输入控件（#13）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           Row({ space: AppTheme.spacing.lg }) {

@@ -1,35 +1,44 @@
 #!/usr/bin/env node
 /**
- * select-style.mjs —— 风格选择（参数化版：布局 P0 / #158）。
+ * select-style.mjs —— 风格选择 + 适配层生成（参数化版：布局 P0 / #158，#162 加适配层）。
  *
- * 仓里有多套风格包（`shared/contract/index.contract.json` 的 `packages.<id>`）。本脚本把 `--template <id>`
+ * 仓里有多套风格包（shared/contract/index.contract.json 的 packages.<id>）。本脚本把 --template <id>
  * 选中的风格灌进 demo 宿主，产出三样生成物：
- *   ① `<host>/kit.generated.ets` —— 该风格包的显式具名 re-export（禁 `export *`，ADR 0010 §2 / §4）；
- *   ② `<host>/nav.generated.ets` —— 底栏导航项 = `demo/pages.manifest.json` ∩ 该风格导出集；
- *   ③ `demo/src/main/resources/base/profile/main_pages.json` —— 可用页（同 ②），编译不进去的页不写进路由。
- * 并断言：manifest 每页「所需导出 ⊆ 所选风格导出集」，缺就 exit 1 点名缺哪些名字。
+ *   ① <host>/adapters/kit.generated.ets —— 适配层（#162）：两包「交集」的具名重导出 + 风格无关的
+ *      适配层自有成员（KitMode / KitThemeShell / KIT_PALETTES / KIT_CAPS / 主题与材质的风格化入口）。
+ *      demo 页面只许经它取组件与主题入口，换风格 = 重新生成本文件 + 重新构建（ADR 0010 §2 / §4）。
+ *   ② <host>/nav.generated.ets —— 底栏导航项 = demo/pages.manifest.json 里「exports ⊆ 适配层可见名
+ *      且 essentialCaps 全满足」的页；
+ *   ③ demo/src/main/resources/base/profile/main_pages.json —— 可用页（同 ②），编译不进去的页不写进路由。
+ * 并断言：manifest 每页「所需导出 ⊆ 适配层可见名」，缺就 exit 1 点名缺哪些名字；
+ * 页的 essentialCaps 在当前风格下不全为 true 时该页移出路由（预期裁剪，不判红，见 PASS 行的 trimmed=）。
  *
- * 为什么靠生成物选风格：ADR 0010 §4 把风格切换从运行时改成编译期——`KitStyleId` 在各包里收窄成单字面量，
- * 宿主页面统一从生成桶取组件，换风格 = 换一个生成文件 + 重新构建。
+ * 为什么靠生成物选风格：ADR 0010 §4 把风格切换从运行时改成编译期——KitStyleId 在各包里收窄成单字面量，
+ * 宿主页面统一从适配层取组件，换风格 = 换一个生成文件 + 重新构建。
  *
  * 用法：
  *   node scripts/select-style.mjs --template md3           生成（demo 宿主，md3 风格）
- *   node scripts/select-style.mjs --template harmony       生成（demo 宿主，鸿蒙风格；需 manifest 先收敛）
+ *   node scripts/select-style.mjs --template harmony       生成（demo 宿主，鸿蒙风格）
  *   node scripts/select-style.mjs --check --template md3   只校验不写盘（build.sh / CI 用这一档）
+ *   node scripts/select-style.mjs --print-adapters --template harmony   只把适配层内容打到 stdout（第 17 道用）
  *   node scripts/select-style.mjs --host harmony-demo      只处理旧宿主（兼容期用）
  *   node scripts/select-style.mjs --check                  历史调用口径（如 harmony/build.sh）：demo=md3、旧宿主=harmony 各跑一次
  * 退出码：0=PASS / 1=FAIL。
  *
- * 宿主（`--host` 取 id 或 ETS 目录路径）：
- *   - `demo`（默认目标，单宿主方向）：出 ①②③；
- *   - `harmony-demo`（旧宿主 `harmony/demo`，P3 随目录删）：只兼容生成桶 ①，不产 nav / main_pages。
+ * 宿主（--host 取 id 或 ETS 目录路径）：
+ *   - demo（默认目标，单宿主方向）：出 ①②③；
+ *   - harmony-demo（旧宿主 harmony/demo，P3 随目录删）：只兼容历史形状的生成桶，不产 nav / main_pages。
  *
  * 已知限制：
- *   - `--template harmony` 会把鸿蒙风格灌进 `demo/`，但 md3 demo 页面目前还直接 import `@arkui-kit/md3`；
- *     在页面迁到生成桶、manifest 收敛到两风格交集之前，这一步会按「缺导出」exit 1 点名（预期红灯）。
- *   - 旧宿主只做生成桶对账，不做 nav / main_pages（它页面自带导航，且随 P3 一起删）。
+ *   - --check 只对「落地风格」（CANONICAL_TEMPLATE = md3）做生成物与磁盘的逐字节对账；其它风格只判
+ *     「能无违规生成」。因为适配层与 nav / main_pages 是单文件单风格的，仓里同时只能落一种风格。
+ *   - 鸿蒙风格变体本笔只保证生成与门禁，不做 demo 构建验证：demo 宿主工程只按 md3 构建
+ *     （runtimeOS / 依赖仍是 @arkui-kit/md3）。ElevationLadder.ets 用 md3 独有的 AppTheme.elevation /
+ *     KitShadow（contract packages.harmony.notProvided），是 MD3_ONLY_ALLOW 里的唯一豁免文件，其页面由
+ *     pages.manifest.json 的 essentialCaps=["elevation"] 在鸿蒙风格下移出路由。
+ *   - 旧宿主不做 nav / main_pages（它页面自带导航，且随 P3 一起删）。
  */
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,8 +50,62 @@ const ROUTE_RE = /^pages\/[A-Za-z0-9_]+$/;
 const SKIP_DIRS = new Set(['build', 'oh_modules', 'node_modules', '.git', '.hvigor', '.preview']);
 // 生成物自己当然会 import 包名 / 互相 import，扫描页面 import 时跳过。
 const GENERATED = new Set(['kit.generated.ets', 'nav.generated.ets']);
-// 一条 import 可能跨行（生成桶会被格式化工具拆行），所以按 {([\s\S]*?)} 取名字清单。
+// 一条 import 可能跨行（生成物会被格式化工具拆行），所以按 {([\s\S]*?)} 取名字清单。
 const IMPORT_RE = /import\s+(?:type\s+)?\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]/g;
+
+// 落地风格：demo 宿主工程只按它构建（oh-package.json5 依赖 @arkui-kit/md3），故只有它与磁盘逐字节对账。
+const CANONICAL_TEMPLATE = 'md3';
+// 适配层生成物相对宿主 ets 的路径。
+const ADAPTER_DIR = 'adapters';
+const ADAPTER_FILE = 'kit.generated.ets';
+
+/**
+ * 适配层自有成员（不属于任何一包，由本脚本产出）。demo 页面可见名 = 交集名 ∪ 下列成员。
+ * 第 17 道门禁（check-contract.mjs）按这份清单 + 交集判「名字集合」，并判行白名单。
+ */
+const ADAPTER_MEMBERS = [
+  'KitMode',
+  'KitThemeShell',
+  'KitCaps',
+  'KIT_PALETTES',
+  'KIT_CAPS',
+  'kitSetMode',
+  'kitSetSystemDark',
+  'kitMaterialOn',
+  'kitMaterialSupported',
+  'kitMaterialEnabled',
+  'kitSetMaterialEnabled',
+  'kitMaterialStateText',
+  'kitFloatingTabBarStyle'
+];
+
+/**
+ * 能力表（KIT_CAPS 的字段）：true = 该风格包本笔真的能提供这一项；false = 由适配层给空实现、
+ * demo 的对应段落不渲染。判据不是「想不想有」，而是「这个包里有没有」：鸿蒙包的差集见
+ * contract 的 packages.harmony.notProvided，凡落在其中的能力一律 false。
+ */
+const CAPS = {
+  material: '沉浸光感 / 底栏悬浮材质（AppMaterial 门面）',
+  elevation: '阴影档（AppTheme.elevation / KitShadow）',
+  skeleton: '骨架屏（KitSkeletonBar）',
+  tooltip: '气泡（KitTooltip）',
+  palettes: '多套静态色板（AppTheme.schemeIds）',
+  themeMode: '明暗模式切换与过渡（KitTheme）'
+};
+const CAP_KEYS = Object.keys(CAPS);
+const CAPS_BY_TEMPLATE = {
+  md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true },
+  harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: false }
+};
+
+// demo 侧允许直连包名的文件：只有「适配层不提供该名」的 md3 独有页面正文，逐条写明理由。
+const MD3_ONLY_ALLOW = new Map([
+  [
+    'demo/src/main/ets/ElevationLadder.ets',
+    '用 AppTheme.elevation / KitShadow（contract packages.harmony.notProvided：鸿蒙包 elevation 六档全为 0、无 shadow 档），' +
+      "适配层不提供该名；对应页面 pages/Elevation 在 pages.manifest.json 里 essentialCaps=['elevation']，鸿蒙风格下移出路由"
+  ]
+]);
 
 // 宿主：ets = ETS 源码根；resources = main_pages.json 所在目录（旧宿主没有）；manifest = 页面清单（旧宿主没有）。
 const HOSTS = [
@@ -52,6 +115,7 @@ const HOSTS = [
     resources: 'demo/src/main/resources/base/profile',
     templates: ['md3', 'harmony'],
     manifest: MANIFEST_PATH,
+    adapters: true
   },
   {
     id: 'harmony-demo',
@@ -60,15 +124,17 @@ const HOSTS = [
     templates: ['harmony'],
     manifest: null,
     legacy: true,
-  },
+    adapters: false
+  }
 ];
 // 不给 --template / --host 时的历史调用口径（harmony/build.sh 就是这么调的）：默认 demo 用 md3。
 const LEGACY_PAIRS = [
   { host: 'demo', template: 'md3' },
-  { host: 'harmony-demo', template: 'harmony' },
+  { host: 'harmony-demo', template: 'harmony' }
 ];
 
 const CHECK_ONLY = process.argv.includes('--check');
+const PRINT_ADAPTERS = process.argv.includes('--print-adapters');
 
 function fail(lines) {
   console.error('FAIL select-style ' + lines[0]);
@@ -131,7 +197,19 @@ function exportedOf(contract, template) {
   return { pkg, name: template, specifier: pkg.name, names, counts, groups, set };
 }
 
-/** 读页面清单并校验形状（schemaVersion / route / title / exports 都是硬要求）。 */
+/**
+ * 交集：md3 与 harmony 都导出的名字（按 md3 的分组顺序，稳定可复现）。
+ * 适配层只重导出这些名字——「两包都能提供」的才是风格无关的。
+ */
+function intersectionOf(contract) {
+  const md3 = exportedOf(contract, 'md3');
+  const harmony = exportedOf(contract, 'harmony');
+  const names = md3.names.filter((name) => harmony.set.has(name));
+  const set = new Set(names);
+  return { names, set, md3, harmony };
+}
+
+/** 读页面清单并校验形状（schemaVersion / route / title / exports 是硬要求；caps / essentialCaps 可选）。 */
 function readManifest(path) {
   const file = abs(path);
   if (!existsSync(file)) fail([path + ' 不存在——demo 宿主的页面清单缺失（每页 → 所需导出名集合）']);
@@ -150,6 +228,8 @@ function readManifest(path) {
     const route = page && page.route;
     const title = page && page.title;
     const exports = page && page.exports;
+    const caps = page && page.caps !== undefined ? page.caps : [];
+    const essentialCaps = page && page.essentialCaps !== undefined ? page.essentialCaps : [];
     if (typeof route !== 'string' || !ROUTE_RE.test(route)) {
       problems.push(path + ' 页 route 不合法：' + JSON.stringify(route) + '（须形如 pages/Home）');
       continue;
@@ -163,18 +243,34 @@ function readManifest(path) {
     }
     const bad = exports.filter((n) => typeof n !== 'string' || !IDENT_RE.test(n));
     if (bad.length > 0) problems.push(path + ' 页 ' + route + ' 的 exports 有非法标识符：' + bad.join(', '));
-    pages.push({ route, title, exports });
+    for (const entry of [['caps', caps], ['essentialCaps', essentialCaps]]) {
+      const field = entry[0];
+      const list = entry[1];
+      if (!Array.isArray(list)) {
+        problems.push(path + ' 页 ' + route + ' 的 ' + field + ' 必须是数组');
+        continue;
+      }
+      for (const key of list) {
+        if (!CAP_KEYS.includes(key)) problems.push(path + ' 页 ' + route + ' 的 ' + field + ' 有未知能力名：' + JSON.stringify(key) + '（可用：' + CAP_KEYS.join(' / ') + '）');
+      }
+    }
+    for (const key of essentialCaps) {
+      if (Array.isArray(caps) && !caps.includes(key)) {
+        problems.push(path + ' 页 ' + route + ' 的 essentialCaps 里的 ' + key + ' 不在 caps 里（essentialCaps 必须是 caps 的子集）');
+      }
+    }
+    pages.push({ route, title, exports, caps, essentialCaps });
   }
   if (problems.length > 0) fail(problems);
   return pages;
 }
 
+/** 旧宿主的生成桶：保持历史文案逐字不变（P3 随目录删）。 */
 function renderBarrel(template, exp, legacy) {
   const composition = exp.groups.map((g) => exp.counts[g] + ' ' + g).join(' + ');
-  // 旧宿主（harmony/demo，P3 随目录删）保持历史文案逐字不变，免得这一笔顺手改到 harmony/。
   const generated = legacy
-    ? '由 scripts/select-style.mjs 从 shared/contract/index.contract.json 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字）。'
-    : '由 scripts/select-style.mjs --template ' + template + ' 从 shared/contract/index.contract.json 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字：' + composition + '）。';
+    ? '由 scripts/select-style.mjs 从 ' + CONTRACT_PATH + ' 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字）。'
+    : '由 scripts/select-style.mjs --template ' + template + ' 从 ' + CONTRACT_PATH + ' 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字：' + composition + '）。';
   const how = legacy ? 'node scripts/select-style.mjs' : 'node scripts/select-style.mjs --template ' + template;
   const check = legacy ? 'node scripts/select-style.mjs --check' : 'node scripts/select-style.mjs --check --template ' + template;
   const head = [
@@ -184,10 +280,246 @@ function renderBarrel(template, exp, legacy) {
     ' * ' + generated,
     ' * 风格：' + template + '（包 ' + exp.specifier + '）。显式具名 re-export，禁 export *（ADR 0010 §2 / §4）。',
     ' * 重新生成：' + how + '；校验：' + check,
-    ' */',
+    ' */'
   ];
   const clauses = exp.names.map((name, i) => '  ' + name + (i === exp.names.length - 1 ? '' : ','));
   return head.concat(['export {'], clauses, ["} from '" + exp.specifier + "';", '']).join('\n');
+}
+
+/**
+ * 适配层（#162）：交集重导出 + 风格无关的适配层自有成员。两套风格各出各的实现：
+ * 能力表为 true 的项写真实调用，为 false 的项写空实现并注明「本包未提供」，不假装。
+ */
+function renderAdaptersOf(template, inter) {
+  const pkgName = template === 'md3' ? inter.md3.specifier : inter.harmony.specifier;
+  const caps = CAPS_BY_TEMPLATE[template];
+  if (!pkgName) fail(['packages.' + template + '.name 缺失：' + CONTRACT_PATH]);
+  if (!caps) fail(['未知风格 ' + template + '：没有登记 KIT_CAPS（见 scripts/select-style.mjs 的 CAPS_BY_TEMPLATE）']);
+  const isMd3 = template === 'md3';
+  const names = inter.names;
+  const lines = [];
+  lines.push('/**');
+  lines.push(' * kit.generated.ets —— demo 的**风格适配层**（**勿手改**）。');
+  lines.push(' *');
+  lines.push(' * 由 scripts/select-style.mjs --template ' + template + ' 从 ' + CONTRACT_PATH + ' 生成。');
+  lines.push(' * 风格：' + template + '（包 ' + pkgName + '）。');
+  lines.push(' * ① 交集重导出：' + names.length + ' 个「两包都导出」的名字（packages.md3.exported ∩ packages.harmony.exported）；');
+  lines.push(' * ② KitMode ③ KitThemeShell ④ KIT_PALETTES ⑤ KIT_CAPS ⑥ 主题与材质的风格化入口（共 ' + ADAPTER_MEMBERS.length + ' 个自有成员）。');
+  lines.push(' * demo 页面只许经本文件取组件与主题入口；第 17 道门禁判本文件的行白名单、名字集合与 KIT_CAPS。');
+  lines.push(' * 重新生成：node scripts/select-style.mjs --template ' + template + '；校验：node scripts/select-style.mjs --check --template ' + template);
+  lines.push(' */');
+  if (isMd3) {
+    lines.push("import { AppMaterial, AppTheme, KitTheme, MaterialRole, Md3SchemeId, Md3ThemeMode } from '" + pkgName + "';");
+    lines.push("import { uiMaterial } from '@kit.ArkUI';");
+  }
+  lines.push('');
+  lines.push('export {');
+  for (let i = 0; i < names.length; i += 1) {
+    lines.push('  ' + names[i] + (i === names.length - 1 ? '' : ','));
+  }
+  lines.push("} from '" + pkgName + "';");
+  lines.push('');
+  lines.push('/** 明暗模式：两包的同名枚举成员一致（' + (isMd3 ? 'Md3ThemeMode' : 'KitThemeMode') + '），本层给风格无关的同形入口。 */');
+  lines.push('export enum KitMode {');
+  lines.push('  Light = 0,');
+  lines.push('  Dark = 1,');
+  lines.push('  System = 2');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 能力表字段：true = 当前风格包真的提供这一项；false = 本包未提供，demo 的对应段落不渲染。 */');
+  lines.push('export interface KitCaps {');
+  for (const key of CAP_KEYS) lines.push('  ' + key + ': boolean;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 当前风格包的真实能力：' + CAP_KEYS.filter((k) => caps[k]).length + '/' + CAP_KEYS.length + ' 项可用（判据是包里有没有，不是想不想有）。 */');
+  lines.push('export const KIT_CAPS: KitCaps = {');
+  for (let i = 0; i < CAP_KEYS.length; i += 1) {
+    const key = CAP_KEYS[i];
+    lines.push('  ' + key + ': ' + (caps[key] ? 'true' : 'false') + (i === CAP_KEYS.length - 1 ? '' : ','));
+  }
+  lines.push('};');
+  lines.push('');
+  if (isMd3) {
+    lines.push('/** 色板 id 列表：md3 取 AppTheme.schemeIds（只读拷贝，demo 侧不持有 Md3SchemeId 类型）。 */');
+    lines.push('export const KIT_PALETTES: string[] = paletteList();');
+    lines.push('');
+    lines.push('/** 色板表拷成 string[]：demo 只认下标与字符串，不依赖 Md3SchemeId 字面量类型。 */');
+    lines.push('function paletteList(): string[] {');
+    lines.push('  const out: string[] = [];');
+    lines.push('  const ids = AppTheme.schemeIds;');
+    lines.push('  for (let i = 0; i < ids.length; i += 1) {');
+    lines.push('    out.push(ids[i]);');
+    lines.push('  }');
+    lines.push('  return out;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** KitMode → 包内模式枚举（按成员名映射，不假设数值）。 */');
+    lines.push('function toNativeMode(mode: KitMode): Md3ThemeMode {');
+    lines.push('  if (mode === KitMode.Light) {');
+    lines.push('    return Md3ThemeMode.Light;');
+    lines.push('  }');
+    lines.push('  if (mode === KitMode.Dark) {');
+    lines.push('    return Md3ThemeMode.Dark;');
+    lines.push('  }');
+    lines.push('  return Md3ThemeMode.System;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 色板下标 → 包内色板 id（越界回落第 0 项；md3 的色板表恒非空）。 */');
+    lines.push('function toSchemeId(index: number): Md3SchemeId {');
+    lines.push('  const ids: Md3SchemeId[] = AppTheme.schemeIds;');
+    lines.push('  if (index >= 0 && index < ids.length) {');
+    lines.push('    return ids[index];');
+    lines.push('  }');
+    lines.push('  return ids[0];');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 页面根主题壳：md3 是 KitTheme 组件（负责过渡），鸿蒙包没有对应件，故在适配层统一成同形入口。 */');
+    lines.push('@Component');
+    lines.push('export struct KitThemeShell {');
+    lines.push('  @Prop mode: KitMode = KitMode.System;');
+    lines.push('  @Prop paletteIndex: number = 0;');
+    lines.push('  @Prop reduceMotion: boolean = false;');
+    lines.push('  @BuilderParam content: () => void = this.emptyContent;');
+    lines.push('');
+    lines.push('  @Builder');
+    lines.push('  emptyContent() {');
+    lines.push('    Column() {');
+    lines.push('    }');
+    lines.push('  }');
+    lines.push('');
+    lines.push('  build() {');
+    lines.push('    KitTheme({ mode: toNativeMode(this.mode), scheme: toSchemeId(this.paletteIndex), duration: this.reduceMotion ? 0 : AppTheme.motion.duration.short4 }) {');
+    lines.push('      this.content()');
+    lines.push('    }');
+    lines.push('  }');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 写入页面根的主题模式（minimal-install 演示用；全局设置走 AppStorage）。 */');
+    lines.push('export function kitSetMode(mode: KitMode): void {');
+    lines.push('  AppTheme.setMode(toNativeMode(mode));');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 把系统深浅色喂进包内主题（EntryAbility 启动 / 配置变化时调用）。 */');
+    lines.push('export function kitSetSystemDark(dark: boolean): void {');
+    lines.push('  AppTheme.setSystemDark(dark);');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 底栏材质是否生效：与 KitTabs 同一判定（总开关 && 设备支持 && 角色非 None）。 */');
+    lines.push('export function kitMaterialOn(): boolean {');
+    lines.push('  return AppMaterial.allows(MaterialRole.Thin);');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 设备是否支持沉浸光感材质（不支持时设置面板把开关置灰）。 */');
+    lines.push('export function kitMaterialSupported(): boolean {');
+    lines.push('  return AppMaterial.supported();');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 应用级材质总开关当前值。 */');
+    lines.push('export function kitMaterialEnabled(): boolean {');
+    lines.push('  return AppMaterial.isEnabled();');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 开关材质总开关：关掉后各生效位回落 token 外观（Material.empty）。 */');
+    lines.push('export function kitSetMaterialEnabled(on: boolean): void {');
+    lines.push('  AppMaterial.setEnabled(on);');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 悬浮底栏样式：材质不生效返回 undefined = 不设该属性（回落实色背板，不留半透明中间态）。 */');
+    lines.push('export function kitFloatingTabBarStyle(): FloatingTabBarStyle | undefined {');
+    lines.push('  if (!kitMaterialOn()) {');
+    lines.push('    return undefined;');
+    lines.push('  }');
+    lines.push('  const made = AppMaterial.resolveImmersive(MaterialRole.Thin, false);');
+    lines.push('  if (made === undefined) {');
+    lines.push('    return undefined;');
+    lines.push('  }');
+    lines.push('  const style: FloatingTabBarStyle = {');
+    lines.push('    systemMaterial: made');
+    lines.push('  };');
+    lines.push('  return style;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 材质读数（真实值，不伪造材质展示）：系统材质状态 + 本库总开关。 */');
+    lines.push('export function kitMaterialStateText(): string {');
+    lines.push('  const state: uiMaterial.MaterialState = uiMaterial.getMaterialInfo().state;');
+    lines.push("  let name: string = 'DEFAULT';");
+    lines.push('  if (state === uiMaterial.MaterialState.ENABLE) {');
+    lines.push("    name = 'ENABLE';");
+    lines.push('  } else if (state === uiMaterial.MaterialState.DISABLE) {');
+    lines.push("    name = 'DISABLE';");
+    lines.push('  }');
+    lines.push('  const enabled: boolean = AppMaterial.isEnabled();');
+    lines.push('  const effective: boolean = AppMaterial.supported() && enabled;');
+    lines.push("  return 'state=' + name + '  level=' + String(AppMaterial.level()) + '  supported=' + String(AppMaterial.supported()) +");
+    lines.push("      '  enabled=' + String(enabled) + '  effective=' + String(effective);");
+    lines.push('}');
+  } else {
+    lines.push('/** 鸿蒙包没有色板子维度（contract notProvided：KitSchemeId / Md3SchemeId），故恒为空表。 */');
+    lines.push('export const KIT_PALETTES: string[] = [];');
+    lines.push('');
+    lines.push('/** 页面根主题壳：鸿蒙包没有 KitTheme 对应件（主题切换只换 token 表读取），故只做透传容器。 */');
+    lines.push('@Component');
+    lines.push('export struct KitThemeShell {');
+    lines.push('  @Prop mode: KitMode = KitMode.System;');
+    lines.push('  @Prop paletteIndex: number = 0;');
+    lines.push('  @Prop reduceMotion: boolean = false;');
+    lines.push('  @BuilderParam content: () => void = this.emptyContent;');
+    lines.push('');
+    lines.push('  @Builder');
+    lines.push('  emptyContent() {');
+    lines.push('    Column() {');
+    lines.push('    }');
+    lines.push('  }');
+    lines.push('');
+    lines.push('  build() {');
+    lines.push('    Column() {');
+    lines.push('      this.content()');
+    lines.push('    }');
+    lines.push("    .width('100%')");
+    lines.push("    .height('100%')");
+    lines.push('  }');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 鸿蒙包的 AppTheme 只暴露 color / scheme / radius / spacing / typography / strokeWidth');
+    lines.push(' * （contract divergences.theme-entry-naming），本笔不接 setMode 入口 → 切模式不生效');
+    lines.push(' * （KIT_CAPS.themeMode = false，设置面板不渲染该段）。 */');
+    lines.push('export function kitSetMode(mode: KitMode): void {');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 同上：鸿蒙包本笔没有 setSystemDark 入口，不假装接上。 */');
+    lines.push('export function kitSetSystemDark(dark: boolean): void {');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 鸿蒙包无 AppMaterial 门面（contract notProvided），材质一律不生效。 */');
+    lines.push('export function kitMaterialOn(): boolean {');
+    lines.push('  return false;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 同上：不支持材质。 */');
+    lines.push('export function kitMaterialSupported(): boolean {');
+    lines.push('  return false;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 同上：材质总开关恒关。 */');
+    lines.push('export function kitMaterialEnabled(): boolean {');
+    lines.push('  return false;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 同上：空实现。 */');
+    lines.push('export function kitSetMaterialEnabled(on: boolean): void {');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 同上：底栏不设悬浮材质，回落 token 实色背板。 */');
+    lines.push('export function kitFloatingTabBarStyle(): FloatingTabBarStyle | undefined {');
+    lines.push('  return undefined;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 同上：无材质读数（设置面板在 KIT_CAPS.material = false 时不渲染该段）。 */');
+    lines.push('export function kitMaterialStateText(): string {');
+    lines.push("  return '';");
+    lines.push('}');
+  }
+  return lines.join('\n') + '\n';
 }
 
 function renderNav(template, exp, pages) {
@@ -195,8 +527,9 @@ function renderNav(template, exp, pages) {
     '/**',
     ' * nav.generated.ets —— 底栏导航的生成物（**勿手改**）。',
     ' *',
-    ' * 由 scripts/select-style.mjs --template ' + template + ' 生成：底栏项 = demo/pages.manifest.json ∩ packages.' + template + '.exported（' + pages.length + ' 项）。',
-    ' * 风格：' + template + '（包 ' + exp.specifier + '）。所需导出被裁掉的页面不在底栏里，也不进 main_pages.json。',
+    ' * 由 scripts/select-style.mjs --template ' + template + ' 生成：底栏项 = demo/pages.manifest.json 里',
+    ' * 「exports ⊆ 适配层可见名 且 essentialCaps 全满足」的页（' + pages.length + ' 项）。',
+    ' * 风格：' + template + '（包 ' + exp.specifier + '）。所需导出被裁掉 / 能力不足的页面不在底栏里，也不进 main_pages.json。',
     ' * 重新生成：node scripts/select-style.mjs --template ' + template + '；校验：node scripts/select-style.mjs --check --template ' + template,
     ' */',
     '',
@@ -207,7 +540,7 @@ function renderNav(template, exp, pages) {
     '}',
     '',
     '/** 当前风格下可用的页面，顺序与 demo/pages.manifest.json 一致。 */',
-    'export const KIT_NAV_ENTRIES: KitNavEntry[] = [',
+    'export const KIT_NAV_ENTRIES: KitNavEntry[] = ['
   ];
   const items = pages.map((page, i) => {
     const route = page.route.split("'").join("\\'");
@@ -233,10 +566,10 @@ function walkEts(dir, out) {
   return out;
 }
 
-/** 断言 1：从生成桶 import 的名字 ⊆ 导出集；断言 2（仅旧宿主）：页面不得直接 import 包名。 */
-function scanHostImports(host, exp) {
+/** 断言 1：从适配层 import 的名字 ⊆ 适配层可见名；断言 2：页面不得直接 import 包名（MD3_ONLY_ALLOW 除外）。 */
+function scanHostImports(host, exp, adapterVisible) {
   const rootDir = abs(host.ets);
-  const result = { files: 0, barrelImports: 0, violations: [] };
+  const result = { files: 0, adapterImports: 0, violations: [] };
   if (!existsSync(rootDir)) return result;
   for (const file of walkEts(rootDir, [])) {
     const base = file.slice(file.lastIndexOf(sep) + 1);
@@ -247,20 +580,28 @@ function scanHostImports(host, exp) {
     let m;
     while ((m = IMPORT_RE.exec(text)) !== null) {
       const specifier = m[2];
-      if (specifier === exp.specifier) {
-        if (host.legacy) {
-          result.violations.push(rel(file) + " 直接 import '" + exp.specifier + "'——页面必须经 '../kit.generated' 生成桶取组件");
+      const isPackage = specifier === exp.specifier;
+      const adapterBase = specifier.slice(specifier.lastIndexOf('/') + 1);
+      // 页面 import 时可以不带 .ets 后缀，两种写法都认。
+      const isAdapter = adapterBase === ADAPTER_FILE || adapterBase === ADAPTER_FILE.replace(/\.ets$/, '');
+      if (isPackage) {
+        if (MD3_ONLY_ALLOW.get(rel(file)) === undefined) {
+          result.violations.push(
+            rel(file) + " 直接 import '" + specifier + "'——页面必须经适配层（" + ADAPTER_DIR + '/' + ADAPTER_FILE + "）取组件与主题入口",
+          );
         }
         continue;
       }
-      if (specifier.slice(specifier.lastIndexOf('/') + 1) !== 'kit.generated') continue;
+      if (!isAdapter) continue;
+      // 旧宿主的 kit.generated 是它自己的桶（不是适配层），按包导出集判；demo 宿主按适配层可见名判。
+      if (!host.adapters) continue;
       for (const raw of m[1].split(',')) {
         const piece = raw.trim();
         if (piece === '') continue;
         const name = piece.split(/\s+as\s+/)[0].trim().replace(/^type\s+/, '');
-        result.barrelImports += 1;
-        if (!exp.set.has(name)) {
-          result.violations.push(rel(file) + " 从生成桶 import 了 '" + name + "'，但 contract packages." + exp.name + '.exported 里没有这个名字');
+        result.adapterImports += 1;
+        if (!adapterVisible.has(name)) {
+          result.violations.push(rel(file) + " 从适配层 import 了 '" + name + "'，但它既不在两包交集也不在适配层自有成员里");
         }
       }
     }
@@ -269,30 +610,42 @@ function scanHostImports(host, exp) {
 }
 
 /** 一个 (宿主, 风格) 的全部生成物 + 全部断言结果；不写盘。 */
-function evaluate(host, template, contract) {
-  const exp = exportedOf(contract, template);
+function evaluate(host, template, contract, inter) {
+  const exp = template === 'md3' ? inter.md3 : inter.harmony;
+  const adapterVisible = new Set([...inter.names, ...ADAPTER_MEMBERS]);
+  const caps = CAPS_BY_TEMPLATE[template];
   const outputs = [];
   const violations = [];
   const pages = [];
+  const trimmedByCaps = [];
+  const adapterContent = host.adapters ? renderAdaptersOf(template, inter) : null;
   if (host.manifest) {
     const declared = readManifest(host.manifest);
-    const trimmed = [];
+    const missingExports = [];
     for (const page of declared) {
-      const missing = page.exports.filter((name) => !exp.set.has(name));
-      if (missing.length > 0) trimmed.push({ route: page.route, missing });
-      else pages.push(page);
+      const missing = page.exports.filter((name) => !adapterVisible.has(name));
+      if (missing.length > 0) {
+        missingExports.push({ route: page.route, missing });
+        continue;
+      }
+      const unmet = page.essentialCaps.filter((key) => !caps[key]);
+      if (unmet.length > 0) {
+        trimmedByCaps.push({ route: page.route, caps: unmet });
+        continue;
+      }
+      pages.push(page);
     }
-    if (trimmed.length > 0) {
+    if (missingExports.length > 0) {
       violations.push(
-        'packages.' + template + ' 下 ' + trimmed.length + '/' + declared.length + ' 页所需导出不全（需裁剪页面或补导出）：' +
-          trimmed.map((t) => t.route).join(', '),
+        'packages.' + template + ' 下 ' + missingExports.length + '/' + declared.length + ' 页所需导出不在适配层可见名里（需裁剪页面或补交集）：' +
+          missingExports.map((t) => t.route).join(', '),
       );
-      for (const t of trimmed) {
-        violations.push(t.route + ' 需要 ' + declared.filter((p) => p.route === t.route)[0].exports.length + ' 个导出，packages.' + template + '.exported 缺：' + t.missing.join(', '));
+      for (const t of missingExports) {
+        violations.push(t.route + ' 需要 ' + declared.filter((p) => p.route === t.route)[0].exports.length + ' 个导出，适配层缺：' + t.missing.join(', '));
       }
     }
     if (host.resources) {
-      outputs.push({ path: join(host.ets, 'kit.generated.ets'), content: renderBarrel(template, exp, host.legacy === true) });
+      if (adapterContent !== null) outputs.push({ path: join(host.ets, ADAPTER_DIR, ADAPTER_FILE), content: adapterContent });
       outputs.push({ path: join(host.ets, 'nav.generated.ets'), content: renderNav(template, exp, pages) });
       outputs.push({ path: join(host.resources, 'main_pages.json'), content: renderMainPages(pages) });
     }
@@ -300,9 +653,9 @@ function evaluate(host, template, contract) {
   if (!host.resources && outputs.length === 0) {
     outputs.push({ path: join(host.ets, 'kit.generated.ets'), content: renderBarrel(template, exp, host.legacy === true) });
   }
-  const scan = scanHostImports(host, exp);
+  const scan = scanHostImports(host, exp, adapterVisible);
   violations.push(...scan.violations);
-  return { exp, outputs, violations, pages, scan };
+  return { exp, outputs, violations, pages, scan, trimmedByCaps, adapterContent };
 }
 
 function resolveHosts(hostArg) {
@@ -351,34 +704,54 @@ function resolvePairs(contract, templateArg, hostArg) {
 }
 
 const contract = readContract();
+const inter = intersectionOf(contract);
 const pairs = resolvePairs(contract, argValue('--template'), argValue('--host'));
 
 const violations = [];
 const reports = [];
 const planned = [];
 for (const pair of pairs) {
-  const result = evaluate(pair.host, pair.template, contract);
+  const result = evaluate(pair.host, pair.template, contract, inter);
   violations.push(...result.violations);
   reports.push({
     host: pair.host.id,
     template: pair.template,
     exports: result.exp.names.length,
+    intersection: inter.names.length,
     pages: result.pages.length,
+    trimmed: result.trimmedByCaps.length,
     nav: pair.host.resources ? result.pages.length : 0,
-    imports: result.scan.barrelImports,
+    imports: result.scan.adapterImports
   });
   for (const out of result.outputs) planned.push({ path: rel(out.path), content: out.content });
+  if (PRINT_ADAPTERS && result.adapterContent !== null) {
+    planned.push({ path: rel(join(pair.host.ets, ADAPTER_DIR, ADAPTER_FILE)), content: result.adapterContent, printOnly: true });
+  }
 }
 if (violations.length > 0) fail(violations);
 
-// 生成物与磁盘对账：--check 只报漂移，缺省写盘。
+if (PRINT_ADAPTERS) {
+  for (const out of planned) {
+    if (out.printOnly) process.stdout.write(out.content);
+  }
+  process.exit(0);
+}
+
+// 生成物与磁盘对账：--check 只报漂移，缺省写盘。只有落地风格（CANONICAL_TEMPLATE）逐字节对账，
+// 其它风格只判「能无违规生成」——适配层 / nav / main_pages 是单文件单风格的，仓里同时只能落一种。
 const drift = [];
+const isCanonicalPass = pairs.every((p) => p.template === CANONICAL_TEMPLATE);
 for (const out of planned) {
+  if (out.printOnly) continue;
+  if (CHECK_ONLY && !isCanonicalPass) continue;
   const target = abs(out.path);
   const current = existsSync(target) ? readFileSync(target, 'utf8') : null;
   if (current === out.content) continue;
   drift.push(out.path + (current === null ? ' 不存在' : ' 与 contract 不一致（生成物过期）'));
-  if (!CHECK_ONLY) writeFileSync(target, out.content, 'utf8');
+  if (!CHECK_ONLY) {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, out.content, 'utf8');
+  }
 }
 if (CHECK_ONLY && drift.length > 0) {
   const hints = pairs.map((p) => 'node scripts/select-style.mjs --template ' + p.template + (p.host.legacy ? ' --host ' + p.host.id : ''));
@@ -387,6 +760,11 @@ if (CHECK_ONLY && drift.length > 0) {
 
 console.log(
   'PASS select-style ' +
-    reports.map((r) => 'host=' + r.host + ' template=' + r.template + ' exports=' + r.exports + ' pages=' + r.pages + ' nav=' + r.nav + ' imports=' + r.imports).join(' | ') +
-    (CHECK_ONLY ? ' mode=check' : ' mode=write'),
+    reports
+      .map(
+        (r) =>
+          'host=' + r.host + ' template=' + r.template + ' exports=' + r.exports + ' intersection=' + r.intersection + ' pages=' + r.pages + ' trimmed=' + r.trimmed + ' nav=' + r.nav + ' imports=' + r.imports,
+      )
+      .join(' | ') +
+    (CHECK_ONLY ? ' mode=check canonical=' + (isCanonicalPass ? 'yes' : 'no') : ' mode=write'),
 );

@@ -9,6 +9,19 @@
 
 > 当前版本：0.18.0
 
+### Added
+
+- **demo 适配层 + 第 17 道扩判据（#162，布局 P2，Closes #162）**：改 `scripts/select-style.mjs`、`scripts/check-contract.mjs`、`demo/**` 与本文件；**不动 kit/、`harmony/kit-harmony/src/**`、`shared/**` 内容、版本号、runtimeOS**。
+  - `select-style.mjs` 新增适配层生成：`demo/src/main/ets/adapters/kit.generated.ets` = 48 个「两包交集」的具名重导出（`packages.md3.exported` ∩ `packages.harmony.exported`）+ 13 个适配层自有成员（`KitMode` / `KitThemeShell`（`@BuilderParam content`）/ `KIT_PALETTES` / `KIT_CAPS` / `kitSetMode` / `kitSetSystemDark` / `kitMaterialOn` / `kitMaterialSupported` / `kitMaterialEnabled` / `kitSetMaterialEnabled` / `kitMaterialStateText` / `kitFloatingTabBarStyle`）。两套风格各出各的实现：能力为 true 写真实调用，false 写空实现并注明「本包未提供」，不假装。
+  - `KIT_CAPS` 六项能力如实取自包的实际导出面：`material` / `elevation` / `skeleton` / `tooltip` / `palettes` / `themeMode`；md3 全 true、鸿蒙包全 false（对应 `contract packages.harmony.notProvided` 的 24 条）。
+  - demo 的 14 条 import 全部改指适配层（13 条彻底改完；`ElevationLadder.ets` 保留 `@arkui-kit/md3` 直连——它用 md3 独有的 `AppTheme.elevation` / `KitShadow`，适配层不提供该名，登记为 `MD3_ONLY_ALLOW` 唯一豁免，其页面由 `essentialCaps: ["elevation"]` 在鸿蒙风格下移出路由）。
+  - `demo/pages.manifest.json`：`exports` 收窄为适配层可见名（删掉 9 个不提供名：`AppMaterial` / `KitShadow` / `KitTheme` / `MaterialRole` / `Md3SchemeId` / `Md3ThemeMode` / `KitSkeletonBar` / `KitTooltip` / `KitTooltipPosition`），新增逐页 `caps[]` 与 `essentialCaps[]`；`essentialCaps` 不全满足的页整页移出 nav 与 `main_pages.json`（预期裁剪、不判红，PASS 行报 `trimmed=`）。
+  - 裁剪：`pages/Elevation` 整页按 `essentialCaps` 移除（鸿蒙风格下 `trimmed=1`）；Home 的 Elevation 页签、Atoms 的 SkeletonBar 段、Molecules 的 Tooltip 段、设置面板的材质 / 色板 / 主题 / 减少动效四段都按 `KIT_CAPS` 不渲染；`SettingsPanel` 重写为 caps 驱动，全 false 时给一行说明而不是空白面板。
+  - `check-contract.mjs` 新增第 4 组判据（门禁总数仍是 17）：① 适配层重导出名 == 两包交集（`notProvided` / `renamed` 因此天然被拒）；② 行白名单——适配层是生成物，只允许生成器产出的行形状，白名单外即红；③ 两套风格的 `KIT_CAPS` 必须等于真值表（`--print-adapters` 现算、不读磁盘，避免「磁盘只剩一种风格」的假绿）；④ 磁盘内容 == 它自己声明风格的生成结果。
+  - **两次 `--check` 实测均 rc=0**：`--template md3` → `exports=73 intersection=48 pages=6 trimmed=0 nav=6 imports=110`（`canonical=yes`）；`--template harmony` → `exports=51 intersection=48 pages=5 trimmed=1 nav=5`（`canonical=no`——适配层 / nav / main_pages 是单文件单风格的，只有落地风格与磁盘逐字节对账）。
+  - **变异自测真跑**：适配层里插入一行 `if (true) { }` → 第 17 道 rc=1，点名 `[adapter-line]` 与 `[adapter-drift]`，还原 → rc=0；重导出块加一个 `KitTooltip`（`notProvided`）→ rc=1，点名 `[adapter-extra]`，还原 → rc=0。
+  - 已知限制：鸿蒙风格变体本笔只保证生成与门禁，不做 demo 构建验证（demo 宿主工程只按 md3 构建，`runtimeOS` / 依赖仍是 `@arkui-kit/md3`）；鸿蒙包 `AppTheme` 只暴露 color / scheme / radius / spacing / typography / strokeWidth，本笔不接 `setMode` / `setSystemDark`，适配层对应函数为空实现（`KIT_CAPS.themeMode = false`）。
+
 ### Changed
 
 - **仓根共享物收进 `shared/`（#160，布局 P1）**：`theme/harmony/`、`contract/`、`version.json`、`tokens.hash` 四处用 `git mv` 移到 `shared/` 下（`shared/theme/harmony/`、`shared/contract/`、`shared/version.json`、`shared/tokens.hash`），**只改路径引用，不改门禁逻辑、不动组件与版本号**；第 1 / 14 / 17 道门禁脚本的路径常量、`styles.index.json` 的 `sources`、`tokens.hash` 条目、生成器文案、CI 注释与文档路径同步更新。

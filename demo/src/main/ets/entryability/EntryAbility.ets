@@ -2,7 +2,7 @@ import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want 
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { resourceManager } from '@kit.LocalizationKit';
-import { AppTheme } from '@arkui-kit/md3';
+import { AppTheme, kitSetSystemDark } from '../adapters/kit.generated';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'KitHarness';
@@ -53,7 +53,7 @@ export default class EntryAbility extends UIAbility {
     }
     this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     // 系统深浅色喂进 AppTheme：System 模式据此取表；面板选了 Light / Dark 时覆盖它。
-    AppTheme.setSystemDark(this.systemIsDark());
+    kitSetSystemDark(this.systemIsDark());
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate page=%{public}s', this.pageToLoad);
   }
 
@@ -87,7 +87,7 @@ export default class EntryAbility extends UIAbility {
    */
   onConfigurationUpdate(newConfig: Configuration): void {
     if (newConfig.colorMode !== undefined) {
-      AppTheme.setSystemDark(newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
+      kitSetSystemDark(newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
     }
     this.applyWindowBackground();
   }

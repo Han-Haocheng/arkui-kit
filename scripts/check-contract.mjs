@@ -7,8 +7,20 @@
  * 「不提供」的组件悄悄被 harmony 包导出，都不会红。第 12 道只保证「文档 == 各自源码」，
  * 不保证「契约 == 两包导出集」，两者之间可以整体错位。
  *
- * 三条判据（纯 node、离线、不读 git tag）：
+ * 四条判据（纯 node、离线、不读 git tag）：
  *   1) 导出集对拍：contract 的 packages.<pkg>.exported 各数组并集 == 该包 <barrel> 的具名导出集。
+ *      多一个（契约登记了、包里没有）/ 少一个（包里导出、契约没登记）都 FAIL 并点名。
+ *   2) 差集对拍：packages.harmony.notProvided.entries[].name 必须确实不在 harmony 导出集
+ *      （且仍在 md3 导出集里）；renamed 的旧名不在 harmony、新名在 harmony；harmonyOnly 在 harmony；
+ *      counts 声明必须等于现算值（手改差集的静默漂移）。
+ *   3) 文档对拍：docs/api（md3）与 docs/api-harmony（harmony）的组件页集合 == 契约里该包的组件名集合
+ *      （md3: contractComponents + internalPrimitives；harmony: components）；页文件名沿用
+ *      gen-api-docs 的 kit-<kebab>.md 口径；多页 / 缺页 / README 缺失都 FAIL。
+ *   4) 适配层对拍（#162）：demo/src/main/ets/adapters/kit.generated.ets 的重导出名字 == 两包交集
+ *      （notProvided / renamed 因此天然被拒）；每一行都在行白名单里（手塞一行即红）；两套风格的
+ *      KIT_CAPS 必须等于真值表（md3 全 true / harmony 全 false，用 select-style.mjs --print-adapters 现算，
+ *      不读磁盘，避免「磁盘只剩一种风格」的假绿）；磁盘内容 == 它自己声明风格的生成结果。
+ *   0) （原第 1 条）导出集对拍：contract 的 packages.<pkg>.exported 各数组并集 == 该包 <barrel> 的具名导出集。
  *      多一个（契约登记了、包里没有）/ 少一个（包里导出、契约没登记）都 FAIL 并点名。
  *   2) 差集对拍：packages.harmony.notProvided.entries[].name 必须确实不在 harmony 导出集
  *      （且仍在 md3 导出集里）；renamed 的旧名不在 harmony、新名在 harmony；harmonyOnly 在 harmony；
@@ -23,6 +35,7 @@
  * 用法：node scripts/check-contract.mjs [--json]
  * 退出码：0=PASS / 1=FAIL。
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -249,6 +262,180 @@ if (contract && contract.packages && contract.packages.harmony) {
   }
 }
 
+// ------------------------------------------------ 4) 适配层对拍（#162）
+// demo 页面只许经适配层取组件与主题入口，所以适配层是「demo 能看见什么」的唯一闸口。四条判据：
+//   4a) 名字集合：适配层的 export {...} from 块 == 两包交集（contract 两包导出集的现算交集）；
+//       多一个（把包里有、对面没有的名字塞进来）/ 少一个都 FAIL 并点名——notProvided / renamed 的
+//       名字因此天然被挡在外面（它们不在交集里）；
+//   4b) 行白名单：本文件是生成的，允许出现的行形状是有限集合，白名单外即 FAIL（手塞一行也会红）；
+//   4c) KIT_CAPS：两套风格的 KIT_CAPS 必须等于真值表（md3 全 true / harmony 全 false）——
+//       用 select-style.mjs --print-adapters 现算，不读磁盘，避免「磁盘上刚好只有一种风格」的假绿；
+//   4d) 生成物对账：磁盘上的适配层必须等于它自己声明的风格的生成结果（手改即红）。
+const ADAPTER = 'demo/src/main/ets/adapters/kit.generated.ets';
+const ADAPTER_MEMBERS = [
+  'KitMode',
+  'KitThemeShell',
+  'KitCaps',
+  'KIT_PALETTES',
+  'KIT_CAPS',
+  'kitSetMode',
+  'kitSetSystemDark',
+  'kitMaterialOn',
+  'kitMaterialSupported',
+  'kitMaterialEnabled',
+  'kitSetMaterialEnabled',
+  'kitMaterialStateText',
+  'kitFloatingTabBarStyle'
+];
+// 行白名单：只放生成器真会产出的行形状。if (true) { } 这类手塞的行不在其中。
+const ADAPTER_LINE_RULES = [
+  /^\s*$/, // 空行
+  /^\s*(?:\/\*\*|\*)/, // 注释行（含 ** 开 / * 续 / */ 收）
+  /^\s*\/\//, // 行注释
+  /^\s*import \{ [A-Za-z0-9_$, ]+ \} from '@(?:arkui-kit\/(?:md3|harmony)|kit\.ArkUI)';$/, // import
+  /^export \{$/, // 重导出块开
+  /^  [A-Za-z_$][A-Za-z0-9_$]*,?$/, // 重导出名单项
+  /^\} from '@arkui-kit\/(?:md3|harmony)';$/, // 重导出块收
+  /^\};?$/, // 顶层块收尾（对象字面量以 }; 收）
+  /^export (?:enum|interface|struct) [A-Za-z_$][A-Za-z0-9_$]* \{$/, // enum / interface / struct
+  /^export const [A-Za-z_$][A-Za-z0-9_$]*: [A-Za-z_$][A-Za-z0-9_$]*(?:\[\])? = .*$/, // 导出常量
+  /^export function [A-Za-z_$][A-Za-z0-9_$]*\([^)]*\): .* \{$/, // 导出函数签名
+  /^function [A-Za-z_$][A-Za-z0-9_$]*\([^)]*\): [A-Za-z_$][A-Za-z0-9_$]*(?:\[\])? \{$/, // 私有函数签名
+  /^@Component$/, // 装饰器（顶层）
+  /^  @(?:Prop|Builder|BuilderParam|State) [A-Za-z_$].*$/, // 装饰器（成员）
+  /^  @Builder$/, // @Builder 单独一行
+  /^  [A-Za-z_$][A-Za-z0-9_$]*\(\) \{$/, // 无参方法开（emptyContent / build）
+  /^  [A-Za-z_$][A-Za-z0-9_$]*: (?:boolean|true|false|[A-Za-z_$][A-Za-z0-9_$]*(?:\[\])?|'[^']*')[,;]?$/, // interface 字段 / 对象字面量字段
+  /^  [A-Za-z_$][A-Za-z0-9_$]* = -?[0-9]+,?$/, // enum 成员
+  /^  (?:if|for) \(.*\) \{$/, // 控制流开
+  /^  \}.*$/, // 2 空格块收尾（含 else if）
+  /^  (?:const|let|return) .*$/, // 局部变量 / return
+  /^  [A-Za-z_$][A-Za-z0-9_$]*[.;].*$/, // 方法调用 / 成员赋值语句
+  /^  [A-Za-z_$][A-Za-z0-9_$]* = .*$/, // 赋值语句
+  /^    \}$/, // 4 空格块收尾
+  /^    \.(?:width|height)\('100%'\)$/, // 容器属性
+  /^    (?:Column\(\) \{|Column \{|KitTheme\(.*\) \{|this\.content\(\)|out\.push\(.*\);|return .*;|name = .*;|systemMaterial: made)$/, // 4 空格语句
+  /^      (?:this\.content\(\)|'.*)$/ // 6 空格语句
+];
+
+/** 从适配层源码取所有 export {...} from 块里的名字。 */
+function adapterExportNames(text) {
+  const names = [];
+  const re = /export\s*\{([\s\S]*?)\}\s*from\s*['"][^'"]+['"]/g;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    for (const raw of m[1].split(',')) {
+      const name = raw.replace(/\/\/[^\n]*/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').trim();
+      if (name !== '') names.push(name);
+    }
+  }
+  return names;
+}
+
+/** 从适配层源码取 KIT_CAPS 的键值对。 */
+function adapterCaps(text) {
+  const block = /export const KIT_CAPS: KitCaps = \{([\s\S]*?)\};/.exec(text);
+  if (block === null) return null;
+  const caps = {};
+  const re = /([A-Za-z_$][A-Za-z0-9_$]*)\s*:\s*(true|false)/g;
+  let m;
+  while ((m = re.exec(block[1])) !== null) caps[m[1]] = m[2] === 'true';
+  return caps;
+}
+
+/** 现算某个风格的适配层内容（不落盘）：走 select-style.mjs --print-adapters。 */
+function printAdapters(template) {
+  const res = spawnSync(process.execPath, [join(ROOT, 'scripts/select-style.mjs'), '--template', template, '--print-adapters'], {
+    cwd: ROOT,
+    encoding: 'utf8'
+  });
+  if (res.status !== 0) {
+    fail('scripts/select-style.mjs', null, 'adapter-print', '--print-adapters --template ' + template + ' 失败（rc=' + String(res.status) + '）：' + String(res.stderr || res.stdout).slice(0, 400));
+    return null;
+  }
+  return res.stdout;
+}
+
+const adapterAbs = join(ROOT, ADAPTER);
+const adapterStats = { names: 0, lines: 0, caps: '' };
+if (!existsSync(adapterAbs)) {
+  fail(ADAPTER, null, 'adapter-missing', '适配层缺失（demo 页面只许经它取组件与主题入口）');
+} else if (sets.has('md3') && sets.has('harmony')) {
+  const text = readFileSync(adapterAbs, 'utf8');
+  const md3Set = sets.get('md3').declared;
+  const harmonySet = sets.get('harmony').declared;
+  const inter = [...md3Set].filter((n) => harmonySet.has(n));
+  const interSet = new Set(inter);
+  const exported = adapterExportNames(text);
+  adapterStats.names = exported.length;
+
+  // 4a) 名字集合 == 交集（notProvided / renamed 因此天然被拒）
+  const seen = new Set();
+  for (const name of exported) {
+    if (seen.has(name)) fail(ADAPTER, null, 'adapter-duplicate', name + ' 在适配层重导出里出现了两次');
+    seen.add(name);
+    if (!interSet.has(name)) {
+      fail(ADAPTER, null, 'adapter-extra', '适配层重导出了 ' + name + '，但它不在两包交集里（' + inter.length + ' 个）——多出来的名字就是「另一套风格没有的东西」');
+    }
+  }
+  for (const name of inter) {
+    if (!seen.has(name)) {
+      fail(ADAPTER, null, 'adapter-missing', '两包交集里的 ' + name + ' 没有在适配层重导出（demo 无从取它）');
+    }
+  }
+
+  // 4b) 行白名单
+  const lines = text.split('\n');
+  adapterStats.lines = lines.length;
+  lines.forEach((line, idx) => {
+    if (ADAPTER_LINE_RULES.some((re) => re.test(line))) return;
+    fail(ADAPTER, idx + 1, 'adapter-line', '行不在白名单里（适配层是生成物，只允许生成器产出的行形状）：' + JSON.stringify(line.trim().slice(0, 120)));
+  });
+
+  // 4c) KIT_CAPS 真值表：md3 全 true / harmony 全 false（现算，不读磁盘）
+  const truth = { md3: true, harmony: false };
+  for (const template of Object.keys(truth)) {
+    const printed = printAdapters(template);
+    if (printed === null) continue;
+    const caps = adapterCaps(printed);
+    if (caps === null) {
+      fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的生成结果里找不到 KIT_CAPS');
+      continue;
+    }
+    const keys = Object.keys(caps);
+    if (keys.length === 0) fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS 是空的');
+    for (const key of keys) {
+      if (caps[key] !== truth[template]) {
+        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS.' + key + ' = ' + String(caps[key]) + '，应为 ' + String(truth[template]) + '（两套风格的能力必须如实：md3 全 true / harmony 全 false）');
+      }
+    }
+  }
+
+  // 4d) 生成物对账：磁盘 == 它自己声明的风格的生成结果
+  const declared = / \u98ce\u683c\uff1a([a-z0-9]+)\uff08/.exec(text);
+  const declaredTemplate = declared === null ? null : declared[1];
+  const onDiskCaps = adapterCaps(text);
+  if (onDiskCaps !== null) {
+    adapterStats.caps = Object.keys(onDiskCaps).map((k) => k + '=' + (onDiskCaps[k] ? '1' : '0')).join(',');
+  }
+  if (declaredTemplate === null || truth[declaredTemplate] === undefined) {
+    fail(ADAPTER, null, 'adapter-style-header', '适配层头部找不到「风格：<id>」声明（或 id 不在 md3 / harmony 里）');
+  } else {
+    const printed = printAdapters(declaredTemplate);
+    if (printed !== null && printed !== text) {
+      fail(ADAPTER, null, 'adapter-drift', '磁盘上的适配层与 --template ' + declaredTemplate + ' 的生成结果不一致（手改过 / 没重新生成）');
+    }
+    const expectCaps = onDiskCaps === null ? null : adapterCaps(printed === null ? '' : printed);
+    if (expectCaps !== null && onDiskCaps !== null) {
+      for (const key of Object.keys(expectCaps)) {
+        if (expectCaps[key] !== onDiskCaps[key]) {
+          fail(ADAPTER, null, 'adapter-caps', '磁盘 KIT_CAPS.' + key + ' 与生成的 ' + declaredTemplate + ' 不一致');
+        }
+      }
+    }
+  }
+}
+
 // ------------------------------------------------ 3) 文档对拍（组件页集合）
 const docStats = [];
 for (const pkg of PACKAGES) {
@@ -287,7 +474,10 @@ const ok = problems.length === 0;
 if (json) {
   console.log(JSON.stringify({ ok, md3: md3Count, harmony: harmonyCount, docs: docStats, notProvided: notProvidedCount, renamed: renamedCount, problems }, null, 2));
 } else if (ok) {
-  console.log('PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount + ' problems=0');
+  console.log(
+    'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +
+      ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps + ' problems=0',
+  );
 } else {
   console.log('FAIL check-contract problems=' + problems.length + ' md3=' + md3Count + ' harmony=' + harmonyCount);
   for (const p of problems) console.log('  - ' + (p.file || '?') + (p.line ? ':' + p.line : '') + ' [' + p.kind + '] ' + p.detail);

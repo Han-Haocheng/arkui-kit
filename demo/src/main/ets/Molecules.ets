@@ -1,11 +1,12 @@
 /**
- * MoleculesPage —— demo 的 MOLECULES 页正文（9 个分子：ListItem / SearchField /
- * CardHeader / FormField / SegmentedControl / Chip / Snackbar / Tooltip / Menu）。
+ * MoleculesPage —— demo 的 MOLECULES 页正文（8 个分子：ListItem / SearchField /
+ * CardHeader / FormField / SegmentedControl / Chip / Snackbar / Menu）。#162 起去掉 Tooltip 段：
+ * 鸿蒙包不提供 TipTip（contract notProvided：必须自绘），由适配层 KIT_CAPS.tooltip 表达，本段不渲染。
  *
  * 页面壳在 entry/src/main/ets/pages/Molecules.ets；route 名 pages/Molecules。
  * Snackbar 自绘贴底、Menu 用官方 bindMenu（浮层由系统在页面级渲染），根节点统一用 Stack。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar, KitTooltip, KitTooltipPosition } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar } from './adapters/kit.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
@@ -45,16 +46,10 @@ export struct MoleculesPage {
     return [copy, paste, share, remove];
   }
 
-  /** tooltip 的锚点由页面给：组件不自绘触发控件。 */
-  @Builder
-  tooltipAnchor() {
-    KitButton({ label: '长按 / 悬停我', variant: KitButtonVariant.Tonal })
-  }
-
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        DemoPageHeader({ title: 'Molecules · 10 个' })
+        DemoPageHeader({ title: 'Molecules · 8 个' })
         Scroll() {
           Column({ space: AppTheme.spacing.lg }) {
             KitText({ content: 'ListItem · 双行 + selected', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -187,12 +182,6 @@ export struct MoleculesPage {
             }
             .width('100%')
 
-            KitText({ content: 'Tooltip · 长按 / 悬停（上方）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            KitTooltip({
-              text: '关闭后可在设置里重新打开',
-              placement: KitTooltipPosition.Above,
-              content: this.tooltipAnchor
-            })
 
             KitText({ content: 'Menu · 4 项（含分隔线与禁用项）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             Stack({ alignContent: Alignment.TopStart }) {

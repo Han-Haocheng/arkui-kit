@@ -4,7 +4,7 @@
  * 页壳 pages/MinimalInstall.ets 只放 @Entry + AppTheme.setMode（route 演示）；
  * 底栏「最小安装」页签直接放本组件，**不在这里切模式**——否则一进页签就把全局设置顶掉。
  */
-import { AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitText, KitTextScale, KitTextTone } from '@arkui-kit/md3';
+import { AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitText, KitTextScale, KitTextTone } from './adapters/kit.generated';
 
 @Component
 export struct MinimalInstallPage {
