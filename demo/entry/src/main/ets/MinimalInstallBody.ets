@@ -4,11 +4,15 @@
  * 页壳 pages/MinimalInstall.ets 只放 @Entry + AppTheme.setMode（route 演示）；
  * 底栏「最小接入」页签直接放本组件，**不在这里切模式**——否则一进页签就把全局设置顶掉。
  */
-import { AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitText, KitTextScale, KitTextTone } from './adapters/kit.generated';
+// 组件经风格门面取；主题 / 枚举走适配层（门面只承载组件）。
+import { AppTheme, KitButtonVariant, KitColorScheme, KitTextScale, KitTextTone } from './adapters/kit.generated';
+import { KitButton, KitText } from './facade.generated';
 
 @Component
 export struct MinimalInstallPage {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** 按钮点击次数：onTap 真的连到页面状态并被人读，本页不留只 console.info 的空回调。 */
+  @State tapCount: number = 0;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -35,7 +39,14 @@ export struct MinimalInstallPage {
       KitButton({
         label: 'HAR 依赖可用',
         variant: KitButtonVariant.Filled,
-        onTap: () => { console.info('DEMO_TAP minimal-install'); }
+        onTap: () => {
+          this.tapCount += 1;
+        }
+      })
+      KitText({
+        content: 'onTap 已触发 ' + String(this.tapCount) + ' 次（回调真的回写页面状态，不是空函数）',
+        textScale: KitTextScale.LabelSmall,
+        tone: KitTextTone.OnSurfaceVariant
       })
     }
     .width('100%')

@@ -6,9 +6,11 @@
  * 页面壳在 entry/src/main/ets/pages/Atoms.ets（只有 @Entry），route 名 pages/Atoms。
  * 本文件属 demo 层，import kit 组件用 ../atoms/...（宿主 ets/ 下 kit 目录层级不变）。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitBadge, KitDivider, KitSpinner, KitSpinnerSize, KitButton, KitButtonVariant, KitSwitch, KitCheckbox, KitRadio, KitSlider } from './adapters/kit.generated';
-// W2a 试点（Refs #184）：KitIcon 改经风格门面取（门面只转交，不含实现）。
-import { KitIcon } from './facade.generated';
+// 类型 / 枚举 / 主题取值仍走适配层（门面只承载组件，主题与枚举不是组件）。
+import { AppTheme, KitButtonVariant, KitColorScheme, KitSpinnerSize, KitTextScale, KitTextTone } from './adapters/kit.generated';
+// 组件一律经风格门面取（#184 的 KitIcon 试点 → 本笔全量迁移）：切到 harmony 风格时门面按 installed 分流到鸿蒙包，
+// 不再出现「页面已切风格、组件仍取 md3 实现」的覆盖不全。门面只转交同形 props，不含实现 / 不自绘。
+import { KitBadge, KitButton, KitCheckbox, KitDivider, KitIcon, KitRadio, KitSlider, KitSpinner, KitSwitch, KitText } from './facade.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component

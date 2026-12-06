@@ -15,7 +15,9 @@
  * 页面壳 pages/*.ets 允许 import 它，pages/ 之间互不 import。
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
-import { AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitIcon, KitTextTone, KitTopBar } from '../adapters/kit.generated';
+// 组件经风格门面取；主题 / 枚举走适配层（门面只承载组件，换风格时按 installed 分流）。
+import { AppTheme, KitButtonVariant, KitColorScheme, KitTextTone } from '../adapters/kit.generated';
+import { KitButton, KitIcon, KitTopBar } from '../facade.generated';
 import { SettingsPanel } from './SettingsPanel';
 
 /** 右上角齿轮 + 全局设置面板（bindSheet 半模态，不占 route）。 */

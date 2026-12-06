@@ -5,19 +5,20 @@
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-import { AppTheme, KitColorScheme, KitTextScale, KitTextTone, KitButtonVariant, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgressType, KitSpinner, KitSpinnerSize } from './adapters/kit.generated';
-// W2a 试点（Refs #184）：这 4 个组件改经风格门面取（门面按 installed 生成、只做转交）。
-// KitCard / KitTopBar 的 @BuilderParam 由门面 struct 持有并下传（cardBody / actions）。
-// #200：KitProgress 改经门面取——波浪参数（waveAmplitude / trackGap / barHeight）是 md3 独有能力，
-// 由门面按目标包的实际 @Prop 面转发（鸿蒙包的 KitProgress 没有这组 prop，不转发即不会编译不过）。
-import { KitText, KitButton, KitTopBar, KitCard, KitProgress } from './facade.generated';
-import { KIT_CAPS, KitNavItem } from './adapters/kit.generated';
+// 主题 / 枚举 / 能力表仍走适配层；组件与「中性数据接口」经风格门面取（本笔把剩余 8 个组件全量迁到门面）。
+import { AppTheme, KIT_CAPS, KitButtonVariant, KitCardVariant, KitColorScheme, KitProgressType, KitSpinnerSize, KitTextScale, KitTextTone } from './adapters/kit.generated';
+// 门面按 installed 生成、只做转交：@BuilderParam（cardBody / actions / content）由门面 struct 持有并下传；
+// 异形组件的 props 用 core 的中性数据接口（KitSectionData / KitNavItemData），不再依赖某一包的数组类型；
+// #200 的波浪参数（waveAmplitude / trackGap / barHeight）由门面按目标包实际 @Prop 面转发。
+import { KitBottomSheet, KitButton, KitCard, KitDialog, KitDrawer, KitNavigationBar, KitNavigationRail, KitProgress, KitSectionList, KitSideSheet, KitSpinner, KitTabs, KitText, KitTopBar, KitNavItemData, KitSectionData } from './facade.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 /** 卡片正文：只用原子组合，自带 @StorageProp 保证切主题刷新。 */
 @Component
 struct KitCardBody {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  /** 明细开关：用 @StorageLink 写回 AppStorage，页面侧读同一个键决定明细块显隐（不是只写不读的假开关）。 */
+  @StorageLink('demo.detailOpen') detailOpen: boolean = false;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -28,11 +29,10 @@ struct KitCardBody {
       KitText({ content: '本周回顾', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
       KitText({ content: '你记录了 12 条语音，自动合并 4 条。', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurfaceVariant })
       KitButton({
-        label: '查看明细',
+        label: this.detailOpen ? '收起明细' : '查看明细',
         variant: KitButtonVariant.Tonal,
         onTap: () => {
-          const opened: boolean = AppStorage.get<boolean>('demo.detailOpen') ?? false;
-          AppStorage.setOrCreate<boolean>('demo.detailOpen', !opened);
+          this.detailOpen = !this.detailOpen;
         }
       })
     }
@@ -49,17 +49,19 @@ export struct OrganismsPage {
   @State dialogOpen: boolean = false;
   @State drawerModalOpen: boolean = false;
   @State sideSheetModalOpen: boolean = false;
+  /** 卡片里「查看明细」写的键：本页真的读它决定明细块显隐（原来只写不读 = 假开关）。 */
+  @StorageProp('demo.detailOpen') detailOpen: boolean = false;
 
   private items: string[] = ['语音记录 · 12:40', '离线缓存已更新', '发现 3 个待合并条目'];
   private tabs: string[] = ['概览', '明细', '设置'];
   /** 页签内容行：填满内容区，页签栏悬浮在它之上——沉浸光感开着时背板透明才看得出来。 */
   private tabRows: string[] = ['语音记录 · 12:40', '离线缓存已更新', '发现 3 个待合并条目', '本周共 12 条记录'];
-  private sections: KitSection[] = [
+  private sections: KitSectionData[] = [
     { title: '今天', items: ['语音记录 · 12:40', '离线缓存已更新'] },
     { title: '更早', items: ['发现 3 个待合并条目'] }
   ];
   /** 导航条 / 导航栏共用的一份目标数据（glyph 演示避开系统符号表依赖；真实宿主给 symbol）。 */
-  private navItems: KitNavItem[] = [
+  private navItems: KitNavItemData[] = [
     { label: '记录', glyph: '◉', badge: 3 },
     { label: '发现', glyph: '✦', badgeDot: true },
     { label: '我的', glyph: '☺' }
@@ -130,12 +132,11 @@ export struct OrganismsPage {
         DemoPageHeader({ title: 'Organisms · 11 个' })
         Scroll() {
           Column({ space: AppTheme.spacing.lg }) {
-            KitText({ content: 'TopBar · 返回式（页内示例，非页面页头）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+            KitText({ content: 'TopBar · 标题式（页签内没有可退的页面栈，故不显示返回）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             KitTopBar({
-              title: '返回式顶栏',
-              showBack: true,
-              elevated: false,
-              onBack: () => {}
+              title: '标题式顶栏',
+              showBack: false,
+              elevated: false
             })
 
             KitText({ content: 'Card · elevated', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -152,6 +153,18 @@ export struct OrganismsPage {
                 this.selectedItem = title.indexOf('离线') >= 0 ? 1 : 0;
               }
             })
+
+            // 「查看明细」开关的读取方：demo.detailOpen 为 true 时真的多出一块明细（不是只写不读的假开关）。
+            if (this.detailOpen) {
+              Column({ space: AppTheme.spacing.xs }) {
+                KitText({ content: '明细 · 3 条（demo.detailOpen = true）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+                ForEach(this.items, (row: string) => {
+                  KitText({ content: '· ' + row, textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
+                }, (row: string) => row)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
 
             KitText({ content: 'Tabs', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             KitTabs({

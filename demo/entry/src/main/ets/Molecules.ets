@@ -6,7 +6,9 @@
  * 页面壳在 entry/src/main/ets/pages/Molecules.ets；route 名 pages/Molecules。
  * Snackbar 自绘贴底、Menu 用官方 bindMenu（浮层由系统在页面级渲染），根节点统一用 Stack。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitListItem, KitSearchField, KitCardHeader, KitFormField, KitSegmentedControl, KitButton, KitButtonVariant, KitChip, KitChipVariant, KitMenu, KitMenuItem, KitSnackbar } from './adapters/kit.generated';
+// 类型 / 枚举 / 主题取值仍走适配层；组件与「中性数据接口」经风格门面取（切风格时门面按 installed 分流）。
+import { AppTheme, KitButtonVariant, KitChipVariant, KitColorScheme, KitTextScale, KitTextTone } from './adapters/kit.generated';
+import { KitButton, KitCardHeader, KitChip, KitFormField, KitListItem, KitMenu, KitMenuItemData, KitSearchField, KitSegmentedControl, KitSnackbar, KitText } from './facade.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 @Component
@@ -24,6 +26,8 @@ export struct MoleculesPage {
   @State snackDuration: number = 4000;
   @State menuShow: boolean = false;
   @State menuChoice: number = 0;
+  /** 已提交的搜索词：onSubmit 写它，列表按它过滤（空串 = 全部显示）。 */
+  @State submitted: string = '';
 
   private items: string[] = ['语音记录 · 12:40', '离线缓存已更新', '发现 3 个待合并条目'];
   private subtitles: string[] = ['已转写 1 分 12 秒', '共 24 MB，可离线使用', '点按合并为一个条目'];
@@ -33,16 +37,52 @@ export struct MoleculesPage {
     return AppTheme.scheme(this.kitThemeRevision);
   }
 
+  /** 第 i 条是否命中已提交的搜索词（空串 = 全部命中）。 */
+  private matchAt(i: number): boolean {
+    const q: string = this.submitted.trim();
+    if (q === '') {
+      return true;
+    }
+    return this.items[i].indexOf(q) >= 0 || this.subtitles[i].indexOf(q) >= 0;
+  }
+
+  /** 命中条数：搜索读数行与列表判显隐共用同一个判据。 */
+  private matchCount(): number {
+    let n: number = 0;
+    for (let i = 0; i < this.items.length; i++) {
+      if (this.matchAt(i)) {
+        n += 1;
+      }
+    }
+    return n;
+  }
+
+  /**
+   * 重播轻提示：show 恒为 true 时组件不会重新计时，所以先落 false 再在下一拍置 true，
+   * 用一次真实的状态变化触发重新计时（duration 同时更新）。
+   */
+  private replaySnack(duration: number): void {
+    this.snackDuration = duration;
+    if (!this.snackShow) {
+      this.snackShow = true;
+      return;
+    }
+    this.snackShow = false;
+    setTimeout(() => {
+      this.snackShow = true;
+    }, 0);
+  }
+
   aboutToAppear(): void {
     console.info('DEMO_PAGE molecules');
   }
 
-  /** 菜单项是纯数据（KitMenuItem），选中态由页面 menuChoice 驱动。 */
-  private menuItems(): KitMenuItem[] {
-    const copy: KitMenuItem = { label: '复制', selected: this.menuChoice === 0 };
-    const paste: KitMenuItem = { label: '粘贴', selected: this.menuChoice === 1, divider: true };
-    const share: KitMenuItem = { label: '分享', selected: this.menuChoice === 2, divider: true };
-    const remove: KitMenuItem = { label: '删除（不可用）', disabled: true, divider: true };
+  /** 菜单项是纯数据（门面投影的 KitMenuItemData 中性接口），选中态由页面 menuChoice 驱动。 */
+  private menuItems(): KitMenuItemData[] {
+    const copy: KitMenuItemData = { label: '复制', selected: this.menuChoice === 0 };
+    const paste: KitMenuItemData = { label: '粘贴', selected: this.menuChoice === 1, divider: true };
+    const share: KitMenuItemData = { label: '分享', selected: this.menuChoice === 2, divider: true };
+    const remove: KitMenuItemData = { label: '删除（不可用）', disabled: true, divider: true };
     return [copy, paste, share, remove];
   }
 
@@ -54,24 +94,29 @@ export struct MoleculesPage {
           Column({ space: AppTheme.spacing.lg }) {
             KitText({ content: 'ListItem · 双行 + selected', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             Column() {
-              KitListItem({
-                title: this.items[0],
-                subtitle: this.subtitles[0],
-                trailing: '1 项',
-                selected: this.selectedItem === 0,
-                onItemTap: () => {
-                  this.selectedItem = 0;
-                }
-              })
-              KitListItem({
-                title: this.items[1],
-                subtitle: this.subtitles[1],
-                trailing: '1 项',
-                selected: this.selectedItem === 1,
-                onItemTap: () => {
-                  this.selectedItem = 1;
-                }
-              })
+              // 搜索提交后真的过滤列表：onSubmit 写 submitted，两条按它判显隐（不是空回调）。
+              if (this.matchAt(0)) {
+                KitListItem({
+                  title: this.items[0],
+                  subtitle: this.subtitles[0],
+                  trailing: '1 项',
+                  selected: this.selectedItem === 0,
+                  onItemTap: () => {
+                    this.selectedItem = 0;
+                  }
+                })
+              }
+              if (this.matchAt(1)) {
+                KitListItem({
+                  title: this.items[1],
+                  subtitle: this.subtitles[1],
+                  trailing: '1 项',
+                  selected: this.selectedItem === 1,
+                  onItemTap: () => {
+                    this.selectedItem = 1;
+                  }
+                })
+              }
             }
             .width('100%')
             .backgroundColor(this.colors().surfaceContainer)
@@ -85,11 +130,22 @@ export struct MoleculesPage {
               onChange: (next: string) => {
                 this.query = next;
               },
-              onSubmit: () => {},
+              onSubmit: () => {
+                this.submitted = this.query;
+              },
               onClear: () => {
                 this.query = '';
+                this.submitted = '';
               }
             })
+            // 提交读数：搜索词真的落到了页面状态并被列表消费，不是点了没反应的按钮。
+            if (this.submitted !== '') {
+              KitText({
+                content: '搜索「' + this.submitted + '」· 命中 ' + String(this.matchCount()) + ' 条（列表已按它过滤）',
+                textScale: KitTextScale.LabelSmall,
+                tone: KitTextTone.OnSurfaceVariant
+              })
+            }
 
             KitText({ content: 'CardHeader', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
             KitCardHeader({
@@ -97,7 +153,11 @@ export struct MoleculesPage {
               subtitle: '12 条语音 · 4 条合并',
               badgeCount: 4,
               actionLabel: '全部',
-              onAction: () => {}
+              onAction: () => {
+                // 「全部」= 清掉搜索过滤并取消选中：动作有真实后果（列表回到全量）。
+                this.submitted = '';
+                this.selectedItem = -1;
+              }
             })
 
             KitText({ content: 'FormField', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -160,16 +220,14 @@ export struct MoleculesPage {
                 label: '显示 4s',
                 variant: KitButtonVariant.Filled,
                 onTap: () => {
-                  this.snackDuration = 4000;
-                  this.snackShow = true;
+                  this.replaySnack(4000);
                 }
               })
               KitButton({
                 label: '常驻',
                 variant: KitButtonVariant.Outlined,
                 onTap: () => {
-                  this.snackDuration = 0;
-                  this.snackShow = true;
+                  this.replaySnack(0);
                 }
               })
               KitButton({
