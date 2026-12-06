@@ -91,7 +91,7 @@ Navigation 标题栏对照：ENABLE 模式下默认开启、默认材质 `ULTRA_
 真正的总关是 `AppMaterial.setEnabled(false)`：`resolve()` 返回 `uiMaterial.Material.empty`（显式关掉生效位上系统默认会的材质）；
 `KitTabs` 例外，走「不设 `barFloatingStyle`」。
 本仓哪些组件承载了材质、各自登记什么角色，仍以 `node scripts/facts-report.mjs --json` 的 `materialSupport.entries` 与
-`kit/Index.ets` 的 `MATERIAL_SUPPORT` 现算值为准，不写死在本页。
+`packages/md3/kit/Index.ets` 的 `MATERIAL_SUPPORT` 现算值为准，不写死在本页。
 
 ## 7. 材质合成本身由系统渲染，库侧表达不到
 

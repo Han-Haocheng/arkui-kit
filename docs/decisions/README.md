@@ -15,6 +15,7 @@
 | `docs/decisions/0008-unidirectional-binding-only.md` | 唯一绑定形状是 `@Prop` + 意图回调，不提供 `@Link` / `@ObjectLink` 组件；`links=0` 是 by-design，由门禁 12 按 `binding: unidirectional` 标记守成不变量 | #83 |
 | `docs/decisions/0009-official-first.md` | 官方组件优先：A/B/C 三档判据、10 个不可换组件的清单与理由、W1/W2/W3 波次 | #116、#123 |
 | `docs/decisions/0010-multi-package-styles.md` | 不同风格是不同包、接口一致只打包不同（方向已定、细节待定，含 3 处 open） | 用户方向性决策（2026-12-05） |
+| `docs/decisions/0011-project-structure.md` | 工程结构：两个 HAR 模板包 + 唯一 demo HAP + `shared/` 跨包真源；三工程由「`runtimeOS` 是 product 级」与「entry 模块必须在工程根内（00306052）」决定，demo 消费预构建 `.har`；含「只增不改 vs 路径可随搬迁更新」的边界 | #172 |
 
 ## 什么时候该新建一条
 

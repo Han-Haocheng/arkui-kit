@@ -8,7 +8,7 @@ fetched: 2026-12-04
 
 取证件：`tokens/versions/v0_192/` 下各 `_md-sys-*.scss` 的文件头都写着 `// Design system version: v0.192`；
 本页数字全部由这些文件逐个抄出，未使用第三方博客或 AI 总结。上游升级时本页 `upstream:` 与 token 真源
-`kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `upstreamVersion` 由 `scripts/check-facts-version.mjs` 比对，不一致即红。
+`packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `upstreamVersion` 由 `scripts/check-facts-version.mjs` 比对，不一致即红。
 
 ## 1. 色角色（49 个）
 

@@ -4,7 +4,7 @@
 > 一律用 `node scripts/facts-report.mjs --json` 现算；判定标准见 `CONTRIBUTING.md` 的「事实分层」。
 
 每页页首必须有三个字段：`upstream:`（版本锚）、`source_url:`（官方取证件）、`fetched:`（取证日期）。
-`docs/facts/md3-upstream-*.md` 的 `upstream:` 与 token 真源 `kit/src/main/ets/tokens/styles/md3.tokens.json`
+`docs/facts/md3-upstream-*.md` 的 `upstream:` 与 token 真源 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json`
 的 `upstreamVersion` 由 `scripts/check-facts-version.mjs` 比对，不一致即红（防止上游升级后旧页静默过期）。
 
 | 页面 | upstream | 取证日期 | 一句话 |

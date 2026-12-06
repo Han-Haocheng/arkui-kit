@@ -1,6 +1,6 @@
 # ArkUI 组件库规格（arkui-kit-spec）
 
-对象：`kit/` HAR 包（源码在 `kit/src/main/ets/`：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`；对外仅经 `kit/Index.ets` 具名导出，包名 `@arkui-kit/md3`；截至 2026-12-04 为**部分落地**）；`demo/` 是唯一消费方（`demo/entry/oh-package.json5` 写 `"@arkui-kit/md3": "file:../../out/har/md3.har"`，页面只 `import … from '@arkui-kit/md3'`）。本文件是设计与契约，不含 ArkTS 实现代码。
+对象：`kit/` HAR 包（源码在 `packages/md3/kit/src/main/ets/`：`tokens/`、`theme/`、`atoms/`、`molecules/`、`organisms/`；对外仅经 `packages/md3/kit/Index.ets` 具名导出，包名 `@arkui-kit/md3`；截至 2026-12-04 为**部分落地**）；`demo/` 是唯一消费方（`demo/entry/oh-package.json5` 写 `"@arkui-kit/md3": "file:../../out/har/md3.har"`，页面只 `import … from '@arkui-kit/md3'`）。本文件是设计与契约，不含 ArkTS 实现代码。
 口径：**风格 = token 表 + theme 映射表**，不是组件里的分支。第一套 token 值按 Material 3 取（M3 是默认值，不是硬编码），换风格只换 token 表，组件源码不动。
 前提：决策 `D-20261203-01`（是否确认 Material 3 为第一套风格）已于 2026-12-04 由用户确认「Material 3 为第一套风格」；本文仍**不把任何 M3 专有视觉写进组件契约**，只写进 tokens，换肤成本 = 一张 token 映射表。
 
@@ -18,8 +18,8 @@
 ## 0 实现现状与规格差异（登记项，不改本文设计目标）
 | 项 | 规格（本文） | 现实现（根目录，2026-12-04） | 处置 |
 |---|---|---|---|
-| 对外 API 形态 | 对外只有 `AppTheme.color.primary` 这类常量与类型（包外无 `kit.*` 字面量可指） | `AppTheme.color.primary` 等常量 + 具名导出类型（`kit/src/main/ets/theme/AppTheme.ets`，17 个组件引用） | 口径统一为 HAR 对外 API，契约用词不改 |
-| 颜色角色集 | §2.1 20 角色，组件消费最小集 | `kit/src/main/ets/tokens/styles/md3.tokens.json` **48** 语义色 + shadow/transparent（每段 50 键） | 包内 tokens 为超集，对外只经 `AppTheme.color.*` 暴露 §2.1 的 20 个角色 |
+| 对外 API 形态 | 对外只有 `AppTheme.color.primary` 这类常量与类型（包外无 `kit.*` 字面量可指） | `AppTheme.color.primary` 等常量 + 具名导出类型（`packages/md3/kit/src/main/ets/theme/AppTheme.ets`，17 个组件引用） | 口径统一为 HAR 对外 API，契约用词不改 |
+| 颜色角色集 | §2.1 20 角色，组件消费最小集 | `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` **48** 语义色 + shadow/transparent（每段 50 键） | 包内 tokens 为超集，对外只经 `AppTheme.color.*` 暴露 §2.1 的 20 个角色 |
 | tokens 权威档位 | 官方 v0_192：typescale 15 档 + tracking、motion 16 档 + 10 easing、state 四态、elevation key shadow | 已逐档对齐（#12）：`tokens/md3.tokens.json` + `AppTheme` + 本文 §2.4/§2.6/§2.7/§2.8 + README §4.4–§4.6 四处同口径 | 已收口 |
 
 ### 0.1 实现状态登记表（第 15 道门禁守）
@@ -68,12 +68,12 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **31 个基础组件**（atoms 11 / molecules 9 / organisms 11；§4.1–§4.19 的 24 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **31 个基础组件**（atoms 11 / molecules 9 / organisms 11；§4.1–§4.19 的 24 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `packages/md3/kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `packages/md3/kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
 | demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/entry/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../../out/har/md3.har" }` |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
 
-对外 API 只经 `kit/Index.ets` 显式具名导出，`export *` 禁用。
+对外 API 只经 `packages/md3/kit/Index.ets` 显式具名导出，`export *` 禁用。
 
 四条硬规则（对 L2/L3 全部生效，验收见 §8.3）：
 
@@ -95,7 +95,7 @@
 
 ## 2 Tokens 草案（L0）
 
-命名与资源键规则：token 逻辑名 `kit.<族>.<名>`；**色值真源 = `kit/src/main/ets/tokens/styles/md3.tokens.json`**，代码侧以 `AppTheme.color.<角色>` 常量消费（如 `AppTheme.color.primary`）；`$r(...)` 资源方案不使用（全仓无 `resources/`），禁止一个 token 有多个别名。
+命名与资源键规则：token 逻辑名 `kit.<族>.<名>`；**色值真源 = `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json`**，代码侧以 `AppTheme.color.<角色>` 常量消费（如 `AppTheme.color.primary`）；`$r(...)` 资源方案不使用（全仓无 `resources/`），禁止一个 token 有多个别名。
 
 ### 2.1 颜色（语义角色，20 个）
 
@@ -103,23 +103,23 @@
 
 | 角色 | 用途 | light / dark 取值 |
 |---|---|---|
-| `primary` / `onPrimary` | 主行动、选中态 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `primaryContainer` / `onPrimaryContainer` | 弱主行动（tonal 按钮、选中卡片） | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `secondary` / `onSecondary` | 次行动 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `tertiary` / `onTertiary` | 强调（Badge 等） | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `error` / `onError` | 破坏性行动、错误 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `surface` / `onSurface` | 页面底、正文 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `surfaceVariant` / `onSurfaceVariant` | 次级容器、辅助文案 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `surfaceContainer` | 卡片、Sheet、Dialog 底 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `outline` / `outlineVariant` | 边框、分割线 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `inverseSurface` / `inverseOnSurface` | Snackbar、反色提示 | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
-| `scrim` | 遮罩（Dialog/Sheet 背板） | 见 `kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `primary` / `onPrimary` | 主行动、选中态 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `primaryContainer` / `onPrimaryContainer` | 弱主行动（tonal 按钮、选中卡片） | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `secondary` / `onSecondary` | 次行动 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `tertiary` / `onTertiary` | 强调（Badge 等） | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `error` / `onError` | 破坏性行动、错误 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `surface` / `onSurface` | 页面底、正文 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `surfaceVariant` / `onSurfaceVariant` | 次级容器、辅助文案 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `surfaceContainer` | 卡片、Sheet、Dialog 底 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `outline` / `outlineVariant` | 边框、分割线 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `inverseSurface` / `inverseOnSurface` | Snackbar、反色提示 | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
+| `scrim` | 遮罩（Dialog/Sheet 背板） | 见 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` |
 
 tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、surfaceTint 1 项），组件消费最小集为本表；surfaceTint 已入 tokens 但**当前 0 个组件消费点，不进本表最小集**；§0 中「tokens 为超集」的登记项据此成立。
 
 规则：
 
-- 色值只在 `kit/src/main/ets/tokens/styles/md3.tokens.json`（`color.light` / `color.dark` 两段）出现；组件经 `AppTheme` 常量消费（如 `AppTheme.color.primary`），组件内不出现色值字面量、也不出现 `$r('app.color.…')`。
+- 色值只在 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json`（`color.light` / `color.dark` 两段）出现；组件经 `AppTheme` 常量消费（如 `AppTheme.color.primary`），组件内不出现色值字面量、也不出现 `$r('app.color.…')`。
 - 对比度按 WCAG 2.1 AA：正文 ≥4.5:1，大字（≥18.66fp 粗体 / ≥24fp）与非文本 UI ≥3:1；两套主题各自成立，不靠「暗色下差不多」放过。
   - 其中 **token 层**由第 11 道门禁 `scripts/check-a11y-contrast.mjs` 机械判定（30 组语义对 × 2 风格 × 明暗）：md3 明暗全绿；harmony-next 官方色尚有 2 个槽位不达 AA（`onPrimary/primary` dark 3.99、`outline/surface#control` light 2.85），逐条登记在 `scripts/a11y-contrast-baseline.json`（只降不升的棘轮），裁决见 issue #58 / #59。真实渲染背景（叠加层 / 模糊材质 / 图片底）与 TalkBack 仍只能人测。
   - **错误语义的消费配对（#59）**：官方 `error` / `onError` 色值不动，改的是「哪个角色配哪个底」——错误**文本**（`KitText` tone=error、`FormField` 错误文案）取 `onErrorContainer`（落在 surface 上 17.15:1 / 16.24:1）；`Badge` 计数胶囊取 `errorContainer` 底 + `onErrorContainer` 字（13.25:1 / 7.25:1）；官方 `error` 只给非文本**图形**（图标、Badge 圆点），按 1.4.11 的 3.0 门槛判（4.04:1 / 4.26:1）。
@@ -253,7 +253,7 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 ### 2.10 五组能力字段（#47：只加 schema，不改组件）
 
 `md3` 与 `harmony-next` 两张 token 表**同键集**，新增四组（共五处）能力字段；#47 只加字段，组件在 #48 / #49 才消费，
-本笔 `kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动。
+本笔 `packages/md3/kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动。
 
 | 字段 | md3（中性默认值） | harmony-next | 语义 / 消费口径 |
 |---|---|---|---|
@@ -303,18 +303,18 @@ tokens 共 **48** 个语义色（含 fixed 12 项、surfaceContainer 五级、su
 
 theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值。两套，不多不少。
 
-**风格（style）与色板（palette）是两个维度**：风格是设计语言，彼此独立——`md3`（第一套，Material 3）与 `harmony-next`（第二套，鸿蒙 NEXT 风格）是**两套不同风格**，不是同一风格的两种配色。`harmony-next` 于 v0.7.0 落地（issue #16），做法是**只换 token 表 + theme 映射表**：`kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动。色板是同一风格内部的配色变体：MD3 支持换 source color，故本 kit 在 MD3 风格下提供 `default`（紫）/ `green` / `blue` / `orange` 四套色板，它们**不是**风格。**换风格 = 换 token 表 + theme 映射表**（组件契约不动）；**换色板 = 换 token 的 `scheme` 段**（同样不动组件）。`harmony-next` 做到的是**数值对齐**（色 / 圆角 / 字阶 / 间距 / 动效曲线），视觉骨架仍是 MD3；五项 token 表达不了的差异登记在 §3.2。品牌色官方值出处：`design-guides/color-0000001776857164`《系统基础与语义 Token 全量表》（2026-12-04 取证）。另：`#007DFF` 是 TextInput 光标/手柄的默认值，**不是**品牌色。
+**风格（style）与色板（palette）是两个维度**：风格是设计语言，彼此独立——`md3`（第一套，Material 3）与 `harmony-next`（第二套，鸿蒙 NEXT 风格）是**两套不同风格**，不是同一风格的两种配色。`harmony-next` 于 v0.7.0 落地（issue #16），做法是**只换 token 表 + theme 映射表**：`packages/md3/kit/src/main/ets/{atoms,molecules,organisms}` 0 行改动。色板是同一风格内部的配色变体：MD3 支持换 source color，故本 kit 在 MD3 风格下提供 `default`（紫）/ `green` / `blue` / `orange` 四套色板，它们**不是**风格。**换风格 = 换 token 表 + theme 映射表**（组件契约不动）；**换色板 = 换 token 的 `scheme` 段**（同样不动组件）。`harmony-next` 做到的是**数值对齐**（色 / 圆角 / 字阶 / 间距 / 动效曲线），视觉骨架仍是 MD3；五项 token 表达不了的差异登记在 §3.2。品牌色官方值出处：`design-guides/color-0000001776857164`《系统基础与语义 Token 全量表》（2026-12-04 取证）。另：`#007DFF` 是 TextInput 光标/手柄的默认值，**不是**品牌色。
 
 | 项 | 规定 |
 |---|---|
-| 组织 | 风格清单一律以 `kit/src/main/ets/tokens/styles.index.json` 为准（`{"default":"md3","styles":["md3"]}`）；每个风格一张 `kit/src/main/ets/tokens/styles/<id>.tokens.json`，单张表内 `color.light` / `color.dark` 两段，键集合必须完全相同（缺键 = 构建失败，不许回落到 light） |
+| 组织 | 风格清单一律以 `packages/md3/kit/src/main/ets/tokens/styles.index.json` 为准（`{"default":"md3","styles":["md3"]}`）；每个风格一张 `packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json`，单张表内 `color.light` / `color.dark` 两段，键集合必须完全相同（缺键 = 构建失败，不许回落到 light） |
 | 风格维度（style） | 唯一入口 `AppTheme.setStyle(id)`（写 `AppStorage('md3.style')` 并 bump `md3.revision`），`AppTheme.style` / `AppTheme.styleIds` 只读面；`style` / `scheme` / `mode` 三者正交。**色板只在 `style='md3'` 下有效**：其它风格下 `schemeId` 回 `default`，避免换风格后查到别的风格的色板 |
 | 遮罩与状态透明度 | MD3 的遮罩不透明度（bottom sheet `0.32` / dialog `0.4`）与禁用/按压态透明度落在 token 的 `state` 段，对外经 `AppTheme.state.*` 消费（`disabled` / `disabledContent` / `pressed` / `scrimSheet` / `scrimDialog`）；组件内不许出现 `opacity(0.32)` 这类字面量（§8.3 K4） |
-| 切换点 | **唯一入口**：`AppTheme.setMode`（`kit/src/main/ets/theme/AppTheme.ets`）写入 `AppStorage('md3.revision')`，组件经 `@StorageProp('md3.revision')` 感知并只读 `AppTheme` 常量；不读系统色、不读 `colorMode` |
+| 切换点 | **唯一入口**：`AppTheme.setMode`（`packages/md3/kit/src/main/ets/theme/AppTheme.ets`）写入 `AppStorage('md3.revision')`，组件经 `@StorageProp('md3.revision')` 感知并只读 `AppTheme` 常量；不读系统色、不读 `colorMode` |
 | mode 来源 | 两种：跟随系统（默认）/ 应用内显式选择（设置项写入 preferences 后由根节点调用 `AppTheme.setMode`）。组件层零分支 |
-| 资源落地 | token 值落在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 light/dark 两段；不使用 `resources/` 下的颜色/尺寸资源文件（仓库中不存在） |
-| 换风格（新增一套） | 五步：① 加 `kit/src/main/ets/tokens/styles/<id>.tokens.json`（键集必须与 md3 一致；`schemes` 色板子维度可选）；② 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles`；③ `shared/tokens.hash` 加一条 `<sha256>  <路径>`；④ `kit/src/main/ets/theme/AppTheme.ets` 加该风格镜像常量块并让 getter 按 `AppTheme.style` 分发（tokens 不随包发布，只改 JSON 取不到新值）；⑤ bump 版本 + CHANGELOG + 九道门禁 + `bash scripts/build.sh`。**不改 atoms/molecules/organisms**，违者按 H1 处理（`harmony-next` 是本流程的第一个实例，见 §3.1 / §3.2） |
-| 换色板（同风格内） | 只换 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `scheme` 段（`default` 紫 / `green` / `blue` / `orange` 四套，即 MD3 换 source color 的变体）；组件、契约与 theme 映射均不动 |
+| 资源落地 | token 值落在 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 的 light/dark 两段；不使用 `resources/` 下的颜色/尺寸资源文件（仓库中不存在） |
+| 换风格（新增一套） | 五步：① 加 `packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json`（键集必须与 md3 一致；`schemes` 色板子维度可选）；② 登记 `packages/md3/kit/src/main/ets/tokens/styles.index.json` 的 `styles`；③ `shared/tokens.hash` 加一条 `<sha256>  <路径>`；④ `packages/md3/kit/src/main/ets/theme/AppTheme.ets` 加该风格镜像常量块并让 getter 按 `AppTheme.style` 分发（tokens 不随包发布，只改 JSON 取不到新值）；⑤ bump 版本 + CHANGELOG + 九道门禁 + `bash scripts/build.sh`。**不改 atoms/molecules/organisms**，违者按 H1 处理（`harmony-next` 是本流程的第一个实例，见 §3.1 / §3.2） |
+| 换色板（同风格内） | 只换 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `scheme` 段（`default` 紫 / `green` / `blue` / `orange` 四套，即 MD3 换 source color 的变体）；组件、契约与 theme 映射均不动 |
 
 实现注记（本文件不写实现，只记录核验要求）：现实现不用 `WithTheme` / `ColorMode` 枚举，实际用 `AppStorage` + `@StorageProp('md3.revision')`；落地前做一个「两主题切换」最小页验证，**未实测前不得在文档或注释里断言某 API 可用**；**真机双主题实测仍未做（见 TBD-2）**。
 
@@ -322,11 +322,11 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 3.1 新增一套风格的步骤（以 `harmony-next` 为模板）
 
-1) `kit/src/main/ets/tokens/styles/<id>.tokens.json`：schemaVersion 2 + `name`/`style` 与索引 id 一致；键集与 md3 相同（50 色角色 / `radius` 7 / `spacing` 6 / `typography` 15（含 tracking 与 `fontFamily`）/ `elevation` 6（含 `divider`）/ `motion` 16 duration + 10 easing（可为 spring 对象）/ `state` 8 + `overlayMode` 与四档叠色）；`schemes` 段可选——**不声明色板子维度的风格**由 `scripts/gen-schemes.mjs --check` 自动跳过（它只吃 default 风格）；键集不一致由 `scripts/check-kit-tokens.mjs` 断言拦截；
-2) `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 追加 id；
-3) `shared/tokens.hash` 追加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
-4) `kit/src/main/ets/theme/AppTheme.ets`：加该风格的 `export const <STYLE>_COLOR` + 各段常量（参照 `scripts/gen-harmony-next-tokens.mjs` 的生成块），`KitStyleId` 加 id，`STYLE_IDS` 加 id，`AppTheme.color/radius/spacing/typography/elevation/motion/material/state` getter 按 `AppTheme.style` 分发；
-5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `shared/tokens.hash`，跑十二道门禁 + `bash scripts/build.sh`；
+1) `packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json`：schemaVersion 2 + `name`/`style` 与索引 id 一致；键集与 md3 相同（50 色角色 / `radius` 7 / `spacing` 6 / `typography` 15（含 tracking 与 `fontFamily`）/ `elevation` 6（含 `divider`）/ `motion` 16 duration + 10 easing（可为 spring 对象）/ `state` 8 + `overlayMode` 与四档叠色）；`schemes` 段可选——**不声明色板子维度的风格**由 `scripts/gen-schemes.mjs --check` 自动跳过（它只吃 default 风格）；键集不一致由 `scripts/check-kit-tokens.mjs` 断言拦截；
+2) `packages/md3/kit/src/main/ets/tokens/styles.index.json` 的 `styles` 追加 id；
+3) `shared/tokens.hash` 追加一条 `<sha256>  packages/md3/kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
+4) `packages/md3/kit/src/main/ets/theme/AppTheme.ets`：加该风格的 `export const <STYLE>_COLOR` + 各段常量（参照 `scripts/gen-harmony-next-tokens.mjs` 的生成块），`KitStyleId` 加 id，`STYLE_IDS` 加 id，`AppTheme.color/radius/spacing/typography/elevation/motion/material/state` getter 按 `AppTheme.style` 分发；
+5) `packages/md3/kit/oh-package.json5` + `packages/md3/kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `shared/tokens.hash`，跑十二道门禁 + `bash scripts/build.sh`；
 6) **`atoms|molecules|organisms` 必须 0 行改动**——这是「换风格 = 换 token 表」的判据。
 
 ### 3.2 两风格差异表（`md3` vs `harmony-next`）
@@ -352,7 +352,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 材质（沉浸光感 / `systemMaterial`）是**全局能力**，与风格正交：`md3` 与 `harmony-next` 下都必须能开，
 风格只决定底色 / 圆角 / 字阶。组件里**不许出现风格判断**（判定命令：
-`grep -rn 'harmony-next\|style()' kit/src/main/ets/{atoms,molecules,organisms}` 必须为 0 命中）。
+`grep -rn 'harmony-next\|style()' packages/md3/kit/src/main/ets/{atoms,molecules,organisms}` 必须为 0 命中）。
 
 唯一生效判定收口在 `AppMaterial.allows(role)` = `isEnabled() && supported() && role !== MaterialRole.None`；
 组件侧不许自己拼条件，也不许在 `build()` 里 `new uiMaterial.ImmersiveMaterial(...)`。
@@ -386,7 +386,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 （显式关掉生效位上系统默认会出的材质）。`KitTabs` 例外：`barFloatingStyle.systemMaterial` 的类型是 `ImmersiveMaterial`，
 收不了 `Material.empty`，改为「不设 `barFloatingStyle`」。
 **全部组件都没有 `material` prop**：`KitCard` / `KitTopBar` / `KitListItem` 与第 4 个空态分子（0.17.0 已移除）原来那 4 个 no-op prop 已删
-（存在却 no-op 的假 prop 比没有更糟，决策 0003）；一致性以 `kit/Index.ets` 的 `MATERIAL_SUPPORT` 与
+（存在却 no-op 的假 prop 比没有更糟，决策 0003）；一致性以 `packages/md3/kit/Index.ets` 的 `MATERIAL_SUPPORT` 与
 `node scripts/facts-report.mjs --json` 现算为准。
 **叠层约束**：材质层不许用进布局的叠层节点，需要叠层一律 `.overlay()`（#33）。
 
@@ -442,7 +442,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.4 Dialog（对话框，`KitDialog`）
 
-> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `UltraThick`，材质在官方 `@CustomDialog` 载体上自动生效（`CustomDialogControllerOptions.systemMaterial`，§3.3）。实际 props 以 `kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
+> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `UltraThick`，材质在官方 `@CustomDialog` 载体上自动生效（`CustomDialogControllerOptions.systemMaterial`，§3.3）。实际 props 以 `packages/md3/kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
@@ -455,7 +455,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.5 BottomSheet（半模态，`KitBottomSheet`）
 
-> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thick`，材质在真 `bindSheet` 上自动生效（`SheetOptions.systemMaterial`，§3.3）。实际 props 以 `kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
+> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thick`，材质在真 `bindSheet` 上自动生效（`SheetOptions.systemMaterial`，§3.3）。实际 props 以 `packages/md3/kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
@@ -768,7 +768,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 | 既有文件 | 本文怎么用 | 不做什么 |
 |---|---|---|
-| `rules/ui-component-contracts.md` | 组件级重写仍按它的**八字段骨架**逐行填；本文 §4 提供「ArkUI 目标组件」这一格的目标形态（如 `kit/src/main/ets/atoms/Button.ets`） | 不替代、不改写它的字段顺序与验收点规则；不复制它的 Top50 表 |
+| `rules/ui-component-contracts.md` | 组件级重写仍按它的**八字段骨架**逐行填；本文 §4 提供「ArkUI 目标组件」这一格的目标形态（如 `packages/md3/kit/src/main/ets/atoms/Button.ets`） | 不替代、不改写它的字段顺序与验收点规则；不复制它的 Top50 表 |
 | `rules/ui-arkui-patterns.md` | 页面级仍按 9 模式选骨架；本文 §6.2 只声明「哪个模式由哪些 kit 组件承载」 | 不复制骨架代码、不改它的页数/覆盖率数字、不新造第 10 个模式 |
 | `rules/ui-props-mapping.md` | 属性级改写仍只查它的 `compose → arkui` 列；本文 token 的单位规则与它一致（`dp→vp`、`sp→fp`） | 不在本文重抄属性表；不发明新的 ArkUI 属性名 |
 
@@ -849,7 +849,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 判据（每张）：① 两种主题都拍；② 组件边界在快照里的位置与 gallery 固定布局一致（同 route 同坐标，便于肉眼 diff）；③ 大字模式下（系统字体 200%）至少重新拍一次 Button / ListItem / TopBar 三张，确认不截断。
 
-> **elevation 档位覆盖现状（2026-12-05 更新）**：`level0..5` 六档已在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `kit/src/main/ets/theme/AppTheme.ets` 定义，但生产组件的 `.shadow()` 调用点只有三处：`atoms/Button.ets:166`（elevated 按交互态取 `level1` / `level2`，disabled 与非 elevated 走 `level0` 零阴影档）、`organisms/Card.ets:94`、`organisms/TopBar.ets:74`；`level3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/entry/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
+> **elevation 档位覆盖现状（2026-12-05 更新）**：`level0..5` 六档已在 `packages/md3/kit/src/main/ets/tokens/styles/md3.tokens.json` 与 `packages/md3/kit/src/main/ets/theme/AppTheme.ets` 定义，但生产组件的 `.shadow()` 调用点只有三处：`atoms/Button.ets:166`（elevated 按交互态取 `level1` / `level2`，disabled 与非 elevated 走 `level0` 零阴影档）、`organisms/Card.ets:94`、`organisms/TopBar.ets:74`；`level3/4/5` 当前**生产组件**零调用点（仅 elevation 阶梯页 `demo/entry/src/main/ets/pages/Elevation.ets` 六档全挂），**不记为已验收**，须由新增快照点 `elevation-ladder` 实测后另记：路径口径 `elevation/elevation-ladder-md-normal-light.png`（component=`elevation-ladder`、variant=`md`、state=`normal`、theme=`light`），画面为六块同尺寸挂六档 + 打印六行 `{radius,offsetY,color}` 与 tokens 逐档比对。
 
 > **未验收项登记（2026-12-04）**：Spinner、Badge error 色阶、Dialog、Material 三档、HarmonyShowcase 系统组件 5 类未纳入本批实测矩阵，**不记为已验收**，留待下一批。
 
@@ -897,8 +897,8 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 ### 8.3 「token 里不许出现字面量」静态检查
 
-检查对象：`kit/src/main/ets/atoms/**/*.ets`、`kit/src/main/ets/molecules/**/*.ets`、`kit/src/main/ets/organisms/**/*.ets`。
-白名单（唯一允许字面量的地方）：`kit/src/main/ets/tokens/**`、`kit/src/main/ets/theme/**`。
+检查对象：`packages/md3/kit/src/main/ets/atoms/**/*.ets`、`packages/md3/kit/src/main/ets/molecules/**/*.ets`、`packages/md3/kit/src/main/ets/organisms/**/*.ets`。
+白名单（唯一允许字面量的地方）：`packages/md3/kit/src/main/ets/tokens/**`、`packages/md3/kit/src/main/ets/theme/**`。
 
 | 规则 | 正则（命中即违规） | 说明 |
 |---|---|---|
@@ -935,7 +935,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 | TBD-3 | 视觉基线 diff | `ui-check` 只写快照不做基线比对 | 先人工比对；要自动化需另做基线比对工具，不在本文件承诺 |
 | TBD-4 | gallery 坐标与设备绑定 | `enter.tap` 用设备像素 | 换设备/换缩放必须重算坐标（§8.2 坐标纪律）；坐标与 expectKey 一起 review |
 | TBD-5 | kit 落地进度 | **kit 已 HAR 化，demo 为消费方**（`demo/entry/oh-package.json5` → `"@arkui-kit/md3": "file:../../out/har/md3.har"`）；`scripts/check-kit-tokens.mjs` 与 §8.3 token 检查、§8.2 ui-check 用例仍缺 | 补检查脚本与 ui-check 用例；设备侧自动验收已停（用户接管点击与样式测试） |
-| TBD-7 | HAR 化 | 包形态已建（`@arkui-kit/md3` 0.1.0），尚未发布 ohpm；`check-kit-imports` 已建，`check-kit-tokens` 未建（见 TBD-5） | 发布前确认 `kit/Index.ets` 具名导出完整、两侧 `useNormalizedOHMUrl` 均开启；发布后改按版本号依赖 |
+| TBD-7 | HAR 化 | 包形态已建（`@arkui-kit/md3` 0.1.0），尚未发布 ohpm；`check-kit-imports` 已建，`check-kit-tokens` 未建（见 TBD-5） | 发布前确认 `packages/md3/kit/Index.ets` 具名导出完整、两侧 `useNormalizedOHMUrl` 均开启；发布后改按版本号依赖 |
 | TBD-6 | 组件与 Top50 的对齐关系 | 本文 15 个基础件 ≠ Top50 全量 | 每落一个 Top50 组件就在 `ui-component-contracts.md` 的「ArkUI 目标组件」格回填 `kit/<Name>`，形成单向映射 |
 | TBD-8 | 鸿蒙 NEXT 风格（HarmonyOS Design） | **已实现为第二套风格 `harmony-next`（v0.7.0 / issue #16）**：色/圆角/字阶/间距/动效曲线按官方档换表，`AppTheme.setStyle('harmony-next')` 可切，`atoms|molecules|organisms` **0 行改动**；仍是「数值对齐」，视觉骨架是 MD3 | 五项 token 表达不了的差异（模糊材质 5 档 / spring / 字体族 / 阴影→材质分层 / 状态层 alpha 合成）需组件级适配，另开批次；「原味鸿蒙」仍是直接用系统组件 |
 

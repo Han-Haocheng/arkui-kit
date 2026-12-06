@@ -98,5 +98,5 @@ node scripts/gen-harmony-next-tokens.mjs --dry-run   # 打印将写入 AppTheme 
 node scripts/check-kit-tokens.mjs                  # 期望 PASS styles=[md3,harmony-next]
 node scripts/gen-schemes.mjs --check               # 期望 PASS（只吃 default 风格，跳过无 schemes 的风格）
 node scripts/facts-report.mjs --json               # 期望 styles 含两套、token[harmony-next].schemes = 0
-git diff --stat main -- kit/src/main/ets/atoms kit/src/main/ets/molecules kit/src/main/ets/organisms  # 期望空
+git diff --stat main -- packages/md3/kit/src/main/ets/atoms packages/md3/kit/src/main/ets/molecules packages/md3/kit/src/main/ets/organisms  # 期望空
 ```
