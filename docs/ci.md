@@ -355,11 +355,11 @@ bash scripts/build.sh                 # 十七道门禁 + 产物
 | 步骤 | 判据 |
 |---|---|
 | `--check --template <模板>` | rc=0（PASS 行末尾报 `switch=<模板>`） |
-| `bash demo/build.sh` | `BUILD SUCCESSFUL` + `demo/out/demo/` 下出 `*-unsigned.hap` |
+| `bash demo/build.sh` | `BUILD SUCCESSFUL` + demo/out/demo/ 下出 `*-unsigned.hap` |
 | 装机 | `hdc install -r` 打 `install bundle successfully`，`aa start` 打 `start ability successfully`（只装与启动，不模拟触控、不截图） |
 | `bash scripts/build.sh` | 十七道门禁全 PASS（md3 落地态；2026-12-06 实测 `fail=0`） |
 
-`demo/build.sh` 不再假定 md3：它从 `demo/entry/oh-package.json5` 的依赖反推模板，据此选 `OHOS_BASE_SDK_HOME` / `DEVECO_SDK_HOME`、按模板找 HAR 落位（harmony 缺件时从 `packages/harmony/out/har/harmony.har` 拷一份到仓根），并让 `select-style --check` 按同一模板校验。
+`demo/build.sh` 不再假定 md3：它从 `demo/entry/oh-package.json5` 的依赖反推模板，据此选 `OHOS_BASE_SDK_HOME` / `DEVECO_SDK_HOME`、按模板找 HAR 落位（harmony 缺件时从 packages/harmony/out/har/harmony.har 拷一份到仓根），并让 `select-style --check` 按同一模板校验。
 
 ### 11.2 上一笔登记的两个阻塞（已打通）
 
