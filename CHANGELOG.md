@@ -16,7 +16,7 @@
   - `--check` 只校验不写盘：显式 `--template` 时还要求盘上落地的就是这个模板；依赖 / runtimeOS / lock 任一与所选模板不符即 rc=1，点名文件、当前值与应为值。
   - `demo/build.sh` 从依赖反推模板（不再假定 md3）：按模板选 `OHOS_BASE_SDK_HOME` / `DEVECO_SDK_HOME`、按模板解析 HAR 落位、让 `select-style --check` 按同一模板校验；`~/.ohpm` 不可写时 ohpm 的 HOME 落到 `demo/out/ohpm-home`。`scripts/build.sh` 加一句前置：demo 落地 harmony 就直接退出并提示切回（第 2/3/14 道判据把 demo 消费方钉在 md3，判据不改）。
   - **实测**：md3 落地态 `--check --template md3` rc=0、历史口径 `--check` rc=0；`bash demo/build.sh` 出 HAP → 签名 → `hdc install -r` + `aa start` 成功；切 harmony 后 `--check --template harmony` rc=0、`bash packages/harmony/build.sh` 出 HAR 成功；切回 md3 仍可装可启动；`bash scripts/build.sh` 十七道 PASS。
-  - 已知限制（未打通，见 #168）：harmony 落地态 `bash demo/build.sh` 停在 `CompileArkTS`——`ElevationLadder.ets`（`MD3_ONLY_ALLOW` 唯一豁免）仍被 `pages/Home.ets` 静态 import，`Cannot find module '@arkui-kit/md3'`；打通需改 demo 页面，不属本笔写域。
+  - 打通原先登记的已知限制：harmony 落地态 `bash demo/build.sh` 曾停在 `CompileArkTS`——`ElevationLadder.ets`（`MD3_ONLY_ALLOW` 唯一豁免）被 `pages/Home.ets` 静态 import，`Cannot find module '@arkui-kit/md3'`。现 Home 不再引该正文：elevation 页签只留一行提示 + 复用页内已有的 `this.open` 跳 pages/Elevation（正文仍只在那一页，md3 侧功能不变）；`scripts/sign-and-install.sh` 的未签名 HAP 路径同步改到 demo 内的 demo/out/demo/（两种模板都出这一份），签名产物落 out/sign/。三段（md3 / harmony / 切回 md3）各装各起；切回后 17 道门禁 PASS。
 
 ### Added
 

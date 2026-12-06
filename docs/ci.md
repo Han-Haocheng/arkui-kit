@@ -337,8 +337,9 @@ node scripts/select-style.mjs --check --template md3    # 只校验、不写盘�
 # ① md3 侧
 node scripts/select-style.mjs --check --template md3
 bash demo/build.sh                    # → demo/out/demo/*-unsigned.hap
-# 签名 + hdc install -r + aa start（签名链见 §10；注意 scripts/sign-and-install.sh 里的
-# unsigned HAP 路径还是 P2a 之前的 demo/build/...，它在 #165 后失效，需另开卡修）
+# 签名 + hdc install -r + aa start（签名链见 §10；未签名 HAP 取 demo/out/demo/demo-default-unsigned.hap，
+# 签名产物落 out/sign/demo-default-signed.hap）
+bash scripts/sign-and-install.sh
 
 # ② harmony 侧（先出 HAR，再出 HAP；SDK 目录名前见 §10）
 node scripts/select-style.mjs --check --template harmony
@@ -360,7 +361,7 @@ bash scripts/build.sh                 # 十七道门禁 + 产物
 
 `demo/build.sh` 不再假定 md3：它从 `demo/entry/oh-package.json5` 的依赖反推模板，据此选 `OHOS_BASE_SDK_HOME` / `DEVECO_SDK_HOME`、按模板找 HAR 落位（harmony 缺件时从 `packages/harmony/out/har/harmony.har` 拷一份到仓根），并让 `select-style --check` 按同一模板校验。
 
-### 11.2 已知限制（本笔未打通项）
+### 11.2 上一笔登记的两个阻塞（已打通）
 
-- **harmony 落地态下 `bash demo/build.sh` 编不过**：`demo/entry/src/main/ets/ElevationLadder.ets`（`select-style` 的 `MD3_ONLY_ALLOW` 唯一豁免，用 md3 独有的 `AppTheme.elevation` / `KitShadow`）仍被 `demo/entry/src/main/ets/pages/Home.ets` 静态 import，ArkTS 按整源集编译 → `10505001 ArkTS Compiler Error: Cannot find module '@arkui-kit/md3'`（4 个 error）。裁剪路由（`main_pages.json`）不影响编译，只裁页不通；要打通必须改 demo 页面（把 elevation 段收敛到适配层，或按风格条件不引），不属于切模板这一笔的写域。
-- 本笔实测到但未修的既有缺陷：`scripts/sign-and-install.sh` 的 unsigned HAP 路径仍指向 P2a 之前的目录（demo/build 下的 outputs），在 `demo/entry/` 布局下找不到产物。
+- **harmony 落地态下 `bash demo/build.sh` 出 HAP**：原阻塞是 `demo/entry/src/main/ets/pages/Home.ets` 静态 import 了 `demo/entry/src/main/ets/ElevationLadder.ets`（`select-style` 的 `MD3_ONLY_ALLOW` 唯一豁免，用 md3 独有的 `AppTheme.elevation` / `KitShadow`），ArkTS 按可达源集编译 → `10505001 Cannot find module '@arkui-kit/md3'`。现在 Home 不再引它：elevation 页签只留一行提示 + 复用页内已有的路由入口 this.open 跳到 pages/Elevation。正文仍只在那一页里（md3 侧功能不变），鸿蒙侧该页签本来就被 `KIT_CAPS.elevation` 整块裁掉。
+- **`scripts/sign-and-install.sh` 的未签名 HAP 路径**：已从 P2a 之前的 demo/build 下 outputs 改到 demo 内的 demo/out/demo/（`demo/build.sh` 的产物，两种模板都出这一份），签名产物落 out/sign/；缺件时的报错也点名该跑哪条命令。

@@ -11,7 +11,9 @@
 # 这条链只被 OpenHarmony 设备/模拟器接受（真机走华为 CA，需用户自己的 p12/cer/p7b）。
 #
 # 用法：bash scripts/sign-and-install.sh [--build]
-#   --build 先重跑 scripts/build.sh（门禁 → kit HAR → demo HAP），默认只用现有 unsigned HAP
+#   --build 先重跑 scripts/build.sh（门禁 → kit HAR → demo HAP）：只在 md3 落地态可用
+#           （scripts/build.sh 开头会拒绝 harmony 模板）；鸿蒙模板先 bash demo/build.sh，再用默认档。
+#   默认只用现有 unsigned HAP：demo/out/demo/demo-default-unsigned.hap（demo/build.sh 的产物）。
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -28,8 +30,11 @@ PROFILE_ALIAS="openharmony application profile debug"
 OUT_DIR="$REPO_ROOT/out"
 SIGN_DIR="$OUT_DIR/sign"
 LOG_DIR="$OUT_DIR/logs"
-UNSIGNED="$DEMO/build/default/outputs/default/demo-default-unsigned.hap"
-SIGNED="$DEMO/build/default/outputs/default/demo-default-signed.hap"
+# 产物落位按 P2a 布局（#165）：demo 是独立 HAP 工程，demo/build.sh 把 entry 的 HAP 收到 demo/out/demo/，
+# scripts/build.sh 的 5/5 段再拷一份到仓根 out/demo/。这里取 demo/out/demo/ 那份：两种模板都必经
+# demo/build.sh，仓根副本只在 md3 落地态才有，可能残留上一个模板的旧 HAP（装错风格）。
+UNSIGNED="$DEMO/out/demo/demo-default-unsigned.hap"
+SIGNED="$SIGN_DIR/demo-default-signed.hap"
 
 if [ "${1:-}" = "--build" ]; then
   bash "$REPO_ROOT/scripts/build.sh"
@@ -38,9 +43,14 @@ fi
 JAR="$SDK/lib/hap-sign-tool.jar"; P12="$SDK/lib/OpenHarmony.p12"
 TEMPLATE="$SDK/lib/UnsgnedDebugProfileTemplate.json"; PROFILE_CERT="$SDK/lib/OpenHarmonyProfileDebug.pem"
 HDC="$SDK/hdc"
-for f in "$JAR" "$P12" "$TEMPLATE" "$PROFILE_CERT" "$HDC" "$UNSIGNED"; do
+for f in "$JAR" "$P12" "$TEMPLATE" "$PROFILE_CERT" "$HDC"; do
   [ -f "$f" ] || { echo "FAIL 缺文件: $f" >&2; exit 1; }
 done
+if [ ! -f "$UNSIGNED" ]; then
+  echo "FAIL 缺 unsigned HAP: ${UNSIGNED#"$REPO_ROOT"/}" >&2
+  echo "     先跑 bash demo/build.sh（产物落 demo/out/demo/），或 bash scripts/build.sh 走完整链路" >&2
+  exit 1
+fi
 mkdir -p "$OUT_DIR" "$SIGN_DIR" "$LOG_DIR"
 
 # 1) profile 模板：改 bundle-name / 有效期 / uuid
