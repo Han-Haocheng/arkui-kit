@@ -5,8 +5,8 @@
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize } from '@arkui-kit/md3';
-import { KitNavItem } from '@arkui-kit/md3';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone, KitButton, KitButtonVariant, KitTopBar, KitCard, KitCardVariant, KitSectionList, KitSection, KitTabs, KitBottomSheet, KitDialog, KitDrawer, KitSideSheet, KitNavigationRail, KitNavigationBar, KitProgress, KitProgressType, KitSpinner, KitSpinnerSize } from './adapters/kit.generated';
+import { KitNavItem } from './adapters/kit.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 /** 卡片正文：只用原子组合，自带 @StorageProp 保证切主题刷新。 */

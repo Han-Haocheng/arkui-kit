@@ -1,8 +1,9 @@
 /**
  * nav.generated.ets —— 底栏导航的生成物（**勿手改**）。
  *
- * 由 scripts/select-style.mjs --template md3 生成：底栏项 = demo/pages.manifest.json ∩ packages.md3.exported（6 项）。
- * 风格：md3（包 @arkui-kit/md3）。所需导出被裁掉的页面不在底栏里，也不进 main_pages.json。
+ * 由 scripts/select-style.mjs --template md3 生成：底栏项 = demo/pages.manifest.json 里
+ * 「exports ⊆ 适配层可见名 且 essentialCaps 全满足」的页（6 项）。
+ * 风格：md3（包 @arkui-kit/md3）。所需导出被裁掉 / 能力不足的页面不在底栏里，也不进 main_pages.json。
  * 重新生成：node scripts/select-style.mjs --template md3；校验：node scripts/select-style.mjs --check --template md3
  */
 

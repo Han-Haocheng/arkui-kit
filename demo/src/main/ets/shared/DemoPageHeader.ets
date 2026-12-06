@@ -15,7 +15,7 @@
  * 页面壳 pages/*.ets 允许 import 它，pages/ 之间互不 import。
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
-import { AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitIcon, KitTextTone, KitTopBar } from '@arkui-kit/md3';
+import { AppTheme, KitButton, KitButtonVariant, KitColorScheme, KitIcon, KitTextTone, KitTopBar } from '../adapters/kit.generated';
 import { SettingsPanel } from './SettingsPanel';
 
 /** 右上角齿轮 + 全局设置面板（bindSheet 半模态，不占 route）。 */

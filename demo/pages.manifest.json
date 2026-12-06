@@ -1,34 +1,37 @@
 {
   "schemaVersion": 1,
-  "note": "demo 页面清单：每页 → 该页及其本地子模块从组件包需要的导出名集合。scripts/select-style.mjs 用它生成 nav.generated.ets 与 main_pages.json（底栏与路由只留「所需导出 ⊆ 所选风格导出集」的页），并断言每页所需 ⊆ 导出集，缺谁就 exit 1 点名。新增页 / 页面改 import 时同步改这里。",
+  "note": "demo 页面清单：每页 → 该页及其本地子模块从适配层（demo/src/main/ets/adapters/kit.generated.ets）需要的导出名集合。scripts/select-style.mjs 用它生成 nav.generated.ets 与 main_pages.json（底栏与路由只留「所需导出 ⊆ 适配层可见名 且 essentialCaps 全满足」的页），并断言每页所需 ⊆ 该集合，缺谁就 exit 1 点名。caps 为该页用到的能力（信息性，写明段落在哪些风格下会被裁）；essentialCaps 为「缺了就不该有这一页」的能力——不全满足时该页整页移出路由（预期裁剪，不判红）。新增页 / 页面改 import 时同步改这里。",
   "pages": [
     {
       "route": "pages/Home",
       "title": "Home",
       "exports": [
-        "AppMaterial",
         "AppTheme",
+        "KIT_CAPS",
+        "KIT_PALETTES",
         "KitButton",
         "KitButtonVariant",
         "KitColorScheme",
         "KitIcon",
-        "KitShadow",
-        "KitStyleId",
+        "KitMode",
         "KitText",
         "KitTextScale",
         "KitTextTone",
-        "KitTheme",
+        "KitThemeShell",
         "KitTopBar",
-        "MaterialRole",
-        "Md3SchemeId",
-        "Md3ThemeMode"
-      ]
+        "kitFloatingTabBarStyle",
+        "kitMaterialOn",
+        "kitMaterialStateText",
+        "kitMaterialSupported",
+        "kitSetMaterialEnabled"
+      ],
+      "caps": ["elevation", "material", "palettes", "themeMode"],
+      "essentialCaps": []
     },
     {
       "route": "pages/Atoms",
       "title": "Atoms",
       "exports": [
-        "AppMaterial",
         "AppTheme",
         "KitBadge",
         "KitButton",
@@ -37,27 +40,25 @@
         "KitColorScheme",
         "KitDivider",
         "KitIcon",
+        "KitMode",
         "KitRadio",
-        "KitSkeletonBar",
         "KitSlider",
         "KitSpinner",
         "KitSpinnerSize",
-        "KitStyleId",
         "KitSwitch",
         "KitText",
         "KitTextScale",
         "KitTextTone",
-        "KitTheme",
-        "KitTopBar",
-        "Md3SchemeId",
-        "Md3ThemeMode"
-      ]
+        "KitThemeShell",
+        "KitTopBar"
+      ],
+      "caps": ["skeleton"],
+      "essentialCaps": []
     },
     {
       "route": "pages/Molecules",
       "title": "Molecules",
       "exports": [
-        "AppMaterial",
         "AppTheme",
         "KitButton",
         "KitButtonVariant",
@@ -70,26 +71,23 @@
         "KitListItem",
         "KitMenu",
         "KitMenuItem",
+        "KitMode",
         "KitSearchField",
         "KitSegmentedControl",
         "KitSnackbar",
-        "KitStyleId",
         "KitText",
         "KitTextScale",
         "KitTextTone",
-        "KitTheme",
-        "KitTooltip",
-        "KitTooltipPosition",
-        "KitTopBar",
-        "Md3SchemeId",
-        "Md3ThemeMode"
-      ]
+        "KitThemeShell",
+        "KitTopBar"
+      ],
+      "caps": ["tooltip"],
+      "essentialCaps": []
     },
     {
       "route": "pages/Organisms",
       "title": "Organisms",
       "exports": [
-        "AppMaterial",
         "AppTheme",
         "KitBottomSheet",
         "KitButton",
@@ -100,6 +98,7 @@
         "KitDialog",
         "KitDrawer",
         "KitIcon",
+        "KitMode",
         "KitNavItem",
         "KitNavigationBar",
         "KitNavigationRail",
@@ -110,37 +109,22 @@
         "KitSideSheet",
         "KitSpinner",
         "KitSpinnerSize",
-        "KitStyleId",
         "KitTabs",
         "KitText",
         "KitTextScale",
         "KitTextTone",
-        "KitTheme",
-        "KitTopBar",
-        "Md3SchemeId",
-        "Md3ThemeMode"
-      ]
+        "KitThemeShell",
+        "KitTopBar"
+      ],
+      "caps": [],
+      "essentialCaps": []
     },
     {
       "route": "pages/Elevation",
       "title": "Elevation",
-      "exports": [
-        "AppMaterial",
-        "AppTheme",
-        "KitButton",
-        "KitButtonVariant",
-        "KitColorScheme",
-        "KitIcon",
-        "KitShadow",
-        "KitStyleId",
-        "KitText",
-        "KitTextScale",
-        "KitTextTone",
-        "KitTheme",
-        "KitTopBar",
-        "Md3SchemeId",
-        "Md3ThemeMode"
-      ]
+      "exports": ["KitMode", "KitThemeShell"],
+      "caps": ["elevation"],
+      "essentialCaps": ["elevation"]
     },
     {
       "route": "pages/MinimalInstall",
@@ -150,11 +134,14 @@
         "KitButton",
         "KitButtonVariant",
         "KitColorScheme",
+        "KitMode",
         "KitText",
         "KitTextScale",
         "KitTextTone",
-        "Md3ThemeMode"
-      ]
+        "kitSetMode"
+      ],
+      "caps": [],
+      "essentialCaps": []
     }
   ]
 }
