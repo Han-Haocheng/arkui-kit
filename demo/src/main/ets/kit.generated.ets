@@ -1,7 +1,7 @@
 /**
  * kit.generated.ets —— 风格宿主的生成桶（**勿手改**）。
  *
- * 由 scripts/select-style.mjs --template md3 从 contract/index.contract.json 的 packages.md3.exported 生成（73 个名字：27 contractComponents + 4 internalPrimitives + 12 dataTypes + 30 theme）。
+ * 由 scripts/select-style.mjs --template md3 从 shared/contract/index.contract.json 的 packages.md3.exported 生成（73 个名字：27 contractComponents + 4 internalPrimitives + 12 dataTypes + 30 theme）。
  * 风格：md3（包 @arkui-kit/md3）。显式具名 re-export，禁 export *（ADR 0010 §2 / §4）。
  * 重新生成：node scripts/select-style.mjs --template md3；校验：node scripts/select-style.mjs --check --template md3
  */

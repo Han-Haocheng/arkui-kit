@@ -2,7 +2,7 @@
 /**
  * select-style.mjs —— 风格选择（参数化版：布局 P0 / #158）。
  *
- * 仓里有多套风格包（`contract/index.contract.json` 的 `packages.<id>`）。本脚本把 `--template <id>`
+ * 仓里有多套风格包（`shared/contract/index.contract.json` 的 `packages.<id>`）。本脚本把 `--template <id>`
  * 选中的风格灌进 demo 宿主，产出三样生成物：
  *   ① `<host>/kit.generated.ets` —— 该风格包的显式具名 re-export（禁 `export *`，ADR 0010 §2 / §4）；
  *   ② `<host>/nav.generated.ets` —— 底栏导航项 = `demo/pages.manifest.json` ∩ 该风格导出集；
@@ -34,7 +34,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const CONTRACT_PATH = 'contract/index.contract.json';
+const CONTRACT_PATH = 'shared/contract/index.contract.json';
 const MANIFEST_PATH = 'demo/pages.manifest.json';
 const IDENT_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const ROUTE_RE = /^pages\/[A-Za-z0-9_]+$/;
@@ -173,8 +173,8 @@ function renderBarrel(template, exp, legacy) {
   const composition = exp.groups.map((g) => exp.counts[g] + ' ' + g).join(' + ');
   // 旧宿主（harmony/demo，P3 随目录删）保持历史文案逐字不变，免得这一笔顺手改到 harmony/。
   const generated = legacy
-    ? '由 scripts/select-style.mjs 从 contract/index.contract.json 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字）。'
-    : '由 scripts/select-style.mjs --template ' + template + ' 从 contract/index.contract.json 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字：' + composition + '）。';
+    ? '由 scripts/select-style.mjs 从 shared/contract/index.contract.json 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字）。'
+    : '由 scripts/select-style.mjs --template ' + template + ' 从 shared/contract/index.contract.json 的 packages.' + template + '.exported 生成（' + exp.names.length + ' 个名字：' + composition + '）。';
   const how = legacy ? 'node scripts/select-style.mjs' : 'node scripts/select-style.mjs --template ' + template;
   const check = legacy ? 'node scripts/select-style.mjs --check' : 'node scripts/select-style.mjs --check --template ' + template;
   const head = [

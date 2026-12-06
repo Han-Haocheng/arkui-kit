@@ -2,7 +2,7 @@
 /**
  * check-contract.mjs —— 第 17 道门禁：两包接口契约三方对拍（#155 / ADR 0010 §3）。
  *
- * 为什么需要这道：contract/index.contract.json 是人工维护的单一源（ADR 0010 §2），
+ * 为什么需要这道：shared/contract/index.contract.json 是人工维护的单一源（ADR 0010 §2），
  * 但它此前没有任何机器判据——写错、漏项、把包里没有的名字登记成「已导出」，或
  * 「不提供」的组件悄悄被 harmony 包导出，都不会红。第 12 道只保证「文档 == 各自源码」，
  * 不保证「契约 == 两包导出集」，两者之间可以整体错位。
@@ -28,7 +28,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const CONTRACT = 'contract/index.contract.json';
+const CONTRACT = 'shared/contract/index.contract.json';
 const MD3 = '@arkui-kit/md3';
 const HARMONY = '@arkui-kit/harmony';
 

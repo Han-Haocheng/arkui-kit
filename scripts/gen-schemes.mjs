@@ -374,7 +374,7 @@ async function generate() {
       + ' light.onPrimary=' + t.light.onPrimary + '  dark.primary=' + t.dark.primary + ' dark.onPrimary=' + t.dark.onPrimary);
   }
   console.log('写回：' + TOKENS_REL + ' · kit/src/main/ets/theme/AppTheme.ets');
-  console.log('下一步：bump kit/oh-package.json5 version、记 CHANGELOG、更新 tokens.hash，再跑 scripts/build.sh');
+  console.log('下一步：bump kit/oh-package.json5 version、记 CHANGELOG、更新 shared/tokens.hash，再跑 scripts/build.sh');
 }
 
 if (process.argv.includes('--check')) {

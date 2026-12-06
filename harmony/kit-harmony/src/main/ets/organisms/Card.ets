@@ -5,7 +5,7 @@
  * 枚举 KitCardVariant 同名同值（Filled = 0 / Elevated = 1 / Outlined = 2）。
  *
  * 表达渠道只有容器的样式属性：backgroundColor / borderRadius / border / opacity。
- * **阴影**：鸿蒙 tokens 的 elevation 六级 radius / offsetY / opacity 全为 0（theme/harmony/harmony.tokens.json
+ * **阴影**：鸿蒙 tokens 的 elevation 六级 radius / offsetY / opacity 全为 0（shared/theme/harmony/harmony.tokens.json
  * elevation 段），本包不调用 .shadow()；elevated 档的层级改用 1vp outlineVariant 描边表达
  * （与 KitButton 的 elevated 同口径）。md3 的按压 / hover 状态层（.overlay）在鸿蒙包不体现——按压反馈
  * 与键盘焦点框交给系统默认行为，不用 overlay 补（第 10 道门禁第二维亦禁 .overlay）。

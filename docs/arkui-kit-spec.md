@@ -313,7 +313,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 切换点 | **唯一入口**：`AppTheme.setMode`（`kit/src/main/ets/theme/AppTheme.ets`）写入 `AppStorage('md3.revision')`，组件经 `@StorageProp('md3.revision')` 感知并只读 `AppTheme` 常量；不读系统色、不读 `colorMode` |
 | mode 来源 | 两种：跟随系统（默认）/ 应用内显式选择（设置项写入 preferences 后由根节点调用 `AppTheme.setMode`）。组件层零分支 |
 | 资源落地 | token 值落在 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 light/dark 两段；不使用 `resources/` 下的颜色/尺寸资源文件（仓库中不存在） |
-| 换风格（新增一套） | 五步：① 加 `kit/src/main/ets/tokens/styles/<id>.tokens.json`（键集必须与 md3 一致；`schemes` 色板子维度可选）；② 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles`；③ `tokens.hash` 加一条 `<sha256>  <路径>`；④ `kit/src/main/ets/theme/AppTheme.ets` 加该风格镜像常量块并让 getter 按 `AppTheme.style` 分发（tokens 不随包发布，只改 JSON 取不到新值）；⑤ bump 版本 + CHANGELOG + 九道门禁 + `bash scripts/build.sh`。**不改 atoms/molecules/organisms**，违者按 H1 处理（`harmony-next` 是本流程的第一个实例，见 §3.1 / §3.2） |
+| 换风格（新增一套） | 五步：① 加 `kit/src/main/ets/tokens/styles/<id>.tokens.json`（键集必须与 md3 一致；`schemes` 色板子维度可选）；② 登记 `kit/src/main/ets/tokens/styles.index.json` 的 `styles`；③ `shared/tokens.hash` 加一条 `<sha256>  <路径>`；④ `kit/src/main/ets/theme/AppTheme.ets` 加该风格镜像常量块并让 getter 按 `AppTheme.style` 分发（tokens 不随包发布，只改 JSON 取不到新值）；⑤ bump 版本 + CHANGELOG + 九道门禁 + `bash scripts/build.sh`。**不改 atoms/molecules/organisms**，违者按 H1 处理（`harmony-next` 是本流程的第一个实例，见 §3.1 / §3.2） |
 | 换色板（同风格内） | 只换 `kit/src/main/ets/tokens/styles/md3.tokens.json` 的 `scheme` 段（`default` 紫 / `green` / `blue` / `orange` 四套，即 MD3 换 source color 的变体）；组件、契约与 theme 映射均不动 |
 
 实现注记（本文件不写实现，只记录核验要求）：现实现不用 `WithTheme` / `ColorMode` 枚举，实际用 `AppStorage` + `@StorageProp('md3.revision')`；落地前做一个「两主题切换」最小页验证，**未实测前不得在文档或注释里断言某 API 可用**；**真机双主题实测仍未做（见 TBD-2）**。
@@ -324,9 +324,9 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 1) `kit/src/main/ets/tokens/styles/<id>.tokens.json`：schemaVersion 2 + `name`/`style` 与索引 id 一致；键集与 md3 相同（50 色角色 / `radius` 7 / `spacing` 6 / `typography` 15（含 tracking 与 `fontFamily`）/ `elevation` 6（含 `divider`）/ `motion` 16 duration + 10 easing（可为 spring 对象）/ `state` 8 + `overlayMode` 与四档叠色）；`schemes` 段可选——**不声明色板子维度的风格**由 `scripts/gen-schemes.mjs --check` 自动跳过（它只吃 default 风格）；键集不一致由 `scripts/check-kit-tokens.mjs` 断言拦截；
 2) `kit/src/main/ets/tokens/styles.index.json` 的 `styles` 追加 id；
-3) `tokens.hash` 追加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
+3) `shared/tokens.hash` 追加一条 `<sha256>  kit/src/main/ets/tokens/styles/<id>.tokens.json`（每风格一条）；
 4) `kit/src/main/ets/theme/AppTheme.ets`：加该风格的 `export const <STYLE>_COLOR` + 各段常量（参照 `scripts/gen-harmony-next-tokens.mjs` 的生成块），`KitStyleId` 加 id，`STYLE_IDS` 加 id，`AppTheme.color/radius/spacing/typography/elevation/motion/material/state` getter 按 `AppTheme.style` 分发；
-5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `tokens.hash`，跑十二道门禁 + `bash scripts/build.sh`；
+5) `kit/oh-package.json5` + `kit/BuildProfile.ets` bump 版本、写 CHANGELOG、更新 `shared/tokens.hash`，跑十二道门禁 + `bash scripts/build.sh`；
 6) **`atoms|molecules|organisms` 必须 0 行改动**——这是「换风格 = 换 token 表」的判据。
 
 ### 3.2 两风格差异表（`md3` vs `harmony-next`）

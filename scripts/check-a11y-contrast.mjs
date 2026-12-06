@@ -60,7 +60,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TOKENS_DIR = join(ROOT, 'kit/src/main/ets/tokens');
-/** 风格 id → 真源路径（index.sources 声明的外部真源，如 theme/harmony/；由 loadStyles 填充）。 */
+/** 风格 id → 真源路径（index.sources 声明的外部真源，如 shared/theme/harmony/；由 loadStyles 填充）。 */
 let styleSources = {};
 const INDEX_PATH = join(TOKENS_DIR, 'styles.index.json');
 const BASELINE_PATH = join(ROOT, 'scripts/a11y-contrast-baseline.json');

@@ -40,8 +40,8 @@ jobs:
         with:
           node-version: "20"
 
-      # 门禁 1/17 —— token 数值源（md3.tokens.json）的 sha256 必须等于仓内 tokens.hash。
-      # 红 = 改了 token 数值却没 bump version / 没写 CHANGELOG / 没更新 tokens.hash。
+      # 门禁 1/17 —— token 数值源（md3.tokens.json）的 sha256 必须等于仓内 shared/tokens.hash。
+      # 红 = 改了 token 数值却没 bump version / 没写 CHANGELOG / 没更新 shared/tokens.hash。
       - name: gate 1/17 token hash
         run: |
           set -euo pipefail
@@ -199,7 +199,7 @@ jobs:
           fi
           node scripts/check-a11y-touch.mjs --json
 
-      # 门禁 14/17 —— 发布治理一致性：⓪ 单一真源 version.json 的 version 与 packages 两包版本必须全等（锁步）；
+      # 门禁 14/17 —— 发布治理一致性：⓪ 单一真源 shared/version.json 的 version 与 packages 两包版本必须全等（锁步）；
       # ① 两包各版本源（HAR_VERSION / oh-package.version / 两个 demo lock）与 CHANGELOG 顶部版本锚必须等于登记值
       # （docs/api 的版本标注同源面对齐）；
       # ② semver 单调不降：当前版本 >= CHANGELOG 里每个 ## [x.y.z] 发布标题与每次 bump 声明的目标，不读 git tag、不联网；
@@ -247,7 +247,7 @@ jobs:
           fi
           echo "SKIP gate 16/17 包元数据×HAR 对账：判定对象是 build.sh 产出的 out/har/*.har，本 runner 不构建；本地跑 bash scripts/build.sh 即含此道。"
 
-      # 门禁 17/17 —— 接口契约三方对拍（#155）：contract/index.contract.json 是人工维护的单一源（ADR 0010 §2），
+      # 门禁 17/17 —— 接口契约三方对拍（#155）：shared/contract/index.contract.json 是人工维护的单一源（ADR 0010 §2），
       # ① packages.<pkg>.exported 并集 == 两包 Index.ets 具名导出集（多一个 / 少一个都点名）；
       # ② packages.harmony.notProvided 的 entries 确实不在 harmony 导出集，renamed / harmonyOnly / counts 对得上；
       # ③ docs/api（md3）与 docs/api-harmony（harmony）的组件页集合 == 契约组件集。

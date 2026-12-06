@@ -5,7 +5,7 @@
  * 消费方一律经 AppTheme 取语义值）。包内相对 import 保持原样。
  *
  * 波 0 只导出三个代表组件（KitText / KitDivider / KitIcon）+ 主题入口；其余组件按波次进包，
- * 每次进包时同步 `contract/index.contract.json` 的收录口径（ADR 0010 §2 / §6）。
+ * 每次进包时同步 `shared/contract/index.contract.json` 的收录口径（ADR 0010 §2 / §6）。
  */
 export { KitText, KitTextScale, KitTextTone } from './src/main/ets/atoms/Text';
 export { KitDivider } from './src/main/ets/atoms/Divider';

@@ -21,4 +21,4 @@
 1. 只写**上游值**，不写「本仓当前有几个组件」这类会随提交漂移的内容；
 2. 页首写 `upstream:` / `source_url:` / `fetched:`，正文每个数值带出处文件名；
 3. 在本表补一行；
-4. 如果这页锚的是 MD3 上游版本，同一次提交里把 token 真源的 `upstreamVersion` 与 `tokens.hash` 一起改（门禁会查）。
+4. 如果这页锚的是 MD3 上游版本，同一次提交里把 token 真源的 `upstreamVersion` 与 `shared/tokens.hash` 一起改（门禁会查）。

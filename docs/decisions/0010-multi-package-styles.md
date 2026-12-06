@@ -76,8 +76,8 @@
 ### 1 版本锁步：两包同版本，首发对齐 0.18.0
 
 - `@arkui-kit/harmony` 首发即对齐 **0.18.0**，与 `@arkui-kit/md3` **同版本号**，此后两包版本永远相同——open 第 1 行取候选 ①，否掉候选 ②「独立演进」。
-- **单一 `version.json` 为源**：两包版本只在一处维护，`oh-package.json5` 的 `version` 由它写入 / 校验，不再各自手改。
-- 第 14 道发布治理门禁（`scripts/check-release.mjs`）**扩成「多包版本一致」**：只 bump 其中一个包即 FAIL。现行「`HAR_VERSION` ↔ `kit/oh-package.json5` ↔ CHANGELOG 顶部版本锚」三处对账保留，另加「两包 `oh-package.json5` 版本 ↔ `version.json` ↔ 彼此相等」一类；**扩维不新增门禁脚本**，第 14 道仍是第 14 道。
+- **单一 `shared/version.json` 为源**：两包版本只在一处维护，`oh-package.json5` 的 `version` 由它写入 / 校验，不再各自手改。
+- 第 14 道发布治理门禁（`scripts/check-release.mjs`）**扩成「多包版本一致」**：只 bump 其中一个包即 FAIL。现行「`HAR_VERSION` ↔ `kit/oh-package.json5` ↔ CHANGELOG 顶部版本锚」三处对账保留，另加「两包 `oh-package.json5` 版本 ↔ `shared/version.json` ↔ 彼此相等」一类；**扩维不新增门禁脚本**，第 14 道仍是第 14 道。
 
 ### 2 `contract/` 冻结为人工维护的单一源
 
@@ -133,7 +133,7 @@
   1. **md3 宿主**：仓根 `demo/`（entry `demo`），消费 `@arkui-kit/md3` 的**预构建 .har**（§7 口径不变）；
   2. **鸿蒙宿主**：`harmony/demo/`（module `demo_harmony`，entry HAP），在**同一个 hvigor 工程**里以源码依赖 `file:../kit-harmony` 消费 `@arkui-kit/harmony`。
 - **为什么鸿蒙宿主可以用源码依赖**：§7 的约束是「跨 runtimeOS 的源依赖会继承消费工程的 runtimeOS」——`demo_harmony` 与 `kit_harmony` 同工程、同 `runtimeOS: HarmonyOS`，不存在继承问题。**跨工程**消费仍按 §7 走预构建 .har。
-- **风格选择落成生成桶 + 生成器**（§4「编译期切风格」的最小实现）：`scripts/select-style.mjs` 从 `contract/index.contract.json` 的 `packages.harmony.exported`（51 个名字：29 组件 + 11 数据类型 + 11 主题入口）读出导出集，生成 `harmony/demo/src/main/ets/kit.generated.ets`——**显式具名 re-export，禁 `export *`**（与两包 `Index.ets` 同口径）。
+- **风格选择落成生成桶 + 生成器**（§4「编译期切风格」的最小实现）：`scripts/select-style.mjs` 从 `shared/contract/index.contract.json` 的 `packages.harmony.exported`（51 个名字：29 组件 + 11 数据类型 + 11 主题入口）读出导出集，生成 `harmony/demo/src/main/ets/kit.generated.ets`——**显式具名 re-export，禁 `export *`**（与两包 `Index.ets` 同口径）。
 - **生成器同时是断言器**：宿主页面对生成桶的 `import` 名必须 ⊆ 该导出集，否则 `exit 1`；页面直接 `import '@arkui-kit/harmony'`（绕过生成桶）同样判红。`--check` 档还额外对账「生成物与 contract 一致」，被 `harmony/build.sh` 在出 HAP 之前调用（生成物过期即红，构建**不**静默改写工作区）。
 - **不新增门禁**：第 10 道 `check-component-purity.mjs` 的鸿蒙维只扫 `harmony/kit-harmony/src/main/ets/`，新 demo 页不在其扫描面内；生成器校验挂在 `harmony/build.sh` 上（与 §3「harmony 编译只在本地、CI 记 SKIP」同族），门禁总数仍 17。
 - **产物**：bash harmony/build.sh 一笔出两件——包 harmony/out/har/harmony.har 与宿主 harmony/out/demo/*-unsigned.hap（out/ 已 ignore，不随仓分发，故这里不写成仓内路径反引号：第 5 道 check-doc-paths 只认仓库里真实存在的文件）。不装、不上设备。
