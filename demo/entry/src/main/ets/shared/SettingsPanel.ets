@@ -1,7 +1,9 @@
 /**
  * SettingsPanel —— demo 全局设置面板正文（#119 从页头半模态里抽出；#162 改由适配层能力驱动）。
  *
- * 入口：① 底栏「设置」页签（pages/Home 直接放本组件）；② 页头齿轮的半模态面板（SettingsPanel + 完成按钮）。
+ * 入口：只有页头齿轮的半模态面板（SettingsPanel + 完成按钮）。底栏「设置」页签已随 #204 P1-3 删除——
+ * 「设置」不是 demo/pages.manifest.json 里的页面，留在底栏会让「底栏项数 == nav.generated 项数」永远差一项；
+ * 齿轮在每一页的页头都在，可达性不比页签差，两处入口并存反而成了两份状态入口。
  * 状态全部落在 AppStorage 的 demo.* key（themeMode / paletteIndex / reduceMotion / systemMaterial），
  * 两处入口读写同一批 key，保证各页同步、切页不丢、改动立即生效。
  *

@@ -1,17 +1,26 @@
 /**
- * OrganismsPage —— demo 的 ORGANISMS 页正文（11 个有机体：TopBar / Card / SectionList / Tabs /
+ * OrganismsPage —— demo 的 ORGANISMS 页正文（TopBar / Card / SectionList / Tabs /
  * NavigationRail / NavigationBar / Progress / Drawer / SideSheet / BottomSheet / Dialog）。
+ *
+ * #204 P1-4（分段统一 / 去过载）：
+ * - 11 段原来全平铺、无分段容器 → 每段改用 shared/DemoSection（统一段标题样式 + 段容器 + 段间距），
+ *   浮层类统一收到「模态浮层」一段（原来抽屉 / 侧板 / 底部弹层 / 对话框的按钮散在两处）；
+ * - 三块固定高（rail 200vp、抽屉台 220vp、侧板台 220vp）改为 constraintSize({ minHeight }):
+ *   有界舞台的下限保留（抽屉 / 侧板本体按 100% 高铺满父容器，父容器必须有界，否则退化成 0 高），
+ *   但内容高于下限时舞台跟着长高，不再裁切——即「固定高 → 自适应 + 下限」；
+ * - 单段实例数 ≤4。
  *
  * 页面壳在 entry/src/main/ets/pages/Organisms.ets；route 名 pages/Organisms。
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
-// 主题 / 枚举 / 能力表仍走适配层；组件与「中性数据接口」经风格门面取（本笔把剩余 8 个组件全量迁到门面）。
+// 主题 / 枚举 / 能力表仍走适配层；组件与「中性数据接口」经风格门面取。
 import { AppTheme, KIT_CAPS, KitButtonVariant, KitCardVariant, KitColorScheme, KitProgressType, KitSpinnerSize, KitTextScale, KitTextTone } from './adapters/kit.generated';
 // 门面按 installed 生成、只做转交：@BuilderParam（cardBody / actions / content）由门面 struct 持有并下传；
 // 异形组件的 props 用 core 的中性数据接口（KitSectionData / KitNavItemData），不再依赖某一包的数组类型；
 // #200 的波浪参数（waveAmplitude / trackGap / barHeight）由门面按目标包实际 @Prop 面转发。
 import { KitBottomSheet, KitButton, KitCard, KitDialog, KitDrawer, KitNavigationBar, KitNavigationRail, KitProgress, KitSectionList, KitSideSheet, KitSpinner, KitTabs, KitText, KitTopBar, KitNavItemData, KitSectionData } from './facade.generated';
 import { DemoPageHeader } from './shared/DemoPageHeader';
+import { DemoSection } from './shared/DemoSection';
 
 /** 卡片正文：只用原子组合，自带 @StorageProp 保证切主题刷新。 */
 @Component
@@ -42,6 +51,8 @@ struct KitCardBody {
 
 @Component
 export struct OrganismsPage {
+  /** 页头是否显示返回：本正文也被底栏页签复用，页签里不显示返回。 */
+  @Prop showBack: boolean = true;
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
   @State selectedItem: number = 0;
   @State tabSelected: number = 0;
@@ -72,6 +83,11 @@ export struct OrganismsPage {
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
   }
+
+  /** 面板舞台的最小高：抽屉 / 侧板本体按 100% 高铺满父容器，父容器必须有界（下限即演示观感的下限）。 */
+  private panelStageMinHeight: number = 220;
+  /** rail 演示区下限：内容（导航栏 + 说明列）高于它时跟着长高。 */
+  private railStageMinHeight: number = 200;
 
   @Builder
   cardBody() {
@@ -129,90 +145,96 @@ export struct OrganismsPage {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        DemoPageHeader({ title: 'Organisms · 11 个' })
+        DemoPageHeader({ title: 'Organisms · 11 个', showBack: this.showBack })
         Scroll() {
-          Column({ space: AppTheme.spacing.lg }) {
-            KitText({ content: 'TopBar · 标题式（页签内没有可退的页面栈，故不显示返回）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            KitTopBar({
-              title: '标题式顶栏',
-              showBack: false,
-              elevated: false
-            })
-
-            KitText({ content: 'Card · elevated', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            KitCard({
-              variant: KitCardVariant.Elevated,
-              content: this.cardBody
-            })
-
-            KitText({ content: 'SectionList', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            KitSectionList({
-              sections: this.sections,
-              selected: this.items[this.selectedItem],
-              onItemTap: (title: string, sectionTitle: string) => {
-                this.selectedItem = title.indexOf('离线') >= 0 ? 1 : 0;
-              }
-            })
-
-            // 「查看明细」开关的读取方：demo.detailOpen 为 true 时真的多出一块明细（不是只写不读的假开关）。
-            if (this.detailOpen) {
-              Column({ space: AppTheme.spacing.xs }) {
-                KitText({ content: '明细 · 3 条（demo.detailOpen = true）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-                ForEach(this.items, (row: string) => {
-                  KitText({ content: '· ' + row, textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
-                }, (row: string) => row)
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
+          Column({ space: AppTheme.spacing.md }) {
+            DemoSection({ title: 'TopBar · 标题式', hint: '页签内没有可退的页面栈，故不显示返回。' }) {
+              KitTopBar({
+                title: '标题式顶栏',
+                showBack: false,
+                elevated: false
+              })
             }
 
-            KitText({ content: 'Tabs', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            KitTabs({
-              tabs: this.tabs,
-              activeIndex: this.tabSelected,
-              onTabChange: (index: number) => {
-                this.tabSelected = index;
-              },
-              content: this.tabContent
-            })
+            DemoSection({ title: 'Card · elevated' }) {
+              KitCard({
+                variant: KitCardVariant.Elevated,
+                content: this.cardBody
+              })
+            }
 
-            KitText({ content: 'NavigationRail · 折叠档 80vp（isExpanded=true → M3 展开档 256vp）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            Row({ space: AppTheme.spacing.md }) {
-              KitNavigationRail({
-                items: this.navItems,
-                selectedIndex: this.railIndex,
-                onSelect: (index: number) => {
-                  this.railIndex = index;
+            DemoSection({ title: 'SectionList' }) {
+              KitSectionList({
+                sections: this.sections,
+                selected: this.items[this.selectedItem],
+                onItemTap: (title: string, sectionTitle: string) => {
+                  this.selectedItem = title.indexOf('离线') >= 0 ? 1 : 0;
                 }
               })
-              Column({ space: AppTheme.spacing.xs }) {
-                KitText({ content: '内容区（由调用方放）', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
-                KitText({ content: '导航条只回答「去哪」：不收内容槽、不切内容、只回调 onSelect。', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+              // 「查看明细」开关的读取方：demo.detailOpen 为 true 时真的多出一块明细（不是只写不读的假开关）。
+              if (this.detailOpen) {
+                Column({ space: AppTheme.spacing.xs }) {
+                  KitText({ content: '明细 · 3 条（demo.detailOpen = true）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+                  ForEach(this.items, (row: string) => {
+                    KitText({ content: '· ' + row, textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
+                  }, (row: string) => row)
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
               }
-              .layoutWeight(1)
-              .height('100%')
-              .padding(AppTheme.spacing.md)
-              .justifyContent(FlexAlign.Center)
-              .alignItems(HorizontalAlign.Start)
             }
-            .width('100%')
-            .height(200)
-            .borderRadius(AppTheme.radius.lg)
-            .backgroundColor(this.colors().surfaceContainerLowest)
 
-            KitText({ content: 'NavigationBar · 底部导航（3–5 项；与 KitTabs 的差别：Tabs 切内容、这里切顶层目的地）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            KitNavigationBar({
-              items: this.navItems,
-              selectedIndex: this.barIndex,
-              onSelect: (index: number) => {
-                this.barIndex = index;
+            DemoSection({ title: 'Tabs' }) {
+              KitTabs({
+                tabs: this.tabs,
+                activeIndex: this.tabSelected,
+                onTabChange: (index: number) => {
+                  this.tabSelected = index;
+                },
+                content: this.tabContent
+              })
+            }
+
+            DemoSection({
+              title: 'NavigationRail · 折叠档 80vp',
+              hint: 'isExpanded=true → M3 展开档 256vp；导航只回答「去哪」，不收内容槽、不切内容、只回调 onSelect。'
+            }) {
+              Row({ space: AppTheme.spacing.md }) {
+                KitNavigationRail({
+                  items: this.navItems,
+                  selectedIndex: this.railIndex,
+                  onSelect: (index: number) => {
+                    this.railIndex = index;
+                  }
+                })
+                Column({ space: AppTheme.spacing.xs }) {
+                  KitText({ content: '内容区（由调用方放）', textScale: KitTextScale.BodyMedium, tone: KitTextTone.OnSurface })
+                  KitText({ content: '下方演示台高度随内容自适应，下限 200vp。', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+                }
+                .layoutWeight(1)
+                .padding(AppTheme.spacing.md)
+                .alignItems(HorizontalAlign.Start)
               }
-            })
+              .width('100%')
+              .constraintSize({ minHeight: this.railStageMinHeight })
+              .borderRadius(AppTheme.radius.lg)
+              .backgroundColor(this.colors().surfaceContainerLowest)
+            }
 
-            KitText({ content: 'Progress · 线性确定（默认波幅 / waveAmplitude=0 直线）/ 线性不确定 / 环形确定（不确定的圆形仍用 KitSpinner）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            Column({ space: AppTheme.spacing.md }) {
-              // 默认振幅：md3 = 官方 ActiveWaveAmplitude 3vp（容器高自动取 4+2x3 = 10vp）；
-              // 鸿蒙包的 KitProgress 无波浪能力（KIT_CAPS.wave=false），同一调用落到官方 Progress 即直线。
+            DemoSection({ title: 'NavigationBar · 底部导航', hint: '3–5 项；与 KitTabs 的差别：Tabs 切内容、这里切顶层目的地。' }) {
+              KitNavigationBar({
+                items: this.navItems,
+                selectedIndex: this.barIndex,
+                onSelect: (index: number) => {
+                  this.barIndex = index;
+                }
+              })
+            }
+
+            DemoSection({
+              title: 'Progress · 线性确定 / 波浪 / 直线 / 不确定 / 环形',
+              hint: '默认波幅：md3 = 官方 ActiveWaveAmplitude 3vp（容器高自动取 4+2x3 = 10vp）；鸿蒙包的 KitProgress 无波浪能力（KIT_CAPS.wave=false），同一调用落到官方 Progress 即直线。'
+            }) {
               KitProgress({ value: 0.4, type: KitProgressType.Linear })
               if (KIT_CAPS.wave) {
                 KitText({ content: '↓ waveAmplitude = 0（直线，与波浪同一 value 便于人眼对比）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
@@ -226,72 +248,76 @@ export struct OrganismsPage {
               }
               .alignItems(VerticalAlign.Center)
             }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
 
-            KitText({ content: 'Drawer · 标准 360vp 常驻（isModal=false）/ 模态（系统侧边半模态 + 材质）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            Stack({ alignContent: Alignment.Start }) {
-              KitDrawer({
-                open: true,
-                isModal: false,
-                title: '抽屉（标准档常驻）',
-                content: this.drawerBody
-              })
+            DemoSection({ title: 'Drawer · 标准 360vp 常驻（isModal=false）' }) {
+              Stack({ alignContent: Alignment.Start }) {
+                KitDrawer({
+                  open: true,
+                  isModal: false,
+                  title: '抽屉（标准档常驻）',
+                  content: this.drawerBody
+                })
+              }
+              .width('100%')
+              .constraintSize({ minHeight: this.panelStageMinHeight })
+              .borderRadius(AppTheme.radius.lg)
+              .backgroundColor(this.colors().surfaceContainerLowest)
             }
-            .width('100%')
-            .height(220)
-            .borderRadius(AppTheme.radius.lg)
-            .backgroundColor(this.colors().surfaceContainerLowest)
 
-            KitText({ content: 'SideSheet · 标准常驻右侧 / 模态（系统侧边半模态 + 材质；宽度 240~400，默认 320）', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            Stack({ alignContent: Alignment.End }) {
-              KitSideSheet({
-                open: true,
-                isModal: false,
-                title: '侧板（标准档常驻）',
-                content: this.sideSheetBody
-              })
+            DemoSection({ title: 'SideSheet · 标准常驻右侧', hint: '宽度 240~400，默认 320；模态档由系统侧边半模态 + 材质承载。' }) {
+              Stack({ alignContent: Alignment.End }) {
+                KitSideSheet({
+                  open: true,
+                  isModal: false,
+                  title: '侧板（标准档常驻）',
+                  content: this.sideSheetBody
+                })
+              }
+              .width('100%')
+              .constraintSize({ minHeight: this.panelStageMinHeight })
+              .borderRadius(AppTheme.radius.lg)
+              .backgroundColor(this.colors().surfaceContainerLowest)
             }
-            .width('100%')
-            .height(220)
-            .borderRadius(AppTheme.radius.lg)
-            .backgroundColor(this.colors().surfaceContainerLowest)
-            Row({ space: AppTheme.spacing.md }) {
-              KitButton({
-                label: '打开抽屉（模态）',
-                variant: KitButtonVariant.Tonal,
-                onTap: () => {
-                  this.drawerModalOpen = true;
-                }
-              })
-              KitButton({
-                label: '打开侧板（模态）',
-                variant: KitButtonVariant.Outlined,
-                onTap: () => {
-                  this.sideSheetModalOpen = true;
-                }
-              })
-            }
-            .width('100%')
 
-            KitText({ content: 'BottomSheet / Dialog', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
-            Row({ space: AppTheme.spacing.md }) {
-              KitButton({
-                label: '打开底部弹层',
-                variant: KitButtonVariant.Tonal,
-                onTap: () => {
-                  this.sheetOpen = true;
-                }
-              })
-              KitButton({
-                label: '打开对话框',
-                variant: KitButtonVariant.Outlined,
-                onTap: () => {
-                  this.dialogOpen = true;
-                }
-              })
+            DemoSection({
+              title: '模态浮层 · 抽屉 / 侧板 / 底部弹层 / 对话框',
+              hint: '四者都由组件自己接管遮罩、滑入与关闭，宿主只翻布尔开关。'
+            }) {
+              Row({ space: AppTheme.spacing.md }) {
+                KitButton({
+                  label: '打开抽屉（模态）',
+                  variant: KitButtonVariant.Tonal,
+                  onTap: () => {
+                    this.drawerModalOpen = true;
+                  }
+                })
+                KitButton({
+                  label: '打开侧板（模态）',
+                  variant: KitButtonVariant.Outlined,
+                  onTap: () => {
+                    this.sideSheetModalOpen = true;
+                  }
+                })
+              }
+              .width('100%')
+              Row({ space: AppTheme.spacing.md }) {
+                KitButton({
+                  label: '打开底部弹层',
+                  variant: KitButtonVariant.Tonal,
+                  onTap: () => {
+                    this.sheetOpen = true;
+                  }
+                })
+                KitButton({
+                  label: '打开对话框',
+                  variant: KitButtonVariant.Outlined,
+                  onTap: () => {
+                    this.dialogOpen = true;
+                  }
+                })
+              }
+              .width('100%')
             }
-            .width('100%')
           }
           .width('100%')
           .padding(AppTheme.spacing.lg)

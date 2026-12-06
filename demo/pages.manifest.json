@@ -1,16 +1,14 @@
 {
   "schemaVersion": 1,
-  "note": "demo 页面清单：每页 → 该页及其本地子模块从适配层（demo/entry/src/main/ets/adapters/kit.generated.ets）需要的导出名集合。scripts/select-style.mjs 用它生成 nav.generated.ets 与 main_pages.json（底栏与路由只留「所需导出 ⊆ 适配层可见名 且 essentialCaps 全满足」的页），并断言每页所需 ⊆ 该集合，缺谁就 exit 1 点名。caps 为该页用到的能力（信息性，写明段落在哪些风格下会被裁）；essentialCaps 为「缺了就不该有这一页」的能力——不全满足时该页整页移出路由（预期裁剪，不判红）。新增页 / 页面改 import 时同步改这里。",
+  "note": "demo 页面清单：每页 → 该页及其本地子模块从适配层（demo/entry/src/main/ets/adapters/kit.generated.ets）需要的导出名集合。scripts/select-style.mjs 用它生成 nav.generated.ets（底栏项，一页一项）与 main_pages.json（路由只留「所需导出 ⊆ 适配层可见名 且 essentialCaps 全满足」的页），并断言每页所需 ⊆ 该集合，缺谁就 exit 1 点名。caps 为该页用到的能力（信息性，写明段落在哪些风格下会被裁）；essentialCaps 为「缺了就不该有这一页」的能力——不全满足时该页整页移出路由（预期裁剪，不判红）。新增页 / 页面改 import 时同步改这里。",
   "pages": [
     {
       "route": "pages/Home",
-      "title": "Home",
+      "title": "概览",
       "exports": [
         "AppTheme",
         "KIT_CAPS",
         "KIT_PALETTES",
-        "KitButton",
-        "KitButtonVariant",
         "KitColorScheme",
         "KitIcon",
         "KitMode",
@@ -52,7 +50,7 @@
         "KitThemeShell",
         "KitTopBar"
       ],
-      "caps": ["skeleton"],
+      "caps": [],
       "essentialCaps": []
     },
     {
@@ -81,7 +79,7 @@
         "KitThemeShell",
         "KitTopBar"
       ],
-      "caps": ["tooltip"],
+      "caps": [],
       "essentialCaps": []
     },
     {
@@ -139,7 +137,8 @@
         "KitText",
         "KitTextScale",
         "KitTextTone",
-        "KitThemeShell"
+        "KitThemeShell",
+        "KitTopBar"
       ],
       "caps": [],
       "essentialCaps": []
