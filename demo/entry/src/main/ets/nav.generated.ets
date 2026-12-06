@@ -15,7 +15,7 @@ export interface KitNavEntry {
 
 /** 当前风格下可用的页面，顺序与 demo/pages.manifest.json 一致。 */
 export const KIT_NAV_ENTRIES: KitNavEntry[] = [
-  { route: 'pages/Home', title: 'Home' },
+  { route: 'pages/Home', title: '概览' },
   { route: 'pages/Atoms', title: 'Atoms' },
   { route: 'pages/Molecules', title: 'Molecules' },
   { route: 'pages/Organisms', title: 'Organisms' },
