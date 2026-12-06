@@ -4,7 +4,7 @@
  * 由 scripts/select-style.mjs --template dual 从 shared/contract/index.contract.json 生成。
  * 风格：dual（两包同装：@arkui-kit/md3 + @arkui-kit/harmony；主题段双实现，按 kit.style 分流）。
  * ① 交集重导出：49 个「两包都导出」的名字（packages.md3.exported ∩ packages.harmony.exported）；
- * ② KitMode ③ KitThemeShell ④ KIT_PALETTES ⑤ KIT_CAPS ⑥ 主题与材质的风格化入口（共 13 个自有成员）。
+ * ② KitMode ③ KitThemeShell ④ KIT_PALETTES ⑤ KIT_CAPS ⑥ 主题与材质的风格化入口（共 17 个自有成员）。
  * demo 页面只许经本文件取组件与主题入口；第 17 道门禁判本文件的行白名单、名字集合与 KIT_CAPS。
  * 重新生成：node scripts/select-style.mjs --template dual；校验：node scripts/select-style.mjs --check --template dual
  */
@@ -81,6 +81,30 @@ export interface KitCaps {
   themeMode: boolean;
   styleSwitch: boolean;
   wave: boolean;
+  fontScale: boolean;
+}
+
+/** 全局配置（对应 @arkui-kit/core 的 KitConfig）：适配层初始化时应用；fontScale 与 core 同键同义。 */
+export interface KitConfig {
+  fontScale?: number;
+}
+
+/** 字号倍数（库级）：两包都设一份——切风格后生效的是另一包，读数与外观必须跟手。 */
+export function kitSetFontScale(scale: number): void {
+  Md3AppTheme.setFontScale(scale);
+  HarmonyAppTheme.setFontScale(scale);
+}
+
+/** 当前生效风格的字号倍数读数（设置面板高亮当前档）。 */
+export function kitFontScale(): number {
+  return kitStyleIsMd3() ? Md3AppTheme.fontScale : HarmonyAppTheme.fontScale;
+}
+
+/** 适配层初始化：把 KitConfig 落到包内主题（core 的 KitConfig.fontScale 由这里消费，不再是死字段）。 */
+export function kitApplyConfig(config: KitConfig): void {
+  if (config.fontScale !== undefined) {
+    kitSetFontScale(config.fontScale);
+  }
 }
 
 /** 色板 id 列表：两包里只有 md3 声明色板子维度（contract 差集：harmony 无 KitSchemeId），故恒取 md3 的表。 */
@@ -132,8 +156,7 @@ function kitStyleIsMd3(): boolean {
   return (AppStorage.get<string>('kit.style') ?? 'md3') !== 'harmony';
 }
 
-/** 生效风格 = md3 时的能力（md3 包真实提供）。styleSwitch 在 dual 恒 true：切回另一套的入口必须一直在。
- *  wave（#200）：md3 的 KitProgress 有 waveAmplitude / trackGap / barHeight，鸿蒙包没有这三个 @Prop。 */
+/** 生效风格 = md3 时的能力（按真值表现算；styleSwitch 在 dual 恒 true = 切回去的入口必须一直在）。 */
 const KIT_CAPS_MD3: KitCaps = {
   material: true,
   elevation: true,
@@ -142,10 +165,11 @@ const KIT_CAPS_MD3: KitCaps = {
   palettes: true,
   themeMode: true,
   styleSwitch: true,
-  wave: true
+  wave: true,
+  fontScale: true
 };
 
-/** 生效风格 = harmony 时的能力（鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板 / 进度波浪，故六项 false）。 */
+/** 生效风格 = harmony 时的能力（按真值表现算；styleSwitch 在 dual 恒 true = 切回去的入口必须一直在）。 鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板 / 进度波浪，故这些项 false。 */
 const KIT_CAPS_HARMONY: KitCaps = {
   material: false,
   elevation: false,
@@ -154,7 +178,8 @@ const KIT_CAPS_HARMONY: KitCaps = {
   palettes: false,
   themeMode: true,
   styleSwitch: true,
-  wave: false
+  wave: false,
+  fontScale: true
 };
 
 /** 能力表（dual）：字段是 getter，在 build() 里读时现算——切风格后设置面板与页签按新风格重判，
@@ -190,6 +215,10 @@ class StyleCaps implements KitCaps {
 
   get wave(): boolean {
     return kitStyleIsMd3() ? KIT_CAPS_MD3.wave : KIT_CAPS_HARMONY.wave;
+  }
+
+  get fontScale(): boolean {
+    return kitStyleIsMd3() ? KIT_CAPS_MD3.fontScale : KIT_CAPS_HARMONY.fontScale;
   }
 }
 

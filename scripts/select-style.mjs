@@ -458,7 +458,23 @@ const ENUM_MEMBERS = {
   KitBadgeTone: ['Error', 'Primary'],
   KitButtonVariant: ['Filled', 'Tonal', 'Outlined', 'Text', 'Elevated'],
   KitSpinnerSize: ['Small', 'Large'],
-  KitTextScale: ['LabelSmall', 'BodyMedium', 'TitleMedium', 'TitleLarge', 'HeadlineSmall'],
+  KitTextScale: [
+    'LabelSmall',
+    'BodyMedium',
+    'TitleMedium',
+    'TitleLarge',
+    'HeadlineSmall',
+    'DisplayLarge',
+    'DisplayMedium',
+    'DisplaySmall',
+    'HeadlineLarge',
+    'HeadlineMedium',
+    'TitleSmall',
+    'BodyLarge',
+    'BodySmall',
+    'LabelLarge',
+    'LabelMedium'
+  ],
   KitTextTone: [
     'OnSurface',
     'OnSurfaceVariant',
@@ -831,6 +847,53 @@ function renderNeutralConverters(installed, fields) {
   return lines;
 }
 
+/**
+ * 字号倍数 / 全局配置段（B 域）：两包装配面同形——同一个 KitConfig 投影 + 同一组 kit* 入口。
+ * 为什么放在适配层：demo 只能经适配层取主题入口（第 17 道判它），而「按生效风格转交 setFontScale」
+ * 必须同时看到两包（dual）或单个生效包（单装），组件层与 core 都不该知道这件事。
+ * core 的 KitConfig.fontScale 由 kitApplyConfig 消费：字段不再是死声明，初始化路径可判（新门禁 check-typography-scale）。
+ */
+function fontScaleConfigLines(template) {
+  const dual = template === DUAL_TEMPLATE;
+  const lines = [];
+  lines.push('/** 全局配置（对应 @arkui-kit/core 的 KitConfig）：适配层初始化时应用；fontScale 与 core 同键同义。 */');
+  lines.push('export interface KitConfig {');
+  lines.push('  fontScale?: number;');
+  lines.push('}');
+  lines.push('');
+  if (dual) {
+    lines.push('/** 字号倍数（库级）：两包都设一份——切风格后生效的是另一包，读数与外观必须跟手。 */');
+    lines.push('export function kitSetFontScale(scale: number): void {');
+    lines.push('  Md3AppTheme.setFontScale(scale);');
+    lines.push('  HarmonyAppTheme.setFontScale(scale);');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 当前生效风格的字号倍数读数（设置面板高亮当前档）。 */');
+    lines.push('export function kitFontScale(): number {');
+    lines.push('  return kitStyleIsMd3() ? Md3AppTheme.fontScale : HarmonyAppTheme.fontScale;');
+    lines.push('}');
+  } else {
+    lines.push('/** 字号倍数（库级）：转交 AppTheme.setFontScale；1 = 恒等，与系统级放大相乘后封顶。 */');
+    lines.push('export function kitSetFontScale(scale: number): void {');
+    lines.push('  AppTheme.setFontScale(scale);');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 当前字号倍数读数（设置面板高亮当前档）。 */');
+    lines.push('export function kitFontScale(): number {');
+    lines.push('  return AppTheme.fontScale;');
+    lines.push('}');
+  }
+  lines.push('');
+  lines.push('/** 适配层初始化：把 KitConfig 落到包内主题（core 的 KitConfig.fontScale 由这里消费，不再是死字段）。 */');
+  lines.push('export function kitApplyConfig(config: KitConfig): void {');
+  lines.push('  if (config.fontScale !== undefined) {');
+  lines.push('    kitSetFontScale(config.fontScale);');
+  lines.push('  }');
+  lines.push('}');
+  lines.push('');
+  return lines;
+}
+
 /** 整份门面生成物：头注释 + 按 installed 的别名 import + 中性接口投影 + 映射器 + 全量门面 struct。 */
 function renderFacadeOf(template, installed, inter) {
   if (installed.length > 2) fail(['门面只支持装 1~2 个风格包（当前 installed=' + JSON.stringify(installed) + '）']);
@@ -994,7 +1057,11 @@ const ADAPTER_MEMBERS = [
   'kitMaterialEnabled',
   'kitSetMaterialEnabled',
   'kitMaterialStateText',
-  'kitFloatingTabBarStyle'
+  'kitFloatingTabBarStyle',
+  'KitConfig',
+  'kitSetFontScale',
+  'kitFontScale',
+  'kitApplyConfig'
 ];
 
 /**
@@ -1010,15 +1077,21 @@ const CAPS = {
   palettes: '多套静态色板（AppTheme.schemeIds）',
   themeMode: '明暗模式切换与过渡（KitTheme）',
   styleSwitch: '运行期切风格（双包装配才有：两套实现同时编入，按 kit.style 分流）',
-  wave: '进度条波浪（M3 Expressive：KitProgress 的 waveAmplitude / trackGap / barHeight；鸿蒙包的 KitProgress 无这组能力）'
+  wave: '进度条波浪（M3 Expressive：KitProgress 的 waveAmplitude / trackGap / barHeight；鸿蒙包的 KitProgress 无这组能力）',
+  fontScale: '字号倍数（AppTheme.setFontScale / 适配层 kitSetFontScale；两包都由 typography getter 唯一收口）'
 };
 const CAP_KEYS = Object.keys(CAPS);
 // styleSwitch 只在 dual（两包同装）为 true：单包装配里产物只有一套实现，「切风格」无从成立，
 // 故 md3 / harmony 两行是 false（设置面板据此整段不渲染，不留点了没反应的死开关）。
 const CAPS_BY_TEMPLATE = {
-  md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true },
-  harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false },
-  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true }
+  md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true, fontScale: true },
+  harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false, fontScale: true },
+  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true, fontScale: true }
+};
+/** dual 的两张按包能力表：单装行的能力 + styleSwitch 恒 true（dual 下切回来另一套的入口必须一直在）。 */
+const DUAL_PKG_CAPS = {
+  md3: Object.assign({}, CAPS_BY_TEMPLATE.md3, { styleSwitch: true }),
+  harmony: Object.assign({}, CAPS_BY_TEMPLATE.harmony, { styleSwitch: true })
 };
 
 // demo 侧允许直连包名的文件：只有「适配层不提供该名」的 md3 独有页面正文，逐条写明理由。
@@ -1575,31 +1648,20 @@ function dualThemeLines() {
   lines.push("  return (AppStorage.get<string>('kit.style') ?? 'md3') !== 'harmony';");
   lines.push('}');
   lines.push('');
-  lines.push('/** 生效风格 = md3 时的能力（md3 包真实提供）。styleSwitch 在 dual 恒 true：切回另一套的入口必须一直在。');
-  lines.push(' *  wave（#200）：md3 的 KitProgress 有 waveAmplitude / trackGap / barHeight，鸿蒙包没有这三个 @Prop。 */');
-  lines.push('const KIT_CAPS_MD3: KitCaps = {');
-  lines.push('  material: true,');
-  lines.push('  elevation: true,');
-  lines.push('  skeleton: true,');
-  lines.push('  tooltip: true,');
-  lines.push('  palettes: true,');
-  lines.push('  themeMode: true,');
-  lines.push('  styleSwitch: true,');
-  lines.push('  wave: true');
-  lines.push('};');
-  lines.push('');
-  lines.push('/** 生效风格 = harmony 时的能力（鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板 / 进度波浪，故六项 false）。 */');
-  lines.push('const KIT_CAPS_HARMONY: KitCaps = {');
-  lines.push('  material: false,');
-  lines.push('  elevation: false,');
-  lines.push('  skeleton: false,');
-  lines.push('  tooltip: false,');
-  lines.push('  palettes: false,');
-  lines.push('  themeMode: true,');
-  lines.push('  styleSwitch: true,');
-  lines.push('  wave: false');
-  lines.push('};');
-  lines.push('');
+  // 两张按包能力表按 CAPS_BY_TEMPLATE 现算生成（不再手抄一份，避免加能力时漏掉 dual）。
+  for (const pkg of ['md3', 'harmony']) {
+    const table = DUAL_PKG_CAPS[pkg];
+    lines.push('/** 生效风格 = ' + pkg + ' 时的能力（按真值表现算；styleSwitch 在 dual 恒 true = 切回去的入口必须一直在）。' + (pkg === 'harmony'
+      ? ' 鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板 / 进度波浪，故这些项 false。 */'
+      : ' */'));
+    lines.push('const KIT_CAPS_' + pkg.toUpperCase() + ': KitCaps = {');
+    for (let i = 0; i < CAP_KEYS.length; i += 1) {
+      const key = CAP_KEYS[i];
+      lines.push('  ' + key + ': ' + (table[key] ? 'true' : 'false') + (i === CAP_KEYS.length - 1 ? '' : ','));
+    }
+    lines.push('};');
+    lines.push('');
+  }
   lines.push('/** 能力表（dual）：字段是 getter，在 build() 里读时现算——切风格后设置面板与页签按新风格重判，');
   lines.push(' *  harmony 风格下色板 / 材质 / 减少动效三段整段不渲染，而不是渲染成无效控件。 */');
   lines.push('class StyleCaps implements KitCaps {');
@@ -1829,6 +1891,8 @@ function renderAdaptersOf(template, inter) {
     lines.push('};');
     lines.push('');
   }
+  // 字号倍数 / 全局配置（B 域）：按风格出同一套成员，core 的 KitConfig.fontScale 由 kitApplyConfig 消费。
+  for (const line of fontScaleConfigLines(template)) lines.push(line);
   if (template === DUAL_TEMPLATE) {
     for (const line of dualThemeLines()) lines.push(line);
   } else if (isMd3) {

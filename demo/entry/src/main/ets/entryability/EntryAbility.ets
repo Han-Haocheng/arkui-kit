@@ -2,7 +2,7 @@ import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want 
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import { resourceManager } from '@kit.LocalizationKit';
-import { AppTheme, kitSetSystemDark } from '../adapters/kit.generated';
+import { AppTheme, KitConfig, kitApplyConfig, kitSetSystemDark } from '../adapters/kit.generated';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'KitHarness';
@@ -54,6 +54,11 @@ export default class EntryAbility extends UIAbility {
     this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     // 系统深浅色喂进 AppTheme：System 模式据此取表；面板选了 Light / Dark 时覆盖它。
     kitSetSystemDark(this.systemIsDark());
+    // 字号倍数（B 域）：core 的 KitConfig.fontScale 由适配层 kitApplyConfig 消费（不再是死字段）；
+    // 缺省 1 = 恒等，面板里改过的值存在 'demo.fontScale'。
+    const storedScale: number = AppStorage.get<number>('demo.fontScale') ?? 1;
+    const config: KitConfig = { fontScale: storedScale };
+    kitApplyConfig(config);
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate page=%{public}s', this.pageToLoad);
   }
 
