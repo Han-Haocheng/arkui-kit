@@ -126,7 +126,7 @@ const CAPS = {
 const CAP_KEYS = Object.keys(CAPS);
 const CAPS_BY_TEMPLATE = {
   md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true },
-  harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: false }
+  harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true }
 };
 
 // demo 侧允许直连包名的文件：只有「适配层不提供该名」的 md3 独有页面正文，逐条写明理由。
@@ -579,6 +579,8 @@ function renderAdaptersOf(template, inter) {
   if (isMd3) {
     lines.push("import { AppMaterial, AppTheme, KitTheme, MaterialRole, Md3SchemeId, Md3ThemeMode } from '" + pkgName + "';");
     lines.push("import { uiMaterial } from '@kit.ArkUI';");
+  } else {
+    lines.push("import { AppTheme, KitThemeMode } from '" + pkgName + "';");
   }
   lines.push('');
   lines.push('export {');
@@ -725,10 +727,30 @@ function renderAdaptersOf(template, inter) {
     lines.push('/** 鸿蒙包没有色板子维度（contract notProvided：KitSchemeId / Md3SchemeId），故恒为空表。 */');
     lines.push('export const KIT_PALETTES: string[] = [];');
     lines.push('');
-    lines.push('/** 页面根主题壳：鸿蒙包没有 KitTheme 对应件（主题切换只换 token 表读取），故只做透传容器。 */');
+    lines.push('/** KitMode → 包内模式枚举（按成员名映射，不假设数值）；鸿蒙包的模式枚举名是 KitThemeMode。 */');
+    lines.push('function toNativeMode(mode: KitMode): KitThemeMode {');
+    lines.push('  if (mode === KitMode.Light) {');
+    lines.push('    return KitThemeMode.Light;');
+    lines.push('  }');
+    lines.push('  if (mode === KitMode.Dark) {');
+    lines.push('    return KitThemeMode.Dark;');
+    lines.push('  }');
+    lines.push('  return KitThemeMode.System;');
+    lines.push('}');
+    lines.push('');
+    lines.push('/** demo 宿主的页面与设置面板读 \'md3.revision\' 作跨风格的主题版本号（@StorageProp 只收字面量）；');
+    lines.push(' * 鸿蒙包 bump 的是 harmony.revision，这里给宿主补一次同名 bump，让页面画布 / 文案跟着重建。 */');
+    lines.push('function bumpHostRevision(): void {');
+    lines.push("  const current: number = AppStorage.get<number>('md3.revision') ?? 0;");
+    lines.push("  AppStorage.setOrCreate<number>('md3.revision', current + 1);");
+    lines.push('}');
+    lines.push('');
+    lines.push('/** 页面根主题壳：鸿蒙包没有 KitTheme provider（contract notProvided），本壳把 mode 下发到 AppTheme.setMode');
+    lines.push(' *（写 harmony.themeMode 并 bump harmony.revision），组件靠 @StorageProp(\'harmony.revision\') 重建取色；');
+    lines.push(' * 本包 AppTheme 无 motion 入口，切换无过渡动画（已知让步）。 */');
     lines.push('@Component');
     lines.push('export struct KitThemeShell {');
-    lines.push('  @Prop mode: KitMode = KitMode.System;');
+    lines.push("  @Prop @Watch('onModeChange') mode: KitMode = KitMode.System;");
     lines.push('  @Prop paletteIndex: number = 0;');
     lines.push('  @Prop reduceMotion: boolean = false;');
     lines.push('  @BuilderParam content: () => void = this.emptyContent;');
@@ -737,6 +759,14 @@ function renderAdaptersOf(template, inter) {
     lines.push('  emptyContent() {');
     lines.push('    Column() {');
     lines.push('    }');
+    lines.push('  }');
+    lines.push('');
+    lines.push('  aboutToAppear(): void {');
+    lines.push('    kitSetMode(this.mode);');
+    lines.push('  }');
+    lines.push('');
+    lines.push('  onModeChange(propName: string): void {');
+    lines.push('    kitSetMode(this.mode);');
     lines.push('  }');
     lines.push('');
     lines.push('  build() {');
@@ -748,14 +778,17 @@ function renderAdaptersOf(template, inter) {
     lines.push('  }');
     lines.push('}');
     lines.push('');
-    lines.push('/** 鸿蒙包的 AppTheme 只暴露 color / scheme / radius / spacing / typography / strokeWidth');
-    lines.push(' * （contract divergences.theme-entry-naming），本笔不接 setMode 入口 → 切模式不生效');
-    lines.push(' * （KIT_CAPS.themeMode = false，设置面板不渲染该段）。 */');
+    lines.push('/** 写入主题模式：鸿蒙包的 AppTheme.setMode 写 \'harmony.themeMode\' 并 bump \'harmony.revision\'，');
+    lines.push(' * 订阅该键的组件重建并重取明暗两表（KIT_CAPS.themeMode = true）。 */');
     lines.push('export function kitSetMode(mode: KitMode): void {');
+    lines.push('  AppTheme.setMode(toNativeMode(mode));');
+    lines.push('  bumpHostRevision();');
     lines.push('}');
     lines.push('');
-    lines.push('/** 同上：鸿蒙包本笔没有 setSystemDark 入口，不假装接上。 */');
+    lines.push('/** 把系统深浅色喂进包内主题（EntryAbility 启动 / 配置变化时调用）。 */');
     lines.push('export function kitSetSystemDark(dark: boolean): void {');
+    lines.push('  AppTheme.setSystemDark(dark);');
+    lines.push('  bumpHostRevision();');
     lines.push('}');
     lines.push('');
     lines.push('/** 鸿蒙包无 AppMaterial 门面（contract notProvided），材质一律不生效。 */');

@@ -11,6 +11,13 @@
 
 ### Added
 
+- **鸿蒙模板接上深浅切换（#174，Closes #174）**：改 `scripts/select-style.mjs`、`scripts/check-contract.mjs` 与本文件；**不动组件实现、`packages/harmony/kit-harmony/src/**`、md3 包、版本号**。
+  - 事实核对：鸿蒙包 `AppTheme` 自波 0（#133）起就带 `setMode` / `setSystemDark`（写 `harmony.themeMode` / `harmony.systemDark` 并 bump `harmony.revision`，明暗两表 `HARMONY_COLOR`），缺的只是适配层接线——本笔把鸿蒙分支的 `kitSetMode` / `kitSetSystemDark` 由空实现改为真实调用，`KIT_CAPS.themeMode` 改 `true`；第 17 道 caps 真值表同步为「md3 全 true；harmony 仅 themeMode true」，另加「多出未登记能力即红」。
+  - 鸿蒙侧 `KitThemeShell` 不再只是透传容器：`@Prop @Watch('onModeChange') mode` + `aboutToAppear` 把模式下发到 `AppTheme.setMode`（本包 `AppTheme` 无 motion 入口，切换无过渡动画，作为已知让步）。
+  - 宿主版本号桥：demo 页面 / 设置面板的 `@StorageProp` 硬编码 `'md3.revision'`（`@StorageProp` 只收字面量），鸿蒙包 bump 的是 `harmony.revision`，故适配层在 `kitSetMode` / `kitSetSystemDark` 里补一次 `md3.revision` bump，页面画布与文案才会跟着重建（组件本身早已订阅 `harmony.revision`）。
+  - 第 17 道行白名单补三类生成行形状（`@Prop @Watch(...)` 成员、带参回调、`kitSetMode(this.mode);` / `bumpHostRevision();` 语句），判据不放宽。
+  - **实测**：`--check --template md3` / `harmony` 双 rc=0；`bash packages/harmony/build.sh` 出 HAR、`bash demo/build.sh` 出 HAP、签名装机起均成功；设置页模式分段切 Dark → 页面底 `#FF000000` / 底栏 `#FF191A1C` / 选中段 `#FF317AF7`（暗色 primary），切 Light → `#FFFFFFFF` / `#FFF1F3F5` / `#FF0A59F7`（只读 `uitest dumpLayout` 取 backgroundColor，不截图、不点其他控件）。
+  - 切回 md3 后 `bash scripts/build.sh` 十七道 PASS。
 - **工程结构文档收口（布局 P4 / #172，Closes #172）**：新增 `docs/decisions/0011-project-structure.md`（三工程理由、demo 消费预构建 .har、`shared/` 跨包真源，以及「只增不改 vs 路径可随搬迁更新」的边界）；README 换成完整目录树 + 三条构建命令 + 平台前置（新增 §1.1 / §1.2）；CONTRIBUTING 写清「编号门禁只许在 `scripts/build.sh`」（否则 `check-gate-parity` 解析不到）；`docs/ci.md` §10 改为三工程结构并补第 5/14/16/17 道路径口径；全仓**叙述性**旧路径按新布局更新（历史 ADR 与 CHANGELOG 按只增不改豁免）。**不动代码、脚本、门禁判据、版本号**。
 - **demo 切模板三件同源落盘（#168，Closes #168）**：改 `scripts/select-style.mjs`、`scripts/build.sh`、`demo/build.sh`、`demo/build-profile.json5`、`demo/entry/oh-package.json5`、`docs/ci.md` 与本文件；**不动组件实现、demo 页面正文、门禁判据、版本号**。
   - `select-style.mjs --template <id>` 新增三件写盘：① `demo/entry/oh-package.json5` 单包依赖（md3 → `file:../../out/har/md3.har`，harmony → `file:../../out/har/harmony/harmony.har`）；② `demo/build-profile.json5` 的 `products[0].runtimeOS` 随模板切、`compileSdkVersion` 只在 OpenHarmony 写、`compatible` / `target` 恒 26.0.0；③ `demo/entry/oh-package-lock.json5` 按所选 HAR 内层 `package/oh-package.json5` 的 version 重写（HAR 未构建时回落 `shared/version.json`；lock 文本与 `ohpm install` 输出逐字节一致，读 HAR 用 node 自带 zlib 解 tar，不依赖 tar 命令）。

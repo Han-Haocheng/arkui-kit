@@ -268,7 +268,7 @@ if (contract && contract.packages && contract.packages.harmony) {
 //       多一个（把包里有、对面没有的名字塞进来）/ 少一个都 FAIL 并点名——notProvided / renamed 的
 //       名字因此天然被挡在外面（它们不在交集里）；
 //   4b) 行白名单：本文件是生成的，允许出现的行形状是有限集合，白名单外即 FAIL（手塞一行也会红）；
-//   4c) KIT_CAPS：两套风格的 KIT_CAPS 必须等于真值表（md3 全 true / harmony 全 false）——
+//   4c) KIT_CAPS：两套风格的 KIT_CAPS 必须等于真值表（md3 全 true；harmony 仅 themeMode true，其余 false）——
 //       用 select-style.mjs --print-adapters 现算，不读磁盘，避免「磁盘上刚好只有一种风格」的假绿；
 //   4d) 生成物对账：磁盘上的适配层必须等于它自己声明的风格的生成结果（手改即红）。
 const ADAPTER = 'demo/entry/src/main/ets/adapters/kit.generated.ets';
@@ -302,19 +302,21 @@ const ADAPTER_LINE_RULES = [
   /^export function [A-Za-z_$][A-Za-z0-9_$]*\([^)]*\): .* \{$/, // 导出函数签名
   /^function [A-Za-z_$][A-Za-z0-9_$]*\([^)]*\): [A-Za-z_$][A-Za-z0-9_$]*(?:\[\])? \{$/, // 私有函数签名
   /^@Component$/, // 装饰器（顶层）
-  /^  @(?:Prop|Builder|BuilderParam|State) [A-Za-z_$].*$/, // 装饰器（成员）
+  /^  @(?:Prop|Builder|BuilderParam|State) (?:@Watch\('[A-Za-z0-9_$]+'\) )?[A-Za-z_$].*$/, // 装饰器（成员，允许 @Prop @Watch(...)）
   /^  @Builder$/, // @Builder 单独一行
-  /^  [A-Za-z_$][A-Za-z0-9_$]*\(\) \{$/, // 无参方法开（emptyContent / build）
+  /^  [A-Za-z_$][A-Za-z0-9_$]*\(\)(?:: void)? \{$/, // 无参方法开（emptyContent / build / aboutToAppear）
+  /^  [A-Za-z_$][A-Za-z0-9_$]*\([^)]*\): void \{$/, // 带参方法开（@Watch 回调）
   /^  [A-Za-z_$][A-Za-z0-9_$]*: (?:boolean|true|false|[A-Za-z_$][A-Za-z0-9_$]*(?:\[\])?|'[^']*')[,;]?$/, // interface 字段 / 对象字面量字段
   /^  [A-Za-z_$][A-Za-z0-9_$]* = -?[0-9]+,?$/, // enum 成员
   /^  (?:if|for) \(.*\) \{$/, // 控制流开
   /^  \}.*$/, // 2 空格块收尾（含 else if）
   /^  (?:const|let|return) .*$/, // 局部变量 / return
+  /^  [A-Za-z_$][A-Za-z0-9_$]*\(\);$/, // 无参调用语句（bumpHostRevision）
   /^  [A-Za-z_$][A-Za-z0-9_$]*[.;].*$/, // 方法调用 / 成员赋值语句
   /^  [A-Za-z_$][A-Za-z0-9_$]* = .*$/, // 赋值语句
   /^    \}$/, // 4 空格块收尾
   /^    \.(?:width|height)\('100%'\)$/, // 容器属性
-  /^    (?:Column\(\) \{|Column \{|KitTheme\(.*\) \{|this\.content\(\)|out\.push\(.*\);|return .*;|name = .*;|systemMaterial: made)$/, // 4 空格语句
+  /^    (?:Column\(\) \{|Column \{|KitTheme\(.*\) \{|this\.content\(\)|out\.push\(.*\);|AppTheme\.setMode\(.*\);|kitSetMode\(this\.mode\);|bumpHostRevision\(\);|return .*;|name = .*;|systemMaterial: made)$/, // 4 空格语句
   /^      (?:this\.content\(\)|'.*)$/ // 6 空格语句
 ];
 
@@ -392,8 +394,12 @@ if (!existsSync(adapterAbs)) {
     fail(ADAPTER, idx + 1, 'adapter-line', '行不在白名单里（适配层是生成物，只允许生成器产出的行形状）：' + JSON.stringify(line.trim().slice(0, 120)));
   });
 
-  // 4c) KIT_CAPS 真值表：md3 全 true / harmony 全 false（现算，不读磁盘）
-  const truth = { md3: true, harmony: false };
+  // 4c) KIT_CAPS 真值表：md3 全 true；harmony 仅 themeMode=true（AppTheme.setMode / setSystemDark 已提供，
+  //     #174 起由适配层真实接线），其余 false（现算，不读磁盘）
+  const truth = {
+    md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true },
+    harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true }
+  };
   for (const template of Object.keys(truth)) {
     const printed = printAdapters(template);
     if (printed === null) continue;
@@ -404,9 +410,15 @@ if (!existsSync(adapterAbs)) {
     }
     const keys = Object.keys(caps);
     if (keys.length === 0) fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS 是空的');
+    const want = truth[template];
+    for (const key of Object.keys(want)) {
+      if (caps[key] !== want[key]) {
+        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS.' + key + ' = ' + String(caps[key]) + '，应为 ' + String(want[key]) + '（两套风格的能力必须如实：md3 全 true；harmony 仅 themeMode true）');
+      }
+    }
     for (const key of keys) {
-      if (caps[key] !== truth[template]) {
-        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS.' + key + ' = ' + String(caps[key]) + '，应为 ' + String(truth[template]) + '（两套风格的能力必须如实：md3 全 true / harmony 全 false）');
+      if (want[key] === undefined) {
+        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 多出未登记的能力 ' + key + '（真值表在 check-contract.mjs 4c）');
       }
     }
   }
