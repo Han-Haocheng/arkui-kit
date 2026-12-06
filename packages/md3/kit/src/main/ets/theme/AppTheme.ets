@@ -26,6 +26,7 @@ import {
   HARMONY_NEXT_ELEVATION,
   HARMONY_NEXT_MATERIAL,
   HARMONY_NEXT_MOTION,
+  HARMONY_NEXT_PROGRESS,
   HARMONY_NEXT_RADIUS,
   HARMONY_NEXT_SPACING,
   HARMONY_NEXT_STATE,
@@ -291,6 +292,29 @@ export interface KitSpacing {
   xxl: number;
 }
 
+/**
+ * 进度指示器几何（M3 Expressive 的**组件级** token，不是 md.sys 档位）。
+ * 与颜色风格正交：两套风格同键同值——形状参数只由 M3 组件级常量决定，配色才随风格走。
+ * 数值出处 androidx-main（2026-12-06 直读原文，文件与行号见 Progress.ets 头注释与 docs/facts/md3-progress-indicator.md）：
+ *   WavyProgressIndicator.kt 的 WavyProgressIndicatorDefaults 与 tokens/LinearProgressIndicatorTokens.kt。
+ */
+export interface KitProgressTokens {
+  /** 线性确定档波浪振幅（vp）= 官方 ActiveWaveAmplitude 3dp；组件里 0 表示直线。 */
+  waveAmplitude: number;
+  /** 线性确定档波长（vp）= 官方 ActiveWaveWavelength 40dp。 */
+  waveWavelength: number;
+  /** 线性不确定档波长（vp）= 官方 IndeterminateActiveWaveWavelength 20dp。 */
+  waveWavelengthIndeterminate: number;
+  /** 线性档容器高（vp）= 官方 LinearContainerHeight = LargeHeight 10dp（= 轨道 4dp + 2x 振幅 3dp）。 */
+  waveHeight: number;
+  /** 轨道与指示条之间的间隙（vp）= 官方 LinearIndicatorTrackGapSize = TrackActiveSpace = MeasurementTokens.Space50。 */
+  trackGap: number;
+  /** 环形直径（vp）= v0_192 的 md.comp.circular-progress-indicator.size 48px（现行 M3 的 40dp 属另一基线，见 docs/facts/md3-progress-indicator.md）。 */
+  circularSize: number;
+  /** 波浪相位走完一个波长的时长（ms）：官方 waveSpeed 缺省等于 wavelength（= 1 波长/秒）。 */
+  waveCycleDuration: number;
+}
+
 export interface KitTypeScale {
   size: number;
   lineHeight: number;
@@ -498,6 +522,19 @@ const KEY_REDUCE_MOTION: string = 'md3.reduceMotion';
 
 const RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 9999 };
 const SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+/**
+ * 进度指示器几何（md3.tokens.json 的 progress 组 1:1）。全部为官方组件级常量：
+ * 波幅 3 / 波长 40（不确定档 20）/ 容器高 10 / 轨道间隙 4 / 环径 48 / 波长周期 1000ms。
+ */
+const PROGRESS: KitProgressTokens = {
+  waveAmplitude: 3,
+  waveWavelength: 40,
+  waveWavelengthIndeterminate: 20,
+  waveHeight: 10,
+  trackGap: 4,
+  circularSize: 48,
+  waveCycleDuration: 1000
+};
 const TYPOGRAPHY: KitTypography = {
   displayLarge: { size: 57, lineHeight: 64, tracking: -0.25, weight: 400, fontFamily: '' },
   displayMedium: { size: 45, lineHeight: 52, tracking: 0, weight: 400, fontFamily: '' },
@@ -773,6 +810,11 @@ export class AppTheme {
 
   static get spacing(): KitSpacing {
     return AppTheme.style === 'md3' ? SPACING : HARMONY_NEXT_SPACING;
+  }
+
+  /** 进度指示器几何：两套风格同键同值（形状与配色正交），仍按风格查表以保持「换风格 = 换整张表」的读法。 */
+  static get progress(): KitProgressTokens {
+    return AppTheme.style === 'md3' ? PROGRESS : HARMONY_NEXT_PROGRESS;
   }
 
   static get typography(): KitTypography {

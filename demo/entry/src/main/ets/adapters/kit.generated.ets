@@ -80,6 +80,7 @@ export interface KitCaps {
   palettes: boolean;
   themeMode: boolean;
   styleSwitch: boolean;
+  wave: boolean;
 }
 
 /** 色板 id 列表：两包里只有 md3 声明色板子维度（contract 差集：harmony 无 KitSchemeId），故恒取 md3 的表。 */
@@ -131,7 +132,8 @@ function kitStyleIsMd3(): boolean {
   return (AppStorage.get<string>('kit.style') ?? 'md3') !== 'harmony';
 }
 
-/** 生效风格 = md3 时的能力（md3 包真实提供）。styleSwitch 在 dual 恒 true：切回另一套的入口必须一直在。 */
+/** 生效风格 = md3 时的能力（md3 包真实提供）。styleSwitch 在 dual 恒 true：切回另一套的入口必须一直在。
+ *  wave（#200）：md3 的 KitProgress 有 waveAmplitude / trackGap / barHeight，鸿蒙包没有这三个 @Prop。 */
 const KIT_CAPS_MD3: KitCaps = {
   material: true,
   elevation: true,
@@ -139,10 +141,11 @@ const KIT_CAPS_MD3: KitCaps = {
   tooltip: true,
   palettes: true,
   themeMode: true,
-  styleSwitch: true
+  styleSwitch: true,
+  wave: true
 };
 
-/** 生效风格 = harmony 时的能力（鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板，故这五项 false）。 */
+/** 生效风格 = harmony 时的能力（鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板 / 进度波浪，故六项 false）。 */
 const KIT_CAPS_HARMONY: KitCaps = {
   material: false,
   elevation: false,
@@ -150,7 +153,8 @@ const KIT_CAPS_HARMONY: KitCaps = {
   tooltip: false,
   palettes: false,
   themeMode: true,
-  styleSwitch: true
+  styleSwitch: true,
+  wave: false
 };
 
 /** 能力表（dual）：字段是 getter，在 build() 里读时现算——切风格后设置面板与页签按新风格重判，
@@ -182,6 +186,10 @@ class StyleCaps implements KitCaps {
 
   get styleSwitch(): boolean {
     return kitStyleIsMd3() ? KIT_CAPS_MD3.styleSwitch : KIT_CAPS_HARMONY.styleSwitch;
+  }
+
+  get wave(): boolean {
+    return kitStyleIsMd3() ? KIT_CAPS_MD3.wave : KIT_CAPS_HARMONY.wave;
   }
 }
 

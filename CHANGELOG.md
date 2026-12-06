@@ -9,6 +9,17 @@
 
 当前版本：0.19.0
 
+### Added
+
+- **M3 Expressive 进度条波浪（#200，Refs #200）**：`KitProgress` 线性档补官方波浪形态，取值全部为 androidx-main 直读原文（`WavyProgressIndicator.kt` / `LinearProgressIndicatorTokens.kt` / `CircularProgressIndicatorTokens.kt`，文件头 `// VERSION: 41.1.19`，2026-12-06 抓取）：`waveAmplitude` **-1 = token**（官方 `ActiveWaveAmplitude` 3vp）、**0 = 直线**、>0 覆盖；实际绘制振幅再乘官方包络（`value` ≤10% 或 ≥95% 归 0，`WavyProgressIndicator.kt:493-500`）。线性确定档换掉官方 `Progress` 载体（`LinearStyleOptions` 只有 strokeWidth / strokeRadius / scanEffect，SDK `progress.d.ts:424`，承载不了波浪与 gap），改 `Row` + `Path.commands`（SDK `path.d.ts:148`）+ `strokeLineCap`（`shape.d.ts:278`）；颜色 / 圆角 / 线宽仍全部取 `AppTheme`，无字面色值。同笔新增 `trackGap`（-1 = 官方 `TrackActiveSpace` 4vp、0 = 贴合；只作用于线性确定档）与 `barHeight`（0 = 自动 = 轨道厚 + 2×振幅 = **10vp**，正是官方 `LinearContainerHeight` 的构成）。相位不逐帧重算路径，改整条波带 `translate` 平移一个波长（时长取 token `progress.waveCycleDuration` = 1000ms，官方 `waveSpeed` 缺省等于波长即 1 波长/秒；曲线 `AppTheme.easing('linear')`，不引新曲线）。**已知限制（不假装做了）**：环形波浪（官方 1.6dp / 15dp）与环形 gap 本笔不做（需整环自绘，与「官方组件优先」冲突，环形仍用官方 `Progress(Ring)`）；线性不确定档的 gap 不做（本仓单片段 30% 平移的简化实现，没有「剩余轨道段」可间隙）；首帧波数用官方 `LinearContainerWidth` 240vp 兜底，`onAreaChange` 量到宽度后按实际宽度重算（只影响路径命令，不参与布局）。逐条写在 `Progress.ets` 头注释。
+  - **token**：新增 `progress` 组 7 项——`waveAmplitude` 3 / `waveWavelength` 40 / `waveWavelengthIndeterminate` 20 / `waveHeight` 10 / `trackGap` 4 / `circularSize` 48 / `waveCycleDuration` 1000，两套风格**同键同值**（第 1 道跨风格键集一致；波浪是几何而非配色，与风格正交），`shared/tokens.hash` 两条同步，`AppTheme.progress` 投影 + harmony-next 生成物重跑。环径默认改取 `progress.circularSize`（48vp = v0_192 的 size），不再靠 `spacing.xl × 2` 的算术巧合。
+  - **能力位**：`KIT_CAPS` 新增 `wave`（md3 / dual = true、harmony = false），第 17 道真值表与 dual 的两张按包能力表同步；门面 `KitProgress` 补 `waveAmplitude` / `trackGap` / `barHeight` 三个中性 props，并改成**只把 props 转发给目标包真的声明了它的那一支**——鸿蒙包的 `KitProgress` 没有这组 prop，不转发才不会让 dual / harmony 档编译不过（props 表第三列写死中性默认 `-1`，避免 `defaultResolve` 回落类型零值 0 把「用包内默认」翻成「显式关掉波浪」）。demo 的 Progress 段同笔展示默认波幅与 `waveAmplitude=0` 各一次（鸿蒙风格下 `KIT_CAPS.wave=false` 只画默认那条并隐藏对比说明）。
+  - **版本**：**本笔不动**（三包仍 0.19.0），发版 bump 留给发版波次——理由是真跑出来的阻塞，不是偷懒：
+    demo 的 lock 版本真值取 `out/har/*.har` 的内层清单，而 `out/har/harmony/harmony.har` 由 `packages/harmony/build.sh`
+    的 HarmonyOS 工程单独产出（`scripts/build.sh` 不重编它）。本机重编 HarmonyOS HAR 失败于
+    00303313 / 00303312（hvigor 内置 HarmonyOS SDK 26.0.1 与目录名 `26.0.1-B1` 不符，属环境而非本仓代码，
+    见 `docs/ci.md` §10）；按「构建失败不硬造绕过」的口径不伪造版本、不改 hvigor，故只 bump 版本会让
+    demo lock 与旧 HAR 打架。
 ### Fixed
 
 - **W5：主题入口按风格切换（#196，Refs #196）**：dual 装配档的适配层主题段改为双实现——主题模式 / 系统深浅色 / 材质三入口与页面根主题壳都按 AppStorage 的 kit.style 分流到两包的 AppTheme。两包状态仍按 md3.* 与 harmony.* 键名隔离：切风格只写当前生效包的键，不做状态复制；系统深浅色属宿主事实，两包都喂，切换后各自 isDark 才算得对。KIT_CAPS 在 dual 下从静态字面量改为「按包两张能力表 + getter 现算」，切到 harmony 风格时色板 / 沉浸光感 / 减少动效三段整段不渲染（不是渲染成无效控件）；第 17 道的 caps 判据随之加严（两张表各自对真值表 + getter 形状必须在两表间二选一）。md3 / harmony 单装档的生成物逐字节不变，版本不动（无对外 prop 变更）。

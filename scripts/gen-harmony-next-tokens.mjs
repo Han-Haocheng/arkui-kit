@@ -170,6 +170,22 @@ function OPER(mode) {
 /** 非颜色段：全部为「官方档 + 映射口径」，逐项注释写清官方值 / 推断项。 */
 const RADIUS = { none: 0, xs: 4, sm: 8, md: 16, lg: 20, xl: 32, full: 9999 };
 const SPACING = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+/**
+ * 进度指示器几何：M3 Expressive 的**组件级**常量，两套风格同键同值。
+ * 为什么鸿蒙表里也有：进度条的轨道高 / 波浪振幅 / 环径与配色风格正交，而第 1 道要求跨风格键集一致；
+ * 数值出处 androidx-main（WavyProgressIndicator.kt 与 LinearProgressIndicatorTokens.kt，VERSION 41.1.19，
+ * 2026-12-06 取证）：波幅 3dp / 波长 40dp（不确定档 20dp）/ 波浪容器高 10dp（=LargeHeight）/
+ * 轨道间隙 4dp（=TrackActiveSpace=MeasurementTokens.Space50）/ 环径 48dp（v0_192 size）/ 波长周期 1000ms（1 波长/秒）。
+ */
+const PROGRESS = {
+  waveAmplitude: 3,
+  waveWavelength: 40,
+  waveWavelengthIndeterminate: 20,
+  waveHeight: 10,
+  trackGap: 4,
+  circularSize: 48,
+  waveCycleDuration: 1000
+};
 /** 字阶：官方 15 档字号/字重；fontFamily 留空 = 走系统默认字体（鸿蒙默认即 HarmonyOS Sans，见 #47 裁决 C）。 */
 const TYPOGRAPHY = {
   displayLarge: { size: 56, lineHeight: 64, tracking: 0, weight: 300, fontFamily: '' },
@@ -330,6 +346,7 @@ function orderedTokens(color) {
     color,
     radius: RADIUS,
     spacing: SPACING,
+    progress: PROGRESS,
     typography: TYPOGRAPHY,
     elevation: ELEVATION,
     motion: { duration: MOTION_DURATION, easing: MOTION_EASING },
@@ -363,6 +380,7 @@ function renderBlock(tokens, roles, importSpec) {
   out.push('  KitElevation,');
   out.push('  KitMaterialTokens,');
   out.push('  KitMotion,');
+  out.push('  KitProgressTokens,');
   out.push('  KitRadius,');
   out.push('  KitSpacing,');
   out.push('  KitState,');
@@ -387,6 +405,9 @@ function renderBlock(tokens, roles, importSpec) {
   out.push('');
   out.push('/** 间距：4/8 网格，官方 Padding_levelN 约 2N vp（level2/4/6/8/12/16 → xs…xxl）。 */');
   out.push('export const HARMONY_NEXT_SPACING: KitSpacing = ' + formatObject(tokens.spacing) + ';');
+  out.push('');
+  out.push('/** 进度指示器几何：与 md3 同键同值（波浪参数属 M3 Expressive 组件级常量，与配色风格正交）。 */');
+  out.push('export const HARMONY_NEXT_PROGRESS: KitProgressTokens = ' + formatObject(tokens.progress) + ';');
   out.push('');
   out.push('/** 字阶：官方 15 档字号/字重；行高与字距官方未定义（按字号 1.15-1.4 档给出，非权威）。 */');
   out.push('export const HARMONY_NEXT_TYPOGRAPHY: KitTypography = {');

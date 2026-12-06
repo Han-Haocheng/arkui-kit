@@ -17,6 +17,7 @@ import {
   KitElevation,
   KitMaterialTokens,
   KitMotion,
+  KitProgressTokens,
   KitRadius,
   KitSpacing,
   KitState,
@@ -63,6 +64,9 @@ export const HARMONY_NEXT_RADIUS: KitRadius = { none: 0, xs: 4, sm: 8, md: 16, l
 
 /** 间距：4/8 网格，官方 Padding_levelN 约 2N vp（level2/4/6/8/12/16 → xs…xxl）。 */
 export const HARMONY_NEXT_SPACING: KitSpacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
+
+/** 进度指示器几何：与 md3 同键同值（波浪参数属 M3 Expressive 组件级常量，与配色风格正交）。 */
+export const HARMONY_NEXT_PROGRESS: KitProgressTokens = { waveAmplitude: 3, waveWavelength: 40, waveWavelengthIndeterminate: 20, waveHeight: 10, trackGap: 4, circularSize: 48, waveCycleDuration: 1000 };
 
 /** 字阶：官方 15 档字号/字重；行高与字距官方未定义（按字号 1.15-1.4 档给出，非权威）。 */
 export const HARMONY_NEXT_TYPOGRAPHY: KitTypography = {

@@ -127,6 +127,15 @@
     "xl": 24,
     "xxl": 32
   },
+  "progress": {
+    "waveAmplitude": 3,
+    "waveWavelength": 40,
+    "waveWavelengthIndeterminate": 20,
+    "waveHeight": 10,
+    "trackGap": 4,
+    "circularSize": 48,
+    "waveCycleDuration": 1000
+  },
   "typography": {
     "displayLarge": {
       "size": 56,

@@ -50,7 +50,7 @@
 | `KitDrawer` | 契约 | 3 | 1 | 1 | [kit-drawer.md](kit-drawer.md) |
 | `KitNavigationBar` | 契约 | 4 | 0 | 1 | [kit-navigation-bar.md](kit-navigation-bar.md) |
 | `KitNavigationRail` | 契约 | 5 | 0 | 1 | [kit-navigation-rail.md](kit-navigation-rail.md) |
-| `KitProgress` | 契约 | 4 | 0 | 0 | [kit-progress.md](kit-progress.md) |
+| `KitProgress` | 契约 | 7 | 0 | 0 | [kit-progress.md](kit-progress.md) |
 | `KitSectionList` | 契约 | 2 | 0 | 1 | [kit-section-list.md](kit-section-list.md) |
 | `KitSideSheet` | 契约 | 4 | 1 | 1 | [kit-side-sheet.md](kit-side-sheet.md) |
 | `KitTabs` | 契约 | 3 | 1 | 1 | [kit-tabs.md](kit-tabs.md) |

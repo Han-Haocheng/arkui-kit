@@ -343,7 +343,13 @@ const FACADE_COMPONENTS = [
       ['value', 'number'],
       ['type', 'KitProgressType'],
       ['strokeWidth', 'number'],
-      ['boxSize', 'number']
+      ['boxSize', 'number'],
+      // md3 独有（M3 Expressive 波浪与轨道间隙）：鸿蒙包的 KitProgress 没有这两个 @Prop，
+      // 门面按 has() 只把它们转发给 md3（见 makeDefaultResolver.has）；默认值写死中性口径——
+      // -1 = 「用包内 token 默认」，0 在 waveAmplitude 上是有语义的「直线」，不能用类型零值兜底。
+      ['waveAmplitude', 'number', '-1'],
+      ['trackGap', 'number', '-1'],
+      ['barHeight', 'number', '0']
     ],
     slots: [],
     events: []
@@ -585,7 +591,7 @@ function readNeutralData() {
 function makeDefaultResolver(installed) {
   const tables = new Map();
   for (const id of installed) tables.set(id, readPropDefaults(id));
-  return function resolve(componentName, propName) {
+  function resolve(componentName, propName) {
     const seen = [];
     for (const id of installed) {
       const structProps = tables.get(id).get(componentName);
@@ -597,7 +603,18 @@ function makeDefaultResolver(installed) {
     }
     for (const expr of seen) if (expr !== seen[0]) return { reason: '两包初值不一致（' + seen.join(' / ') + '）' };
     return { expr: seen[0] };
-  };
+  }
+  /**
+   * 某包是否声明了该 prop：门面的中性 props 只在「目标包真的有它」时才转发。
+   * 为什么需要：md3 独有的能力（如 KitProgress 的波浪 --waveAmplitude / trackGap）若照旧无脑转发，
+   * 鸿蒙包的 KitProgress 没有这些 @Prop，dual/harmony 档生成物会编译不过；而鸿蒙包按 ADR 0010 不补这些能力。
+   */
+  function has(id, componentName, propName) {
+    const structProps = tables.get(id).get(componentName);
+    if (structProps === undefined) return false;
+    return structProps.has(propName);
+  }
+  return { resolve: resolve, has: has };
 }
 
 /** 两包之外、由 ArkUI 提供的枚举：同一类型，双包装配时不需要转换。 */
@@ -660,9 +677,13 @@ function facadeInstalledOf(template) {
  * 枚举 prop 在「非 canonical 分支」里经 <Enum>To<Prefix> 转换器过一手：两包同名枚举属各自模块的类型，
  * 直接传会被 ArkTS 判成不同类型（W2a 留下的限制）。
  */
-function facadeCallLines(pilot, id, canonical, indent) {
+function facadeCallLines(pilot, id, canonical, indent, hasProp) {
   const args = [];
-  for (const p of pilot.props) args.push(p[0]);
+  for (const p of pilot.props) {
+    // hasProp 缺省（旧行为）= 全转发；多包装配时按目标包的实际 @Prop 面过滤（见 makeDefaultResolver.has）。
+    if (hasProp !== undefined && !hasProp(id, pilot.name, p[0])) continue;
+    args.push(p[0]);
+  }
   for (const s of pilot.slots) args.push(s);
   for (const e of pilot.events) args.push(e[0]);
   const exprOf = (name) => {
@@ -693,7 +714,7 @@ function facadeCallLines(pilot, id, canonical, indent) {
  * 默认值取 defaultResolve(<组件>.<prop>)（包内 struct 成员初值）；取不到才回落 defaultOfProp，
  * 并在该行尾写 no-stable-default 注释（noStable 收集起来写进文件头，便于一眼看出哪些字段没有稳定默认）。
  */
-function renderFacadeStruct(pilot, installed, defaultResolve, noStable) {
+function renderFacadeStruct(pilot, installed, resolver, noStable) {
   const canonical = installed[0];
   const lines = [];
   lines.push('/**');
@@ -703,7 +724,14 @@ function renderFacadeStruct(pilot, installed, defaultResolve, noStable) {
   lines.push('@Component');
   lines.push('export struct ' + pilot.name + ' {');
   for (const p of pilot.props) {
-    const real = defaultResolve(pilot.name, p[0]);
+    // 显式中性默认（props 表第三列）：两包初值不一致、或只有一侧有该 prop 时，由表里写死中性默认。
+    // 为什么不走 resolver：它取不到稳定默认会回落类型零值（number → 0），而 0 在 KitProgress.waveAmplitude
+    // 上正好是「直线」这个有语义的取值——回落会把「用包内默认」悄悄翻成「显式关掉波浪」。
+    if (p[2] !== undefined) {
+      lines.push('  @Prop ' + p[0] + ': ' + p[1] + ' = ' + p[2] + ';');
+      continue;
+    }
+    const real = resolver.resolve(pilot.name, p[0]);
     if (real.expr !== undefined) {
       lines.push('  @Prop ' + p[0] + ': ' + p[1] + ' = ' + real.expr + ';');
     } else {
@@ -732,12 +760,12 @@ function renderFacadeStruct(pilot, installed, defaultResolve, noStable) {
   lines.push('');
   lines.push('  build() {');
   if (installed.length === 1) {
-    for (const line of facadeCallLines(pilot, canonical, canonical, '    ')) lines.push(line);
+    for (const line of facadeCallLines(pilot, canonical, canonical, '    ', resolver.has)) lines.push(line);
   } else {
     lines.push("    if (this.kitFaceStyle === '" + installed[1] + "') {");
-    for (const line of facadeCallLines(pilot, installed[1], canonical, '      ')) lines.push(line);
+    for (const line of facadeCallLines(pilot, installed[1], canonical, '      ', resolver.has)) lines.push(line);
     lines.push('    } else {');
-    for (const line of facadeCallLines(pilot, canonical, canonical, '      ')) lines.push(line);
+    for (const line of facadeCallLines(pilot, canonical, canonical, '      ', resolver.has)) lines.push(line);
     lines.push('    }');
   }
   lines.push('  }');
@@ -981,15 +1009,16 @@ const CAPS = {
   tooltip: '气泡（KitTooltip）',
   palettes: '多套静态色板（AppTheme.schemeIds）',
   themeMode: '明暗模式切换与过渡（KitTheme）',
-  styleSwitch: '运行期切风格（双包装配才有：两套实现同时编入，按 kit.style 分流）'
+  styleSwitch: '运行期切风格（双包装配才有：两套实现同时编入，按 kit.style 分流）',
+  wave: '进度条波浪（M3 Expressive：KitProgress 的 waveAmplitude / trackGap / barHeight；鸿蒙包的 KitProgress 无这组能力）'
 };
 const CAP_KEYS = Object.keys(CAPS);
 // styleSwitch 只在 dual（两包同装）为 true：单包装配里产物只有一套实现，「切风格」无从成立，
 // 故 md3 / harmony 两行是 false（设置面板据此整段不渲染，不留点了没反应的死开关）。
 const CAPS_BY_TEMPLATE = {
-  md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false },
-  harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false },
-  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true }
+  md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true },
+  harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false },
+  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true }
 };
 
 // demo 侧允许直连包名的文件：只有「适配层不提供该名」的 md3 独有页面正文，逐条写明理由。
@@ -1546,7 +1575,8 @@ function dualThemeLines() {
   lines.push("  return (AppStorage.get<string>('kit.style') ?? 'md3') !== 'harmony';");
   lines.push('}');
   lines.push('');
-  lines.push('/** 生效风格 = md3 时的能力（md3 包真实提供）。styleSwitch 在 dual 恒 true：切回另一套的入口必须一直在。 */');
+  lines.push('/** 生效风格 = md3 时的能力（md3 包真实提供）。styleSwitch 在 dual 恒 true：切回另一套的入口必须一直在。');
+  lines.push(' *  wave（#200）：md3 的 KitProgress 有 waveAmplitude / trackGap / barHeight，鸿蒙包没有这三个 @Prop。 */');
   lines.push('const KIT_CAPS_MD3: KitCaps = {');
   lines.push('  material: true,');
   lines.push('  elevation: true,');
@@ -1554,10 +1584,11 @@ function dualThemeLines() {
   lines.push('  tooltip: true,');
   lines.push('  palettes: true,');
   lines.push('  themeMode: true,');
-  lines.push('  styleSwitch: true');
+  lines.push('  styleSwitch: true,');
+  lines.push('  wave: true');
   lines.push('};');
   lines.push('');
-  lines.push('/** 生效风格 = harmony 时的能力（鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板，故这五项 false）。 */');
+  lines.push('/** 生效风格 = harmony 时的能力（鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板 / 进度波浪，故六项 false）。 */');
   lines.push('const KIT_CAPS_HARMONY: KitCaps = {');
   lines.push('  material: false,');
   lines.push('  elevation: false,');
@@ -1565,7 +1596,8 @@ function dualThemeLines() {
   lines.push('  tooltip: false,');
   lines.push('  palettes: false,');
   lines.push('  themeMode: true,');
-  lines.push('  styleSwitch: true');
+  lines.push('  styleSwitch: true,');
+  lines.push('  wave: false');
   lines.push('};');
   lines.push('');
   lines.push('/** 能力表（dual）：字段是 getter，在 build() 里读时现算——切风格后设置面板与页签按新风格重判，');
