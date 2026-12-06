@@ -11,6 +11,15 @@
 
 ### Added
 
+- **demo 切模板三件同源落盘（#168，Closes #168）**：改 `scripts/select-style.mjs`、`scripts/build.sh`、`demo/build.sh`、`demo/build-profile.json5`、`demo/entry/oh-package.json5`、`docs/ci.md` 与本文件；**不动组件实现、demo 页面正文、门禁判据、版本号**。
+  - `select-style.mjs --template <id>` 新增三件写盘：① `demo/entry/oh-package.json5` 单包依赖（md3 → `file:../../out/har/md3.har`，harmony → `file:../../out/har/harmony/harmony.har`）；② `demo/build-profile.json5` 的 `products[0].runtimeOS` 随模板切、`compileSdkVersion` 只在 OpenHarmony 写、`compatible` / `target` 恒 26.0.0；③ `demo/entry/oh-package-lock.json5` 按所选 HAR 内层 `package/oh-package.json5` 的 version 重写（HAR 未构建时回落 `shared/version.json`；lock 文本与 `ohpm install` 输出逐字节一致，读 HAR 用 node 自带 zlib 解 tar，不依赖 tar 命令）。
+  - `--check` 只校验不写盘：显式 `--template` 时还要求盘上落地的就是这个模板；依赖 / runtimeOS / lock 任一与所选模板不符即 rc=1，点名文件、当前值与应为值。
+  - `demo/build.sh` 从依赖反推模板（不再假定 md3）：按模板选 `OHOS_BASE_SDK_HOME` / `DEVECO_SDK_HOME`、按模板解析 HAR 落位、让 `select-style --check` 按同一模板校验；`~/.ohpm` 不可写时 ohpm 的 HOME 落到 `demo/out/ohpm-home`。`scripts/build.sh` 加一句前置：demo 落地 harmony 就直接退出并提示切回（第 2/3/14 道判据把 demo 消费方钉在 md3，判据不改）。
+  - **实测**：md3 落地态 `--check --template md3` rc=0、历史口径 `--check` rc=0；`bash demo/build.sh` 出 HAP → 签名 → `hdc install -r` + `aa start` 成功；切 harmony 后 `--check --template harmony` rc=0、`bash packages/harmony/build.sh` 出 HAR 成功；切回 md3 仍可装可启动；`bash scripts/build.sh` 十七道 PASS。
+  - 打通原先登记的已知限制：harmony 落地态 `bash demo/build.sh` 曾停在 `CompileArkTS`——`ElevationLadder.ets`（`MD3_ONLY_ALLOW` 唯一豁免）被 `pages/Home.ets` 静态 import，`Cannot find module '@arkui-kit/md3'`。现 Home 不再引该正文：elevation 页签只留一行提示 + 复用页内已有的 `this.open` 跳 pages/Elevation（正文仍只在那一页，md3 侧功能不变）；`scripts/sign-and-install.sh` 的未签名 HAP 路径同步改到 demo 内的 demo/out/demo/（两种模板都出这一份），签名产物落 out/sign/。三段（md3 / harmony / 切回 md3）各装各起；切回后 17 道门禁 PASS。
+
+### Added
+
 - **demo 适配层 + 第 17 道扩判据（#162，布局 P2，Closes #162）**：改 `scripts/select-style.mjs`、`scripts/check-contract.mjs`、`demo/**` 与本文件；**不动 kit/、`harmony/kit-harmony/src/**`、`shared/**` 内容、版本号、runtimeOS**。
   - `select-style.mjs` 新增适配层生成：`demo/src/main/ets/adapters/kit.generated.ets` = 48 个「两包交集」的具名重导出（`packages.md3.exported` ∩ `packages.harmony.exported`）+ 13 个适配层自有成员（`KitMode` / `KitThemeShell`（`@BuilderParam content`）/ `KIT_PALETTES` / `KIT_CAPS` / `kitSetMode` / `kitSetSystemDark` / `kitMaterialOn` / `kitMaterialSupported` / `kitMaterialEnabled` / `kitSetMaterialEnabled` / `kitMaterialStateText` / `kitFloatingTabBarStyle`）。两套风格各出各的实现：能力为 true 写真实调用，false 写空实现并注明「本包未提供」，不假装。
   - `KIT_CAPS` 六项能力如实取自包的实际导出面：`material` / `elevation` / `skeleton` / `tooltip` / `palettes` / `themeMode`；md3 全 true、鸿蒙包全 false（对应 `contract packages.harmony.notProvided` 的 24 条）。

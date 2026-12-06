@@ -10,6 +10,8 @@
  *
  * 裁剪（#162）：Elevation 页签按 KIT_CAPS.elevation 渲染——鸿蒙包不提供 elevation（contract notProvided），
  * 该页签与 pages/Elevation 在鸿蒙风格下都不出现（后者由 pages.manifest.json 的 essentialCaps 移出路由）。
+ * 主容器**不 import** Elevation 正文（demo/ElevationLadder.ets）：正文只在 pages/Elevation 里渲染，本页签只留
+ * 一行提示 + 复用页内已有的路由入口 this.open。静态 import 会把那份正文拉进每个风格的编译图，缺其依赖的风格编不过。
  *
  * 设置自成一页：正文是 shared/SettingsPanel.ets（与页头齿轮半模态同一份），状态落在 AppStorage 的 demo.*，
  * 各页根 KitThemeShell 消费它，切页不丢、改动立即生效。
@@ -33,7 +35,6 @@ import {
 import { BusinessError } from '@kit.BasicServicesKit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 import { SettingsPanel } from '../shared/SettingsPanel';
-import { ElevationLadder } from '../ElevationLadder';
 import { MinimalInstallPage } from '../MinimalInstallBody';
 
 interface DemoRoute {
@@ -196,16 +197,46 @@ struct Home {
     .backgroundColor(this.colors().surface)
   }
 
-  /** 页签 1：Elevation 六档（正文复用 ElevationLadder，页头不显示返回——这里是页签不是 route）。
+  /** 页签 1：Elevation 六档的正文在 pages/Elevation 页里（demo/ElevationLadder.ets），本页签只留一行提示 +
+   *  一个跳转（复用页内已有的 this.open，不新增依赖）：主容器若静态 import 那份正文，就会把它「只有 md3 包
+   *  提供」的依赖拉进每个风格的编译图，缺它的风格直接编不过（routes 裁剪救不了，ArkTS 按可达源集编译）。
    *  鸿蒙风格不提供 elevation（KIT_CAPS.elevation = false），该页签不渲染。 */
   @Builder
   elevationTab() {
     Column() {
-      ElevationLadder({ showBack: false })
+      DemoPageHeader({ title: 'Elevation', showBack: false })
+      Scroll() {
+        Column({ space: AppTheme.spacing.md }) {
+          KitText({
+            content: 'Elevation 六档见 Elevation 页。',
+            textScale: KitTextScale.BodyMedium,
+            tone: KitTextTone.OnSurfaceVariant
+          })
+          KitButton({
+            label: '打开 Elevation 页',
+            variant: KitButtonVariant.Filled,
+            fullWidth: true,
+            onTap: () => {
+              this.open('pages/Elevation');
+            }
+          })
+        }
+        .width('100%')
+        .padding({
+          left: AppTheme.spacing.lg,
+          right: AppTheme.spacing.lg,
+          top: AppTheme.spacing.lg,
+          bottom: this.barInset
+        })
+        .alignItems(HorizontalAlign.Start)
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .scrollBar(BarState.Off)
+      .align(Alignment.Top)
     }
     .width('100%')
     .height('100%')
-    .padding({ bottom: this.barInset })
     .backgroundColor(this.colors().surface)
   }
 

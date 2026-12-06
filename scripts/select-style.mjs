@@ -10,6 +10,10 @@
  *   ② <host>/nav.generated.ets —— 底栏导航项 = demo/pages.manifest.json 里「exports ⊆ 适配层可见名
  *      且 essentialCaps 全满足」的页；
  *   ③ demo/entry/src/main/resources/base/profile/main_pages.json —— 可用页（同 ②），编译不进去的页不写进路由。
+ *   ④ 切模板的三件落盘面（#168）：demo/entry/oh-package.json5（消费哪个预构建 HAR）、
+ *      demo/build-profile.json5（products[0].runtimeOS；compileSdkVersion 只在 OpenHarmony 写）、
+ *      demo/entry/oh-package-lock.json5（按所选 HAR 内层 package/oh-package.json5 的 version 重写）。
+ *      **三件必须同源**：依赖、runtimeOS、lock 只要与所选模板有一处不符，--check 就点名是哪一件、差在哪。
  * 并断言：manifest 每页「所需导出 ⊆ 适配层可见名」，缺就 exit 1 点名缺哪些名字；
  * 页的 essentialCaps 在当前风格下不全为 true 时该页移出路由（预期裁剪，不判红，见 PASS 行的 trimmed=）。
  *
@@ -19,7 +23,8 @@
  * 用法：
  *   node scripts/select-style.mjs --template md3           生成（demo 宿主，md3 风格）
  *   node scripts/select-style.mjs --template harmony       生成（demo 宿主，鸿蒙风格）
- *   node scripts/select-style.mjs --check --template md3   只校验不写盘（build.sh / CI 用这一档）
+ *   node scripts/select-style.mjs --check --template md3   只校验不写盘（demo/build.sh / CI 用这一档）；
+ *                                                         同时判 ④ 的三件落盘面是否与所选模板同源
  *   node scripts/select-style.mjs --print-adapters --template harmony   只把适配层内容打到 stdout（第 17 道用）
  *   node scripts/select-style.mjs --host harmony-demo      只处理旧宿主（兼容期用）
  *   node scripts/select-style.mjs --check                  历史调用口径（如 packages/harmony/build.sh）：demo=md3、旧宿主=harmony 各跑一次
@@ -37,8 +42,12 @@
  *     KitShadow（contract packages.harmony.notProvided），是 MD3_ONLY_ALLOW 里的唯一豁免文件，其页面由
  *     pages.manifest.json 的 essentialCaps=["elevation"] 在鸿蒙风格下移出路由。
  *   - 旧宿主不做 nav / main_pages（它页面自带导航，且随 P3 一起删）。
+ *   - 切到 harmony 落地态时，第 2/3 道（消费方只许 from '@arkui-kit/md3'）与第 14 道（读 demo lock 的 md3 条目）
+ *     按现有判据会红：判据把 demo 消费方钉在 md3，本笔不改门禁逻辑。故整链门禁只在 md3 落地态判，
+ *     切完模板验完必须切回 md3 再跑门禁（docs/ci.md 的「切风格模板」一节）。
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -58,6 +67,29 @@ const CANONICAL_TEMPLATE = 'md3';
 // 适配层生成物相对宿主 ets 的路径。
 const ADAPTER_DIR = 'adapters';
 const ADAPTER_FILE = 'kit.generated.ets';
+
+// ── 切模板的三件落盘面（#168）─────────────────────────────────────────────────
+// demo 消费哪个包、工程的 runtimeOS、entry 的 lock 必须同源；三件都由本脚本按 --template 重写。
+// path  = HAR 在仓根的落位；spec = demo/entry 侧 file: 路径；producer = 缺 HAR 时的产出脚本提示。
+const DEMO_SWITCH = {
+  md3: {
+    path: 'out/har/md3.har',
+    spec: '../../out/har/md3.har',
+    producer: 'bash packages/md3/build.sh（或 bash scripts/build.sh 的 2/5 段）'
+  },
+  harmony: {
+    path: 'out/har/harmony/harmony.har',
+    spec: '../../out/har/harmony/harmony.har',
+    producer: 'bash packages/harmony/build.sh（它落 packages/harmony/out/har/harmony.har，demo/build.sh 负责拷到仓根）'
+  }
+};
+/** demo 工程的 product.runtimeOS 必须与它消费的包一致：OpenHarmony 工程吃 OpenHarmony HAR。 */
+const RUNTIME_OS = { md3: 'OpenHarmony', harmony: 'HarmonyOS' };
+const VERSION_JSON = 'shared/version.json';
+const DEMO_ENTRY_PACKAGE = 'demo/entry/oh-package.json5';
+const DEMO_BUILD_PROFILE = 'demo/build-profile.json5';
+const DEMO_ENTRY_LOCK = 'demo/entry/oh-package-lock.json5';
+const TEMPLATE_PACKAGES = [['md3', '@arkui-kit/md3'], ['harmony', '@arkui-kit/harmony']];
 
 /**
  * 适配层自有成员（不属于任何一包，由本脚本产出）。demo 页面可见名 = 交集名 ∪ 下列成员。
@@ -148,6 +180,255 @@ function abs(p) {
 
 function rel(p) {
   return relative(ROOT, p).split(sep).join('/');
+}
+
+function readTextIfExists(p) {
+  const file = abs(p);
+  return existsSync(file) ? readFileSync(file, 'utf8') : null;
+}
+
+/** tar 头部字段：NUL 结尾的定长字符串（不用正则，免得本文件被转义搅坏）。 */
+function tarString(buf, start, end) {
+  const raw = buf.toString('utf8', start, end);
+  const nul = raw.indexOf(String.fromCharCode(0));
+  return nul < 0 ? raw : raw.slice(0, nul);
+}
+
+/**
+ * 读 HAR 内层 package/oh-package.json5 的 version（④ 里 lock 的真值来源）。
+ * .har 是 tar（可能 gzip 压缩）：只用 node 自带的 zlib 解，不依赖 tar 命令（本地与 CI 同口径）。
+ * 返回 null = HAR 还没构建出来（此时回落 shared/version.json 的登记值）。
+ */
+function readHarVersion(template) {
+  const file = abs(DEMO_SWITCH[template].path);
+  if (!existsSync(file)) return null;
+  let buf = readFileSync(file);
+  if (buf.length > 2 && buf[0] === 0x1f && buf[1] === 0x8b) buf = gunzipSync(buf);
+  let off = 0;
+  while (off + 512 <= buf.length) {
+    const name = tarString(buf, off, off + 100);
+    if (name === '') break;
+    const sizeField = tarString(buf, off + 124, off + 136).trim();
+    const size = parseInt(sizeField === '' ? '0' : sizeField, 8) || 0;
+    const dataStart = off + 512;
+    if (name === 'package/oh-package.json5' || name === 'package/oh-package.json') {
+      try {
+        const pkg = JSON.parse(buf.toString('utf8', dataStart, dataStart + size));
+        return typeof pkg.version === 'string' ? pkg.version : null;
+      } catch (err) {
+        return null;
+      }
+    }
+    off = dataStart + Math.ceil(size / 512) * 512;
+  }
+  return null;
+}
+
+/** lock 里的 version：先取所选 HAR 的内层清单（真值），HAR 未构建时回落 shared/version.json 的登记值。 */
+function demoVersionOf(template, pkgName) {
+  const fromHar = readHarVersion(template);
+  if (fromHar !== null) return fromHar;
+  const text = readTextIfExists(VERSION_JSON);
+  if (text === null) fail(['缺 ' + VERSION_JSON + '：lock 的 version 无从取值（先建 HAR 或补版本登记）']);
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch (err) {
+    fail([VERSION_JSON + ' 不是合法 JSON — ' + err.message]);
+  }
+  const registered = json.packages && json.packages[pkgName] ? json.packages[pkgName] : json.version;
+  if (typeof registered !== 'string') fail([VERSION_JSON + ' 里没有 ' + pkgName + ' 的版本：lock 的 version 无从取值']);
+  return registered;
+}
+
+function renderDemoEntryPackage(template, pkgName) {
+  const har = DEMO_SWITCH[template];
+  return [
+    '{',
+    '  // demo entry（HAP）模块：跨工程消费 ' + pkgName + ' 的**预构建 HAR**（ADR 0010 §7）。',
+    '  // **由 scripts/select-style.mjs --template ' + template + ' 生成，勿手改**：切模板会把它与',
+    '  // demo/build-profile.json5（runtimeOS）、demo/entry/oh-package-lock.json5 三件一起重写（#168）。',
+    '  // 不写源码 file: 依赖：源码依赖会把包拉进本工程并继承消费工程的 runtimeOS，跨工程必须走 .har。',
+    '  // 构建顺序：' + har.producer + ' 出仓根 ' + har.path + '，再 bash demo/build.sh。',
+    '  "name": "demo",',
+    '  "version": "1.0.0",',
+    '  "description": "arkui-kit demo 宿主 entry 模块，经预构建 HAR 消费 ' + pkgName + '",',
+    '  "main": "",',
+    '  "author": "arkui-kit",',
+    '  "license": "",',
+    '  "dependencies": {',
+    '    "' + pkgName + '": "file:' + har.spec + '"',
+    '  }',
+    '}',
+    ''
+  ].join('\n');
+}
+
+function renderDemoBuildProfile(template) {
+  const runtimeOS = RUNTIME_OS[template];
+  const sdkLines = template === 'md3'
+    ? [
+        '        // md3 是 OpenHarmony 工程：compileSdkVersion 必须显式写（OpenHarmony SDK 不内置版本）。',
+        '        "compileSdkVersion": "26.0.0",'
+      ]
+    : [
+        '        // 鸿蒙风格包是 HarmonyOS 工程：compileSdkVersion **故意不写**（IDE 错误码 00303-1：HarmonyOS 工程',
+        '        // 默认用 DevEco 内置 SDK；实测显式写 26.0.1 报 00303312、写 "26.0.1(26)" 报 00303313）。'
+      ];
+  return [
+    '{',
+    '  // demo 宿主工程的工程级（app）配置 —— 布局 P2a（#165）把 demo 拆成「HAP 工程 + entry 模块」。',
+    '  // **由 scripts/select-style.mjs --template ' + template + ' 生成，勿手改**：runtimeOS / compileSdkVersion',
+    '  // 随所选风格包切换（#168），与 ' + DEMO_ENTRY_PACKAGE + ' 的依赖、' + DEMO_ENTRY_LOCK + ' 三件同源。',
+    '  // 为什么必须独立工程：hvigor 报 00306052「Cannot depend on HAP modules outside of this project」——',
+    '  // entry HAP 模块必须落在本工程根内；packages/md3/ 是 HAR 工程，不能把工程外的 HAP 目录挂进它的 modules[]。',
+    '  // runtimeOS / compileSdkVersion 是 product 级配置，一个工程只能有一套（ADR 0010 §2），故 md3 / harmony / demo',
+    '  // 各一个工程。依赖口径：本工程只消费**预构建 HAR**（file:' + DEMO_SWITCH[template].spec + '），',
+    '  // 不写源码 file: 依赖——源码依赖会继承消费工程的 runtimeOS 并被按本工程 product 重编（ADR 0010 §7）。',
+    '  "app": {',
+    '    "signingConfigs": [],',
+    '    "products": [',
+    '      {',
+    '        "name": "default",',
+    ...sdkLines,
+    '        // compatible/target 恒 26.0.0（产物 module.json 的 minAPIVersion 来源；写 26.0.1 会让 hdc install',
+    '        // 报 9568297 older sdk version in the device，#157 的教训）。',
+    '        "compatibleSdkVersion": "26.0.0",',
+    '        "targetSdkVersion": "26.0.0",',
+    '        "runtimeOS": "' + runtimeOS + '",',
+    '        "buildOption": {',
+    '          "strictMode": {',
+    '            "caseSensitiveCheck": true,',
+    '            "useNormalizedOHMUrl": true',
+    '          }',
+    '        }',
+    '      }',
+    '    ],',
+    '    "buildModeSet": [',
+    '      { "name": "debug" },',
+    '      { "name": "release" }',
+    '    ]',
+    '  },',
+    '  "modules": [',
+    '    { "name": "demo", "srcPath": "./entry", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] }',
+    '  ]',
+    '}',
+    ''
+  ].join('\n');
+}
+
+/** ohpm 的 lockfileVersion 3 形状（与 ohpm install --all 现写的一致：specifiers / packages 同一 key）。 */
+function renderDemoEntryLock(pkgName, har, version) {
+  const key = pkgName + '@' + har.spec;
+  const json = {
+    meta: { stableOrder: true, enableUnifiedLockfile: false },
+    lockfileVersion: 3,
+    ATTENTION: 'THIS IS AN AUTOGENERATED FILE. DO NOT EDIT THIS FILE DIRECTLY.',
+    specifiers: {},
+    packages: {}
+  };
+  json.specifiers[key] = key;
+  json.packages[key] = {
+    name: pkgName,
+    version: version,
+    resolved: har.spec,
+    registryType: 'local',
+    addonSdk: false
+  };
+  // 与 ohpm 的输出逐字节一致：2 空格缩进、无结尾换行（快照格式变了会让 --check 误报漂移）。
+  return JSON.stringify(json, null, 2);
+}
+
+function demoHostFiles(template, exp, version) {
+  return [
+    { path: DEMO_ENTRY_PACKAGE, content: renderDemoEntryPackage(template, exp.specifier) },
+    { path: DEMO_BUILD_PROFILE, content: renderDemoBuildProfile(template) },
+    { path: DEMO_ENTRY_LOCK, content: renderDemoEntryLock(exp.specifier, DEMO_SWITCH[template], version) }
+  ];
+}
+
+/** 盘上现在落地的是哪个模板：看 demo/entry/oh-package.json5 依赖的是哪个包（三件同源，一处即可判）。 */
+function detectedTemplate() {
+  const text = readTextIfExists(DEMO_ENTRY_PACKAGE);
+  if (text === null) return null;
+  for (const entry of TEMPLATE_PACKAGES) {
+    if (text.includes('"' + entry[1] + '"')) return entry[0];
+  }
+  return null;
+}
+
+/** 取 json5 风格文本里某个键的字符串值（只认第一个，注释里出现的键不认——键名带引号才算）。 */
+function fieldValue(text, key) {
+  if (text === null) return null;
+  const i = text.indexOf('"' + key + '"');
+  if (i < 0) return null;
+  const colon = text.indexOf(':', i);
+  if (colon < 0) return null;
+  const open = text.indexOf('"', colon);
+  if (open < 0) return null;
+  const close = text.indexOf('"', open + 1);
+  if (close < 0) return null;
+  return text.slice(open + 1, close);
+}
+
+function dependencyState() {
+  const text = readTextIfExists(DEMO_ENTRY_PACKAGE);
+  for (const entry of TEMPLATE_PACKAGES) {
+    const spec = fieldValue(text, entry[1]);
+    if (spec !== null && spec.startsWith('file:')) return { pkg: entry[1], spec: spec.slice(5) };
+  }
+  return { pkg: null, spec: null };
+}
+
+function runtimeState() {
+  const text = readTextIfExists(DEMO_BUILD_PROFILE);
+  return { runtimeOS: fieldValue(text, 'runtimeOS'), compileSdkVersion: fieldValue(text, 'compileSdkVersion') };
+}
+
+function lockEntries() {
+  const text = readTextIfExists(DEMO_ENTRY_LOCK);
+  if (text === null) return [];
+  try {
+    const json = JSON.parse(text);
+    const packages = json.packages || {};
+    return Object.keys(packages).map((k) => ({ name: packages[k].name || k, version: packages[k].version || '' }));
+  } catch (err) {
+    return [];
+  }
+}
+
+/** 三件套的「当前值 vs 应为」差异描述：--check 点名用，不写「生成物过期」这种看不出根因的话。 */
+function switchMismatch(template, exp, version, path) {
+  const har = DEMO_SWITCH[template];
+  if (path === DEMO_ENTRY_PACKAGE) {
+    const dep = dependencyState();
+    if (dep.pkg === null) return '当前没有可识别的包依赖（应为 ' + exp.specifier + ' → file:' + har.spec + '）';
+    if (dep.pkg !== exp.specifier) return '当前依赖 ' + dep.pkg + '（应为 ' + exp.specifier + '）';
+    if (dep.spec !== har.spec) return '当前依赖路径 file:' + dep.spec + '（应为 file:' + har.spec + '）';
+    return '注释/格式与生成器不一致';
+  }
+  if (path === DEMO_BUILD_PROFILE) {
+    const rt = runtimeState();
+    if (rt.runtimeOS !== RUNTIME_OS[template]) {
+      return '当前 runtimeOS=' + String(rt.runtimeOS) + '（应为 ' + RUNTIME_OS[template] + '）';
+    }
+    const wantCompile = template === 'md3' ? '26.0.0' : null;
+    if (rt.compileSdkVersion !== wantCompile) {
+      return '当前 compileSdkVersion=' + (rt.compileSdkVersion === null ? '（未写）' : rt.compileSdkVersion)
+        + '（' + (wantCompile === null ? 'HarmonyOS 工程不应写' : '应为 ' + wantCompile) + '）';
+    }
+    return '注释/格式与生成器不一致';
+  }
+  const entries = lockEntries();
+  const found = entries.filter((e) => e.name === exp.specifier);
+  if (found.length !== 1) {
+    return '当前 lock 记的是 ' + (entries.length === 0 ? '（空）' : entries.map((e) => e.name + '@' + e.version).join(' / '))
+      + '（应只记 ' + exp.specifier + '）';
+  }
+  if (found[0].version !== version) {
+    return '当前 lock 的 version=' + found[0].version + '（应为 ' + version + '，按所选 HAR 内层清单）';
+  }
+  return '注释/格式与生成器不一致';
 }
 
 function argValue(flag) {
@@ -741,6 +1022,50 @@ if (PRINT_ADAPTERS) {
 // 其它风格只判「能无违规生成」——适配层 / nav / main_pages 是单文件单风格的，仓里同时只能落一种。
 const drift = [];
 const isCanonicalPass = pairs.every((p) => p.template === CANONICAL_TEMPLATE);
+
+// ── 切模板的三件落盘面（#168）────────────────────────────────────────────────
+// 写档：按本次 demo 宿主 pair 的 template 写盘（md3 ↔ harmony 各一套）；
+// --check 档：对着「盘上已选中的模板」逐字节比，显式 --template 时还要求盘上就是它——
+// 「依赖 / runtimeOS / lock 与所选模板不符」必须当场点名，不许只报「生成物过期」。
+const switchPairs = pairs.filter((p) => p.host.id === 'demo');
+const switchReports = [];
+const switchDrift = [];
+let switchExpected = null;
+if (switchPairs.length > 0) {
+  const templateArg = argValue('--template');
+  if (CHECK_ONLY) {
+    const applied = detectedTemplate();
+    switchExpected = templateArg !== null ? templateArg : applied;
+    if (switchExpected === null) {
+      fail([
+        'demo 看不出选中了哪个模板：' + DEMO_ENTRY_PACKAGE + ' 里既没有 @arkui-kit/md3 也没有 @arkui-kit/harmony 依赖',
+        '修复：node scripts/select-style.mjs --template md3'
+      ]);
+    }
+    const exp = switchExpected === 'md3' ? inter.md3 : inter.harmony;
+    const version = demoVersionOf(switchExpected, exp.specifier);
+    if (templateArg !== null && applied !== templateArg) {
+      switchDrift.push('demo 落地的模板是 ' + String(applied) + '，与 --template ' + templateArg
+        + ' 不符（先跑 node scripts/select-style.mjs --template ' + templateArg + ' 切换）');
+    }
+    for (const file of demoHostFiles(switchExpected, exp, version)) {
+      if (readTextIfExists(file.path) === file.content) continue;
+      switchDrift.push(file.path + ' 与所选模板 ' + switchExpected + ' 不符：' + switchMismatch(switchExpected, exp, version, file.path));
+    }
+    switchReports.push('switch=' + switchExpected);
+  } else {
+    for (const pair of switchPairs) {
+      const exp = pair.template === 'md3' ? inter.md3 : inter.harmony;
+      const version = demoVersionOf(pair.template, exp.specifier);
+      for (const file of demoHostFiles(pair.template, exp, version)) {
+        if (readTextIfExists(file.path) === file.content) continue;
+        mkdirSync(dirname(abs(file.path)), { recursive: true });
+        writeFileSync(abs(file.path), file.content, 'utf8');
+      }
+      switchReports.push('switch=' + pair.template);
+    }
+  }
+}
 for (const out of planned) {
   if (out.printOnly) continue;
   if (CHECK_ONLY && !isCanonicalPass) continue;
@@ -758,6 +1083,13 @@ if (CHECK_ONLY && drift.length > 0) {
   fail(['生成物与 contract 不一致（' + drift.length + ' 个文件）—— 重新生成：' + hints.join('；'), ...drift]);
 }
 
+if (CHECK_ONLY && switchDrift.length > 0) {
+  fail([
+    '切模板的三件落盘面与所选模板 ' + String(switchExpected) + ' 不符（' + switchDrift.length + ' 件）—— 重新生成：node scripts/select-style.mjs --template ' + String(switchExpected),
+    ...switchDrift
+  ]);
+}
+
 console.log(
   'PASS select-style ' +
     reports
@@ -766,5 +1098,6 @@ console.log(
           'host=' + r.host + ' template=' + r.template + ' exports=' + r.exports + ' intersection=' + r.intersection + ' pages=' + r.pages + ' trimmed=' + r.trimmed + ' nav=' + r.nav + ' imports=' + r.imports,
       )
       .join(' | ') +
+    (switchReports.length > 0 ? ' ' + switchReports.join(' ') : '') +
     (CHECK_ONLY ? ' mode=check canonical=' + (isCanonicalPass ? 'yes' : 'no') : ' mode=write'),
 );

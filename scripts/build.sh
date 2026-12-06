@@ -24,6 +24,16 @@ case "$BUILD_MODE" in
     ;;
 esac
 
+# 门禁 2/3/14 把 demo 消费方钉在 @arkui-kit/md3（第 2/3 道只许 from '@arkui-kit/md3'，第 14 道读 demo
+# lock 里的 md3 条目），所以整链门禁只在 md3 落地态判：用 select-style 切到 harmony 验完必须切回再跑门禁
+# （#168，口径见 docs/ci.md 的「切风格模板」一节）。这里只做一句前置，不碰任何门禁判据。
+if grep -q '"@arkui-kit/harmony"' "$REPO_ROOT/demo/entry/oh-package.json5" 2>/dev/null; then
+  echo "FAIL demo 当前落地的是 harmony 模板（demo/entry/oh-package.json5 依赖 @arkui-kit/harmony）：" >&2
+  echo "     第 2/3/14 道判据把 demo 消费方钉在 @arkui-kit/md3，切回去再跑门禁——" >&2
+  echo "     node scripts/select-style.mjs --template md3 \&\& bash demo/build.sh" >&2
+  exit 2
+fi
+
 # 段号（1/5 … 5/5）是「构建阶段」，不是门禁编号：本段跑**第 1–15 道与第 17 道静态门禁**（共 16 道，
 # 顺序与 .github/workflows/ci.yml 的 light-gates 逐项一致），第 16 道要构建产物、在 3/5 段跑。
 # 本段最后一行是集合一致性校验（#104）：本地静态集合必须 == CI 集合，见 docs/ci.md §1.1。

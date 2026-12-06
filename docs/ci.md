@@ -303,3 +303,65 @@ gh label create "needs-device-test"  --color FBC02D --description "必须真机�
   - 版本口径：`compatibleSdkVersion` / `targetSdkVersion` 是产物 `module.json` 的 `minAPIVersion` 来源，不是装饰。本机模拟器 `const.product.software.version=260000`：写 26.0.1 → 产物 `minAPIVersion=260001026` → `hdc install` 报 `9568297 older sdk version in the device`；写 26.0.0 → `260000026` → 实装 + `aa start` 冷启动通过（签名 901,115 B）。`compileSdkVersion` 仍省略，显式写编不过（`26.0.1` → 00303312、`26.0.1(26)` → 00303313）。
 
 ```
+
+## 11. 切风格模板（demo 的 md3 ↔ harmony）
+
+`demo/` 是**单模板落地**：一个 hvigor 工程只能有一套 `runtimeOS`，所以换风格 = 重写生成物 + 重新构建，不是运行时切换（ADR 0010 §4）。入口只有 `scripts/select-style.mjs`：
+
+```bash
+node scripts/select-style.mjs --template harmony        # 切到鸿蒙风格包（写盘）
+node scripts/select-style.mjs --template md3            # 切回 md3（写盘）
+node scripts/select-style.mjs --check --template md3    # 只校验、不写盘（demo/build.sh 用这一档）
+```
+
+一次切换重写**三件必须同源的文件**（都标了「由 select-style 生成，勿手改」）：
+
+| 文件 | 内容 | 不同源的后果 |
+|---|---|---|
+| `demo/entry/oh-package.json5` | 只依赖所选包的**预构建 HAR**：md3 → `file:../../out/har/md3.har`；harmony → `file:../../out/har/harmony/harmony.har` | ohpm 解析不到包 / 装到的还是另一个包 |
+| `demo/build-profile.json5` | `products[0].runtimeOS` 随模板（md3 → `OpenHarmony`，harmony → `HarmonyOS`）；`compileSdkVersion` **只在 OpenHarmony 写**（HarmonyOS 工程省略，官方 00303-1，见 §10）；`compatibleSdkVersion` / `targetSdkVersion` 恒 `26.0.0` | HAR 的 `compatibleSdkType` 与工程 runtimeOS 对不上：编不过，或装机报兼容性错 |
+| `demo/entry/oh-package-lock.json5` | 按所选 HAR 内层 `package/oh-package.json5` 的 version 重写（HAR 还没构建出来时回落 `shared/version.json` 的登记值） | 第 14 道读到的版本与真源不一致 |
+
+`--check` 只校验不写盘，并且判「三件与所选模板同源」：显式给 `--template` 时还要求盘上落地的就是这个模板；依赖 / `runtimeOS` / lock 任一不符即 rc=1，点名文件、当前值与应为值（例：`demo/build-profile.json5 与所选模板 harmony 不符：当前 runtimeOS=OpenHarmony（应为 HarmonyOS）`）。
+
+**切换后必须重跑的两步**（都不会自动发生）：
+
+- `ohpm install --all`：依赖换了，`oh_modules` 与 lock 都要重解析。`bash demo/build.sh` 已含这一步，所以换完模板**重跑它**即可。
+- **第 14 道** `node scripts/check-release.mjs`：它读 `demo/entry/oh-package-lock.json5` 里 `@arkui-kit/md3` 的条目；切成 harmony 后那条目不存在，这一道按现有判据会红。**判据不改**——整链门禁只在 md3 落地态判：`scripts/build.sh` 开头加了前置，看出 demo 落地 harmony 就直接退出并提示切回。
+
+同理第 2 / 3 道（消费方只许 `from '@arkui-kit/md3'`）在 harmony 落地态也会红：适配层会 `import '@arkui-kit/harmony'`。所以**验完 harmony 必须切回 md3 再跑门禁**。
+
+### 11.1 完整验证链（本机实测命令）
+
+```bash
+# ① md3 侧
+node scripts/select-style.mjs --check --template md3
+bash demo/build.sh                    # → demo/out/demo/*-unsigned.hap
+# 签名 + hdc install -r + aa start（签名链见 §10；未签名 HAP 取 demo/out/demo/demo-default-unsigned.hap，
+# 签名产物落 out/sign/demo-default-signed.hap）
+bash scripts/sign-and-install.sh
+
+# ② harmony 侧（先出 HAR，再出 HAP；SDK 目录名前见 §10）
+node scripts/select-style.mjs --check --template harmony
+DEVECO_SDK_HOME=<root> bash packages/harmony/build.sh
+DEVECO_SDK_HOME=<root> bash demo/build.sh
+
+# ③ 切回 md3 再验一次，然后跑整链门禁
+node scripts/select-style.mjs --template md3
+bash demo/build.sh
+bash scripts/build.sh                 # 十七道门禁 + 产物
+```
+
+| 步骤 | 判据 |
+|---|---|
+| `--check --template <模板>` | rc=0（PASS 行末尾报 `switch=<模板>`） |
+| `bash demo/build.sh` | `BUILD SUCCESSFUL` + demo/out/demo/ 下出 `*-unsigned.hap` |
+| 装机 | `hdc install -r` 打 `install bundle successfully`，`aa start` 打 `start ability successfully`（只装与启动，不模拟触控、不截图） |
+| `bash scripts/build.sh` | 十七道门禁全 PASS（md3 落地态；2026-12-06 实测 `fail=0`） |
+
+`demo/build.sh` 不再假定 md3：它从 `demo/entry/oh-package.json5` 的依赖反推模板，据此选 `OHOS_BASE_SDK_HOME` / `DEVECO_SDK_HOME`、按模板找 HAR 落位（harmony 缺件时从 packages/harmony/out/har/harmony.har 拷一份到仓根），并让 `select-style --check` 按同一模板校验。
+
+### 11.2 上一笔登记的两个阻塞（已打通）
+
+- **harmony 落地态下 `bash demo/build.sh` 出 HAP**：原阻塞是 `demo/entry/src/main/ets/pages/Home.ets` 静态 import 了 `demo/entry/src/main/ets/ElevationLadder.ets`（`select-style` 的 `MD3_ONLY_ALLOW` 唯一豁免，用 md3 独有的 `AppTheme.elevation` / `KitShadow`），ArkTS 按可达源集编译 → `10505001 Cannot find module '@arkui-kit/md3'`。现在 Home 不再引它：elevation 页签只留一行提示 + 复用页内已有的路由入口 this.open 跳到 pages/Elevation。正文仍只在那一页里（md3 侧功能不变），鸿蒙侧该页签本来就被 `KIT_CAPS.elevation` 整块裁掉。
+- **`scripts/sign-and-install.sh` 的未签名 HAP 路径**：已从 P2a 之前的 demo/build 下 outputs 改到 demo 内的 demo/out/demo/（`demo/build.sh` 的产物，两种模板都出这一份），签名产物落 out/sign/；缺件时的报错也点名该跑哪条命令。
