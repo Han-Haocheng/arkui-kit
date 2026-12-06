@@ -53,6 +53,39 @@
             "useNormalizedOHMUrl": true
           }
         }
+      },
+      {
+        // W3 双 HAR 探针（Refs #192）：**同一份 md3 源码**再编一份 HarmonyOS 版 HAR。
+        // 与上方 harmony product 同口径：runtimeOS 是 product 级配置，两个 runtimeOS 靠 product 分流，
+        // 所以「多出一份不同 runtimeOS 的同源产物」不需要第二个工程根——这正是本 product 的存在理由。
+        // compileSdkVersion 仍故意不写（00303-1：HarmonyOS 工程不写，用 DevEco 内置 SDK 版本）；
+        // compatible/target 恒 26.0.0（产物 minAPIVersion 来源，#157 的教训）。
+        "name": "md3_harmony",
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
+      },
+      {
+        // 双包装配（W3，Refs #192）：demo 同时消费两份 HAR（md3 的 HarmonyOS 版 + 鸿蒙风格包），
+        // 产物里两套实现都在，运行期按 AppStorage 的 'kit.style' 切风格。
+        // 为什么必须是 HarmonyOS：鸿蒙风格包只在 HarmonyOS runtime 下可编，产物内所有模块必须同一 runtimeOS。
+        // compileSdkVersion 同样故意不写（00303-1）；compatible/target 恒 26.0.0（minAPIVersion 来源，#157）。
+        "name": "dual",
+        "compatibleSdkVersion": "26.0.0",
+        "targetSdkVersion": "26.0.0",
+        "runtimeOS": "HarmonyOS",
+        "buildOption": {
+          "strictMode": {
+            "caseSensitiveCheck": true,
+            "useNormalizedOHMUrl": true
+          }
+        }
       }
     ],
     "buildModeSet": [
@@ -68,9 +101,16 @@
     // applyToProducts 决定「哪个 product 编哪些模块」：HAP 的 demo 只挂 OpenHarmony 侧（demo/entry 经
     // 预构建 HAR 消费 @arkui-kit/md3，见 ADR 0010 §7），HarmonyOS 侧只挂 kit_harmony——
     // 两个 runtimeOS 的模块因此永不落在同一个 product 里，避免跨 runtimeOS 混编。
-    { "name": "md3", "srcPath": "./packages/md3/kit", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] },
-    { "name": "core", "srcPath": "./packages/core/kit-core", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] },
-    { "name": "kit_harmony", "srcPath": "./packages/harmony/kit-harmony", "targets": [ { "name": "default", "applyToProducts": ["harmony"] } ] },
-    { "name": "demo", "srcPath": "./demo/entry", "targets": [ { "name": "default", "applyToProducts": ["default"] } ] }
+    // md3 / core / demo 同时挂 md3_harmony：md3 要在 HarmonyOS runtime 下编一份 HAR，core 是它的模块依赖
+    // （同一 product 里才能解析到源码依赖），demo 是消费方（第 3 步的运行期切换控件要在两个 product 下都编得过）。
+    // kit_harmony 不挂 md3_harmony：它是鸿蒙风格包，与 md3 同 product 会跨包混编。
+    // md3 / core / demo 同时挂 md3_harmony：md3 要在 HarmonyOS runtime 下编一份 HAR，core 是它的模块依赖
+    // （同一 product 里才能解析到源码依赖），demo 是消费方（第 3 步的运行期切换控件要在两个 product 下都编得过）。
+    // dual 是「两包同装」那一档：它必须同时覆盖 md3 与 kit_harmony 两个包模块（第 17 道 C4 判这条），
+    // demo 也挂上——dual 的 HAP 由本工程 -p product=dual -p module=demo@default assembleHap 产出。
+    { "name": "md3", "srcPath": "./packages/md3/kit", "targets": [ { "name": "default", "applyToProducts": ["default", "md3_harmony", "dual"] } ] },
+    { "name": "core", "srcPath": "./packages/core/kit-core", "targets": [ { "name": "default", "applyToProducts": ["default", "md3_harmony", "dual"] } ] },
+    { "name": "kit_harmony", "srcPath": "./packages/harmony/kit-harmony", "targets": [ { "name": "default", "applyToProducts": ["harmony", "dual"] } ] },
+    { "name": "demo", "srcPath": "./demo/entry", "targets": [ { "name": "default", "applyToProducts": ["default", "md3_harmony", "dual"] } ] }
   ]
 }

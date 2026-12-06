@@ -443,10 +443,12 @@ if (!existsSync(adapterAbs)) {
   });
 
   // 4c) KIT_CAPS 真值表：md3 全 true；harmony 仅 themeMode=true（AppTheme.setMode / setSystemDark 已提供，
-  //     #174 起由适配层真实接线），其余 false（现算，不读磁盘）
+  //     #174 起由适配层真实接线），其余 false（现算，不读磁盘）；
+  //     styleSwitch（W3 / #192）只有 dual 为 true：单包装配产物里只有一套实现，「切风格」无从成立。
   const truth = {
-    md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true },
-    harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true }
+    md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false },
+    harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false },
+    dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true }
   };
   for (const template of Object.keys(truth)) {
     const printed = printAdapters(template);
@@ -654,6 +656,53 @@ for (const pkg of PACKAGES) {
   docStats.push(pkg.id + '=' + actual.size + '/' + expected.size);
 }
 
+// ------------------------------------------------ 7) 伞工程 dual product（W3 / #192）
+// 双包装配是一档**模板**（demo/templates.json 的 installed = md3 + harmony），但它的产物必须由仓根伞工程的
+// dual product 构建出来：product 是 runtimeOS 的唯一开关（ADR 0010 §2），「两包同装」只可能落在 HarmonyOS
+// 那一档。两条判据，都点名到具体 product / 模块：
+//   C4a) 存在名为 dual 的 product，且 runtimeOS = HarmonyOS。写成 OpenHarmony 时鸿蒙风格包编不进来，
+//        dual 会悄悄退化成「只有 md3 一套实现」，而 templates.json 仍声称两包同装；
+//   C4b) dual 的模块覆盖**两个包模块**（md3 / kit_harmony）。漏一个 = 产物里少一套实现，
+//        与 templates.json 的 installed 两处真源打架。
+const UMBRELLA = 'build-profile.json5';
+const DUAL_PRODUCT = 'dual';
+const UMBRELLA_PACKAGE_MODULES = ['md3', 'kit_harmony'];
+const dualStats = [];
+const umbrellaAbs = join(ROOT, UMBRELLA);
+if (!existsSync(umbrellaAbs)) {
+  fail(UMBRELLA, null, 'umbrella-missing', '仓根伞工程配置缺失：product ' + DUAL_PRODUCT + ' 的存在性无从判（它是双包装配 HAP 的唯一构建入口）');
+} else {
+  let umbrella = null;
+  try {
+    umbrella = JSON.parse(stripComments(readFileSync(umbrellaAbs, 'utf8')));
+  } catch (err) {
+    fail(UMBRELLA, null, 'umbrella-parse', '剥掉注释后仍不是合法 JSON：' + (err && err.message ? err.message : String(err)));
+  }
+  const products = umbrella && umbrella.app && Array.isArray(umbrella.app.products) ? umbrella.app.products : [];
+  const dualProduct = products.filter((p) => p && p.name === DUAL_PRODUCT)[0];
+  if (dualProduct === undefined) {
+    fail(UMBRELLA, null, 'dual-product-missing', '没有名为 ' + DUAL_PRODUCT + ' 的 product（双包装配的 HAP 由它构建：-p product=' + DUAL_PRODUCT + ' -p module=demo@default assembleHap）');
+  } else if (dualProduct.runtimeOS !== 'HarmonyOS') {
+    fail(UMBRELLA, null, 'dual-product-runtime', 'product ' + DUAL_PRODUCT + ' 的 runtimeOS = ' + JSON.stringify(dualProduct.runtimeOS) + '，应为 HarmonyOS（鸿蒙风格包只在 HarmonyOS runtime 下可编）');
+  } else {
+    dualStats.push('product=' + DUAL_PRODUCT + '@' + dualProduct.runtimeOS);
+  }
+  const modules = umbrella && Array.isArray(umbrella.modules) ? umbrella.modules : [];
+  const covered = new Set();
+  for (const mod of modules) {
+    if (!mod || !Array.isArray(mod.targets)) continue;
+    for (const tgt of mod.targets) {
+      if (tgt && Array.isArray(tgt.applyToProducts) && tgt.applyToProducts.indexOf(DUAL_PRODUCT) >= 0) covered.add(mod.name);
+    }
+  }
+  for (const name of UMBRELLA_PACKAGE_MODULES) {
+    if (!covered.has(name)) {
+      fail(UMBRELLA, null, 'dual-product-coverage', 'product ' + DUAL_PRODUCT + ' 没有覆盖模块 ' + name + '（必须同时挂 md3 与 kit_harmony 两个包模块：只挂一个等于产物里只有一套实现）');
+    }
+  }
+  dualStats.push('modules=' + UMBRELLA_PACKAGE_MODULES.join('+'));
+}
+
 // ------------------------------------------------ 输出
 const md3Count = sets.has('md3') ? sets.get('md3').declared.size : 0;
 const harmonyCount = sets.has('harmony') ? sets.get('harmony').declared.size : 0;
@@ -669,7 +718,8 @@ if (json) {
     'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +
       ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps
         + ' demo=installed:[' + demoTemplateIds.join(',') + '],deps:' + demoDepNames.size + ',imports:' + demoImportNames.size
-        + ',facade=' + facadeImportNames.size + ',branches:' + facadeBranchIds.join('|') + ' problems=0',
+        + ',facade=' + facadeImportNames.size + ',branches:' + facadeBranchIds.join('|')
+        + ' dual=[' + dualStats.join(',') + '] problems=0',
   );
 } else {
   console.log('FAIL check-contract problems=' + problems.length + ' md3=' + md3Count + ' harmony=' + harmonyCount);

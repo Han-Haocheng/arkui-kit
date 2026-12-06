@@ -1,12 +1,12 @@
 /**
  * kit.generated.ets —— demo 的**风格适配层**（**勿手改**）。
  *
- * 由 scripts/select-style.mjs --template md3 从 shared/contract/index.contract.json 生成。
- * 风格：md3（包 @arkui-kit/md3）。
+ * 由 scripts/select-style.mjs --template dual 从 shared/contract/index.contract.json 生成。
+ * 风格：dual（包 @arkui-kit/md3）。
  * ① 交集重导出：49 个「两包都导出」的名字（packages.md3.exported ∩ packages.harmony.exported）；
  * ② KitMode ③ KitThemeShell ④ KIT_PALETTES ⑤ KIT_CAPS ⑥ 主题与材质的风格化入口（共 13 个自有成员）。
  * demo 页面只许经本文件取组件与主题入口；第 17 道门禁判本文件的行白名单、名字集合与 KIT_CAPS。
- * 重新生成：node scripts/select-style.mjs --template md3；校验：node scripts/select-style.mjs --check --template md3
+ * 重新生成：node scripts/select-style.mjs --template dual；校验：node scripts/select-style.mjs --check --template dual
  */
 import { AppMaterial, AppTheme, KitTheme, KitThemeMode, MaterialRole, Md3SchemeId } from '@arkui-kit/md3';
 import { uiMaterial } from '@kit.ArkUI';
@@ -78,16 +78,18 @@ export interface KitCaps {
   tooltip: boolean;
   palettes: boolean;
   themeMode: boolean;
+  styleSwitch: boolean;
 }
 
-/** 当前风格包的真实能力：6/6 项可用（判据是包里有没有，不是想不想有）。 */
+/** 当前风格包的真实能力：7/7 项可用（判据是包里有没有，不是想不想有）。 */
 export const KIT_CAPS: KitCaps = {
   material: true,
   elevation: true,
   skeleton: true,
   tooltip: true,
   palettes: true,
-  themeMode: true
+  themeMode: true,
+  styleSwitch: true
 };
 
 /** 色板 id 列表：md3 取 AppTheme.schemeIds（只读拷贝，demo 侧不持有 Md3SchemeId 类型）。 */

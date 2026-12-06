@@ -27,10 +27,26 @@ esac
 # 门禁 2/3/14 把 demo 消费方钉在 @arkui-kit/md3（第 2/3 道只许 from '@arkui-kit/md3'，第 14 道读 demo
 # lock 里的 md3 条目），所以整链门禁只在 md3 落地态判：用 select-style 切到 harmony 验完必须切回再跑门禁
 # （#168，口径见 docs/ci.md 的「切风格模板」一节）。这里只做一句前置，不碰任何门禁判据。
-if grep -q '"@arkui-kit/harmony"' "$REPO_ROOT/demo/entry/oh-package.json5" 2>/dev/null; then
-  echo "FAIL demo 当前落地的是 harmony 模板（demo/entry/oh-package.json5 依赖 @arkui-kit/harmony）：" >&2
-  echo "     第 2/3/14 道判据把 demo 消费方钉在 @arkui-kit/md3，切回去再跑门禁——" >&2
-  echo "     node scripts/select-style.mjs --template md3 \&\& bash demo/build.sh" >&2
+# 落地模板 = demo/templates.json 的 installed 集合（与 select-style 的 detectedTemplate 同一判据）：
+# {md3} → md3；{harmony} → harmony；{md3,harmony} → dual（双包装配，W3 #192）。
+LANDED_TEMPLATE="$(node -e '
+const fs = require("fs");
+let installed = null;
+try {
+  const parsed = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  installed = Array.isArray(parsed.installed) ? parsed.installed : null;
+} catch (err) {
+  installed = null;
+}
+const key = installed === null ? "" : installed.slice().sort().join(",");
+const table = { md3: "md3", harmony: "harmony", "harmony,md3": "dual" };
+process.stdout.write(table[key] === undefined ? "unknown" : table[key]);
+' "$REPO_ROOT/demo/templates.json")"
+if [ "$LANDED_TEMPLATE" = harmony ]; then
+  echo "FAIL demo 当前落地的是**纯鸿蒙模板**（demo/templates.json 的 installed=[harmony]）：" >&2
+  echo "     第 2/3 道要求 demo 消费方在册的是 @arkui-kit/md3（第 14 道读 demo lock 的 md3 条目），" >&2
+  echo "     纯鸿蒙档下这两道按现有判据必红；切回含 md3 的一档再跑门禁——" >&2
+  echo "     node scripts/select-style.mjs --template md3 \&\& bash demo/build.sh（或 --template dual）" >&2
   exit 2
 fi
 
@@ -97,10 +113,44 @@ run_hvigor() {
       node "$HVIGOR_HOME/hvigor/bin/hvigor.js" --no-daemon "$@" )
 }
 
+# 伞工程（仓根 build-profile.json5）构建：**所有模块必须解析到同一份 hvigor-ohos-plugin**，否则
+# 00308018 e.getModule is not a function（仓根 build-profile.json5 头部注释有完整取证）。
+# 各子工程 build.sh 会在自己 node_modules/@ohos 下建软链；与仓根那份指向不同物理副本时 instanceof 判定失效，
+# 故动伞工程前先清掉模块级软链（它们是生成物，各自 build.sh 会按需重建），让 node 统一向上解析到仓根那份。
+DEVECO_SDK_ROOT="${DEVECO_SDK_HOME:-$REPO_ROOT/packages/harmony/out/sdkroot}"
+# 伞工程要的是 **DevEco Studio 自带**那份 hvigor，而不是 cmdline-tools 那份（两者都报 6.26.21）：
+# 实测 2026-12-06 同一份仓根 build-profile.json5 / hvigorfile.ts，
+#   cmdline-tools 6.26.21 → 00302013 Script Error「The root node is not yet available for build」
+#   deveco-studio 6.26.21 → BUILD SUCCESSFUL（本脚本 2/5b 与 demo/build.sh 的 dual 档都用它）
+# 子工程（packages/md3、packages/harmony、demo 单包档）继续用 HVIGOR_HOME 那份，行为不变。
+UMBRELLA_HVIGOR_HOME="${UMBRELLA_HVIGOR_HOME:-/opt/deveco-studio/tools/hvigor}"
+run_umbrella() {
+  rm -rf "$REPO_ROOT/packages/md3/node_modules/@ohos" \
+         "$REPO_ROOT/packages/core/node_modules/@ohos" \
+         "$REPO_ROOT/packages/harmony/node_modules/@ohos" \
+         "$REPO_ROOT/demo/node_modules/@ohos"
+  mkdir -p "$REPO_ROOT/node_modules/@ohos"
+  ln -sfn "$UMBRELLA_HVIGOR_HOME/hvigor" "$REPO_ROOT/node_modules/@ohos/hvigor"
+  ln -sfn "$UMBRELLA_HVIGOR_HOME/hvigor-ohos-plugin" "$REPO_ROOT/node_modules/@ohos/hvigor-ohos-plugin"
+  ( cd "$REPO_ROOT" && DEVECO_SDK_HOME="$DEVECO_SDK_ROOT" NODE_HOME="$NODE_HOME" NODE_PATH="$REPO_ROOT/node_modules" \
+      node "$UMBRELLA_HVIGOR_HOME/hvigor/bin/hvigor.js" --no-daemon "$@" )
+}
+
 echo "== 2/5 kit → HAR（-p module=md3@default assembleHar，buildMode=${BUILD_MODE}）=="
 run_hvigor --mode module -p product=default -p module=md3@default -p "buildMode=${BUILD_MODE}" assembleHar
 mkdir -p "$REPO_ROOT/out/har"
 cp -f "$REPO_ROOT/packages/md3/kit/build/default/outputs/default/"*.har "$REPO_ROOT/out/har/"
+
+# 双包装配（W3 #192）额外要一份**md3 的 HarmonyOS 版** HAR：demo 的 dual 产物是 HarmonyOS 工程，
+# 只能吃同 runtimeOS 编出来的 md3（OpenHarmony 版进来等于跨 runtimeOS 混编）。产物落
+# out/har/md3_harmony/md3.har，与 out/har/harmony/harmony.har 并列（一份 runtime 一个子目录）。
+# 只在 dual 落地态做：其余档位不需要它，多编一次白等。
+if [ "$LANDED_TEMPLATE" = dual ]; then
+  echo "== 2/5b 双包装配：md3 的 HarmonyOS 版 HAR（伞工程 -p product=md3_harmony）=="
+  run_umbrella --mode module -p product=md3_harmony -p module=md3@default assembleHar
+  mkdir -p "$REPO_ROOT/out/har/md3_harmony"
+  cp -f "$REPO_ROOT/packages/md3/kit/build/md3_harmony/outputs/default/"*.har "$REPO_ROOT/out/har/md3_harmony/md3.har"
+fi
 
 # 第 16 道（唯一执行点）：包元数据 × HAR 产物对账。判定对象是上一步刚产出的 .har，只能构建之后跑；
 # CI 没有构建产物，那里 step 16 显式 SKIP（口径见 docs/ci.md）。

@@ -9,6 +9,16 @@
 
 > 当前版本：0.18.0
 
+### Added
+
+- **双 HAR + demo 双包装配（W3，Refs #192）**：仓根伞工程从两个 product 扩到四个——新增 `md3_harmony`（**同一份 md3 源码**再编一份 HarmonyOS 版 HAR）与 `dual`（两包同装）。产物侧的铁证是 HAR 内层 `oh-package.json5` 的 `compatibleSdkType`：`default` 档 `OpenHarmony` / `md3_harmony` 档 `HarmonyOS`，且输出目录按 product 分开（`kit/build/<product>/outputs/`），不互相覆盖。`dual` product 的模块必须同时覆盖 `md3` 与 `kit_harmony` 两个包模块（第 17 道新增 **C4** 判它存在、`runtimeOS=HarmonyOS` 且覆盖两包）。
+- **`select-style.mjs --template dual`（装配档）**：demo 同时消费 `out/har/md3_harmony/md3.har` + `out/har/harmony/harmony.har`，落盘四件仍是同源生成物（依赖两条 / `runtimeOS=HarmonyOS` 且不写 `compileSdkVersion` / lock 两条按 key 字典序（与 ohpm 现写一致）/ `installed=["md3","harmony"]`）。`dual` 不是第三个风格包（`contract.packages` 里没有它），是「装配面 = 两包」这一档模板；单包档仍可一键切回。
+- **运行期切风格**：门面里 29 个 struct 各自 `@StorageProp('kit.style')`，写 `kit.style` 即让每个组件按新风格重跑 `build()`（ArkUI 是局部更新，只在页面根放一个订阅不会重建 props 未变的子组件，所以订阅必须下沉到每个 struct）。设置页新增「风格（运行期切换）」段，能力键 `styleSwitch` **只在 dual 为 true**（单包装配产物里只有一套实现，切风格无从成立，故 md3/harmony 两档 false、整段不渲染）。
+- **门禁口径调整（总数不变，仍 17 道）**：第 2/3 道「消费方裸包名」从写死 `@arkui-kit/md3` 改为 `demo/templates.json` 的 `installed`（dual 下 md3 + harmony 都合法，深路径在任何装配下仍禁）——写死在门禁里就是与 `templates.json` 并列的第二处真源；第 17 道 caps 真值表补 `styleSwitch`（md3/harmony false、dual true）。
+- **构建入口**：`scripts/build.sh` 的 2/5b 段在 dual 落地态用伞工程 `-p product=md3_harmony` 出那份 HAR；`demo/build.sh` 从 `templates.json` 的 `installed` 反推模板（`dual` 与「单装 md3」的依赖首项相同，只看依赖区分不出来），dual 档的 HAP 由**伞工程 `-p product=dual`** 产出（`dual` product 只定义在仓根），单包档行为不变。
+- **环境事实（实测 2026-12-06）**：伞工程必须用 **DevEco Studio 自带**那份 hvigor——cmdline-tools 那份同为 6.26.21，但在伞工程上报 `00302013 Script Error / The root node is not yet available for build`，deveco-studio 那份 `BUILD SUCCESSFUL`；子工程（`packages/md3`、`packages/harmony`、demo 单包档）继续用原 `HVIGOR_HOME`，行为不变。
+- **已知限制**：风格切换只作用于**组件实现**（门面分流）。适配层只装一套主题入口（`AppTheme` / `KitTheme` / 色板都取 md3），因此设置页的主题模式 / 色板 / 沉浸光感三段不受风格影响——两套 `AppTheme` 同名入口同时进适配层等于把风格塞进主题层，与 ADR 0010 §4 相悖。版本不动（0.18.0），本笔无对外 prop 变更。
+
 ### Changed
 
 - **类型收敛：两包明暗模式 / 风格 id 的对外类型名统一（#182，Refs #182）**：`Md3ThemeMode` 在 md3 包降为 `KitThemeMode` 的 `@deprecated` **类型别名**（成员值仍是 Light=0 / Dark=1 / System=2），两包自此都导出同一套中性名；`KitStyleId` 两包都标 `@deprecated` 但**保留定义**（成员值不变，风格的单一真源迁 `@arkui-kit/core` 的 `kit.style`）。两条都按规则登记到 `DEPRECATIONS.md`，第 14 道读数 `deprecated=2 registered=2 overdue=0`。因 ArkTS `arkts-unique-names` 禁止同名 type 与 const 并存，`Md3ThemeMode` 只有类型位置可用，值位置请写 `KitThemeMode.Dark`（实测编译报错，不做值侧别名）。docs/api 与 docs/api-harmony 已用生成器重出。

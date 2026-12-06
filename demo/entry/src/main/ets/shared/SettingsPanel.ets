@@ -6,8 +6,9 @@
  * 两处入口读写同一批 key，保证各页同步、切页不丢、改动立即生效。
  *
  * #162 起每段都由适配层的 KIT_CAPS 决定渲不渲染：能力 false 的段整段不画（不画一个点了没反应的开关）。
- * 「风格」段已删除——ADR 0010 §4 把风格切换改成编译期（换风格 = 重新生成适配层 + 重新构建），
- * 运行时切风格不再成立。
+ * 风格段（W3 / #192）：单包装配下仍是编译期决定（ADR 0010 §4：换风格 = 重新生成 + 重新构建），
+ * 故 KIT_CAPS.styleSwitch = false、整段不渲染；**双包装配**（templates.json installed = md3 + harmony）
+ * 才把两套实现同时编进产物，此时 styleSwitch = true，本段出现、切的是门面分流（AppStorage 的 'kit.style'）。
  *
  * #188 W2c：组件（KitText / KitButton）改由风格门面 facade.generated 提供，caps 判据与状态 key 一行未动。
  *
@@ -43,6 +44,17 @@ const THEME_OPTIONS: ThemeOption[] = [
   { mode: KitMode.System, label: 'System' }
 ];
 
+/** 运行期风格二选一（只有双包装配才渲染这一段；id 即门面 if 分支比对的值）。 */
+interface StyleOption {
+  id: string;
+  label: string;
+}
+
+const STYLE_OPTIONS: StyleOption[] = [
+  { id: 'md3', label: 'MD3' },
+  { id: 'harmony', label: 'Harmony' }
+];
+
 @Component
 export struct SettingsPanel {
   @StorageProp('md3.revision') kitThemeRevision: number = 0;
@@ -52,6 +64,14 @@ export struct SettingsPanel {
   @StorageLink('demo.systemMaterial') systemMaterialOn: boolean = true;
   /** 面板写入的唯一色板来源（下标）；各页根的 KitThemeShell 消费它并负责过渡。 */
   @StorageLink('demo.paletteIndex') paletteIndex: number = 0;
+  /**
+   * 运行期风格（双包装配）：门面里每个 struct 各自 @StorageProp('kit.style') 订阅这个键，
+   * 因此写它 = 所有经门面取的组件按新风格重跑 build()（等价于整棵组件树按新风格重建）。
+   * 单包装配下本变量无非就是缺省值 md3，且 KIT_CAPS.styleSwitch=false 让整段不渲染。
+   */
+  @StorageLink('kit.style') styleId: string = 'md3';
+  /** 风格版本号：切风格时 +1，供本面板的读数行跟随刷新（页面级读数，不是重建开关）。 */
+  @StorageProp('kit.style.revision') styleRevision: number = 0;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -85,6 +105,22 @@ export struct SettingsPanel {
     return KIT_CAPS.material;
   }
 
+  /**
+   * 切风格：写 'kit.style'（@StorageLink 双写 AppStorage）并 bump 'kit.style.revision'。
+   * 为什么要显式 bump：门面 struct 是各自订阅 'kit.style' 重建的，本面板还需要一个能看见的读数，
+   * 让「切换确实生效」可观察（否则只能靠肉眼比组件外观）。
+   */
+  private applyStyle(id: string): void {
+    this.styleId = id;
+    const current: number = AppStorage.get<number>('kit.style.revision') ?? 0;
+    AppStorage.setOrCreate<number>('kit.style.revision', current + 1);
+  }
+
+  /** 风格段读数：当前风格 id + revision（跟手可核对切换真的落到了 AppStorage）。 */
+  private styleReadout(): string {
+    return '当前风格：' + this.styleId + '（kit.style.revision=' + String(this.styleRevision) + '）';
+  }
+
   /** 能力表读数：把本风格到底有哪些能力如实摆出来（false 的段不渲染，这里说明原因）。 */
   private capsReadout(): string {
     const mark = (on: boolean): string => (on ? '✓' : '✗');
@@ -96,7 +132,7 @@ export struct SettingsPanel {
 
   /** 本风格下是否有任何可调项；全 false 时给一行说明，不留空白面板。 */
   private hasAnySection(): boolean {
-    return KIT_CAPS.themeMode || KIT_CAPS.palettes || this.hasMotionReduction() || KIT_CAPS.material;
+    return KIT_CAPS.themeMode || KIT_CAPS.palettes || this.hasMotionReduction() || KIT_CAPS.material || KIT_CAPS.styleSwitch;
   }
 
   build() {
@@ -197,6 +233,32 @@ export struct SettingsPanel {
           // 静态清单：库不暴露「哪个组件已生效」，动态列表只能造假，所以只列官方生效位（docs/facts §1）
           KitText({ content: '生效位：Tabs 底栏 / 半模态 / 弹窗 / Slider·Toggle·Select', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
           KitText({ content: '读数：' + kitMaterialStateText(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
+
+      // 5 风格（仅双包装配）：两套实现都已编入本产物，切的是门面分流，不重新构建。
+      //    单包装配下 KIT_CAPS.styleSwitch = false，整段不渲染（那时换风格只能重新生成 + 重新构建，ADR 0010 §4）。
+      if (KIT_CAPS.styleSwitch) {
+        Column({ space: AppTheme.spacing.sm }) {
+          KitText({ content: '风格（运行期切换）', textScale: KitTextScale.TitleMedium, tone: KitTextTone.OnSurface })
+          KitText({ content: '两套实现都已编进本产物：切换只改门面分流（AppStorage 的 kit.style），不重新生成、不重新构建', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
+          Row({ space: AppTheme.spacing.sm }) {
+            ForEach(STYLE_OPTIONS, (item: StyleOption) => {
+              KitButton({
+                label: item.label,
+                variant: this.styleId === item.id ? KitButtonVariant.Filled : KitButtonVariant.Outlined,
+                onTap: () => {
+                  this.applyStyle(item.id);
+                }
+              })
+            }, (item: StyleOption) => item.id)
+          }
+          .width('100%')
+          KitText({ content: this.styleReadout(), textScale: KitTextScale.LabelSmall, tone: KitTextTone.Primary })
+          // 如实说明边界：适配层只装一套主题入口（md3），故主题/色板/沉浸光感那几段与风格无关。
+          KitText({ content: '已知限制：主题入口（AppTheme / KitTheme / 色板）只装 md3 一套，上面主题与色板段不受风格影响；风格只切组件实现', textScale: KitTextScale.LabelSmall, tone: KitTextTone.OnSurfaceVariant })
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)

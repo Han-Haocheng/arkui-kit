@@ -1,16 +1,18 @@
 {
-  // demo entry（HAP）模块：跨工程消费 @arkui-kit/md3 的**预构建 HAR**（ADR 0010 §7）。
-  // **由 scripts/select-style.mjs --template md3 生成，勿手改**：切模板会把它与
+  // demo entry（HAP）模块：跨工程消费 @arkui-kit/md3 + @arkui-kit/harmony 的**预构建 HAR**（ADR 0010 §7）。
+  // **由 scripts/select-style.mjs --template dual 生成，勿手改**：切模板会把它与
   // demo/build-profile.json5（runtimeOS）、demo/entry/oh-package-lock.json5、demo/templates.json 四件一起重写（#168 / #182）。
   // 不写源码 file: 依赖：源码依赖会把包拉进本工程并继承消费工程的 runtimeOS，跨工程必须走 .har。
-  // 构建顺序：bash packages/md3/build.sh（或 bash scripts/build.sh 的 2/5 段） 出仓根 out/har/md3.har，再 bash demo/build.sh。
+  // 构建顺序：bash scripts/build.sh 的 2/5 段（伞工程 -p product=md3_harmony -p module=md3@default assembleHar） 出仓根 out/har/md3_harmony/md3.har，再 bash demo/build.sh。
+  // 构建顺序：bash packages/harmony/build.sh 出仓根 out/har/harmony/harmony.har，再 bash demo/build.sh。
   "name": "demo",
   "version": "1.0.0",
-  "description": "arkui-kit demo 宿主 entry 模块，经预构建 HAR 消费 @arkui-kit/md3",
+  "description": "arkui-kit demo 宿主 entry 模块，经预构建 HAR 消费 @arkui-kit/md3 + @arkui-kit/harmony",
   "main": "",
   "author": "arkui-kit",
   "license": "",
   "dependencies": {
-    "@arkui-kit/md3": "file:../../out/har/md3.har"
+    "@arkui-kit/md3": "file:../../out/har/md3_harmony/md3.har",
+    "@arkui-kit/harmony": "file:../../out/har/harmony/harmony.har"
   }
 }

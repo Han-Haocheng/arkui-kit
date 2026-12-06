@@ -36,6 +36,32 @@ function walk(dir, out) {
   return out;
 }
 
+
+/**
+ * 消费方允许的裸包名集合 = demo/templates.json 的 installed（单包装配 1 个、双包装配 md3 + harmony）。
+ * 为什么不写死 '@arkui-kit/md3'：W3（#192）起 demo 可以两包同装（dual 模板），门面必须同时 import 两包；
+ * 「装了哪些包」的单一真源是 templates.json（第 17 道 A 也按它判依赖集），写死在门禁里就是第二处真源。
+ * 深路径（@arkui-kit/md3/atoms/...）在任何装配下仍一律禁止。
+ */
+const PKG_OF_TEMPLATE_ID = { md3: '@arkui-kit/md3', harmony: '@arkui-kit/harmony' };
+function installedPackages() {
+  const set = new Set();
+  try {
+    const parsed = JSON.parse(readFileSync(join(ROOT, 'demo/templates.json'), 'utf8'));
+    const installed = Array.isArray(parsed.installed) ? parsed.installed : [];
+    for (const id of installed) {
+      const pkg = PKG_OF_TEMPLATE_ID[id];
+      if (pkg !== undefined) set.add(pkg);
+    }
+  } catch (err) {
+    // templates.json 读不到 / 不合形状：回落历史口径（只有 md3），宁可少放行不乱放行。
+    set.clear();
+  }
+  if (set.size === 0) set.add('@arkui-kit/md3');
+  return set;
+}
+const CONSUMER_PACKAGES = installedPackages();
+
 const violations = [];
 let scanned = 0;
 for (const site of SCAN) {
@@ -60,10 +86,14 @@ for (const site of SCAN) {
             violations.push({ file: relFile, line: idx + 1, specifier, reason: 'kit 包内 import 越出模块根（解析到 kit/ 之外）' });
           }
           if (site.kind === 'consumer' && insideKit) {
-            violations.push({ file: relFile, line: idx + 1, specifier, reason: "消费方相对路径引用 kit 源码，应改为 from '@arkui-kit/md3'" });
+            violations.push({ file: relFile, line: idx + 1, specifier, reason: '消费方相对路径引用 kit 源码，应改为包名入口（' + [...CONSUMER_PACKAGES].join(' / ') + '）' });
           }
-        } else if (site.kind === 'consumer' && specifier.startsWith('@arkui-kit/') && specifier !== '@arkui-kit/md3') {
-          violations.push({ file: relFile, line: idx + 1, specifier, reason: "只允许包名入口 @arkui-kit/md3，禁止深路径" });
+        } else if (site.kind === 'consumer' && specifier.startsWith('@arkui-kit/')) {
+          if (specifier.indexOf('/', '@arkui-kit/'.length) >= 0) {
+            violations.push({ file: relFile, line: idx + 1, specifier, reason: '只允许包名入口，禁止深路径（当前装配允许：' + [...CONSUMER_PACKAGES].join(' / ') + '）' });
+          } else if (!CONSUMER_PACKAGES.has(specifier)) {
+            violations.push({ file: relFile, line: idx + 1, specifier, reason: '消费方 import 了 ' + specifier + '，但 demo/templates.json 的 installed 没登记它（装配面与 import 必须同源）' });
+          }
         }
       }
     });
