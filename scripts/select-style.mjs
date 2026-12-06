@@ -10,10 +10,11 @@
  *   ② <host>/nav.generated.ets —— 底栏导航项 = demo/pages.manifest.json 里「exports ⊆ 适配层可见名
  *      且 essentialCaps 全满足」的页；
  *   ③ demo/entry/src/main/resources/base/profile/main_pages.json —— 可用页（同 ②），编译不进去的页不写进路由。
- *   ④ 切模板的三件落盘面（#168）：demo/entry/oh-package.json5（消费哪个预构建 HAR）、
+ *   ④ 切模板的落盘面（#168 / #182）：demo/entry/oh-package.json5（消费哪个预构建 HAR）、
  *      demo/build-profile.json5（products[0].runtimeOS；compileSdkVersion 只在 OpenHarmony 写）、
- *      demo/entry/oh-package-lock.json5（按所选 HAR 内层 package/oh-package.json5 的 version 重写）。
- *      **三件必须同源**：依赖、runtimeOS、lock 只要与所选模板有一处不符，--check 就点名是哪一件、差在哪。
+ *      demo/entry/oh-package-lock.json5（按所选 HAR 内层 package/oh-package.json5 的 version 重写）、
+ *      demo/templates.json（宿主装了哪些风格包：{"installed":["<id>"]}；第 17 道据此判「依赖集 == installed」）。
+ *      **四件必须同源**：依赖、runtimeOS、lock、installed 只要与所选模板有一处不符，--check 就点名是哪一件、差在哪。
  * 并断言：manifest 每页「所需导出 ⊆ 适配层可见名」，缺就 exit 1 点名缺哪些名字；
  * 页的 essentialCaps 在当前风格下不全为 true 时该页移出路由（预期裁剪，不判红，见 PASS 行的 trimmed=）。
  *
@@ -24,7 +25,7 @@
  *   node scripts/select-style.mjs --template md3           生成（demo 宿主，md3 风格）
  *   node scripts/select-style.mjs --template harmony       生成（demo 宿主，鸿蒙风格）
  *   node scripts/select-style.mjs --check --template md3   只校验不写盘（demo/build.sh / CI 用这一档）；
- *                                                         同时判 ④ 的三件落盘面是否与所选模板同源
+ *                                                         同时判 ④ 的四件落盘面是否与所选模板同源
  *   node scripts/select-style.mjs --print-adapters --template harmony   只把适配层内容打到 stdout（第 17 道用）
  *   node scripts/select-style.mjs --host demo              只处理仓根 demo 宿主（唯一宿主）
  *   node scripts/select-style.mjs --check                  不给 --template 时按历史口径跑（demo=md3 一支）
@@ -67,8 +68,9 @@ const CANONICAL_TEMPLATE = 'md3';
 const ADAPTER_DIR = 'adapters';
 const ADAPTER_FILE = 'kit.generated.ets';
 
-// ── 切模板的三件落盘面（#168）─────────────────────────────────────────────────
-// demo 消费哪个包、工程的 runtimeOS、entry 的 lock 必须同源；三件都由本脚本按 --template 重写。
+// ── 切模板的落盘面（#168 / #182）──────────────────────────────────────────────
+// demo 消费哪个包、工程的 runtimeOS、entry 的 lock、templates.json 的 installed 必须同源；
+// 四件都由本脚本按 --template 重写。
 // path  = HAR 在仓根的落位；spec = demo/entry 侧 file: 路径；producer = 缺 HAR 时的产出脚本提示。
 const DEMO_SWITCH = {
   md3: {
@@ -88,6 +90,8 @@ const VERSION_JSON = 'shared/version.json';
 const DEMO_ENTRY_PACKAGE = 'demo/entry/oh-package.json5';
 const DEMO_BUILD_PROFILE = 'demo/build-profile.json5';
 const DEMO_ENTRY_LOCK = 'demo/entry/oh-package-lock.json5';
+// 宿主「已安装的风格包」清单（#182）：由本脚本按 --template 重写，第 17 道门禁据此判依赖集同源。
+const DEMO_TEMPLATES = 'demo/templates.json';
 const TEMPLATE_PACKAGES = [['md3', '@arkui-kit/md3'], ['harmony', '@arkui-kit/harmony']];
 
 /**
@@ -234,7 +238,7 @@ function renderDemoEntryPackage(template, pkgName) {
     '{',
     '  // demo entry（HAP）模块：跨工程消费 ' + pkgName + ' 的**预构建 HAR**（ADR 0010 §7）。',
     '  // **由 scripts/select-style.mjs --template ' + template + ' 生成，勿手改**：切模板会把它与',
-    '  // demo/build-profile.json5（runtimeOS）、demo/entry/oh-package-lock.json5 三件一起重写（#168）。',
+    '  // demo/build-profile.json5（runtimeOS）、demo/entry/oh-package-lock.json5、demo/templates.json 四件一起重写（#168 / #182）。',
     '  // 不写源码 file: 依赖：源码依赖会把包拉进本工程并继承消费工程的 runtimeOS，跨工程必须走 .har。',
     '  // 构建顺序：' + har.producer + ' 出仓根 ' + har.path + '，再 bash demo/build.sh。',
     '  "name": "demo",',
@@ -266,7 +270,7 @@ function renderDemoBuildProfile(template) {
     '{',
     '  // demo 宿主工程的工程级（app）配置 —— 布局 P2a（#165）把 demo 拆成「HAP 工程 + entry 模块」。',
     '  // **由 scripts/select-style.mjs --template ' + template + ' 生成，勿手改**：runtimeOS / compileSdkVersion',
-    '  // 随所选风格包切换（#168），与 ' + DEMO_ENTRY_PACKAGE + ' 的依赖、' + DEMO_ENTRY_LOCK + ' 三件同源。',
+    '  // 随所选风格包切换（#168），与 ' + DEMO_ENTRY_PACKAGE + ' 的依赖、' + DEMO_ENTRY_LOCK + '、' + DEMO_TEMPLATES + ' 四件同源。',
     '  // 为什么必须独立工程：hvigor 报 00306052「Cannot depend on HAP modules outside of this project」——',
     '  // entry HAP 模块必须落在本工程根内；packages/md3/ 是 HAR 工程，不能把工程外的 HAP 目录挂进它的 modules[]。',
     '  // runtimeOS / compileSdkVersion 是 product 级配置，一个工程只能有一套（ADR 0010 §2），故 md3 / harmony / demo',
@@ -326,11 +330,21 @@ function renderDemoEntryLock(pkgName, har, version) {
   return JSON.stringify(json, null, 2);
 }
 
+/**
+ * demo/templates.json —— 宿主已安装的风格包清单（#182）。它只是装配面的一份可读快照，
+ * 不是新的真源：真源仍是 contract.packages 与 --template；本文件由本脚本按所选模板重写、--check 逐字节对账。
+ * 第 17 道据此判两条：① demo/entry 的 @arkui-kit/* 依赖集 == installed；② 适配层的 import 集 ⊆ 依赖集。
+ */
+function renderTemplatesJson(template) {
+  return JSON.stringify({ installed: [template] }, null, 2) + '\n';
+}
+
 function demoHostFiles(template, exp, version) {
   return [
     { path: DEMO_ENTRY_PACKAGE, content: renderDemoEntryPackage(template, exp.specifier) },
     { path: DEMO_BUILD_PROFILE, content: renderDemoBuildProfile(template) },
-    { path: DEMO_ENTRY_LOCK, content: renderDemoEntryLock(exp.specifier, DEMO_SWITCH[template], version) }
+    { path: DEMO_ENTRY_LOCK, content: renderDemoEntryLock(exp.specifier, DEMO_SWITCH[template], version) },
+    { path: DEMO_TEMPLATES, content: renderTemplatesJson(template) }
   ];
 }
 
@@ -387,6 +401,18 @@ function lockEntries() {
 /** 三件套的「当前值 vs 应为」差异描述：--check 点名用，不写「生成物过期」这种看不出根因的话。 */
 function switchMismatch(template, exp, version, path) {
   const har = DEMO_SWITCH[template];
+  if (path === DEMO_TEMPLATES) {
+    const text = readTextIfExists(DEMO_TEMPLATES);
+    if (text === null) return '文件不存在（应为 installed=["' + template + '"]）';
+    let installed = null;
+    try {
+      const parsed = JSON.parse(text);
+      installed = Array.isArray(parsed.installed) ? parsed.installed : null;
+    } catch (err) {
+      return '不是合法 JSON（应为 installed=["' + template + '"]）';
+    }
+    return '当前 installed=' + JSON.stringify(installed) + '（应为 ["' + template + '"]）';
+  }
   if (path === DEMO_ENTRY_PACKAGE) {
     const dep = dependencyState();
     if (dep.pkg === null) return '当前没有可识别的包依赖（应为 ' + exp.specifier + ' → file:' + har.spec + '）';
@@ -577,7 +603,7 @@ function renderAdaptersOf(template, inter) {
   lines.push(' * 重新生成：node scripts/select-style.mjs --template ' + template + '；校验：node scripts/select-style.mjs --check --template ' + template);
   lines.push(' */');
   if (isMd3) {
-    lines.push("import { AppMaterial, AppTheme, KitTheme, MaterialRole, Md3SchemeId, Md3ThemeMode } from '" + pkgName + "';");
+    lines.push("import { AppMaterial, AppTheme, KitTheme, KitThemeMode, MaterialRole, Md3SchemeId } from '" + pkgName + "';");
     lines.push("import { uiMaterial } from '@kit.ArkUI';");
   } else {
     lines.push("import { AppTheme, KitThemeMode } from '" + pkgName + "';");
@@ -589,7 +615,7 @@ function renderAdaptersOf(template, inter) {
   }
   lines.push("} from '" + pkgName + "';");
   lines.push('');
-  lines.push('/** 明暗模式：两包的同名枚举成员一致（' + (isMd3 ? 'Md3ThemeMode' : 'KitThemeMode') + '），本层给风格无关的同形入口。 */');
+  lines.push('/** 明暗模式：两包的同名枚举成员一致（KitThemeMode，0.19.0 起为唯一名字），本层给风格无关的同形入口。 */');
   lines.push('export enum KitMode {');
   lines.push('  Light = 0,');
   lines.push('  Dark = 1,');
@@ -624,14 +650,14 @@ function renderAdaptersOf(template, inter) {
     lines.push('}');
     lines.push('');
     lines.push('/** KitMode → 包内模式枚举（按成员名映射，不假设数值）。 */');
-    lines.push('function toNativeMode(mode: KitMode): Md3ThemeMode {');
+    lines.push('function toNativeMode(mode: KitMode): KitThemeMode {');
     lines.push('  if (mode === KitMode.Light) {');
-    lines.push('    return Md3ThemeMode.Light;');
+    lines.push('    return KitThemeMode.Light;');
     lines.push('  }');
     lines.push('  if (mode === KitMode.Dark) {');
-    lines.push('    return Md3ThemeMode.Dark;');
+    lines.push('    return KitThemeMode.Dark;');
     lines.push('  }');
-    lines.push('  return Md3ThemeMode.System;');
+    lines.push('  return KitThemeMode.System;');
     lines.push('}');
     lines.push('');
     lines.push('/** 色板下标 → 包内色板 id（越界回落第 0 项；md3 的色板表恒非空）。 */');

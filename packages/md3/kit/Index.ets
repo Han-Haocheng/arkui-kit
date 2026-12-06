@@ -48,8 +48,12 @@ export { KitSideSheet } from './src/main/ets/organisms/SideSheet';
 // ---- L1 主题（token 的只读映射，含切换入口）----
 export {
   AppTheme,
+  // 明暗三态：KitThemeMode 是类型中性名（两包同名同值，0.19.0 起为唯一名字）；
+  // Md3ThemeMode 是它的过渡别名，标 @deprecated（#182，登记见 DEPRECATIONS.md）
+  KitThemeMode,
   Md3ThemeMode,
   // 风格/色板 id：Kit* 为类型中性名；Md3SchemeId / Md3SchemeEntry 是真类型定义（不是别名），0.15.0 起为唯一名字
+  // 风格 id 的单一真源在 core 的 kit.style：本包的 KitStyleId 标 @deprecated 但保留定义（#182）
   KitStyleId,
   KitSchemeId,
   Md3SchemeId,

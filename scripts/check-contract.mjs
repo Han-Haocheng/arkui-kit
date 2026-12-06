@@ -20,6 +20,8 @@
  *      （notProvided / renamed 因此天然被拒）；每一行都在行白名单里（手塞一行即红）；两套风格的
  *      KIT_CAPS 必须等于真值表（md3 全 true / harmony 全 false，用 select-style.mjs --print-adapters 现算，
  *      不读磁盘，避免「磁盘只剩一种风格」的假绿）；磁盘内容 == 它自己声明风格的生成结果。
+ *   5) demo 消费面（#182）：demo/templates.json 的 installed == demo/entry/oh-package.json5 的 @arkui-kit/* 依赖集；
+ *      且适配层的 @arkui-kit/* import 集 ⊆ 依赖集（装配面三处必须同源，多装 / 少装都红并点名包名）。
  *   0) （原第 1 条）导出集对拍：contract 的 packages.<pkg>.exported 各数组并集 == 该包 <barrel> 的具名导出集。
  *      多一个（契约登记了、包里没有）/ 少一个（包里导出、契约没登记）都 FAIL 并点名。
  *   2) 差集对拍：packages.harmony.notProvided.entries[].name 必须确实不在 harmony 导出集
@@ -491,6 +493,90 @@ if (!existsSync(adapterAbs)) {
   }
 }
 
+// ------------------------------------------------ 5) demo 消费面 == templates.json（#182）
+// demo 的装配面只有一套：「装了哪个风格包」必须写进 demo/templates.json。两条静态判据：
+//   A) demo/entry/oh-package.json5 的 @arkui-kit/* dependencies 集合 == templates.json 的 installed 集合；
+//   B) demo/entry/src/main/ets/adapters/kit.generated.ets 的 @arkui-kit/* import 集合 ⊆ dependencies 集合。
+// 为什么放在契约门禁里：适配层是 demo 的唯一闸口，而「声明装了什么」此前只有 oh-package.json5 一处、
+// 没有任何判据把它与 select-style 的产物钉在一起；A/B 让「声明装的」与「实际 import 的」必须同源。
+const DEMO_ENTRY_PACKAGE = 'demo/entry/oh-package.json5';
+const DEMO_TEMPLATES = 'demo/templates.json';
+const TEMPLATE_PACKAGES = new Map([['md3', MD3], ['harmony', HARMONY]]);
+const demoTemplateIds = [];
+const demoInstalledPkgs = new Set();
+const demoDepNames = new Set();
+const demoImportNames = new Set();
+
+const demoTemplatesAbs = join(ROOT, DEMO_TEMPLATES);
+if (!existsSync(demoTemplatesAbs)) {
+  fail(DEMO_TEMPLATES, null, 'demo-templates-missing', '缺失：demo 装了哪个风格包必须落在这个文件（形如 {"installed":["md3"]}；用 node scripts/select-style.mjs --template <id> 生成）');
+} else {
+  let parsed = null;
+  try {
+    parsed = JSON.parse(readFileSync(demoTemplatesAbs, 'utf8'));
+  } catch (err) {
+    fail(DEMO_TEMPLATES, null, 'demo-templates-parse', 'JSON 解析失败：' + (err && err.message ? err.message : String(err)));
+  }
+  const installed = parsed && Array.isArray(parsed.installed) ? parsed.installed : null;
+  if (parsed !== null && installed === null) {
+    fail(DEMO_TEMPLATES, null, 'demo-templates-shape', '缺 installed 数组（形如 {"installed":["md3"]}）');
+  }
+  for (const id of installed || []) {
+    if (typeof id !== 'string' || !TEMPLATE_PACKAGES.has(id)) {
+      fail(DEMO_TEMPLATES, null, 'demo-templates-shape', 'installed 里的 ' + JSON.stringify(id) + ' 不是已登记的风格包 id（可用：md3 / harmony）');
+      continue;
+    }
+    const pkgName = TEMPLATE_PACKAGES.get(id);
+    if (demoInstalledPkgs.has(pkgName)) {
+      fail(DEMO_TEMPLATES, null, 'demo-templates-duplicate', 'installed 里 ' + pkgName + ' 重复声明');
+      continue;
+    }
+    demoTemplateIds.push(id);
+    demoInstalledPkgs.add(pkgName);
+  }
+}
+
+const demoEntryAbs = join(ROOT, DEMO_ENTRY_PACKAGE);
+if (!existsSync(demoEntryAbs)) {
+  fail(DEMO_ENTRY_PACKAGE, null, 'demo-package-missing', '缺失：demo entry 模块清单不存在（消费面无从对拍）');
+} else {
+  let parsed = null;
+  try {
+    parsed = JSON.parse(stripComments(readFileSync(demoEntryAbs, 'utf8')));
+  } catch (err) {
+    fail(DEMO_ENTRY_PACKAGE, null, 'demo-package-parse', '剥掉注释后仍不是合法 JSON：' + (err && err.message ? err.message : String(err)));
+  }
+  const deps = parsed && parsed.dependencies && typeof parsed.dependencies === 'object' ? parsed.dependencies : {};
+  for (const name of Object.keys(deps)) if (name.indexOf('@arkui-kit/') === 0) demoDepNames.add(name);
+}
+
+// A) 依赖集 == installed（两个方向都点名：只是少写一条依赖也算不同源）
+for (const pkgName of demoInstalledPkgs) {
+  if (!demoDepNames.has(pkgName)) {
+    fail(DEMO_TEMPLATES, null, 'demo-templates-dep-missing', DEMO_TEMPLATES + ' 声明装了 ' + pkgName + '，但 ' + DEMO_ENTRY_PACKAGE + ' 的 @arkui-kit/* dependencies 里没有它（切模板请用 scripts/select-style.mjs 重新生成，别手改）');
+  }
+}
+for (const pkgName of demoDepNames) {
+  if (!demoInstalledPkgs.has(pkgName)) {
+    fail(DEMO_ENTRY_PACKAGE, null, 'demo-templates-dep-extra', DEMO_ENTRY_PACKAGE + ' 依赖了 ' + pkgName + '，但 ' + DEMO_TEMPLATES + ' 的 installed=[' + demoTemplateIds.join(',') + '] 没有声明它');
+  }
+}
+
+// B) 适配层 import 集 ⊆ 依赖集：适配层比声明多 import 一个包即红并点名那个包
+if (existsSync(adapterAbs)) {
+  const adapterText = readFileSync(adapterAbs, 'utf8');
+  const importRe = /from\s+['"](@arkui-kit\/[^'"]+)['"]/g;
+  let im;
+  while ((im = importRe.exec(adapterText)) !== null) {
+    const pkgName = im[1];
+    if (demoImportNames.has(pkgName)) continue;
+    demoImportNames.add(pkgName);
+    if (!demoDepNames.has(pkgName)) {
+      fail(ADAPTER, lineAt(adapterText, im.index), 'demo-import-undeclared', '适配层从 ' + pkgName + ' import，但 ' + DEMO_ENTRY_PACKAGE + ' 的 @arkui-kit/* dependencies 里没有它（installed=[' + demoTemplateIds.join(',') + ']）：切模板 / 换包必须走 scripts/select-style.mjs，让依赖、templates.json 与适配层同源');
+    }
+  }
+}
+
 // ------------------------------------------------ 3) 文档对拍（组件页集合）
 const docStats = [];
 for (const pkg of PACKAGES) {
@@ -531,7 +617,8 @@ if (json) {
 } else if (ok) {
   console.log(
     'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +
-      ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps + ' problems=0',
+      ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps
+        + ' demo=installed:[' + demoTemplateIds.join(',') + '],deps:' + demoDepNames.size + ',imports:' + demoImportNames.size + ' problems=0',
   );
 } else {
   console.log('FAIL check-contract problems=' + problems.length + ' md3=' + md3Count + ' harmony=' + harmonyCount);

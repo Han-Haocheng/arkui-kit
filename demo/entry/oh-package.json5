@@ -1,7 +1,7 @@
 {
   // demo entry（HAP）模块：跨工程消费 @arkui-kit/md3 的**预构建 HAR**（ADR 0010 §7）。
   // **由 scripts/select-style.mjs --template md3 生成，勿手改**：切模板会把它与
-  // demo/build-profile.json5（runtimeOS）、demo/entry/oh-package-lock.json5 三件一起重写（#168）。
+  // demo/build-profile.json5（runtimeOS）、demo/entry/oh-package-lock.json5、demo/templates.json 四件一起重写（#168 / #182）。
   // 不写源码 file: 依赖：源码依赖会把包拉进本工程并继承消费工程的 runtimeOS，跨工程必须走 .har。
   // 构建顺序：bash packages/md3/build.sh（或 bash scripts/build.sh 的 2/5 段） 出仓根 out/har/md3.har，再 bash demo/build.sh。
   "name": "demo",

@@ -3,12 +3,12 @@
  *
  * 由 scripts/select-style.mjs --template md3 从 shared/contract/index.contract.json 生成。
  * 风格：md3（包 @arkui-kit/md3）。
- * ① 交集重导出：48 个「两包都导出」的名字（packages.md3.exported ∩ packages.harmony.exported）；
+ * ① 交集重导出：49 个「两包都导出」的名字（packages.md3.exported ∩ packages.harmony.exported）；
  * ② KitMode ③ KitThemeShell ④ KIT_PALETTES ⑤ KIT_CAPS ⑥ 主题与材质的风格化入口（共 13 个自有成员）。
  * demo 页面只许经本文件取组件与主题入口；第 17 道门禁判本文件的行白名单、名字集合与 KIT_CAPS。
  * 重新生成：node scripts/select-style.mjs --template md3；校验：node scripts/select-style.mjs --check --template md3
  */
-import { AppMaterial, AppTheme, KitTheme, MaterialRole, Md3SchemeId, Md3ThemeMode } from '@arkui-kit/md3';
+import { AppMaterial, AppTheme, KitTheme, KitThemeMode, MaterialRole, Md3SchemeId } from '@arkui-kit/md3';
 import { uiMaterial } from '@kit.ArkUI';
 
 export {
@@ -53,6 +53,7 @@ export {
   KitTextScale,
   KitTextTone,
   AppTheme,
+  KitThemeMode,
   KitStyleId,
   KitColorScheme,
   KitRadius,
@@ -62,7 +63,7 @@ export {
   KitState
 } from '@arkui-kit/md3';
 
-/** 明暗模式：两包的同名枚举成员一致（Md3ThemeMode），本层给风格无关的同形入口。 */
+/** 明暗模式：两包的同名枚举成员一致（KitThemeMode，0.19.0 起为唯一名字），本层给风格无关的同形入口。 */
 export enum KitMode {
   Light = 0,
   Dark = 1,
@@ -103,14 +104,14 @@ function paletteList(): string[] {
 }
 
 /** KitMode → 包内模式枚举（按成员名映射，不假设数值）。 */
-function toNativeMode(mode: KitMode): Md3ThemeMode {
+function toNativeMode(mode: KitMode): KitThemeMode {
   if (mode === KitMode.Light) {
-    return Md3ThemeMode.Light;
+    return KitThemeMode.Light;
   }
   if (mode === KitMode.Dark) {
-    return Md3ThemeMode.Dark;
+    return KitThemeMode.Dark;
   }
-  return Md3ThemeMode.System;
+  return KitThemeMode.System;
 }
 
 /** 色板下标 → 包内色板 id（越界回落第 0 项；md3 的色板表恒非空）。 */
