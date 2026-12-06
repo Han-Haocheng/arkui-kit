@@ -270,8 +270,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
-          if [ ! -f harmony/build.sh ]; then
-            echo "::error file=harmony/build.sh::鸿蒙包构建脚本缺失（被删除或改路径），按失败处理"
+          if [ ! -f packages/harmony/build.sh ]; then
+            echo "::error file=packages/harmony/build.sh::鸿蒙包构建脚本缺失（被删除或改路径），按失败处理"
             exit 1
           fi
-          echo "SKIP 鸿蒙包编译（@arkui-kit/harmony）：判定对象是本地 hvigor 产物，本 runner 没有 HarmonyOS SDK；本地跑 bash harmony/build.sh 即含此步。"
+          echo "SKIP 鸿蒙包编译（@arkui-kit/harmony）：判定对象是本地 hvigor 产物，本 runner 没有 HarmonyOS SDK；本地跑 bash packages/harmony/build.sh 即含此步。"

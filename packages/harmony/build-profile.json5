@@ -8,7 +8,7 @@
     // default_arkui-kit_*.p12 的 storePassword 未知（非 SDK 公开口令），Debug_arkui-kit_*.p7b 的
     // profile bundle-name 是 com.example.arkuikit.harness（≠ com.example.arkuikit.harmony），
     // default_harmony_*.p12/.cer 没有配套 .p7b profile 签不了 app。
-    // 故签名走构建后一步：harmony/sign-and-install.sh 用 SDK 自带公开调试链现签（材料不进仓）。
+    // 故签名走构建后一步：packages/harmony/sign-and-install.sh 用 SDK 自带公开调试链现签（材料不进仓）。
     "signingConfigs": [],
     "products": [
       {

@@ -30,7 +30,7 @@
  *      gen-api-docs 的 kit-<kebab>.md 口径；多页 / 缺页 / README 缺失都 FAIL。
  *
  * 能力边界：只判「名字集合」，不判同名接口的类型 / 默认值 / 语义是否等价（那靠 docs/api 与评审）；
- * 不判 harmony 包能不能编译（ADR 0010 §3，本地 bash harmony/build.sh）。
+ * 不判 harmony 包能不能编译（ADR 0010 §3，本地 bash packages/harmony/build.sh）。
  *
  * 用法：node scripts/check-contract.mjs [--json]
  * 退出码：0=PASS / 1=FAIL。
@@ -53,7 +53,7 @@ const PACKAGES = [
   },
   {
     id: 'harmony', contractKey: 'harmony', name: HARMONY,
-    barrel: 'harmony/kit-harmony/Index.ets', docs: 'docs/api-harmony',
+    barrel: 'packages/harmony/kit-harmony/Index.ets', docs: 'docs/api-harmony',
     componentKeys: ['components']
   }
 ];

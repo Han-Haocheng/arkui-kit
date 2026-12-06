@@ -14,9 +14,9 @@
 | 包 | 目录 | runtimeOS | 本地构建 | 现状 |
 |---|---|---|---|---|
 | `@arkui-kit/md3` | `packages/md3/kit/` | `OpenHarmony` | `bash scripts/build.sh`（16 道门禁 + HAR + demo HAP） | 0.17.0，31 个组件、两套风格 token |
-| `@arkui-kit/harmony` | `harmony/` | `HarmonyOS` | `bash harmony/build.sh`（HAR + signed HAP，不装设备；加 `--install` 才装模拟器） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
+| `@arkui-kit/harmony` | `packages/harmony/` | `HarmonyOS` | `bash packages/harmony/build.sh`（HAR + signed HAP，不装设备；加 `--install` 才装模拟器） | 波 0 骨架：3 个代表组件（`KitText` / `KitDivider` / `KitIcon`） |
 
-- **接口单一源**：`shared/contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`harmony/` 每进一个组件，同笔更新它。
+- **接口单一源**：`shared/contract/index.contract.json` 是人工维护的契约快照（引导），**不从 md3 生成**；`packages/harmony/` 每进一个组件，同笔更新它。
 - **版本锁步**：两包同版本，首发对齐 0.18.0，单一 `shared/version.json` 为源（波 3 落地）；波 0 不 bump 版本。
 - **鸿蒙包禁自绘**：只允许「官方组件 + 样式属性」，禁 `Canvas` / `Path` / `Shape` 等绘制、禁 `.overlay(builder)` 自绘状态层、禁 `.contentModifier` / `.drawModifier`；第 10 道门禁已扩第二维守它。
 - **CI 不编 harmony**：CI 只有显式 SKIP 的占位 step，编译只在本地（ADR 0010 §3）。本机构建前置两条：`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1`（hvigor 按 `sdk-pkg.json` 的 `stage: Beta1` 期望带后缀的 SDK 目录名，缺了报 `00303312`）；md3 构建需 `HVIGOR_HOME=/opt/deveco-studio/tools/hvigor`。事实与依据见 `docs/ci.md` §10。
@@ -38,7 +38,7 @@ packages/md3/               # md3 工程根（@arkui-kit/md3）：hvigor 工程�
       atoms/                 # 原子（11）：Button/Text/Icon/Badge/Divider/Spinner/SkeletonBar + #13 的 Switch/Checkbox/Radio/Slider
       molecules/             # 分子（9）：ListItem/SearchField/CardHeader/FormField/SegmentedControl + #14 的 Snackbar/Tooltip/Menu/Chip
       organisms/             # 有机体（11）：TopBar/Card/SectionList/Tabs/NavigationRail/NavigationBar/Progress/Drawer/SideSheet/BottomSheet/Dialog
-harmony/                    # 第二包：独立 hvigor 工程（@arkui-kit/harmony，runtimeOS: HarmonyOS；入口 build.sh）
+packages/harmony/           # 第二包：独立 hvigor 工程（@arkui-kit/harmony，runtimeOS: HarmonyOS；入口 build.sh）
 shared/contract/index.contract.json # 两包接口契约：人工维护的单一源（引导快照，不从 md3 生成）
 shared/theme/harmony/               # 第二套风格（鸿蒙 NEXT）的独立真源：harmony.tokens.json + HarmonyTheme.ets + README
 docs/                       # 规格、快照与证据页

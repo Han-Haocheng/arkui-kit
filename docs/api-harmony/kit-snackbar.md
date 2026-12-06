@@ -4,7 +4,7 @@
 
 - 层：`molecules` · 契约组件
 - 包：`@arkui-kit/harmony`（与 `@arkui-kit/md3` 互斥，props 同名同义；缺项与理由见 `shared/contract/index.contract.json`）
-- 源码：`harmony/kit-harmony/src/main/ets/molecules/Snackbar.ets` · 桶导出：`harmony/kit-harmony/Index.ets`
+- 源码：`packages/harmony/kit-harmony/src/main/ets/molecules/Snackbar.ets` · 桶导出：`packages/harmony/kit-harmony/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs --pkg harmony` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props

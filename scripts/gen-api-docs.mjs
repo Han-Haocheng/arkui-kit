@@ -24,7 +24,7 @@
  *
  * 多包（波 3a / #149）：本仓有两个包，各有一份「源码 → 文档」投影——
  *   kit      @arkui-kit/md3      kit/src/main/ets/**                → docs/api/
- *   harmony  @arkui-kit/harmony  harmony/kit-harmony/src/main/ets/** → docs/api-harmony/
+ *   harmony  @arkui-kit/harmony  packages/harmony/kit-harmony/src/main/ets/** → docs/api-harmony/
  * 同一份解析与渲染逻辑跑两遍（不复刻判据），--check 缺省**两包同时**校验，任一包漂移即 FAIL。
  *
  * 用法：
@@ -57,8 +57,8 @@ const PACKAGES = [
   {
     id: "harmony",
     name: "@arkui-kit/harmony",
-    etsRel: "harmony/kit-harmony/src/main/ets",
-    barrelRel: "harmony/kit-harmony/Index.ets",
+    etsRel: "packages/harmony/kit-harmony/src/main/ets",
+    barrelRel: "packages/harmony/kit-harmony/Index.ets",
     docsRel: "docs/api-harmony",
     headerBadge: true
   }

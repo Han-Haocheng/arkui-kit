@@ -31,7 +31,7 @@ echo '== 生成物校验（scripts/select-style.mjs --check）=='
 node "$REPO_ROOT/scripts/select-style.mjs" --check
 
 # cmdline hvigorw 首次给新工程建 project_caches 缓存时会 ENOENT；直连 hvigor.js + NODE_PATH 可绕开
-# （与 scripts/build.sh / harmony/build.sh 同一手法，链接建在 demo/ 自己的 node_modules 下）。
+# （与 scripts/build.sh / packages/harmony/build.sh 同一手法，链接建在 demo/ 自己的 node_modules 下）。
 mkdir -p "$DEMO_ROOT/node_modules/@ohos"
 ln -sfn "$HVIGOR_HOME/hvigor" "$DEMO_ROOT/node_modules/@ohos/hvigor"
 ln -sfn "$HVIGOR_HOME/hvigor-ohos-plugin" "$DEMO_ROOT/node_modules/@ohos/hvigor-ohos-plugin"
