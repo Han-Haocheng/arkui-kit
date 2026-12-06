@@ -365,7 +365,16 @@ const ADAPTER_LINE_RULES = [
   /^    \}$/, // 4 空格块收尾
   /^    \.(?:width|height)\('100%'\)$/, // 容器属性
   /^    (?:Column\(\) \{|Column \{|KitTheme\(.*\) \{|this\.content\(\)|out\.push\(.*\);|AppTheme\.setMode\(.*\);|kitSetMode\(this\.mode\);|bumpHostRevision\(\);|return .*;|name = .*;|systemMaterial: made)$/, // 4 空格语句
-  /^      (?:this\.content\(\)|'.*)$/ // 6 空格语句
+  /^      (?:this\.content\(\)|'.*)$/, // 6 空格语句
+  // —— W5 / #196 起 dual 的主题段会产出的形状（每条都仍是生成器真会写出的具体行形状）——
+  /^const [A-Za-z_$][A-Za-z0-9_$]*: [A-Za-z_$][A-Za-z0-9_$]* = \{$/, // 按包能力表（多行对象字面量的开）
+  /^class [A-Za-z_$][A-Za-z0-9_$]* implements [A-Za-z_$][A-Za-z0-9_$]* \{$/, // 能力表类（getter 现算）
+  /^  get [A-Za-z_$][A-Za-z0-9_$]*\(\): boolean \{$/, // 类内能力表 getter
+  /^  @StorageProp\('[^']+'\) (?:@Watch\('[A-Za-z0-9_$]+'\) )?[A-Za-z_$][A-Za-z0-9_$]*: .*$/, // @StorageProp（可带 @Watch）成员
+  /^    (?:if|for) \(.*\) \{$/, // 4 空格控制流开（方法体内的分支）
+  /^    \}(?: else \{)?$/, // 4 空格块收尾（含 } else {）
+  /^    [A-Za-z_$][A-Za-z0-9_$.]*\(.*\);?$/, // 4 空格调用语句
+  /^      [A-Za-z_$][A-Za-z0-9_$.]*\(.*\);?$/ // 6 空格调用语句（分支内 / builder 调用）
 ];
 
 /** 从适配层源码取所有 export {...} from 块里的名字。 */
@@ -382,15 +391,23 @@ function adapterExportNames(text) {
   return names;
 }
 
-/** 从适配层源码取 KIT_CAPS 的键值对。 */
-function adapterCaps(text) {
-  const block = /export const KIT_CAPS: KitCaps = \{([\s\S]*?)\};/.exec(text);
-  if (block === null) return null;
+/** 从适配层源码取某张能力表（KIT_CAPS / KIT_CAPS_MD3 / KIT_CAPS_HARMONY）的键值对；取不到返回 null。 */
+function adapterCapsNamed(text, name) {
+  const head = 'const ' + name + ': KitCaps = {';
+  const start = text.indexOf(head);
+  if (start < 0) return null;
+  const end = text.indexOf('\n};', start);
+  if (end < 0) return null;
   const caps = {};
   const re = /([A-Za-z_$][A-Za-z0-9_$]*)\s*:\s*(true|false)/g;
   let m;
-  while ((m = re.exec(block[1])) !== null) caps[m[1]] = m[2] === 'true';
+  while ((m = re.exec(text.slice(start, end))) !== null) caps[m[1]] = m[2] === 'true';
   return caps;
+}
+
+/** 单装两档的 KIT_CAPS 是静态字面量；dual 的是 getter（见 4c），这里取不到就返回 null。 */
+function adapterCaps(text) {
+  return adapterCapsNamed(text, 'KIT_CAPS');
 }
 
 /** 现算某个风格的适配层内容（不落盘）：走 select-style.mjs --print-adapters。 */
@@ -442,33 +459,66 @@ if (!existsSync(adapterAbs)) {
     fail(ADAPTER, idx + 1, 'adapter-line', '行不在白名单里（适配层是生成物，只允许生成器产出的行形状）：' + JSON.stringify(line.trim().slice(0, 120)));
   });
 
-  // 4c) KIT_CAPS 真值表：md3 全 true；harmony 仅 themeMode=true（AppTheme.setMode / setSystemDark 已提供，
-  //     #174 起由适配层真实接线），其余 false（现算，不读磁盘）；
+  // 4c) KIT_CAPS 真值表（现算，不读磁盘）：
+  //     md3 / harmony 单装档——静态字面量：md3 全 true；harmony 仅 themeMode=true（AppTheme.setMode /
+  //     setSystemDark 已提供，#174 起由适配层真实接线），其余 false。
   //     styleSwitch（W3 / #192）只有 dual 为 true：单包装配产物里只有一套实现，「切风格」无从成立。
+  //     dual（W5 / #196）——两套主题入口都在产物里，能力必须跟着**当前生效风格**走（色板 / 材质 harmony
+  //     没有），所以 KIT_CAPS 不再是字面量，而是 7 个 getter 在两张按包能力表之间二选一。三条判据：
+  //       ①KIT_CAPS_MD3 / KIT_CAPS_HARMONY 各自等于对应包的真值表（styleSwitch 在 dual 恒 true）；
+  //       ②KIT_CAPS 本身不得退化成字面量（退化 = 切到 harmony 会渲染点了没反应的控件）；
+  //       ③每个键的 getter 形状确实是「按 kitStyleIsMd3() 在两张表之间二选一」（写死 / 造第三张表都算违约）。
   const truth = {
     md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false },
     harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false },
     dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true }
   };
-  for (const template of Object.keys(truth)) {
+  const CAP_KEYS = Object.keys(truth.md3);
+
+  /** 逐键对真值表：want 登记的键必须全等，caps 里不许多出未登记键。 */
+  const assertCapsEquals = (template, caps, want, where) => {
+    for (const key of Object.keys(want)) {
+      if (caps[key] !== want[key]) {
+        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 ' + where + '.' + key + ' = ' + String(caps[key]) + '，应为 ' + String(want[key]) + '（两套风格的能力必须如实）');
+      }
+    }
+    for (const key of Object.keys(caps)) {
+      if (want[key] === undefined) {
+        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 ' + where + ' 多出未登记的能力 ' + key + '（真值表在 check-contract.mjs 4c）');
+      }
+    }
+  };
+
+  for (const template of ['md3', 'harmony']) {
     const printed = printAdapters(template);
     if (printed === null) continue;
     const caps = adapterCaps(printed);
     if (caps === null) {
-      fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的生成结果里找不到 KIT_CAPS');
+      fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的生成结果里找不到 KIT_CAPS 字面量');
       continue;
     }
-    const keys = Object.keys(caps);
-    if (keys.length === 0) fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS 是空的');
-    const want = truth[template];
-    for (const key of Object.keys(want)) {
-      if (caps[key] !== want[key]) {
-        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS.' + key + ' = ' + String(caps[key]) + '，应为 ' + String(want[key]) + '（两套风格的能力必须如实：md3 全 true；harmony 仅 themeMode true）');
-      }
+    if (Object.keys(caps).length === 0) fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS 是空的');
+    assertCapsEquals(template, caps, truth[template], 'KIT_CAPS');
+  }
+
+  const dualPrinted = printAdapters('dual');
+  if (dualPrinted !== null) {
+    if (adapterCaps(dualPrinted) !== null) {
+      fail(ADAPTER, null, 'adapter-caps', '--template dual 的 KIT_CAPS 退化成了静态字面量：dual 下能力必须随生效风格现算（否则切到 harmony 会渲染点了没反应的控件）');
     }
-    for (const key of keys) {
-      if (want[key] === undefined) {
-        fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 多出未登记的能力 ' + key + '（真值表在 check-contract.mjs 4c）');
+    for (const pkg of ['md3', 'harmony']) {
+      const name = 'KIT_CAPS_' + pkg.toUpperCase();
+      const table = adapterCapsNamed(dualPrinted, name);
+      if (table === null) {
+        fail(ADAPTER, null, 'adapter-caps', '--template dual 的生成结果里找不到 ' + name + '（两套主题入口都在时，能力必须按包各有一张表）');
+        continue;
+      }
+      assertCapsEquals('dual', table, Object.assign({}, truth[pkg], { styleSwitch: true }), name);
+    }
+    for (const key of CAP_KEYS) {
+      const shape = 'return kitStyleIsMd3() ? KIT_CAPS_MD3.' + key + ' : KIT_CAPS_HARMONY.' + key + ';';
+      if (dualPrinted.indexOf('get ' + key + '(): boolean {') < 0 || dualPrinted.indexOf(shape) < 0) {
+        fail(ADAPTER, null, 'adapter-caps', '--template dual 的 KIT_CAPS.' + key + ' 不是「按生效风格在两张表之间二选一」的 getter（写死 / 造第三张表都算违约）');
       }
     }
   }
@@ -476,9 +526,13 @@ if (!existsSync(adapterAbs)) {
   // 4d) 生成物对账：磁盘 == 它自己声明的风格的生成结果
   const declared = / \u98ce\u683c\uff1a([a-z0-9]+)\uff08/.exec(text);
   const declaredTemplate = declared === null ? null : declared[1];
+  const capsText = (caps) => (caps === null ? '?' : Object.keys(caps).map((k) => k + '=' + (caps[k] ? '1' : '0')).join(','));
   const onDiskCaps = adapterCaps(text);
   if (onDiskCaps !== null) {
-    adapterStats.caps = Object.keys(onDiskCaps).map((k) => k + '=' + (onDiskCaps[k] ? '1' : '0')).join(',');
+    adapterStats.caps = capsText(onDiskCaps);
+  } else {
+    // dual：能力表是两张（按包各一张），读数必须把两套都摆出来，不能留空。
+    adapterStats.caps = 'md3[' + capsText(adapterCapsNamed(text, 'KIT_CAPS_MD3')) + '] harmony[' + capsText(adapterCapsNamed(text, 'KIT_CAPS_HARMONY')) + ']';
   }
   if (declaredTemplate === null || truth[declaredTemplate] === undefined) {
     fail(ADAPTER, null, 'adapter-style-header', '适配层头部找不到「风格：<id>」声明（或 id 不在 md3 / harmony 里）');

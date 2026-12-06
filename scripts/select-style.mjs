@@ -1487,6 +1487,247 @@ function renderBarrel(template, exp, legacy) {
 }
 
 /**
+ * dual 的适配层主题段（W5 / #196）：两套主题入口同时编进产物，写入口内部按 'kit.style' 分流。
+ *
+ * 为什么不能只装一套（W3 留下的边界）：装两包时切到 harmony，若主题模式 / 材质 / 色板仍打到 md3，
+ * 就是「组件换了、主题没换」。所以写入口按生效风格转发到对应包的 AppTheme；两包状态各存各的
+ *（md3.* / harmony.* 键名隔离），切风格只写当前生效的键，不做状态复制。
+ * 为什么能力表是 getter 而不是字面量：色板 / 材质只有 md3 有，能力必须跟着**当前生效风格**走；
+ * 静态字面量会让设置面板在 harmony 风格下渲染一个点了没反应的开关（假实现禁令，第 17 道 4c 判此形状）。
+ */
+function dualThemeLines() {
+  const lines = [];
+  lines.push('/** 色板 id 列表：两包里只有 md3 声明色板子维度（contract 差集：harmony 无 KitSchemeId），故恒取 md3 的表。 */');
+  lines.push('export const KIT_PALETTES: string[] = paletteList();');
+  lines.push('');
+  lines.push('/** 色板表拷成 string[]：demo 只认下标与字符串，不依赖 Md3SchemeId 字面量类型。 */');
+  lines.push('function paletteList(): string[] {');
+  lines.push('  const out: string[] = [];');
+  lines.push('  const ids: Md3SchemeId[] = Md3AppTheme.schemeIds;');
+  lines.push('  for (let i = 0; i < ids.length; i += 1) {');
+  lines.push('    out.push(ids[i]);');
+  lines.push('  }');
+  lines.push('  return out;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** KitMode → md3 包的模式枚举（按成员名映射，不假设数值）。 */');
+  lines.push('function toMd3Mode(mode: KitMode): Md3KitThemeMode {');
+  lines.push('  if (mode === KitMode.Light) {');
+  lines.push('    return Md3KitThemeMode.Light;');
+  lines.push('  }');
+  lines.push('  if (mode === KitMode.Dark) {');
+  lines.push('    return Md3KitThemeMode.Dark;');
+  lines.push('  }');
+  lines.push('  return Md3KitThemeMode.System;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** KitMode → 鸿蒙包的模式枚举（两包枚举名相同、取值同序，仍按成员名映射）。 */');
+  lines.push('function toHarmonyMode(mode: KitMode): HarmonyKitThemeMode {');
+  lines.push('  if (mode === KitMode.Light) {');
+  lines.push('    return HarmonyKitThemeMode.Light;');
+  lines.push('  }');
+  lines.push('  if (mode === KitMode.Dark) {');
+  lines.push('    return HarmonyKitThemeMode.Dark;');
+  lines.push('  }');
+  lines.push('  return HarmonyKitThemeMode.System;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 色板下标 → 包内色板 id（越界回落第 0 项；md3 的色板表恒非空）。 */');
+  lines.push('function toSchemeId(index: number): Md3SchemeId {');
+  lines.push('  const ids: Md3SchemeId[] = Md3AppTheme.schemeIds;');
+  lines.push('  if (index >= 0 && index < ids.length) {');
+  lines.push('    return ids[index];');
+  lines.push('  }');
+  lines.push('  return ids[0];');
+  lines.push('}');
+  lines.push('');
+  lines.push("/** 当前生效风格是不是 md3：读 AppStorage 的 'kit.style'（与门面各 struct 同一个键，单一真源，不另设开关）。 */");
+  lines.push('function kitStyleIsMd3(): boolean {');
+  lines.push("  return (AppStorage.get<string>('kit.style') ?? 'md3') !== 'harmony';");
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 生效风格 = md3 时的能力（md3 包真实提供）。styleSwitch 在 dual 恒 true：切回另一套的入口必须一直在。 */');
+  lines.push('const KIT_CAPS_MD3: KitCaps = {');
+  lines.push('  material: true,');
+  lines.push('  elevation: true,');
+  lines.push('  skeleton: true,');
+  lines.push('  tooltip: true,');
+  lines.push('  palettes: true,');
+  lines.push('  themeMode: true,');
+  lines.push('  styleSwitch: true');
+  lines.push('};');
+  lines.push('');
+  lines.push('/** 生效风格 = harmony 时的能力（鸿蒙包无 AppMaterial / elevation / 骨架 / 气泡 / 色板，故这五项 false）。 */');
+  lines.push('const KIT_CAPS_HARMONY: KitCaps = {');
+  lines.push('  material: false,');
+  lines.push('  elevation: false,');
+  lines.push('  skeleton: false,');
+  lines.push('  tooltip: false,');
+  lines.push('  palettes: false,');
+  lines.push('  themeMode: true,');
+  lines.push('  styleSwitch: true');
+  lines.push('};');
+  lines.push('');
+  lines.push('/** 能力表（dual）：字段是 getter，在 build() 里读时现算——切风格后设置面板与页签按新风格重判，');
+  lines.push(' *  harmony 风格下色板 / 材质 / 减少动效三段整段不渲染，而不是渲染成无效控件。 */');
+  lines.push('class StyleCaps implements KitCaps {');
+  for (let i = 0; i < CAP_KEYS.length; i += 1) {
+    const key = CAP_KEYS[i];
+    lines.push('  get ' + key + '(): boolean {');
+    lines.push('    return kitStyleIsMd3() ? KIT_CAPS_MD3.' + key + ' : KIT_CAPS_HARMONY.' + key + ';');
+    lines.push('  }');
+    if (i !== CAP_KEYS.length - 1) lines.push('');
+  }
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 当前生效风格的能力表：与单装档同名同形状（KIT_CAPS），但值是现算的。 */');
+  lines.push('export const KIT_CAPS: KitCaps = new StyleCaps();');
+  lines.push('');
+  lines.push("/** demo 宿主的页面与设置面板读 'md3.revision' 作跨风格的主题版本号（@StorageProp 只收字面量）；");
+  lines.push(' * 鸿蒙包 bump 的是 harmony.revision，这里给宿主补一次同名 bump，让页面画布 / 文案跟着重建。 */');
+  lines.push('function bumpHostRevision(): void {');
+  lines.push("  const current: number = AppStorage.get<number>('md3.revision') ?? 0;");
+  lines.push("  AppStorage.setOrCreate<number>('md3.revision', current + 1);");
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 页面根主题壳（dual）：md3 侧仍是 KitTheme（负责过渡）；harmony 侧无 provider，靠 setMode + revision bump');
+  lines.push(' * 让订阅组件重建取色（与单装鸿蒙档一致，无过渡为已知让步）。 */');
+  lines.push('@Component');
+  lines.push('export struct KitThemeShell {');
+  lines.push("  @StorageProp('kit.style') @Watch('onStyleChange') kitShellStyle: string = 'md3';");
+  lines.push("  @Prop @Watch('onModeChange') mode: KitMode = KitMode.System;");
+  lines.push('  @Prop paletteIndex: number = 0;');
+  lines.push('  @Prop reduceMotion: boolean = false;');
+  lines.push('  @BuilderParam content: () => void = this.emptyContent;');
+  lines.push('');
+  lines.push('  @Builder');
+  lines.push('  emptyContent() {');
+  lines.push('    Column() {');
+  lines.push('    }');
+  lines.push('  }');
+  lines.push('');
+  lines.push('  /** 鸿蒙侧的壳：只给一个满屏容器（本包没有过渡 provider，壳不持状态）。 */');
+  lines.push('  @Builder');
+  lines.push('  harmonyHost() {');
+  lines.push('    Column() {');
+  lines.push('      this.content()');
+  lines.push('    }');
+  lines.push("    .width('100%')");
+  lines.push("    .height('100%')");
+  lines.push('  }');
+  lines.push('');
+  lines.push('  /** md3 侧的壳：paletteIndex / reduceMotion 只在 md3 有效（鸿蒙包无色板、无 motion 入口）。 */');
+  lines.push('  @Builder');
+  lines.push('  md3Host() {');
+  lines.push('    KitTheme({ mode: toMd3Mode(this.mode), scheme: toSchemeId(this.paletteIndex), duration: this.reduceMotion ? 0 : Md3AppTheme.motion.duration.short4 }) {');
+  lines.push('      this.content()');
+  lines.push('    }');
+  lines.push('  }');
+  lines.push('');
+  lines.push('  aboutToAppear(): void {');
+  lines.push('    this.syncHarmonyMode();');
+  lines.push('  }');
+  lines.push('');
+  lines.push('  onModeChange(propName: string): void {');
+  lines.push('    this.syncHarmonyMode();');
+  lines.push('  }');
+  lines.push('');
+  lines.push('  onStyleChange(propName: string): void {');
+  lines.push('    this.syncHarmonyMode();');
+  lines.push('  }');
+  lines.push('');
+  lines.push('  /** 只在 harmony 生效时把面板的中性 mode 写进 harmony.*（不读也不复制 md3.*，两套状态互不覆盖）。 */');
+  lines.push('  syncHarmonyMode(): void {');
+  lines.push('    if (!kitStyleIsMd3()) {');
+  lines.push('      HarmonyAppTheme.setMode(toHarmonyMode(this.mode));');
+  lines.push('      bumpHostRevision();');
+  lines.push('    }');
+  lines.push('  }');
+  lines.push('');
+  lines.push('  build() {');
+  lines.push('    if (kitStyleIsMd3()) {');
+  lines.push('      this.md3Host()');
+  lines.push('    } else {');
+  lines.push('      this.harmonyHost()');
+  lines.push('    }');
+  lines.push('  }');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 写入主题模式：只写当前生效包——md3 风格下不碰 harmony.*，反之亦然（两套状态各自保留）。 */');
+  lines.push('export function kitSetMode(mode: KitMode): void {');
+  lines.push('  if (kitStyleIsMd3()) {');
+  lines.push('    Md3AppTheme.setMode(toMd3Mode(mode));');
+  lines.push('  } else {');
+  lines.push('    HarmonyAppTheme.setMode(toHarmonyMode(mode));');
+  lines.push('    bumpHostRevision();');
+  lines.push('  }');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 系统深浅色是宿主事实（不是用户主题选择）：两包都喂，切换风格后各自的 isDark 才算得对；');
+  lines.push(' *  用户选择（mode / 色板 / 材质）只写当前生效包，所以这里不等于状态复制。 */');
+  lines.push('export function kitSetSystemDark(dark: boolean): void {');
+  lines.push('  Md3AppTheme.setSystemDark(dark);');
+  lines.push('  HarmonyAppTheme.setSystemDark(dark);');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 底栏材质是否生效：md3 风格走 AppMaterial 判定，harmony 风格恒 false（本包无材质门面）。 */');
+  lines.push('export function kitMaterialOn(): boolean {');
+  lines.push('  return kitStyleIsMd3() ? AppMaterial.allows(MaterialRole.Thin) : false;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 设备是否支持沉浸光感材质（harmony 风格恒 false，面板据此整段不渲染）。 */');
+  lines.push('export function kitMaterialSupported(): boolean {');
+  lines.push('  return kitStyleIsMd3() ? AppMaterial.supported() : false;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 材质总开关当前值（harmony 风格恒 false）。 */');
+  lines.push('export function kitMaterialEnabled(): boolean {');
+  lines.push('  return kitStyleIsMd3() ? AppMaterial.isEnabled() : false;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 开关材质总开关：只有 md3 风格有可写载体，harmony 风格下不动任何键。 */');
+  lines.push('export function kitSetMaterialEnabled(on: boolean): void {');
+  lines.push('  if (kitStyleIsMd3()) {');
+  lines.push('    AppMaterial.setEnabled(on);');
+  lines.push('  }');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 悬浮底栏样式：harmony 风格或材质不生效返回 undefined = 不设该属性（回落实色背板）。 */');
+  lines.push('export function kitFloatingTabBarStyle(): FloatingTabBarStyle | undefined {');
+  lines.push('  if (!kitStyleIsMd3() || !kitMaterialOn()) {');
+  lines.push('    return undefined;');
+  lines.push('  }');
+  lines.push('  const made = AppMaterial.resolveImmersive(MaterialRole.Thin, false);');
+  lines.push('  if (made === undefined) {');
+  lines.push('    return undefined;');
+  lines.push('  }');
+  lines.push('  const style: FloatingTabBarStyle = {');
+  lines.push('    systemMaterial: made');
+  lines.push('  };');
+  lines.push('  return style;');
+  lines.push('}');
+  lines.push('');
+  lines.push('/** 材质读数（真实值）：harmony 风格无材质门面，返回空串（设置面板该段不渲染）。 */');
+  lines.push('export function kitMaterialStateText(): string {');
+  lines.push('  if (!kitStyleIsMd3()) {');
+  lines.push("    return '';");
+  lines.push('  }');
+  lines.push('  const state: uiMaterial.MaterialState = uiMaterial.getMaterialInfo().state;');
+  lines.push("  let name: string = 'DEFAULT';");
+  lines.push('  if (state === uiMaterial.MaterialState.ENABLE) {');
+  lines.push("    name = 'ENABLE';");
+  lines.push('  } else if (state === uiMaterial.MaterialState.DISABLE) {');
+  lines.push("    name = 'DISABLE';");
+  lines.push('  }');
+  lines.push('  const enabled: boolean = AppMaterial.isEnabled();');
+  lines.push('  const effective: boolean = AppMaterial.supported() && enabled;');
+  lines.push("  return 'state=' + name + '  level=' + String(AppMaterial.level()) + '  supported=' + String(AppMaterial.supported()) +");
+  lines.push("      '  enabled=' + String(enabled) + '  effective=' + String(effective);");
+  lines.push('}');
+  return lines;
+}
+
+/**
  * 适配层（#162）：交集重导出 + 风格无关的适配层自有成员。两套风格各出各的实现：
  * 能力表为 true 的项写真实调用，为 false 的项写空实现并注明「本包未提供」，不假装。
  */
@@ -1507,13 +1748,21 @@ function renderAdaptersOf(template, inter) {
   lines.push(' * kit.generated.ets —— demo 的**风格适配层**（**勿手改**）。');
   lines.push(' *');
   lines.push(' * 由 scripts/select-style.mjs --template ' + template + ' 从 ' + CONTRACT_PATH + ' 生成。');
-  lines.push(' * 风格：' + template + '（包 ' + pkgName + '）。');
+  lines.push(' * 风格：' + template + (template === DUAL_TEMPLATE
+    ? '（两包同装：' + inter.md3.specifier + ' + ' + inter.harmony.specifier + '；主题段双实现，按 kit.style 分流）。'
+    : '（包 ' + pkgName + '）。'));
   lines.push(' * ① 交集重导出：' + names.length + ' 个「两包都导出」的名字（packages.md3.exported ∩ packages.harmony.exported）；');
   lines.push(' * ② KitMode ③ KitThemeShell ④ KIT_PALETTES ⑤ KIT_CAPS ⑥ 主题与材质的风格化入口（共 ' + ADAPTER_MEMBERS.length + ' 个自有成员）。');
   lines.push(' * demo 页面只许经本文件取组件与主题入口；第 17 道门禁判本文件的行白名单、名字集合与 KIT_CAPS。');
   lines.push(' * 重新生成：node scripts/select-style.mjs --template ' + template + '；校验：node scripts/select-style.mjs --check --template ' + template);
   lines.push(' */');
-  if (isMd3) {
+  if (template === DUAL_TEMPLATE) {
+    // dual：两包的主题入口同时编进产物。md3 侧一律用别名（AppTheme / KitThemeMode 的重导出名归 md3，
+    // 本层要同时拿两包的同类入口，不别名会撞名；别名只在本层可见，demo 侧看到的仍是同名重导出）。
+    lines.push("import { AppMaterial, AppTheme as Md3AppTheme, KitTheme, KitThemeMode as Md3KitThemeMode, MaterialRole, Md3SchemeId } from '" + inter.md3.specifier + "';");
+    lines.push("import { AppTheme as HarmonyAppTheme, KitThemeMode as HarmonyKitThemeMode } from '" + inter.harmony.specifier + "';");
+    lines.push("import { uiMaterial } from '@kit.ArkUI';");
+  } else if (isMd3) {
     lines.push("import { AppMaterial, AppTheme, KitTheme, KitThemeMode, MaterialRole, Md3SchemeId } from '" + pkgName + "';");
     lines.push("import { uiMaterial } from '@kit.ArkUI';");
   } else {
@@ -1538,15 +1787,19 @@ function renderAdaptersOf(template, inter) {
   for (const key of CAP_KEYS) lines.push('  ' + key + ': boolean;');
   lines.push('}');
   lines.push('');
-  lines.push('/** 当前风格包的真实能力：' + CAP_KEYS.filter((k) => caps[k]).length + '/' + CAP_KEYS.length + ' 项可用（判据是包里有没有，不是想不想有）。 */');
-  lines.push('export const KIT_CAPS: KitCaps = {');
-  for (let i = 0; i < CAP_KEYS.length; i += 1) {
-    const key = CAP_KEYS[i];
-    lines.push('  ' + key + ': ' + (caps[key] ? 'true' : 'false') + (i === CAP_KEYS.length - 1 ? '' : ','));
+  if (template !== DUAL_TEMPLATE) {
+    lines.push('/** 当前风格包的真实能力：' + CAP_KEYS.filter((k) => caps[k]).length + '/' + CAP_KEYS.length + ' 项可用（判据是包里有没有，不是想不想有）。 */');
+    lines.push('export const KIT_CAPS: KitCaps = {');
+    for (let i = 0; i < CAP_KEYS.length; i += 1) {
+      const key = CAP_KEYS[i];
+      lines.push('  ' + key + ': ' + (caps[key] ? 'true' : 'false') + (i === CAP_KEYS.length - 1 ? '' : ','));
+    }
+    lines.push('};');
+    lines.push('');
   }
-  lines.push('};');
-  lines.push('');
-  if (isMd3) {
+  if (template === DUAL_TEMPLATE) {
+    for (const line of dualThemeLines()) lines.push(line);
+  } else if (isMd3) {
     lines.push('/** 色板 id 列表：md3 取 AppTheme.schemeIds（只读拷贝，demo 侧不持有 Md3SchemeId 类型）。 */');
     lines.push('export const KIT_PALETTES: string[] = paletteList();');
     lines.push('');
