@@ -68,6 +68,11 @@ node "$REPO_ROOT/.github/scripts/check-doc-paths.mjs"
 # #102 就是在本地漏了这一道、推到 CI 才红，白红一轮——补齐它是 #104 的重点。
 # 色板生成块漂移门禁（第 6 道）：tokens.schemes ↔ AppTheme 生成块必须一致（不联网，只比对文本）。
 node "$REPO_ROOT/scripts/gen-schemes.mjs" --check
+# 载体策略表 → ArkTS 生成物漂移检查（ADR 0012 / S3）：shared/theme 的 carriers.<style>.json 与
+# token 数值 JSON 必须与 packages/kit 的 CarrierTokens.ets 一致。生成器不是门禁脚本（不占 17 道编号），
+# 调用点在 2/5b 段（packages/kit/build.sh 内部），PASS 计数同样落在本脚本的构建输出里。
+# 为什么不在这里直接 node 调用：check-gate-parity 比对 scripts/build.sh 与 ci.yml 的 node 脚本集合，
+# 只在 build.sh 加一行会把它判红；经 kit 的构建入口触发则不改两侧集合。
 # 事实页上游版本门禁：docs/facts/md3-upstream-*.md 的 upstream: 必须等于 token 的 upstreamVersion。
 node "$REPO_ROOT/scripts/check-facts-version.mjs"
 # PR 卫生门禁：分支名 + conventional commit；有 GITHUB_* 上下文时再加 PR body 的 issue 关联。
@@ -128,6 +133,7 @@ run_umbrella() {
   rm -rf "$REPO_ROOT/packages/md3/node_modules/@ohos" \
          "$REPO_ROOT/packages/core/node_modules/@ohos" \
          "$REPO_ROOT/packages/harmony/node_modules/@ohos" \
+         "$REPO_ROOT/packages/kit/node_modules/@ohos" \
          "$REPO_ROOT/demo/node_modules/@ohos"
   mkdir -p "$REPO_ROOT/node_modules/@ohos"
   ln -sfn "$UMBRELLA_HVIGOR_HOME/hvigor" "$REPO_ROOT/node_modules/@ohos/hvigor"
@@ -151,6 +157,16 @@ if [ "$LANDED_TEMPLATE" = dual ]; then
   mkdir -p "$REPO_ROOT/out/har/md3_harmony"
   cp -f "$REPO_ROOT/packages/md3/kit/build/md3_harmony/outputs/default/"*.har "$REPO_ROOT/out/har/md3_harmony/md3.har"
 fi
+
+# 唯一实现包（ADR 0012 / S3）：packages/kit 出自己的 HAR，产物落 packages/kit/out/har/kit.har。
+# 不拷进仓根 out/har —— 第 16 道的判据是「out/har 恰好 1 个 .har」（scripts/check-package.mjs:149），
+# 多一份会把它判红。本段同时跑 gen-carrier-tokens --check（kit/build.sh 内），是生成器判据的唯一计数点。
+echo '== 2/5b kit（唯一实现包）→ HAR =='
+bash "$REPO_ROOT/packages/kit/build.sh"
+# kit 编完立刻清掉它自己的模块级 @ohos 软链：伞工程（2/5b md3_harmony、4/5 demo 的 dual 档）要求所有模块
+# 解析到同一份 hvigor-ohos-plugin，kit 若留着独立副本会让后续伞工程报 00308018 e.getModule is not a function
+# （docs/handover.md §7 第二条硬约束）。清掉后 kit 与其它模块一样向上解析仓根那份。
+rm -rf "$REPO_ROOT/packages/kit/node_modules/@ohos"
 
 # 第 16 道（唯一执行点）：包元数据 × HAR 产物对账。判定对象是上一步刚产出的 .har，只能构建之后跑；
 # CI 没有构建产物，那里 step 16 显式 SKIP（口径见 docs/ci.md）。

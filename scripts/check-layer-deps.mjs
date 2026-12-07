@@ -26,11 +26,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT_ETS = join(ROOT, 'packages/md3/kit/src/main/ets');
+// 唯一实现包（ADR 0012 决定 9）：扫描根数组化，md3 与 packages/kit 同套层表与判据。
+const KIT_ROOTS = [KIT_ETS, join(ROOT, 'packages/kit/kit/src/main/ets')].filter((p) => existsSync(p));
 const KIT_BARREL = join(ROOT, 'packages/md3/kit/Index.ets');
 const DEMO_ETS = join(ROOT, 'demo/entry/src/main/ets');
 
-// 层序表：下标越小越底层。kit 包内五层 + 顶层 demo。
-const KIT_LAYERS = ['tokens', 'theme', 'atoms', 'molecules', 'organisms'];
+// 层序表：下标越小越底层。kit 包内六层（含 S3 新增的 templates）+ 顶层 demo。
+// organisms 保留原职责（功能区块聚合），templates 是它之上的新层（ADR 0012 决定 4）。
+const KIT_LAYERS = ['tokens', 'theme', 'atoms', 'molecules', 'organisms', 'templates'];
 const DEMO_INDEX = KIT_LAYERS.length;
 const BARREL = '@arkui-kit/md3';
 
@@ -80,8 +83,9 @@ function walk(dir, out) {
 /** 按绝对路径判定所属层；越出 kit/demo 的返回 null（那类问题归 check-kit-imports.mjs）。 */
 function siteOf(abs) {
   if (abs === KIT_ETS) return null;
-  if (abs.startsWith(KIT_ETS + sep)) {
-    const top = abs.slice(KIT_ETS.length + 1).split(sep)[0];
+  for (const root of KIT_ROOTS) {
+    if (!abs.startsWith(root + sep)) continue;
+    const top = abs.slice(root.length + 1).split(sep)[0];
     const idx = KIT_LAYERS.indexOf(top);
     if (idx >= 0) return { kind: 'kit', layer: top, index: idx };
     // 未分层目录按最高 kit 层处理：可向下依赖全部 kit 层。
@@ -101,7 +105,7 @@ function scanSiteOf(abs) {
 
 const violations = [];
 const sources = [
-  ...walk(KIT_ETS, []),
+  ...KIT_ROOTS.flatMap((root) => walk(root, [])),
   ...(existsSync(KIT_BARREL) ? [KIT_BARREL] : []),
   ...walk(DEMO_ETS, [])
 ];

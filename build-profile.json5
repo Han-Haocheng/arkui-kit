@@ -110,6 +110,9 @@
     // demo 也挂上——dual 的 HAP 由本工程 -p product=dual -p module=demo@default assembleHap 产出。
     { "name": "md3", "srcPath": "./packages/md3/kit", "targets": [ { "name": "default", "applyToProducts": ["default", "md3_harmony", "dual"] } ] },
     { "name": "core", "srcPath": "./packages/core/kit-core", "targets": [ { "name": "default", "applyToProducts": ["default", "md3_harmony", "dual"] } ] },
+    // 唯一实现包（ADR 0012 / S3）：runtimeOS 取 OpenHarmony（原子层全用 ArkUI 基础组件池，两档载体表里
+    // atoms 无 HDS 行），故与 md3 同档挂 default / md3_harmony；dual 是 HarmonyOS 工程，本包不进。
+    { "name": "kit", "srcPath": "./packages/kit/kit", "targets": [ { "name": "default", "applyToProducts": ["default", "md3_harmony"] } ] },
     { "name": "kit_harmony", "srcPath": "./packages/harmony/kit-harmony", "targets": [ { "name": "default", "applyToProducts": ["harmony", "dual"] } ] },
     { "name": "demo", "srcPath": "./demo/entry", "targets": [ { "name": "default", "applyToProducts": ["default", "md3_harmony", "dual"] } ] }
   ]

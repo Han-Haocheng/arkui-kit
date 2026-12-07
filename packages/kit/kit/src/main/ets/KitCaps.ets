@@ -1,0 +1,44 @@
+/**
+ * KitCaps.ets —— 唯一实现包的能力位登记（ADR 0012 决定 6 / S3 裁定问题二）。
+ *
+ * 官方件承载不了的能力不实现，登记为 false：消费方据此降级，而不是拿到一个「看起来有」的空实现。
+ * 当前登记：
+ *   - skeleton：骨架屏。两档载体策略表都是 pool: none（ADR 0009 §2:47 官方无骨架屏组件），
+ *     故 KitSkeletonBar 不在实现包内，能力位恒 false。
+ *   - indeterminate：Checkbox 三态。官方 Checkbox 只有选中/未选中，恒 false。
+ *   - waveProgress：Progress 波浪（官方只有五种 ProgressType）。
+ */
+const CAPS: Map<string, Map<string, boolean>> = new Map<string, Map<string, boolean>>()
+
+function buildCaps(): Map<string, Map<string, boolean>> {
+  const all: Map<string, Map<string, boolean>> = new Map<string, Map<string, boolean>>()
+
+  const md3: Map<string, boolean> = new Map<string, boolean>()
+  md3.set('skeleton', false)
+  md3.set('indeterminate', false)
+  md3.set('waveProgress', false)
+  all.set('md3', md3)
+
+  const harmony: Map<string, boolean> = new Map<string, boolean>()
+  harmony.set('skeleton', false)
+  harmony.set('indeterminate', false)
+  harmony.set('waveProgress', false)
+  all.set('harmony', harmony)
+
+  return all
+}
+
+const CAPS_ALL: Map<string, Map<string, boolean>> = buildCaps()
+
+/** 风格 id 清单（与 shared/theme/carriers.<style>.json 一一对应）。 */
+export const KIT_STYLE_IDS: string[] = ['md3', 'harmony']
+
+/** 取某风格下某个能力位；未登记按 false（缺省即不支持）。 */
+export function kitCapability(name: string, style: string): boolean {
+  const row: Map<string, boolean> | undefined = CAPS_ALL.get(style)
+  if (row === undefined) {
+    return false
+  }
+  const hit: boolean | undefined = row.get(name)
+  return hit === undefined ? false : hit
+}

@@ -40,6 +40,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const KIT_ETS = join(ROOT, 'packages/md3/kit/src/main/ets');
+// 第一维扫描根数组化（ADR 0012 决定 9）：唯一实现包 packages/kit 与 md3 同套 9 条规则，判据不变。
+const KIT_ROOTS = [KIT_ETS, join(ROOT, 'packages/kit/kit/src/main/ets')];
 const LAYERS = ['atoms', 'molecules', 'organisms'];
 const SKIP_DIRS = new Set(['build', 'oh_modules', 'node_modules', '.git', '.hvigor']);
 
@@ -182,9 +184,16 @@ function scanHarmony() {
 let result;
 try {
   const files = [];
-  for (const layer of LAYERS) {
-    const dir = join(KIT_ETS, layer);
-    walk(dir, files);
+  for (const root of KIT_ROOTS) {
+    for (const layer of LAYERS) {
+      const dir = join(root, layer);
+      try {
+        readdirSync(dir);
+      } catch (err) {
+        continue;
+      }
+      walk(dir, files);
+    }
   }
   files.sort();
   const offenders = [];

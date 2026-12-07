@@ -123,7 +123,7 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 |---|---|---|---|
 | S1 | ADR 0012 落档 + 载体策略表 schema 定稿 | 本条文档（含 `docs/decisions/README.md` 索引）+ schema 定义文件 `shared/theme/carriers.schema.json`（只定 schema 与 KitButton 一行示例；全量行与每风格数据文件留 S2） | 无 |
 | S2 | token + 载体策略表数据交付 | `shared/theme/carriers.md3.json` / `carriers.harmony.json`（各 31 行全量，含 `none` 行）+ schema 补 `pool: none` + 本节修订；两个包的 `Index.ets` 组件导出**不动**（并入 S6） | S1 |
-| S3 | atoms 重写 | 11 个原子按官方件承载重写，读策略表分派 | S2 |
+| S3 | atoms 重写 | `packages/kit` 工程搭建（OpenHarmony，四层目录）+ **10 个**原子按官方件承载重写（`KitSkeletonBar` 登记能力位不实现）+ token 生成器 `scripts/gen-carrier-tokens.mjs`（JSON → ArkTS，查表取值）+ 伞工程与 `scripts/build.sh` 接线 | S2 |
 | S4 | molecules 重写 | 9 个分子同上 | S3 |
 | S5 | organisms 重写 + templates 空层 | 11 个区块重写；`templates/` 建层，第 3 道层表加一行 | S4 |
 | S6 | core 门面实装（31 个中性门面导出 + demo 真依赖 core）+ demo 切换 + 两包 `Index` 删组件导出 | core 门面接唯一实现；demo 页面只 import core；删生成门面；删导出的连锁面同笔（contract / docs / demo / 生成器四块一并） | S5 |
@@ -168,7 +168,7 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 ## 待落地细节（不改变本裁决）
 
 1. **core 与实现包的 import 方向**：core 是唯一对外入口，但 core 又持有 `KitMode` / `KitCaps` 等类型；若实现包也 import core 会成环。方向在 S2 定（倾向：实现包不 import core，core 单向依赖实现包并在门面里转出类型），本条只锁「消费方只经 core」。
-2. **载体策略表的生成与校验方式**（S2）：schema 已由 S1 定稿（见上节），S2 起定生成器与门禁落点（按「门禁不新增脚本」口径复用既有门禁）。
+2. **载体策略表的生成与校验方式**（S3 已实化）：生成器 = `scripts/gen-carrier-tokens.mjs`，把 `shared/theme/carriers.<style>.json` + token 数值 JSON 投影成 `packages/kit` 的 `CarrierTokens.ets`（只读常量 + 表查），`--check` 挂 `scripts/build.sh`；它不是门禁脚本，不占 17 道编号。
 3. **24 条差集的逐条重判**（S2 / S3）：补回、降能力位、移出对外 API 三选一。
 4. **`KIT_CAPS` 新增能力位的键名**（S3）。
 5. **HDS 组件在 OpenHarmony 档的降级形态**：md3 不引 HDS，对应组件在 md3 策略表里只能落官方基础件或降能力位（S3 逐组件定）。

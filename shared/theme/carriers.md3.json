@@ -13,7 +13,7 @@
       "styleMap": {
         "container": "backgroundColor:<token>.error",
         "label": "fontColor:<token>.onError",
-        "shape": "borderRadius:<token>.shapeCornerFull"
+        "shape": "borderRadius:<token>.full"
       },
       "notCarried": [
         "maxCountFolding"
@@ -48,7 +48,7 @@
       "styleMap": {
         "container": "backgroundColor:<token>.primary",
         "label": "fontColor:<token>.onPrimary",
-        "shape": "borderRadius:<token>.shapeCornerFull",
+        "shape": "borderRadius:<token>.full",
         "stateEffect": "stateEffect:true"
       },
       "notCarried": [],

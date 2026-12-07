@@ -1,0 +1,7 @@
+{
+  "module": {
+    "name": "kit",
+    "type": "har",
+    "deviceTypes": ["default", "tablet"]
+  }
+}
