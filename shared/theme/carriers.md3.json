@@ -184,7 +184,7 @@
       "styleMap": {
         "input": "backgroundColor:<token>.surfaceContainer",
         "text": "fontColor:<token>.onSurface",
-        "shape": "borderRadius:<token>.shapeCornerMedium"
+        "shape": "borderRadius:<token>.md"
       },
       "notCarried": [],
       "styles": [
@@ -200,7 +200,7 @@
       },
       "styleMap": {
         "color": "fontColor:<token>.onSurfaceVariant",
-        "size": "fontSize:<token>.iconM"
+        "size": "fontSize:<token>.xl"
       },
       "notCarried": [],
       "styles": [
@@ -440,7 +440,7 @@
       },
       "styleMap": {
         "color": "color:<token>.primary",
-        "size": "width:<token>.spinnerM"
+        "size": "width:<token>.lg"
       },
       "notCarried": [],
       "styles": [

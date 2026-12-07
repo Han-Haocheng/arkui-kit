@@ -16,4 +16,9 @@ export { KitSwitch } from './src/main/ets/atoms/Switch';
 export { KitCheckbox } from './src/main/ets/atoms/Checkbox';
 export { KitRadio } from './src/main/ets/atoms/Radio';
 export { KitSlider } from './src/main/ets/atoms/Slider';
+// S4：molecules 层（两档载体一致的四件；载体冲突或 none 的五件见 PR 说明）
+export { KitFormField } from './src/main/ets/molecules/FormField';
+export { KitSearchField } from './src/main/ets/molecules/SearchField';
+export { KitMenu, KitMenuItem } from './src/main/ets/molecules/Menu';
+export { KitTooltip, KitTooltipPosition } from './src/main/ets/molecules/Tooltip';
 export { KIT_STYLE_IDS, kitCapability } from './src/main/ets/KitCaps';
