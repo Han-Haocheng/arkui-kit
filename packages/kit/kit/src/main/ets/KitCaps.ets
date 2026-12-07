@@ -20,6 +20,8 @@ function buildCaps(): Map<string, Map<string, boolean>> {
   // S4 载体冲突裁定：Snackbar / CardHeader 在两档都无 OpenHarmony 可实现载体 → 不实现、只登记。
   md3.set('snackbar', false)
   md3.set('cardHeader', false)
+  // S5：KitCard 两档都无官方载体（ADR 0009 §2 ①组）→ 不实现、登记。
+  md3.set('card', false)
   all.set('md3', md3)
 
   const harmony: Map<string, boolean> = new Map<string, boolean>()
@@ -28,6 +30,7 @@ function buildCaps(): Map<string, Map<string, boolean>> {
   harmony.set('waveProgress', false)
   harmony.set('snackbar', false)
   harmony.set('cardHeader', false)
+  harmony.set('card', false)
   all.set('harmony', harmony)
 
   return all

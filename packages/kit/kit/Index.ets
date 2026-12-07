@@ -24,4 +24,16 @@ export { KitTooltip, KitTooltipPosition } from './src/main/ets/molecules/Tooltip
 export { KitChip, KitChipVariant } from './src/main/ets/molecules/Chip';
 export { KitListItem } from './src/main/ets/molecules/ListItem';
 export { KitSegmentedControl } from './src/main/ets/molecules/SegmentedControl';
+// S5：organisms 层（KitCard 无官方载体，不实现、登记为能力位 card=false）
+export { KitSectionList, KitSection } from './src/main/ets/organisms/SectionList';
+export { KitProgress, KitProgressType } from './src/main/ets/organisms/Progress';
+export { KitTabs } from './src/main/ets/organisms/Tabs';
+export { KitTopBar } from './src/main/ets/organisms/TopBar';
+export { KitDialog } from './src/main/ets/organisms/Dialog';
+export { KitBottomSheet } from './src/main/ets/organisms/BottomSheet';
+export { KitDrawer } from './src/main/ets/organisms/Drawer';
+export { KitSideSheet } from './src/main/ets/organisms/SideSheet';
+export { KitNavigationBar } from './src/main/ets/organisms/NavigationBar';
+export { KitNavigationRail } from './src/main/ets/organisms/NavigationRail';
+export { KitNavItem } from './src/main/ets/organisms/NavItem';
 export { KIT_STYLE_IDS, kitCapability } from './src/main/ets/KitCaps';
