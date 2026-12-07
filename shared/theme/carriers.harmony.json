@@ -160,15 +160,16 @@
     {
       "component": "KitDrawer",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsSideBar",
-        "root": true,
-        "module": "@kit.UIDesignKit"
+        "pool": "arkui",
+        "name": "bindSheet",
+        "root": true
       },
       "styleMap": {
         "container": "backgroundColor:<token>.surfaceContainerLow"
       },
-      "notCarried": [],
+      "notCarried": [
+        "hdsSideStyle"
+      ],
       "styles": [
         "harmony"
       ]
@@ -246,16 +247,18 @@
     {
       "component": "KitNavigationBar",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsTabs",
-        "root": true,
-        "module": "@kit.UIDesignKit"
+        "pool": "arkui",
+        "name": "Tabs",
+        "root": true
       },
       "styleMap": {
         "bar": "barPosition:End",
         "label": "fontColor:<token>.onSurfaceVariant"
       },
-      "notCarried": [],
+      "notCarried": [
+        "activityIndicator",
+        "hdsTabStyle"
+      ],
       "styles": [
         "harmony"
       ]
@@ -263,16 +266,18 @@
     {
       "component": "KitNavigationRail",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsSideBar",
-        "root": true,
-        "module": "@kit.UIDesignKit"
+        "pool": "arkui",
+        "name": "Tabs",
+        "root": true
       },
       "styleMap": {
         "rail": "alignment:Start",
         "label": "fontColor:<token>.onSurfaceVariant"
       },
-      "notCarried": [],
+      "notCarried": [
+        "activityIndicator",
+        "hdsSideStyle"
+      ],
       "styles": [
         "harmony"
       ]
@@ -366,15 +371,16 @@
     {
       "component": "KitSideSheet",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsSideBar",
-        "root": true,
-        "module": "@kit.UIDesignKit"
+        "pool": "arkui",
+        "name": "bindSheet",
+        "root": true
       },
       "styleMap": {
         "container": "backgroundColor:<token>.surfaceContainerLow"
       },
-      "notCarried": [],
+      "notCarried": [
+        "hdsSideStyle"
+      ],
       "styles": [
         "harmony"
       ]
@@ -466,10 +472,9 @@
     {
       "component": "KitTabs",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsTabs",
-        "root": true,
-        "module": "@kit.UIDesignKit"
+        "pool": "arkui",
+        "name": "Tabs",
+        "root": true
       },
       "styleMap": {
         "bar": "barMode:Fixed",
@@ -517,16 +522,19 @@
     {
       "component": "KitTopBar",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsNavigation",
+        "pool": "advanced",
+        "name": "ComposeTitleBar",
         "root": true,
-        "module": "@kit.UIDesignKit"
+        "module": "@kit.ArkUI"
       },
       "styleMap": {
         "container": "backgroundColor:<token>.surface",
         "title": "fontColor:<token>.onSurface"
       },
-      "notCarried": [],
+      "notCarried": [
+        "universalAttributes",
+        "hdsNavStyle"
+      ],
       "styles": [
         "harmony"
       ]
