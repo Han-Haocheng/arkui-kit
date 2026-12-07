@@ -1,0 +1,11 @@
+{
+  "name": "@arkui-kit/kit",
+  "version": "0.19.0",
+  "description": "arkui-kit 唯一实现包（HAR）：以鸿蒙官方组件为根节点，风格差异只经 CarrierTokens 数据表表达",
+  // 入口：与 md3 / harmony / core 同口径，main 指源码入口 Index.ets。
+  "main": "Index.ets",
+  // 版本：与两包锁步（shared/version.json 单一真源，ADR 0010 §1）；本包加入锁步后四包全等。
+  "author": "arkui-kit",
+  "license": "",
+  "dependencies": {}
+}
