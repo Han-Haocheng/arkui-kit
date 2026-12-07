@@ -31,7 +31,7 @@
 | 组件 | 字段 | 状态 | issue | 依据 |
 |---|---|---|---|---|
 | `KitButton` | 全部（§4.1） | implemented | — | §4.1 · `docs/api/kit-button.md` |
-| `KitCard` | 全部（§4.2） | implemented | — | §4.2 · `docs/api/kit-card.md` |
+| `KitCard` | 全部（§4.2） | not-provided | #209 | §4.2 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
 | `KitListItem` | 全部（§4.3） | implemented | — | §4.3 · `docs/api/kit-list-item.md` |
 | `KitDialog` | 全部（§4.4） | implemented | — | §4.4 · `docs/api/kit-dialog.md` |
 | `KitBottomSheet` | 全部（§4.5） | implemented | — | §4.5 · `docs/api/kit-bottom-sheet.md` |
@@ -56,11 +56,11 @@
 | `KitText` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-text.md` |
 | `KitIcon` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-icon.md` |
 | `KitDivider` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-divider.md` |
-| `KitSkeletonBar` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-skeleton-bar.md` |
-| `KitCardHeader` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-card-header.md` |
+| `KitSkeletonBar` | 全部（§4.20） | not-provided | #209 | §4.20 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
+| `KitCardHeader` | 全部（§4.20） | not-provided | #209 | §4.20 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
 | `KitFormField` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-form-field.md` |
 | `KitSectionList` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-section-list.md` |
-| `KitSnackbar` | 全部（§4.17） | implemented | — | §4.17 · `docs/api/kit-snackbar.md` |
+| `KitSnackbar` | 全部（§4.17） | not-provided | #209 | §4.17 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
 
 > `KitToast`（§4.10）不登记：与 `KitSnackbar`（§4.17）判定为**同一层**，§4.10 已标 `superseded`（#90），本表 `planned` 归零。
 
@@ -420,6 +420,8 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.2 Card（卡片容器，`KitCard`）
 
+> **not-provided（#209）**：按 ADR 0012 决定 6 不提供实现（载体策略表两档 pool=none，ADR 0009 §2），能力位 `card=false`。下面的 props / 事件是**历史契约**，保留以便对照；消费方查 `docs/api/README.md` 的能力位表降级。
+
 | 字段 | 值 |
 |---|---|
 | props | `variant: KitCardVariant = KitCardVariant.Filled`；`isEnabled: boolean = true`；`selected: boolean = false`；`accessibilityLabel: string = ''`；`content: @BuilderParam` |
@@ -603,6 +605,8 @@ KitSnackbar({
 
 ### 4.17 反馈与菜单（#14 增补：Snackbar / Tooltip / Menu / Chip）
 
+> **`KitSnackbar` 为 not-provided（#209）**：按 ADR 0012 决定 6 不提供实现（两档 pool=none，ADR 0009 §2），能力位 `snackbar=false`；下表该行是**历史契约**，保留以便对照。
+
 | 名称 | 层 | props | 事件 | 状态 |
 |---|---|---|---|---|
 | `KitSnackbar` | molecules | `show: boolean = false`；`message: ResourceStr = ''`；`actionLabel: string = ''`；`duration: number = 4000` | `onAction: () => void`；`onHide: () => void` | hidden / shown（计时中或常驻）/ 动作按钮按下 / 无动作（actionLabel 为空） |
@@ -712,6 +716,8 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 ### 4.20 基础原子与补充分子（§4.1–§4.19 未单列，契约同级）
 
+> 本节中 `KitSkeletonBar` 与 `KitCardHeader` 为 **not-provided（#209）**：按 ADR 0012 决定 6 不提供实现（两档 pool=none，ADR 0009 §2），能力位分别为 `skeleton=false` / `cardHeader=false`；它们的契约行是**历史契约**，保留以便对照。
+>
 > 这 7 个组件在 #13–#49 的各批里落地，此前 §4 未单列，导致 spec 只覆盖 25 个组件而 §1 还写着 28。
 > 本节补齐到 **31 个**：`props` / `事件` 两行与源码逐字段一致（第 15 道门禁守），逐组件说明与最小示例见 `docs/api/kit-*.md`。
 

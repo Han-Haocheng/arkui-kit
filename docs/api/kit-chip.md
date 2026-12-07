@@ -3,7 +3,7 @@
 # KitChip
 
 - 层：`molecules` · 契约组件
-- 源码：`packages/md3/kit/src/main/ets/molecules/Chip.ets` · 桶导出：`packages/md3/kit/Index.ets`
+- 源码：`packages/kit/kit/src/main/ets/molecules/Chip.ets` · 桶导出：`packages/kit/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | `label` | `ResourceStr` | `''` | `@Prop` | — |
 | `variant` | `KitChipVariant` | `KitChipVariant.Assist` | `@Prop` | — |
-| `selected` | `boolean` | `false` | `@Prop` | 仅 filter 生效：选中态（容器 secondaryContainer + 前置 checkmark 系统符号）。 |
+| `selected` | `boolean` | `false` | `@Prop` | — |
 | `isEnabled` | `boolean` | `true` | `@Prop` | — |
 
 ## slot（`@BuilderParam`）
@@ -23,8 +23,8 @@
 
 | 名称 | 签名 | 说明 |
 | --- | --- | --- |
-| `onTap` | `() => void` | assist 点击回调。 |
-| `onToggle` | `(selected: boolean) => void` | filter 点击回调：上报「点击后的目标值」，回写由调用方完成。 |
+| `onTap` | `() => void` | — |
+| `onToggle` | `(selected: boolean) => void` | — |
 
 ## 最小调用示例
 
@@ -47,4 +47,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `pressed` / `hovered` / `focused`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitStyle`）属实现细节，不是对外 API，故不列入上表。

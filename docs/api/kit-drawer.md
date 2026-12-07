@@ -3,16 +3,16 @@
 # KitDrawer
 
 - 层：`organisms` · 契约组件
-- 源码：`packages/md3/kit/src/main/ets/organisms/Drawer.ets` · 桶导出：`packages/md3/kit/Index.ets`
+- 源码：`packages/kit/kit/src/main/ets/organisms/Drawer.ets` · 桶导出：`packages/kit/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props
 
 | 名称 | 类型 | 默认值 | 装饰器 | 说明 |
 | --- | --- | --- | --- | --- |
-| `open` | `boolean` | `false` | `@Prop` | 受控开合：@Prop 单向（H3 禁组件持状态；关闭只上报 onClose，由调用方回写）。 |
-| `isModal` | `boolean` | `false` | `@Prop` | true = 模态（系统侧边半模态，覆盖在内容上）；false = 标准（常驻侧栏，由宿主放进 Row 布局）。 |
-| `title` | `string` | `''` | `@Prop` | 面板标题；空串不出标题行（文案由调用方给，H2）。 |
+| `open` | `boolean` | `false` | `@Prop` | — |
+| `isModal` | `boolean` | `false` | `@Prop` | — |
+| `title` | `string` | `''` | `@Prop` | — |
 
 ## slot（`@BuilderParam`）
 
@@ -52,4 +52,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitStyle`）属实现细节，不是对外 API，故不列入上表。

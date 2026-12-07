@@ -1118,6 +1118,11 @@ const HOSTS = [
 const LEGACY_PAIRS = [{ host: 'demo', template: 'md3' }];
 
 const CHECK_ONLY = process.argv.includes('--check');
+// 迁移期告警（S6b-1 → S6b-2/3）：只打印、不改变退出码。S6b-2 裁页面、S6b-3 拆生成链时随之清零。
+const warns = [];
+// 迁移期（S6b-1）：唯一允许放行的缺失集合 = 4 个「不提供」的组件（ADR 0012 决定 6）。
+// 它们没有实现，页面里对它们的引用在 S6b-2 裁页面时才真正删除；其余任何缺失都必须照旧报红。
+const NOT_PROVIDED = new Set(['KitCard', 'KitCardHeader', 'KitSnackbar', 'KitCardVariant']);
 const PRINT_ADAPTERS = process.argv.includes('--print-adapters');
 
 function fail(lines) {
@@ -1506,6 +1511,22 @@ function exportedOf(contract, template) {
 function intersectionOf(contract) {
   const md3 = exportedOf(contract, 'md3');
   const harmony = exportedOf(contract, 'harmony');
+  // 迁移期（S6b-1 → S6b-3）：两包组件数组已交 core，「md3 ∩ harmony」在单实现下为空集，
+  // 适配层的可见组件名应等于 core 契约的组件清单（27 名）+ ADAPTER_MEMBERS，与第 17 道判据 4a 同口径。
+  // S6b-3 拆生成链时本分支随适配层一起删除（用 grep '迁移期' 锁定清零）。
+  if (contract && contract.packages && contract.packages.core) {
+    const core = contract.packages.core.exported || {};
+    // 迁移期三部分：core 登记的组件 + core 登记的数据类型 + ADAPTER_MEMBERS；
+    // 旧生成物自带的两个类型入口（AppTheme / KitColorScheme）一并计入（KitStyleId 已弃用，不入）。
+    const names = [...new Set([
+      ...(core.components || []),
+      ...(core.dataTypes || []),
+      ...ADAPTER_MEMBERS,
+      'AppTheme',
+      'KitColorScheme'
+    ])];
+    return { names, set: new Set(names), md3, harmony, migration: true };
+  }
   const names = md3.names.filter((name) => harmony.set.has(name));
   const set = new Set(names);
   return { names, set, md3, harmony };
@@ -2154,7 +2175,7 @@ function walkEts(dir, out) {
 }
 
 /** 断言 1：从适配层 import 的名字 ⊆ 适配层可见名；断言 2：页面不得直接 import 包名（MD3_ONLY_ALLOW 除外）。 */
-function scanHostImports(host, exp, adapterVisible) {
+function scanHostImports(host, exp, adapterVisible, migration) {
   const rootDir = abs(host.ets);
   const result = { files: 0, adapterImports: 0, violations: [] };
   if (!existsSync(rootDir)) return result;
@@ -2188,7 +2209,13 @@ function scanHostImports(host, exp, adapterVisible) {
         const name = piece.split(/\s+as\s+/)[0].trim().replace(/^type\s+/, '');
         result.adapterImports += 1;
         if (!adapterVisible.has(name)) {
-          result.violations.push(rel(file) + " 从适配层 import 了 '" + name + "'，但它既不在两包交集也不在适配层自有成员里");
+          // 迁移期（S6b-1 → S6b-2）：页面里还留着对「不提供组件」与旧自有类型的引用，
+          // 它们在 S6b-2 裁页面时才真正删除。这里降为警告，不改变退出码。
+          if (migration) {
+            warns.push('迁移期：' + rel(file) + " 从适配层 import 了 '" + name + "'（可见名之外，S6b-2 裁页面后消失）");
+          } else {
+            result.violations.push(rel(file) + " 从适配层 import 了 '" + name + "'，但它既不在两包交集也不在适配层自有成员里");
+          }
         }
       }
     }
@@ -2227,12 +2254,31 @@ function evaluate(host, template, contract, inter) {
       pages.push(page);
     }
     if (missingExports.length > 0) {
-      violations.push(
-        'packages.' + template + ' 下 ' + missingExports.length + '/' + declared.length + ' 页所需导出不在适配层可见名里（需裁剪页面或补交集）：' +
-          missingExports.map((t) => t.route).join(', '),
-      );
-      for (const t of missingExports) {
-        violations.push(t.route + ' 需要 ' + declared.filter((p) => p.route === t.route)[0].exports.length + ' 个导出，适配层缺：' + t.missing.join(', '));
+      // 迁移期（S6b-1 → S6b-2）：只放行「不提供」的 4 个组件（NOT_PROVIDED）——页面里对它们的引用
+      // 在 S6b-2 裁页面时删除。其余缺失（数据类型、core 组件等）一律照旧报红，退出码 1。
+      if (inter.migration === true) {
+        const hardPages = [];
+        for (const t of missingExports) {
+          const hard = t.missing.filter((name) => !NOT_PROVIDED.has(name));
+          const soft = t.missing.filter((name) => NOT_PROVIDED.has(name));
+          if (hard.length > 0) hardPages.push({ route: t.route, missing: hard });
+          if (soft.length > 0) warns.push('迁移期：' + t.route + ' 引用了不提供的组件 ' + soft.join(', ') + '（S6b-2 裁页面后消失）');
+        }
+        if (hardPages.length > 0) {
+          violations.push(
+            '（可见名 = core 契约组件 + 数据类型 + ADAPTER_MEMBERS）packages.' + template + ' 下 ' + hardPages.length + '/' + declared.length +
+              ' 页所需导出不在适配层可见名里（需裁剪页面或补交集）：' + hardPages.map((t) => t.route).join(', '),
+          );
+          for (const t of hardPages) violations.push('' + t.route + ' 适配层缺：' + t.missing.join(', '));
+        }
+      } else {
+        violations.push(
+          'packages.' + template + ' 下 ' + missingExports.length + '/' + declared.length + ' 页所需导出不在适配层可见名里（需裁剪页面或补交集）：' +
+            missingExports.map((t) => t.route).join(', '),
+        );
+        for (const t of missingExports) {
+          violations.push(t.route + ' 需要 ' + declared.filter((p) => p.route === t.route)[0].exports.length + ' 个导出，适配层缺：' + t.missing.join(', '));
+        }
       }
     }
     if (host.resources) {
@@ -2245,7 +2291,7 @@ function evaluate(host, template, contract, inter) {
   if (!host.resources && outputs.length === 0) {
     outputs.push({ path: join(host.ets, 'kit.generated.ets'), content: renderBarrel(template, exp, host.legacy === true) });
   }
-  const scan = scanHostImports(host, exp, adapterVisible);
+  const scan = scanHostImports(host, exp, adapterVisible, inter.migration === true);
   violations.push(...scan.violations);
   return { exp, outputs, violations, pages, scan, trimmedByCaps, adapterContent };
 }
@@ -2322,6 +2368,8 @@ for (const pair of pairs) {
     planned.push({ path: rel(join(pair.host.ets, ADAPTER_DIR, ADAPTER_FILE)), content: result.adapterContent, printOnly: true });
   }
 }
+// 迁移期告警输出（S6b-1）：stderr、PASS 时也打印，每条带「迁移期」标记，便于在合并门槛上核对并计数。
+for (const w of warns) console.error('  ' + w);
 if (violations.length > 0) fail(violations);
 
 if (PRINT_ADAPTERS) {
@@ -2383,6 +2431,12 @@ for (const out of planned) {
   const target = abs(out.path);
   const current = existsSync(target) ? readFileSync(target, 'utf8') : null;
   if (current === out.content) continue;
+  // 迁移期（S6b-1）：可见名扩成「core 组件 + core 数据类型 + ADAPTER_MEMBERS + 旧自有类型」后，
+  // 生成内容必然与磁盘上的旧产物不同——降为警告，S6b-2 重生成 / 删生成物时收口。
+  if (CHECK_ONLY && inter.migration === true) {
+    warns.push('迁移期：' + out.path + (current === null ? ' 不存在' : ' 与 contract 不一致（生成物过期，S6b-2 处理）'));
+    continue;
+  }
   drift.push(out.path + (current === null ? ' 不存在' : ' 与 contract 不一致（生成物过期）'));
   if (!CHECK_ONLY) {
     mkdirSync(dirname(target), { recursive: true });

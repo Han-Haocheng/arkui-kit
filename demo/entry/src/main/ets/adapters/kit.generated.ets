@@ -13,6 +13,7 @@ import { AppTheme as HarmonyAppTheme, KitThemeMode as HarmonyKitThemeMode } from
 import { uiMaterial } from '@kit.ArkUI';
 
 export {
+  KitTooltip,
   KitButton,
   KitBadge,
   KitSpinner,

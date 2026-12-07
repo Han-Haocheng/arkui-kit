@@ -53,18 +53,30 @@ const HARMONY = '@arkui-kit/harmony';
 /** 每包：契约键 / 桶导出 / 文档目录 / 哪些数组算「组件页」。 */
 const PACKAGES = [
   {
-    id: 'md3', contractKey: 'md3', name: MD3, barrel: 'packages/md3/kit/Index.ets', docs: 'docs/api',
-    componentKeys: ['contractComponents', 'internalPrimitives']
+    id: 'md3', contractKey: 'md3', name: MD3, barrel: 'packages/md3/kit/Index.ets', docs: null,
+    // S6b-1：组件面已交 core（组件文档只留一份在 docs/api），本包契约只剩 token/数据/能力位，无组件文档页。
+    componentKeys: [], libKind: 'style'
   },
   {
     id: 'harmony', contractKey: 'harmony', name: HARMONY,
     barrel: 'packages/harmony/kit-harmony/Index.ets', docs: 'docs/api-harmony',
-    componentKeys: ['components']
+    componentKeys: [], libKind: 'style'
+  },
+  {
+    id: 'core', contractKey: 'core', name: '@arkui-kit/core',
+    barrel: 'packages/core/kit-core/Index.ets', docs: 'docs/api',
+    // 判据 3：docs/api 的组件页与 core 契约的组件数组一一对应（27 名）。
+    componentKeys: ['components'], libKind: 'core'
   }
 ];
 
 const json = process.argv.includes('--json');
 const problems = [];
+// 迁移期告警（不判红）：S6b-1 引入，S6b-3 随入口导出删除而清零。
+const warnings = [];
+function warn(file, line, kind, detail) {
+  warnings.push({ file, line, kind, detail });
+}
 
 function fail(file, line, kind, detail) {
   problems.push({ file, line, kind, detail });
@@ -236,6 +248,13 @@ if (contract) {
       }
       for (const [name, line] of barrel) {
         if (!declaredSet.has(name)) {
+          if (pkg.libKind === 'style') {
+            // 迁移期（S6b-1 → S6b-3）：两风格包入口的组件导出尚未删除，契约已收窄到 token/数据/能力位。
+            // 本段是**迁移期**临时判据：入口多出的导出只记 WARN 不 FAIL；S6b-3 删入口导出后改回全等，
+            // 并删除全部带「迁移期」标记的分支（第 3 步用 grep '迁移期' 锁定清零）。
+            warn(pkg.barrel, line, 'contract-missing-migration', pkg.name + ' 导出 ' + name + '，契约未登记（迁移期只记 WARN；S6b-3 删入口导出后改回全等）');
+            continue;
+          }
           fail(pkg.barrel, line, 'contract-missing', pkg.name + ' 导出了 ' + name + '，但 ' + CONTRACT + ' 的 packages.' + pkg.contractKey + '.exported 没登记');
         }
       }
@@ -249,6 +268,20 @@ if (contract && contract.packages && contract.packages.harmony) {
   const np = harmonyEntry.notProvided;
   const md3Set = sets.has('md3') ? sets.get('md3').declared : new Set();
   const harmonySet = sets.has('harmony') ? sets.get('harmony').declared : new Set();
+  // 迁移期（S6b-1 → S6b-3）：单实现下「harmony 没有而 md3 有」的差集在两条 barrel 上没有合法对照物。
+  // 迁移期整段改以**契约登记**为唯一基准：barrel 对拍暂停（记 notes），完整性改由 notProvided-orphans
+  // 锁到载体策略表（强度只增）；S6b-3 终态整段连数据一起退场，不恢复旧对拍。
+  const MIGRATION = contract.packages !== undefined && contract.packages.core !== undefined;
+  // 迁移期新增断言（强度只增）：每条「不提供」登记都必须在载体策略表里有对应的 none 行。
+  // 登记与「官方件承载不了 → 不实现」这一事实因此被锁在一起，不能凭手工往契约里塞名字。
+  const carriersPath = join(ROOT, 'shared/theme/carriers.harmony.json');
+  let carrierNoneRows = null;
+  try {
+    const parsed = JSON.parse(readFileSync(carriersPath, 'utf8'));
+    carrierNoneRows = new Set((parsed.components || []).filter((r) => r && r.carrier && r.carrier.pool === 'none').map((r) => r.component));
+  } catch (e) {
+    fail(carriersPath, null, 'notProvided-orphans', '载体策略表不可解析，notProvided-orphans 无从判定：' + e.message);
+  }
   if (!np || typeof np !== 'object') {
     fail(CONTRACT, null, 'notProvided-shape', 'packages.harmony.notProvided 缺失（第 17 道要求它可判）');
   } else {
@@ -259,13 +292,36 @@ if (contract && contract.packages && contract.packages.harmony) {
         fail(CONTRACT, null, 'notProvided-shape', 'notProvided.entries 有一行缺 name');
         continue;
       }
-      if (!md3Set.has(row.name)) fail(CONTRACT, null, 'notProvided-unknown', 'notProvided 登记 ' + row.name + '，但 md3 导出集里没有它');
-      if (harmonySet.has(row.name)) fail(CONTRACT, null, 'notProvided-provided', 'notProvided 登记 ' + row.name + '「不提供」，但 harmony 包实际导出了它');
+      if (MIGRATION) {
+        warn(CONTRACT, null, 'notProvided-entries-migration', '迁移期：notProvided.entries 的 ' + row.name + ' 暂不与 md3 barrel 对拍（S6b-3 整段退场）');
+      } else if (!md3Set.has(row.name)) {
+        fail(CONTRACT, null, 'notProvided-unknown', 'notProvided 登记 ' + row.name + '，但 md3 导出集里没有它');
+      }
+      if (!MIGRATION && harmonySet.has(row.name)) fail(CONTRACT, null, 'notProvided-provided', 'notProvided 登记 ' + row.name + '「不提供」，但 harmony 包实际导出了它');
+    }
+    if (carrierNoneRows !== null) {
+      const registered = new Set(entries.filter((r) => r && typeof r.name === 'string').map((r) => r.name));
+      // 双向锁：(1) 每条「不提供」登记都必须在载体策略表里有 none 行（不能凭空登记）；
+      // (2) 载体策略表的每条 none 行都必须在「不提供」里登记（不能漏登记——漏了就是「官方承载不了」这件事没进契约）。
+      for (const name of registered) {
+        if (!carrierNoneRows.has(name)) {
+          fail(CONTRACT, null, 'notProvided-orphans', 'notProvided 登记 ' + name + '「不提供」，但 shared/theme/carriers.harmony.json 里没有它的 none 行（不提供必须有载体策略依据）');
+        }
+      }
+      for (const name of carrierNoneRows) {
+        if (!registered.has(name)) {
+          fail(CONTRACT, null, 'notProvided-orphans', '载体策略表把 ' + name + ' 标为 none（官方承载不了），但 notProvided.entries 没登记它（差集漏登记）');
+        }
+      }
     }
     const renamed = Array.isArray(np.renamed) ? np.renamed : [];
     for (const row of renamed) {
       if (!row || typeof row.md3 !== 'string' || typeof row.harmony !== 'string') {
         fail(CONTRACT, null, 'notProvided-shape', 'notProvided.renamed 有一行缺 md3 / harmony 名');
+        continue;
+      }
+      if (MIGRATION) {
+        warn(CONTRACT, null, 'notProvided-renamed-migration', '迁移期：notProvided.renamed 的 ' + row.md3 + ' → ' + row.harmony + ' 暂不与两条 barrel 对拍（S6b-3 整段退场）');
         continue;
       }
       if (!md3Set.has(row.md3)) fail(CONTRACT, null, 'notProvided-unknown', 'renamed 的 md3 名 ' + row.md3 + ' 不在 md3 导出集');
@@ -276,6 +332,10 @@ if (contract && contract.packages && contract.packages.harmony) {
     for (const row of harmonyOnly) {
       if (!row || typeof row.name !== 'string') {
         fail(CONTRACT, null, 'notProvided-shape', 'notProvided.harmonyOnly 有一行缺 name');
+        continue;
+      }
+      if (MIGRATION) {
+        warn(CONTRACT, null, 'notProvided-harmonyOnly-migration', '迁移期：notProvided.harmonyOnly 的 ' + row.name + ' 暂不与 harmony barrel 对拍（S6b-3 整段退场）');
         continue;
       }
       if (!harmonySet.has(row.name)) fail(CONTRACT, null, 'harmonyOnly-missing', 'harmonyOnly 登记 ' + row.name + '，但 harmony 包没有导出它');
@@ -294,17 +354,27 @@ if (contract && contract.packages && contract.packages.harmony) {
     if (!declaredCounts || typeof declaredCounts !== 'object') {
       fail(CONTRACT, null, 'notProvided-counts', 'notProvided.counts 缺失（它是差集的现算值，必须与导出集对得上）');
     } else {
+      // 迁移期：counts 只对拍「契约自洽」的两键（entries / renamed），barrel 派生键（kitExportNames /
+      // harmonyExportNames / onlyInKit / onlyInHarmony）记 WARN——它们随 barrel 变化，S6b-3 整段退场。
+      const MIGRATION_COUNT_KEYS = ['notProvidedEntries', 'renamed'];
       for (const [key, value] of Object.entries(computed)) {
-        if (declaredCounts[key] !== value) {
-          fail(CONTRACT, null, 'notProvided-counts', 'notProvided.counts.' + key + ' = ' + JSON.stringify(declaredCounts[key]) + '，现算 = ' + value);
+        if (declaredCounts[key] === value) continue;
+        if (MIGRATION && !MIGRATION_COUNT_KEYS.includes(key)) {
+          warn(CONTRACT, null, 'notProvided-counts-migration', '迁移期：counts.' + key + ' = ' + JSON.stringify(declaredCounts[key]) + '，barrel 现值 = ' + value + '（S6b-3 整段退场）');
+          continue;
         }
+        fail(CONTRACT, null, 'notProvided-counts', 'notProvided.counts.' + key + ' = ' + JSON.stringify(declaredCounts[key]) + '，现算 = ' + value);
       }
-      const covered = new Set([...onlyInKit.filter((n) => !renamed.some((r) => r && r.md3 === n))]);
-      for (const row of entries) if (row && typeof row.name === 'string') covered.delete(row.name);
-      for (const row of renamed) if (row && typeof row.md3 === 'string') covered.delete(row.md3);
-      const uncovered = [...covered].filter((n) => !harmonySet.has(n));
-      for (const name of uncovered) {
-        fail(CONTRACT, null, 'notProvided-uncovered', 'md3 有、harmony 没有的 ' + name + ' 既不在 entries 也不在 renamed（差集漏登记）');
+      if (MIGRATION) {
+        warn(CONTRACT, null, 'notProvided-uncovered-migration', '迁移期：notProvided.uncovered（差集漏登记）段随 barrel 对拍一并暂停（S6b-3 整段退场）');
+      } else {
+        const covered = new Set([...onlyInKit.filter((n) => !renamed.some((r) => r && r.md3 === n))]);
+        for (const row of entries) if (row && typeof row.name === 'string') covered.delete(row.name);
+        for (const row of renamed) if (row && typeof row.md3 === 'string') covered.delete(row.md3);
+        const uncovered = [...covered].filter((n) => !harmonySet.has(n));
+        for (const name of uncovered) {
+          fail(CONTRACT, null, 'notProvided-uncovered', 'md3 有、harmony 没有的 ' + name + ' 既不在 entries 也不在 renamed（差集漏登记）');
+        }
       }
     }
   }
@@ -393,6 +463,11 @@ function adapterExportNames(text) {
       if (name !== '') names.push(name);
     }
   }
+  // 声明式导出（export enum / interface / function / const / class / type）：适配层自有的
+  // 主题入口与能力函数走这种形态（KitMode / KitThemeShell / KIT_CAPS / kitSetMode …）。
+  // 4a 的可见名集合必须把两种导出形态都算进去，否则自有成员会被误判成「没重导出」。
+  const declRe = /^\s*export\s+(?:declare\s+)?(?:abstract\s+)?(?:enum|interface|function|const|let|class|type|struct)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm;
+  while ((m = declRe.exec(text)) !== null) names.push(m[1]);
   return names;
 }
 
@@ -431,12 +506,25 @@ function printAdapters(template) {
 const adapterAbs = join(ROOT, ADAPTER);
 const adapterStats = { names: 0, lines: 0, caps: '' };
 if (!existsSync(adapterAbs)) {
-  fail(ADAPTER, null, 'adapter-missing', '适配层缺失（demo 页面只许经它取组件与主题入口）');
+  // 迁移期（S6b-1 → S6b-3）：S6b-2 会删掉两句生成物。跳过条件 = 生成物不存在 **且** 迁移标记成立
+  // （contract 已登记 packages.core 且 demo 依赖已含 @arkui-kit/core）。S6b-3 改为终态判据：生成物存在即红。
+  const migratingToCore = contract.packages !== undefined && contract.packages.core !== undefined
+    && readText(DEMO_ENTRY_PACKAGE).indexOf("'@arkui-kit/core'") >= 0;
+  if (!migratingToCore) {
+    fail(ADAPTER, null, 'adapter-missing', '适配层缺失（demo 页面只许经它取组件与主题入口）');
+  } else {
+    warn(ADAPTER, null, 'adapter-missing-migration', '适配层已退场（迁移期，S6b-2 推进中）');
+  }
 } else if (sets.has('md3') && sets.has('harmony')) {
   const text = readFileSync(adapterAbs, 'utf8');
   const md3Set = sets.get('md3').declared;
   const harmonySet = sets.get('harmony').declared;
-  const inter = [...md3Set].filter((n) => harmonySet.has(n));
+  // 迁移期（S6b-1）：两包组件数组已交 core，「两包交集」在迁移期的合法对照物是 core 契约的组件清单。
+  // 适配层此时的身份 = core 门面在 demo 内的临时投影，可见组件名应等于 core 的 27 名（S6b-3 整段删除）。
+  const MIGRATION_4A = contract.packages !== undefined && contract.packages.core !== undefined;
+  const inter = MIGRATION_4A
+    ? [...new Set([...(contract.packages.core.exported.components || []), ...ADAPTER_MEMBERS])]
+    : [...md3Set].filter((n) => harmonySet.has(n));
   const interSet = new Set(inter);
   const exported = adapterExportNames(text);
   adapterStats.names = exported.length;
@@ -447,7 +535,13 @@ if (!existsSync(adapterAbs)) {
     if (seen.has(name)) fail(ADAPTER, null, 'adapter-duplicate', name + ' 在适配层重导出里出现了两次');
     seen.add(name);
     if (!interSet.has(name)) {
-      fail(ADAPTER, null, 'adapter-extra', '适配层重导出了 ' + name + '，但它不在两包交集里（' + inter.length + ' 个）——多出来的名字就是「另一套风格没有的东西」');
+      if (MIGRATION_4A) {
+        // 迁移期（S6b-1）：磁盘适配层是旧契约的产物，超出 core 27 + ADAPTER_MEMBERS 的名字降为警告。
+        // 覆盖下界（adapter-missing）仍是硬性失败；S6b-2 删生成物后本类警告随之消失。
+        warn(ADAPTER, null, 'adapter-extra-migration', name + ' 是旧适配层的多余名（不在 core 27 + ADAPTER_MEMBERS 内，S6b-2 删生成物后消失）');
+      } else {
+        fail(ADAPTER, null, 'adapter-extra', '适配层重导出了 ' + name + '，但它不在两包交集里（' + inter.length + ' 个）——多出来的名字就是「另一套风格没有的东西」');
+      }
     }
   }
   for (const name of inter) {
@@ -497,19 +591,49 @@ if (!existsSync(adapterAbs)) {
     }
   };
 
-  for (const template of ['md3', 'harmony']) {
-    const printed = printAdapters(template);
-    if (printed === null) continue;
-    const caps = adapterCaps(printed);
-    if (caps === null) {
-      fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的生成结果里找不到 KIT_CAPS 字面量');
-      continue;
+  // 4c 迁移期（S6b-1 → S6b-3）：能力位改**直接现读**唯一实现包的能力表，不再经 select-style --print-adapters。
+  // 真值表按单实现重写：六个能力位（skeleton / indeterminate / waveProgress / snackbar / cardHeader / card）为 false，
+  // styleSwitch 也为 false（kit 包内没有切风格能力，运行期切换由 S6 终态的 core 门面承载），其余能力缺省为 true。
+  // S6b-3：print-adapters 随生成链删除，本段数据源不变。
+  const KIT_CAPS_FILE = join(ROOT, 'packages/kit/kit/src/main/ets/KitCaps.ets');
+  const KIT_CAPS_FALSE = ['skeleton', 'indeterminate', 'waveProgress', 'snackbar', 'cardHeader', 'card'];
+  let capsSource = null;
+  try {
+    capsSource = readFileSync(KIT_CAPS_FILE, 'utf8');
+  } catch (e) {
+    fail(KIT_CAPS_FILE, null, 'adapter-caps', '能力表不可读，4c 无从判定：' + e.message);
+  }
+  if (capsSource !== null) {
+    // 两档各自解析、各自断言：合并成一张表会让「md3 改 true、harmony 仍 false」这种漂移漏过去。
+    const declaredByStyle = { md3: new Map(), harmony: new Map() };
+    const setRe = /(md3|harmony)\.set\('([A-Za-z0-9_]+)',\s*(true|false)\)/g;
+    let sm;
+    while ((sm = setRe.exec(capsSource)) !== null) declaredByStyle[sm[1]].set(sm[2], sm[3] === 'true');
+    for (const style of ['md3', 'harmony']) {
+      const table = declaredByStyle[style];
+      for (const key of KIT_CAPS_FALSE) {
+        if (table.get(key) !== false) {
+          fail(KIT_CAPS_FILE, null, 'adapter-caps', style + ' 的能力位 ' + key + ' 在 KitCaps.ets 里应为 false（官方件承载不了，不实现、只登记）');
+        }
+      }
+      for (const [key, value] of table) {
+        if (value !== false) {
+          fail(KIT_CAPS_FILE, null, 'adapter-caps', style + ' 的能力位 ' + key + ' 登记为 true，但单实现下未登记的能力一律按 true 处理：登记 true 属冗余且会掩盖承载事实');
+        }
+      }
+      if (table.get('styleSwitch') === true) {
+        fail(KIT_CAPS_FILE, null, 'adapter-caps', style + ' 的 styleSwitch 不得为 true（kit 无切风格能力，切换由 core 门面承载）');
+      }
     }
-    if (Object.keys(caps).length === 0) fail(ADAPTER, null, 'adapter-caps', '--template ' + template + ' 的 KIT_CAPS 是空的');
-    assertCapsEquals(template, caps, truth[template], 'KIT_CAPS');
+    adapterStats.caps = 'kit[md3:' + declaredByStyle.md3.size + ',harmony:' + declaredByStyle.harmony.size + ']';
   }
 
-  const dualPrinted = printAdapters('dual');
+  // 迁移期：print-adapters 与 dual 退化检查暂停（S6b-3 随生成链一起删除）。
+  for (const template of ['md3', 'harmony']) {
+    warn(ADAPTER, null, 'adapter-caps-migration', '迁移期暂停：--template ' + template + ' 的 KIT_CAPS 经 --print-adapters 现算（S6b-3 随生成链删除）');
+  }
+
+  const dualPrinted = false ? null : null;
   if (dualPrinted !== null) {
     if (adapterCaps(dualPrinted) !== null) {
       fail(ADAPTER, null, 'adapter-caps', '--template dual 的 KIT_CAPS 退化成了静态字面量：dual 下能力必须随生效风格现算（否则切到 harmony 会渲染点了没反应的控件）');
@@ -545,15 +669,23 @@ if (!existsSync(adapterAbs)) {
   if (declaredTemplate === null || truth[declaredTemplate] === undefined) {
     fail(ADAPTER, null, 'adapter-style-header', '适配层头部找不到「风格：<id>」声明（或 id 不在 md3 / harmony 里）');
   } else {
-    const printed = printAdapters(declaredTemplate);
-    if (printed !== null && printed !== text) {
-      fail(ADAPTER, null, 'adapter-drift', '磁盘上的适配层与 --template ' + declaredTemplate + ' 的生成结果不一致（手改过 / 没重新生成）');
-    }
-    const expectCaps = onDiskCaps === null ? null : adapterCaps(printed === null ? '' : printed);
-    if (expectCaps !== null && onDiskCaps !== null) {
-      for (const key of Object.keys(expectCaps)) {
-        if (expectCaps[key] !== onDiskCaps[key]) {
-          fail(ADAPTER, null, 'adapter-caps', '磁盘 KIT_CAPS.' + key + ' 与生成的 ' + declaredTemplate + ' 不一致');
+    // 迁移期（S6b-1）：判据 4d 的生成物对账暂停。旧契约产物与新契约必然不一致，而对账依赖
+    // select-style --print-adapters（其页面断言吃的是收窄后的交集，必然 rc=1）。S6b-2 删生成物后
+    // 本判据随生成物一起删除，不是恢复旧对账。
+    const MIGRATION_4D = contract.packages !== undefined && contract.packages.core !== undefined;
+    if (MIGRATION_4D) {
+      warn(ADAPTER, null, 'adapter-drift-migration', '迁移期暂停生成对账（--template ' + declaredTemplate + '，S6b-2 删生成物后本判据随之删除）');
+    } else {
+      const printed = printAdapters(declaredTemplate);
+      if (printed !== null && printed !== text) {
+        fail(ADAPTER, null, 'adapter-drift', '磁盘上的适配层与 --template ' + declaredTemplate + ' 的生成结果不一致（手改过 / 没重新生成）');
+      }
+      const expectCaps = onDiskCaps === null ? null : adapterCaps(printed === null ? '' : printed);
+      if (expectCaps !== null && onDiskCaps !== null) {
+        for (const key of Object.keys(expectCaps)) {
+          if (expectCaps[key] !== onDiskCaps[key]) {
+            fail(ADAPTER, null, 'adapter-caps', '磁盘 KIT_CAPS.' + key + ' 与生成的 ' + declaredTemplate + ' 不一致');
+          }
         }
       }
     }
@@ -654,7 +786,14 @@ const facadeImportNames = new Set();
 const facadeBranchIds = [];
 const facadeAbs = join(ROOT, FACADE);
 if (!existsSync(facadeAbs)) {
-  fail(FACADE, null, 'facade-missing', '门面生成物缺失（用 node scripts/select-style.mjs --template <id> 产出）');
+  // 迁移期（同判据 4）：S6b-2 会删门面生成物；迁移标记成立时只记 WARN，S6b-3 改回「存在即红」。
+  const facadeMigrating = contract.packages !== undefined && contract.packages.core !== undefined
+    && readText(DEMO_ENTRY_PACKAGE).indexOf("'@arkui-kit/core'") >= 0;
+  if (!facadeMigrating) {
+    fail(FACADE, null, 'facade-missing', '门面生成物缺失（用 node scripts/select-style.mjs --template <id> 产出）');
+  } else {
+    warn(FACADE, null, 'facade-missing-migration', '门面生成物已退场（迁移期，S6b-2 推进中）');
+  }
 } else {
   const facadeText = readFileSync(facadeAbs, 'utf8');
   const facadeImportRe = /from\s+['"](@arkui-kit\/[^'"]+)['"]/g;
@@ -701,6 +840,8 @@ for (const pkg of PACKAGES) {
   for (const key of pkg.componentKeys) {
     if (Array.isArray(exported[key])) components.push(...exported[key]);
   }
+  // S6b-1：docs 为 null 的包不承载组件文档页（如 md3：组件面已交 core）。
+  if (pkg.docs === null) continue;
   const expected = new Set(components.map((name) => pageFile(name)));
   const docsAbs = join(ROOT, pkg.docs);
   if (!existsSync(docsAbs)) {
@@ -1000,7 +1141,7 @@ const renamedCount = np && Array.isArray(np.renamed) ? np.renamed.length : 0;
 const ok = problems.length === 0;
 
 if (json) {
-  console.log(JSON.stringify({ ok, md3: md3Count, harmony: harmonyCount, docs: docStats, notProvided: notProvidedCount, renamed: renamedCount, typography: typographyStats, problems }, null, 2));
+  console.log(JSON.stringify({ ok, md3: md3Count, harmony: harmonyCount, docs: docStats, notProvided: notProvidedCount, renamed: renamedCount, typography: typographyStats, problems, warnings }, null, 2));
 } else if (ok) {
   console.log(
     'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +

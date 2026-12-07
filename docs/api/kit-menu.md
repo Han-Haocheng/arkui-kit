@@ -3,7 +3,7 @@
 # KitMenu
 
 - 层：`molecules` · 契约组件
-- 源码：`packages/md3/kit/src/main/ets/molecules/Menu.ets` · 桶导出：`packages/md3/kit/Index.ets`
+- 源码：`packages/kit/kit/src/main/ets/molecules/Menu.ets` · 桶导出：`packages/kit/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props
@@ -12,9 +12,9 @@
 | --- | --- | --- | --- | --- |
 | `show` | `boolean` | `false` | `@Prop` | — |
 | `items` | `KitMenuItem[]` | `[]` | `@Prop` | — |
-| `anchorX` | `number` | `0` | `@Prop` | 已废弃（#130）：位置改由 `bindMenu` 的绑定件决定，本 prop 已无任何视觉效果，传任意值都不影响渲染； 保留仅为不破坏调用方编译（计划在下一破坏性版本随调用方迁移一并移除）。 |
-| `anchorY` | `number` | `0` | `@Prop` | 同上：已废弃（#130），锚点由绑定件位置决定，传了不生效。 |
-| `minMenuWidth` | `number` | `0` | `@Prop` | 菜单最小宽度（vp）；0 = 取 token 组合的默认值。prop 名避开 CustomComponent 的 minWidth 属性。 |
+| `anchorX` | `number` | `0` | `@Prop` | 已废弃（#130）：位置由 bindMenu 的绑定件决定，传任意值都不影响渲染。 |
+| `anchorY` | `number` | `0` | `@Prop` | 已废弃（#130）：同上。 |
+| `minMenuWidth` | `number` | `0` | `@Prop` | — |
 
 ## slot（`@BuilderParam`）
 
@@ -25,7 +25,7 @@
 | 名称 | 签名 | 说明 |
 | --- | --- | --- |
 | `onSelect` | `(index: number) => void` | — |
-| `onClose` | `() => void` | 关闭上报：系统点外 / Esc / 选中后的收起都会回调，调用方收到后把 show 置 false（受控回写）。 |
+| `onClose` | `() => void` | — |
 
 ## 最小调用示例
 
@@ -49,4 +49,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `pressedIndex` / `hoverIndex` / `focusedIndex`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitStyle`）属实现细节，不是对外 API，故不列入上表。

@@ -20,41 +20,8 @@
       "entry": "packages/md3/kit/Index.ets",
       "runtimeOS": "OpenHarmony",
       "exported": {
-        "contractComponents": [
-          "KitButton",
-          "KitBadge",
-          "KitSpinner",
-          "KitSwitch",
-          "KitCheckbox",
-          "KitRadio",
-          "KitSlider",
-          "KitListItem",
-          "KitCardHeader",
-          "KitFormField",
-          "KitSearchField",
-          "KitSegmentedControl",
-          "KitSnackbar",
-          "KitTooltip",
-          "KitMenu",
-          "KitChip",
-          "KitCard",
-          "KitSectionList",
-          "KitTopBar",
-          "KitTabs",
-          "KitBottomSheet",
-          "KitDialog",
-          "KitNavigationRail",
-          "KitNavigationBar",
-          "KitProgress",
-          "KitDrawer",
-          "KitSideSheet"
-        ],
-        "internalPrimitives": [
-          "KitText",
-          "KitIcon",
-          "KitDivider",
-          "KitSkeletonBar"
-        ],
+        "contractComponents": [],
+        "internalPrimitives": [],
         "dataTypes": [
           "KitButtonVariant",
           "KitBadgeTone",
@@ -110,37 +77,7 @@
       "runtimeOS": "HarmonyOS",
       "versionPolicy": "与 @arkui-kit/md3 版本锁步（ADR 0010 §1，单一 shared/version.json 为源，首发 0.18.0）；波 0 不 bump 版本。",
       "exported": {
-        "components": [
-          "KitText",
-          "KitDivider",
-          "KitIcon",
-          "KitButton",
-          "KitSwitch",
-          "KitCheckbox",
-          "KitRadio",
-          "KitSlider",
-          "KitSpinner",
-          "KitBadge",
-          "KitChip",
-          "KitFormField",
-          "KitCardHeader",
-          "KitSearchField",
-          "KitSegmentedControl",
-          "KitMenu",
-          "KitCard",
-          "KitSectionList",
-          "KitDialog",
-          "KitBottomSheet",
-          "KitProgress",
-          "KitTabs",
-          "KitSnackbar",
-          "KitListItem",
-          "KitTopBar",
-          "KitNavigationRail",
-          "KitNavigationBar",
-          "KitDrawer",
-          "KitSideSheet"
-        ],
+        "components": [],
         "dataTypes": [
           "KitTextScale",
           "KitTextTone",
@@ -172,43 +109,101 @@
         "fieldNote": "schemaVersion 1 的向后兼容新增（#149）：只增字段，不改既有字段含义。本字段为人工维护；#155 起由第 17 道 check-contract.mjs 断言——entries 里的名字必须确实不在 harmony 导出集、renamed / harmonyOnly 必须对得上、counts 必须等于两包导出集的现算值。",
         "against": "packages.md3.exported.* 合起来 = kit/Index.ets 的 74 个导出名",
         "method": "与 packages/harmony/kit-harmony/Index.ets 的 51 个导出名求差：md3 有、本包无的名字 25 个——24 个真不提供（本字段 entries），1 个是改名（renamed，Md3ThemeMode → KitThemeMode）；本包多出的 2 个名字见 harmonyOnly（KitThemeMode 自 #182 起两包都导出，已不属本包独有）。",
-        "counts": { "kitExportNames": 74, "harmonyExportNames": 51, "onlyInKit": 25, "notProvidedEntries": 24, "renamed": 1, "onlyInHarmony": 2 },
-        "reasonEnum": ["官方无对应件", "必须自绘（违禁自绘约束）"],
-        "renamed": [
-          { "md3": "Md3ThemeMode", "harmony": "KitThemeMode", "note": "同一职责（明暗模式）：harmony 只提供 KitThemeMode；md3 自 0.19.0 起也把 KitThemeMode 当唯一名字（#182），Md3ThemeMode 降为它的 @deprecated 类型别名（见 DEPRECATIONS.md）；本包仍不提供 Md3* 旧名。" }
+        "counts": {
+          "notProvidedEntries": 4,
+          "renamed": 0
+        },
+        "reasonEnum": [
+          "官方无对应件",
+          "必须自绘（违禁自绘约束）"
         ],
-        "harmonyOnly": [
-          { "name": "KitStyleColors", "kind": "theme", "note": "鸿蒙包按风格取色的入口，md3 侧等价物未导出。" },
-          { "name": "HARMONY_COLOR", "kind": "theme", "note": "鸿蒙官方 50 项语义色表；md3 侧的等价物是未导出的内部色板表。" }
-        ],
+        "renamed": [],
+        "harmonyOnly": [],
         "entries": [
-        { "name": "KitTooltip", "kind": "component", "reason": "必须自绘（违禁自绘约束）", "detail": "已裁决不换官方 bindTips（保真优先）：官方提示框没有 MD3 的四向定位 / 箭头 / 气泡形态入口，要保真只能自绘气泡与箭头，撞第 10 道「鸿蒙包禁自绘」约束。" },
-        { "name": "KitTooltipPosition", "kind": "dataType", "reason": "必须自绘（违禁自绘约束）", "detail": "KitTooltip 的定位枚举，随 KitTooltip 一起不进包。" },
-        { "name": "KitSkeletonBar", "kind": "component", "reason": "必须自绘（违禁自绘约束）", "detail": "ArkUI 与 HDS 都没有骨架屏组件；灰度占位条只能画矩形 / 形状，撞「鸿蒙包禁自绘」约束。" },
-        { "name": "KitElevation", "kind": "theme", "reason": "官方无对应件", "detail": "鸿蒙设计套件没有 elevation 数值档：harmony token 的 elevation 六级 radius / offsetY / opacity 全为 0，层级用 1vp outlineVariant 分割线表达（见 divergences.harmony-theme-state-and-elevation）。" },
-        { "name": "KitElevationLevel", "kind": "theme", "reason": "官方无对应件", "detail": "同一原因的档位类型：没有 elevation 档位概念，故不提供。" },
-        { "name": "KitShadow", "kind": "theme", "reason": "官方无对应件", "detail": "官方无 shadow 数值档（Z 轴用沉浸光感材质 + 1vp 分割线表达），没有对应的 token 类型。" },
-        { "name": "KitMotion", "kind": "theme", "reason": "官方无对应件", "detail": "本包不搬 motion 入口：动效交官方组件默认过渡，没有对应的语义动效 token 类型。" },
-        { "name": "KitCurves", "kind": "theme", "reason": "官方无对应件", "detail": "同一原因的曲线集合：官方曲线是系统 API，不是随包分发的 token 集合。" },
-        { "name": "KitSpringSpec", "kind": "theme", "reason": "官方无对应件", "detail": "MD3 spring easing 的 token 形状，官方 curves API 不收该结构。" },
-        { "name": "KitSpringCurve", "kind": "theme", "reason": "官方无对应件", "detail": "同上：spring 曲线的解释入口不随包分发。" },
-        { "name": "KitEasingToken", "kind": "theme", "reason": "官方无对应件", "detail": "easing 名称枚举是 MD3 token 的组织方式，本包不带 motion 入口，故无对应件。" },
-        { "name": "KitEasingTokens", "kind": "theme", "reason": "官方无对应件", "detail": "同上：整套 easing 表不随包分发。" },
-        { "name": "KitMaterialTokens", "kind": "theme", "reason": "官方无对应件", "detail": "MD3 沉浸光感材质矩阵；HarmonyOS 的材质由 HDS 系统材质默认给，没有可选矩阵式的 token 类型。" },
-        { "name": "AppMaterial", "kind": "theme", "reason": "官方无对应件", "detail": "材质开关口径（DEFAULT / ENABLE / 空）是 MD3 的 bindSheet 与弹窗材质入口，HDS 侧没有同一件。" },
-        { "name": "MaterialRole", "kind": "theme", "reason": "官方无对应件", "detail": "材质角色枚举，属上一项的同一矩阵。" },
-        { "name": "MaterialSupport", "kind": "theme", "reason": "官方无对应件", "detail": "「组件 → 材质角色」的登记类，属上一项的同一矩阵。" },
-        { "name": "MATERIAL_SUPPORT", "kind": "theme", "reason": "官方无对应件", "detail": "上一项的登记表常量。" },
-        { "name": "KitTheme", "kind": "component", "reason": "官方无对应件", "detail": "MD3 的「主题切换动效 provider」（animateTo 包裹 AppTheme.setMode）；鸿蒙包主题切换只换 token 表读取，官方没有对应件。" },
-        { "name": "KitStateOverlayMode", "kind": "theme", "reason": "官方无对应件", "detail": "状态层叠法（opacity / alpha）枚举；鸿蒙包按压与焦点交官方 stateEffect 与系统焦点框，没有该入口。" },
-        { "name": "KitStateRole", "kind": "theme", "reason": "官方无对应件", "detail": "状态层档位枚举，同上。" },
-        { "name": "KitDividerToken", "kind": "theme", "reason": "官方无对应件", "detail": "1vp 分割线 token 形状；鸿蒙包分割线直接用官方 Divider，没有该 token 类型。" },
-        { "name": "KitSchemeId", "kind": "theme", "reason": "官方无对应件", "detail": "可选色板 id（换 source color 的多套色板）；鸿蒙风格没有色板子维度，官方无对应件。" },
-        { "name": "Md3SchemeId", "kind": "theme", "reason": "官方无对应件", "detail": "同上一项（0.15.0 起的真类型名）。" },
-        { "name": "Md3SchemeEntry", "kind": "theme", "reason": "官方无对应件", "detail": "色板条目形状，同上一项。" }
-        ]
+          {
+            "name": "KitCard",
+            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
+          },
+          {
+            "name": "KitCardHeader",
+            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
+          },
+          {
+            "name": "KitSkeletonBar",
+            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
+          },
+          {
+            "name": "KitSnackbar",
+            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
+          }
+        ],
+        "migrationNote": "迁移期（S6b-1）：差集语义在单实现下消失，登记收敛为「载体策略表 none 行」；barrel 派生计数在 S6b-3 随整段退场"
       },
       "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）；波 2b 落 9 个组合件（KitCardHeader / KitCard / KitSectionList / KitSearchField / KitSegmentedControl / KitMenu / KitDialog / KitBottomSheet / KitProgress，载体依次是 Row·Column·Text / Column 容器 / List+ListItemGroup / Search / CapsuleSegmentButtonV2 / bindMenu+MenuItem / @CustomDialog / bindSheet / Progress）；波 2c 落 2 个（KitTabs / KitSnackbar，载体 HdsTabs / HdsSnackBar）；波 2c-b 落 6 个导航类（KitListItem / KitTopBar / KitNavigationRail / KitNavigationBar / KitDrawer / KitSideSheet，载体依次是 HdsListItem+HdsListItemCard / HdsNavigation(titleBar) / HdsSideBar(Start)+HdsSideMenu / HdsTabs 底部页签栏（近似）/ HdsSideBar(Start, 360vp) / HdsSideBar(End, 240–400vp)）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
+    },
+    "core": {
+      "name": "@arkui-kit/core",
+      "entry": "packages/core/kit-core/Index.ets",
+      "runtimeOS": "OpenHarmony",
+      "note": "统一对外入口（ADR 0012 决定 7）：27 个组件门面为 @arkui-kit/kit 的同名 re-export，类型与能力位由 core 自持",
+      "exported": {
+        "components": [
+          "KitText",
+          "KitIcon",
+          "KitDivider",
+          "KitSpinner",
+          "KitBadge",
+          "KitButton",
+          "KitSwitch",
+          "KitCheckbox",
+          "KitRadio",
+          "KitSlider",
+          "KitFormField",
+          "KitSearchField",
+          "KitMenu",
+          "KitTooltip",
+          "KitChip",
+          "KitListItem",
+          "KitSegmentedControl",
+          "KitSectionList",
+          "KitProgress",
+          "KitTabs",
+          "KitTopBar",
+          "KitDialog",
+          "KitBottomSheet",
+          "KitDrawer",
+          "KitSideSheet",
+          "KitNavigationBar",
+          "KitNavigationRail"
+        ],
+        "dataTypes": [
+          "KIT_STYLE_IDS",
+          "KitBadgeTone",
+          "KitButtonVariant",
+          "KitCaps",
+          "KitChipVariant",
+          "KitConfig",
+          "KitMenuItem",
+          "KitMenuItemData",
+          "KitMode",
+          "KitNavItem",
+          "KitNavItemData",
+          "KitProgressType",
+          "KitSection",
+          "KitSectionData",
+          "KitSpinnerSize",
+          "KitTemplateInfo",
+          "KitTextScale",
+          "KitTextTone",
+          "KitThemeModeName",
+          "KitTooltipPosition",
+          "kitCapability",
+          "kitModeFromHarmony",
+          "kitModeFromMd3",
+          "kitModeToHarmony",
+          "kitModeToMd3"
+        ]
+      }
     }
   },
   "divergences": [

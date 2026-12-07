@@ -2,8 +2,8 @@
 
 # KitDivider
 
-- 层：`atoms` · internal（非 §4 契约组件，仅演示与库内复用）
-- 源码：`packages/md3/kit/src/main/ets/atoms/Divider.ets` · 桶导出：`packages/md3/kit/Index.ets`
+- 层：`atoms` · 契约组件
+- 源码：`packages/kit/kit/src/main/ets/atoms/Divider.ets` · 桶导出：`packages/kit/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props
@@ -40,4 +40,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitStyle`）属实现细节，不是对外 API，故不列入上表。

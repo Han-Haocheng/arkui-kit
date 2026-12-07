@@ -3,7 +3,7 @@
 # KitNavigationRail
 
 - 层：`organisms` · 契约组件
-- 源码：`packages/md3/kit/src/main/ets/organisms/NavigationRail.ets` · 桶导出：`packages/md3/kit/Index.ets`
+- 源码：`packages/kit/kit/src/main/ets/organisms/NavigationRail.ets` · 桶导出：`packages/kit/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props
@@ -12,9 +12,9 @@
 | --- | --- | --- | --- | --- |
 | `items` | `KitNavItem[]` | `[]` | `@Prop` | — |
 | `selectedIndex` | `number` | `0` | `@Prop` | — |
-| `isExpanded` | `boolean` | `false` | `@Prop` | 展开档（256vp，item 变成「pill + label」横排）；false = 折叠档 80vp（图标在上、label 在下）。 |
-| `showLabels` | `boolean` | `true` | `@Prop` | 折叠档是否显示 label：false 时 label 只进读屏文案（仍可访问，不留装饰性空白）。 |
-| `isEnabled` | `boolean` | `true` | `@Prop` | 整件禁用：变淡且全部 item 不派发 onSelect。 |
+| `isExpanded` | `boolean` | `false` | `@Prop` | — |
+| `showLabels` | `boolean` | `true` | `@Prop` | — |
+| `isEnabled` | `boolean` | `true` | `@Prop` | — |
 
 ## slot（`@BuilderParam`）
 
@@ -47,4 +47,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `pressedIndex` / `focusedIndex`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitStyle`）属实现细节，不是对外 API，故不列入上表。
