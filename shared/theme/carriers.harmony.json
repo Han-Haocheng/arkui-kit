@@ -118,7 +118,8 @@
         "label": "fontColor:<token>.onSurface"
       },
       "notCarried": [
-        "fiveStateLayer"
+        "fiveStateLayer",
+        "focusRing"
       ],
       "styles": [
         "harmony"
@@ -208,16 +209,20 @@
     {
       "component": "KitListItem",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsListItem",
+        "pool": "advanced",
+        "name": "ComposeListItem",
         "root": true,
-        "module": "@kit.UIDesignKit"
+        "module": "@kit.ArkUI"
       },
       "styleMap": {
         "container": "backgroundColor:<token>.surface",
         "title": "fontColor:<token>.onSurface"
       },
-      "notCarried": [],
+      "notCarried": [
+        "universalAttributes",
+        "stateLayerTransition",
+        "hdsCardStyle"
+      ],
       "styles": [
         "harmony"
       ]
@@ -409,16 +414,15 @@
     {
       "component": "KitSnackbar",
       "carrier": {
-        "pool": "hds",
-        "name": "HdsSnackBar",
-        "root": true,
-        "module": "@kit.UIDesignKit"
+        "pool": "none",
+        "name": "",
+        "root": false
       },
-      "styleMap": {
-        "container": "backgroundColor:<token>.inverseSurface",
-        "label": "fontColor:<token>.inverseOnSurface"
-      },
-      "notCarried": [],
+      "styleMap": {},
+      "notCarried": [
+        "actionButton",
+        "durationModes"
+      ],
       "styles": [
         "harmony"
       ]

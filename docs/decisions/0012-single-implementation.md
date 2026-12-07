@@ -39,6 +39,7 @@
    - ArkUI 基础组件（`ets/component/*.d.ts`）；
    - `@ohos.arkui.advanced.*`（官方高级组件）：**只承载行为，不承载风格**——其 d.ts 明文警告「通用属性可能不生效」，所以样式注入不作为保真手段；
    - HDS（`@kit.UIDesignKit`）：**只在 harmony 风格的载体策略表里登记**，md3 风格不引用（OpenHarmony 无 hms kits，引了就把 md3 锁死在 HarmonyOS）。
+   - **边界条件（S4 冲突裁定确立）**：表分派候选必须在实现包 `runtimeOS` 编译可行——`pool: hds` 行只能登记在「该风格在 HarmonyOS runtime 下另有独立实现」的架构下；单实现包内 HDS 候选一律降为 `none` 或换成 OpenHarmony 可用件。
 6. **官方件承载不了的能力不做，不补自绘**。承载不了的形态降为 `KIT_CAPS` 能力位（消费方据此降级），仍然不行的从对外 API 移除；这是 ADR 0010 §6 推论一之二的原意。
 7. **`@arkui-kit/core` 升级为唯一对外入口并被真实依赖**。消费方 `import { KitButton } from '@arkui-kit/core'`，风格由 `AppStorage('kit.style')` 决定，切换风格不改调用代码；统一面**随包发布**，不再由 demo 内的生成门面承担。
 8. **契约收录口径升级**：从「两包都能不靠自绘实现的交集」改为「官方件能承载的能力」。差集 24 条按单实现重判：能承载的补回、不能的降能力位、仍不行的从对外 API 移除。

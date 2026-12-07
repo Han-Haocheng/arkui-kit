@@ -109,17 +109,16 @@
     {
       "component": "KitChip",
       "carrier": {
-        "pool": "advanced",
-        "name": "Chip",
-        "root": true,
-        "module": "@kit.ArkUI"
+        "pool": "arkui",
+        "name": "Toggle",
+        "root": true
       },
       "styleMap": {
         "container": "backgroundColor:<token>.surfaceContainer",
         "label": "fontColor:<token>.onSurface"
       },
       "notCarried": [
-        "stateLayerTransition",
+        "fiveStateLayer",
         "focusRing"
       ],
       "styles": [
@@ -350,7 +349,7 @@
       "component": "KitSegmentedControl",
       "carrier": {
         "pool": "advanced",
-        "name": "SegmentButton",
+        "name": "CapsuleSegmentButtonV2",
         "root": true,
         "module": "@kit.ArkUI"
       },

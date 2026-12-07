@@ -21,4 +21,7 @@ export { KitFormField } from './src/main/ets/molecules/FormField';
 export { KitSearchField } from './src/main/ets/molecules/SearchField';
 export { KitMenu, KitMenuItem } from './src/main/ets/molecules/Menu';
 export { KitTooltip, KitTooltipPosition } from './src/main/ets/molecules/Tooltip';
+export { KitChip, KitChipVariant } from './src/main/ets/molecules/Chip';
+export { KitListItem } from './src/main/ets/molecules/ListItem';
+export { KitSegmentedControl } from './src/main/ets/molecules/SegmentedControl';
 export { KIT_STYLE_IDS, kitCapability } from './src/main/ets/KitCaps';
