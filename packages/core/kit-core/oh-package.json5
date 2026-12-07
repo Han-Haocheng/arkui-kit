@@ -9,5 +9,10 @@
   // 值必须等于 shared/version.json 的 version，第 14 道 check-release.mjs 判据 0 与单包归属同时校验。
   "author": "arkui-kit",
   "license": "",
-  "dependencies": {}
+  // 统一门面（S6a / ADR 0012 决定 7）：core 单向依赖唯一实现包 @arkui-kit/kit，只做同名 re-export。
+  // 走预构建 HAR（ADR 0010 §7）：跨模块相对导入会被 hvigor 00309001 拒，源码 file: 依赖也不行。
+  // 路径指 packages/kit 自己的产物目录（不拷进仓根 out/har——第 16 道判「out/har 恰好 1 个 .har」）。
+  "dependencies": {
+    "@arkui-kit/kit": "file:../../../packages/kit/out/har/kit.har"
+  }
 }

@@ -38,8 +38,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const KIT_ROOT = 'packages/md3/kit';
-const KIT_PACKAGE = 'packages/md3/kit/oh-package.json5';
+// 包种类（S6a 裁定）：style = 风格包（md3），facade = 门面契约包（core）。
+// 判据按种类取值：style 走 token 清单与条目覆盖，facade 走源码清单与入口可达性，不要求 styles.index.json。
+// 种类由 --har 的路径或包内清单 name 反查，查不出的按 style 处理（保持历史行为）。
+const STYLE_ROOT = 'packages/md3/kit';
+const FACADE_ROOT = 'packages/core/kit-core';
+const TOKEN_SOURCE_PREFIX = STYLE_ROOT + '/src/main/ets/tokens/styles/';
+let KIT_ROOT = STYLE_ROOT;
+let KIT_PACKAGE = STYLE_ROOT + '/oh-package.json5';
 const HAR_DIRS = ['out/har', 'kit/build/default/outputs/default'];
 const REQUIRED_COVERAGE = ['Index.ets', 'src/main/ets'];
 const DEFAULT_EXCLUDES = ['build', 'oh_modules', 'node_modules', '.git', '.hvigor', '.dsh-ops', 'out'];
@@ -173,6 +179,32 @@ if (!harPath || !existsSync(abs(harPath))) {
   }
 }
 
+// ------------------------------------------------------------ 包种类
+/** 包内清单的 name（解析失败返回空串）。 */
+function innerPkgName() {
+  if (!pkg.has('oh-package.json5')) return '';
+  try {
+    const parsed = parseJson5(har.read(pkgPath('oh-package.json5')), 'package/oh-package.json5');
+    return typeof parsed.name === 'string' ? parsed.name : '';
+  } catch (err) {
+    return '';
+  }
+}
+function resolveKind() {
+  const name = innerPkgName();
+  if (name === '@arkui-kit/core') return 'facade';
+  if (name === '@arkui-kit/md3') return 'style';
+  const p = (harPath || '').split('\\').join('/');
+  if (p.indexOf('/packages/core/') >= 0) return 'facade';
+  if (p.indexOf('/packages/md3/') >= 0) return 'style';
+  return 'style';
+}
+const kind = resolveKind();
+if (kind === 'facade') {
+  KIT_ROOT = FACADE_ROOT;
+  KIT_PACKAGE = FACADE_ROOT + '/oh-package.json5';
+}
+
 // ------------------------------------------------------------ 2/3) 源清单
 let srcManifest = null;
 if (!existsSync(abs(KIT_PACKAGE))) {
@@ -299,7 +331,12 @@ if (pkg.size && (mode === 'bytecode' || mode === 'source')) {
     if (!hit) fail('reachability', harPath, entryFile + ' 引用的 ' + spec + ' 在包内缺失（应为 ' + target + '.d.ets）');
   }
 
-  if (pkg.has(STYLES_INDEX)) {
+  if (kind === 'facade') {
+    // 门面契约包不含 token 清单：带了就是打包串了（M1 变异点）。
+    if (pkg.has(STYLES_INDEX)) {
+      fail('tokens', harPath, 'facade 包不应含 ' + STYLES_INDEX + '（门面契约包不含 token 清单）');
+    }
+  } else if (pkg.has(STYLES_INDEX)) {
     try {
       const index = JSON.parse(har.read(pkgPath(STYLES_INDEX)));
       const sources = (index && !Array.isArray(index) && index.sources) || {};
@@ -310,7 +347,7 @@ if (pkg.size && (mode === 'bytecode' || mode === 'source')) {
         const p = 'ets/tokens/styles/' + id + '.tokens.json';
         stylesChecked++;
         const declared = typeof sources[id] === 'string' ? sources[id] : '';
-        if (declared !== '' && declared.indexOf('packages/md3/kit/src/main/ets/tokens/styles/') !== 0) {
+        if (declared !== '' && declared.indexOf(TOKEN_SOURCE_PREFIX) !== 0) {
           // 真源在模块外（拆分后 harmony-next 的数值真源在 shared/theme/harmony/）：不随包发布。
           // 包里若仍带副本 = 旧文件没删干净或缓存串了，报错口径与「缺文件」分开。
           if (pkg.has(p)) fail('tokens', harPath, id + ' 的真源在 ' + declared + '（模块外、不随包发布），但包里仍有副本 ' + p);
@@ -322,9 +359,10 @@ if (pkg.size && (mode === 'bytecode' || mode === 'source')) {
     } catch (e) {
       fail('tokens', harPath, STYLES_INDEX + ' 不可解析：' + e.message);
     }
-  } else if (existsSync(abs(KIT_ROOT + '/src/main/' + STYLES_INDEX))) {
+  } else if (kind === 'style' && existsSync(abs(STYLE_ROOT + '/src/main/' + STYLES_INDEX))) {
     fail('tokens', harPath, '源码有 ' + STYLES_INDEX + '、包里没有：运行时取不到风格清单');
   }
+}
 
   if (pkg.has('src/main/module.json')) {
     try {
@@ -341,12 +379,12 @@ if (pkg.size && (mode === 'bytecode' || mode === 'source')) {
       fail('inner-manifest', harPath, 'package/src/main/module.json 不可解析：' + e.message);
     }
   }
-}
 
 // ------------------------------------------------------------ 输出
 const ok = failures.length === 0;
 const detail = {
   ok,
+  kind,
   har: harPath,
   mode,
   entries: har.entries.length,
@@ -371,7 +409,7 @@ const detail = {
 if (wantJson) {
   console.log(JSON.stringify(detail, null, 2));
 } else if (ok) {
-  console.log('PASS check-package har=' + (harPath || '?') + ' mode=' + mode + ' entries=' + har.entries.length
+  console.log('PASS check-package har=' + (harPath || '?') + ' kind=' + kind + ' mode=' + mode + ' entries=' + har.entries.length
     + ' files=' + detail.files + ' deps=' + depsChecked + ' styles=' + stylesChecked
     + ' fail=0 warn=' + warnings.length);
   for (const n of notes) console.log('  note   ' + n);
