@@ -122,13 +122,15 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 | # | 切片 | 范围 | 依赖 |
 |---|---|---|---|
 | S1 | ADR 0012 落档 + 载体策略表 schema 定稿 | 本条文档（含 `docs/decisions/README.md` 索引）+ schema 定义文件 `shared/theme/carriers.schema.json`（只定 schema 与 KitButton 一行示例；全量行与每风格数据文件留 S2） | 无 |
-| S2 | token 与载体策略表层 | 两个风格包改为 token + 策略数据，`Index.ets` 删组件导出 | S1 |
+| S2 | token + 载体策略表数据交付 | `shared/theme/carriers.md3.json` / `carriers.harmony.json`（各 31 行全量，含 `none` 行）+ schema 补 `pool: none` + 本节修订；两个包的 `Index.ets` 组件导出**不动**（并入 S6） | S1 |
 | S3 | atoms 重写 | 11 个原子按官方件承载重写，读策略表分派 | S2 |
 | S4 | molecules 重写 | 9 个分子同上 | S3 |
 | S5 | organisms 重写 + templates 空层 | 11 个区块重写；`templates/` 建层，第 3 道层表加一行 | S4 |
-| S6 | core 门面实装（31 个中性门面导出 + demo 真依赖 core）+ demo 切换 | core 门面接唯一实现；demo 页面只 import core；删生成门面 | S5 |
+| S6 | core 门面实装（31 个中性门面导出 + demo 真依赖 core）+ demo 切换 + 两包 `Index` 删组件导出 | core 门面接唯一实现；demo 页面只 import core；删生成门面；删导出的连锁面同笔（contract / docs / demo / 生成器四块一并） | S5 |
 
-## 载体策略表 schema（S1 定稿）
+## 载体策略表 schema（S1 定稿，S2 修订）
+
+> 修订（2026-12-07，S2 裁定）：`pool` 枚举补 `none`。`none` = 该风格下**官方无对应件**（ADR 0009 §2 ①组：KitCard / KitCardHeader / KitSkeletonBar），属登记事实、不是载体；该行 `name` 必须为空串、`root` 必须 false、`notCarried` 必须非空。保 `none` 的理由是「表 == 组件全集」这条全量不变量：组件从表里消失就分不清「故意不做」与「忘了登记」。
 
 载体策略表是「风格 → 官方载体」的唯一数据面：两个风格包各出一份 `carriers.<style>.json`（S2 填全量），实现包在 S3–S5 读它决定每个组件用哪个官方件、样式怎么映射、哪些能力不承载。schema 定义落在 `shared/theme/carriers.schema.json`（JSON Schema 2020-12）；**S1 只定 schema 与一行示例（KitButton），不填 31 行**。
 
@@ -137,7 +139,7 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 | 字段 | 必填 | 类型 | 含义 |
 |---|---|---|---|
 | `component` | 是 | string（`^Kit[A-Za-z0-9]+$`） | 组件名，必须与实现包的 `export struct` 同名 |
-| `carrier` | 是 | object | 官方载体：`pool` ∈ `arkui` / `advanced` / `hds`（分层准入见决定 5）、`name` 官方件名、`root` 是否作根节点、`module` 来源模块（`advanced` / `hds` 必填） |
+| `carrier` | 是 | object | 官方载体：`pool` ∈ `arkui` / `advanced` / `hds` / `none`（分层准入见决定 5）、`name` 官方件名、`root` 是否作根节点、`module` 来源模块（`advanced` / `hds` 必填） |
 | `styleMap` | 是 | object<string, string\|number\|boolean> | 样式属性映射：键 = 中性样式位，值 = 官方属性 + token 引用 |
 | `notCarried` | 是 | string[] | 不承载能力清单，键名与 `KIT_CAPS` 一致 |
 | `styles` | 是 | string[] | 风格限定：本行允许被哪些风格使用（HDS 行只能含 `harmony`） |

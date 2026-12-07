@@ -1,0 +1,539 @@
+{
+  "$schema": "./carriers.schema.json",
+  "style": "md3",
+  "version": "1.0",
+  "components": [
+    {
+      "component": "KitBadge",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Text",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.error",
+        "label": "fontColor:<token>.onError",
+        "shape": "borderRadius:<token>.shapeCornerFull"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitBottomSheet",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindSheet",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerLow",
+        "dragBar": "backgroundColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitButton",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Button",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.primary",
+        "label": "fontColor:<token>.onPrimary",
+        "shape": "borderRadius:<token>.shapeCornerFull",
+        "stateEffect": "stateEffect:true"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitCard",
+      "carrier": {
+        "pool": "none",
+        "name": "",
+        "root": false
+      },
+      "styleMap": {},
+      "notCarried": [
+        "elevationLadder",
+        "containerRole"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitCardHeader",
+      "carrier": {
+        "pool": "none",
+        "name": "",
+        "root": false
+      },
+      "styleMap": {},
+      "notCarried": [
+        "titleSubtitleActionsComposition"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitCheckbox",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Checkbox",
+        "root": true
+      },
+      "styleMap": {
+        "box": "selectedColor:<token>.primary",
+        "shape": "shape:Rounded",
+        "hotArea": "width:48,height:48"
+      },
+      "notCarried": [
+        "indeterminate"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitChip",
+      "carrier": {
+        "pool": "advanced",
+        "name": "Chip",
+        "root": true,
+        "module": "@kit.ArkUI"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainer",
+        "label": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [
+        "stateLayerTransition",
+        "focusRing"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitDialog",
+      "carrier": {
+        "pool": "arkui",
+        "name": "CustomDialog",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerHigh",
+        "title": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitDivider",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Divider",
+        "root": true
+      },
+      "styleMap": {
+        "color": "color:<token>.outlineVariant",
+        "thickness": "strokeWidth:1vp"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitDrawer",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindSheet",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerLow",
+        "dragBar": "backgroundColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitFormField",
+      "carrier": {
+        "pool": "arkui",
+        "name": "TextInput",
+        "root": true
+      },
+      "styleMap": {
+        "input": "backgroundColor:<token>.surfaceContainer",
+        "text": "fontColor:<token>.onSurface",
+        "shape": "borderRadius:<token>.shapeCornerMedium"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitIcon",
+      "carrier": {
+        "pool": "arkui",
+        "name": "SymbolGlyph",
+        "root": true
+      },
+      "styleMap": {
+        "color": "fontColor:<token>.onSurfaceVariant",
+        "size": "fontSize:<token>.iconM"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitListItem",
+      "carrier": {
+        "pool": "advanced",
+        "name": "ComposeListItem",
+        "root": true,
+        "module": "@kit.ArkUI"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surface",
+        "title": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [
+        "universalAttributes",
+        "stateLayerTransition"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitMenu",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindMenu",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainer",
+        "label": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitNavigationBar",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Tabs",
+        "root": true
+      },
+      "styleMap": {
+        "bar": "barPosition:End",
+        "label": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [
+        "activityIndicator"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitNavigationRail",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Tabs",
+        "root": true
+      },
+      "styleMap": {
+        "rail": "vertical:true",
+        "label": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [
+        "activityIndicator"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitProgress",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Progress",
+        "root": true
+      },
+      "styleMap": {
+        "track": "backgroundColor:<token>.surfaceVariant",
+        "value": "color:<token>.primary"
+      },
+      "notCarried": [
+        "waveProgress",
+        "stopIndicator"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitRadio",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Radio",
+        "root": true
+      },
+      "styleMap": {
+        "dot": "radioStyle:<token>.primary",
+        "hotArea": "width:48,height:48"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSearchField",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Search",
+        "root": true
+      },
+      "styleMap": {
+        "input": "backgroundColor:<token>.surfaceContainer",
+        "placeholder": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSectionList",
+      "carrier": {
+        "pool": "arkui",
+        "name": "List",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surface",
+        "header": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSegmentedControl",
+      "carrier": {
+        "pool": "advanced",
+        "name": "SegmentButton",
+        "root": true,
+        "module": "@kit.ArkUI"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.secondaryContainer",
+        "label": "fontColor:<token>.onSecondaryContainer"
+      },
+      "notCarried": [
+        "universalAttributes",
+        "stateLayerTransition",
+        "focusRing"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSideSheet",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindSheet",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerLow",
+        "dragBar": "backgroundColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSkeletonBar",
+      "carrier": {
+        "pool": "none",
+        "name": "",
+        "root": false
+      },
+      "styleMap": {},
+      "notCarried": [
+        "skeletonAnimation"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSlider",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Slider",
+        "root": true
+      },
+      "styleMap": {
+        "track": "selectedColor:<token>.primary",
+        "thickness": "trackThickness:4vp",
+        "thumb": "blockStyle:Round"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSnackbar",
+      "carrier": {
+        "pool": "none",
+        "name": "",
+        "root": false
+      },
+      "styleMap": {},
+      "notCarried": [
+        "actionButton",
+        "durationModes"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSpinner",
+      "carrier": {
+        "pool": "arkui",
+        "name": "LoadingProgress",
+        "root": true
+      },
+      "styleMap": {
+        "color": "color:<token>.primary",
+        "size": "width:<token>.spinnerM"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitSwitch",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Toggle",
+        "root": true
+      },
+      "styleMap": {
+        "track": "selectedColor:<token>.primary",
+        "thumb": "switchPointColor:<token>.onPrimary",
+        "size": "width:48,height:28"
+      },
+      "notCarried": [
+        "trackTwoTone",
+        "pressTiming"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitTabs",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Tabs",
+        "root": true
+      },
+      "styleMap": {
+        "bar": "barMode:Fixed",
+        "label": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitText",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Text",
+        "root": true
+      },
+      "styleMap": {
+        "color": "fontColor:<token>.onSurface",
+        "type": "fontSize:<token>.bodyMedium"
+      },
+      "notCarried": [],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitTooltip",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindTips",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerHigh",
+        "label": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [
+        "positioning"
+      ],
+      "styles": [
+        "md3"
+      ]
+    },
+    {
+      "component": "KitTopBar",
+      "carrier": {
+        "pool": "advanced",
+        "name": "ComposeTitleBar",
+        "root": true,
+        "module": "@kit.ArkUI"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surface",
+        "title": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [
+        "universalAttributes",
+        "stateLayerTransition"
+      ],
+      "styles": [
+        "md3"
+      ]
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "arkui-kit/carriers.schema.json",
   "title": "arkui-kit 载体策略表（carriers.<style>.json）",
-  "description": "风格 → 官方载体的唯一数据面（ADR 0012）。每风格一份、每组件一行；S1 只定 schema 与 KitButton 一行示例，全量由 S2 填充。",
+  "description": "风格 → 官方载体的唯一数据面（ADR 0012）。每风格一份、每组件一行；pool=none 表示该风格下官方无对应件（登记事实，不是载体）。",
   "type": "object",
   "required": [
     "style",
@@ -62,18 +62,18 @@
               "enum": [
                 "arkui",
                 "advanced",
-                "hds"
+                "hds",
+                "none"
               ],
-              "description": "载体池分层准入（ADR 0012 决定 5）；hds 只在 harmony 档登记"
+              "description": "载体池分层准入（ADR 0012 决定 5）；none = 该风格下官方无对应件（ADR 0009 §2 ①组），登记事实、不是载体；hds 只在 harmony 档登记"
             },
             "name": {
               "type": "string",
-              "minLength": 1,
-              "description": "官方件名"
+              "description": "官方件名；pool=none 时必须为空串"
             },
             "root": {
               "type": "boolean",
-              "description": "是否作为组件根节点（官方承载的判据）"
+              "description": "是否作为组件根节点（官方承载的判据）；pool=none 时必须为 false"
             },
             "module": {
               "type": "string",
@@ -101,6 +101,28 @@
                   "module"
                 ]
               }
+            },
+            {
+              "if": {
+                "properties": {
+                  "pool": {
+                    "const": "none"
+                  }
+                },
+                "required": [
+                  "pool"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "name": {
+                    "const": ""
+                  },
+                  "root": {
+                    "const": false
+                  }
+                }
+              }
             }
           ]
         },
@@ -116,7 +138,7 @@
               "boolean"
             ]
           },
-          "description": "样式属性映射：键 = 中性样式位；值 = 官方属性 + token 引用（形如 backgroundColor:<token>.primary）"
+          "description": "样式属性映射：键 = 中性样式位；值 = 官方属性 + token 引用（形如 backgroundColor:<token>.primary）；pool=none 时为空对象"
         },
         "notCarried": {
           "type": "array",
@@ -125,7 +147,7 @@
             "type": "string",
             "pattern": "^[a-z][A-Za-z0-9]*$"
           },
-          "description": "官方件给不出的能力位，键名与 KIT_CAPS 一致"
+          "description": "官方件给不出的能力位，键名与 KIT_CAPS 一致；pool=none 时必须非空"
         },
         "styles": {
           "type": "array",
@@ -137,7 +159,38 @@
           },
           "description": "风格限定：本行允许被哪些风格使用"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "carrier": {
+                "properties": {
+                  "pool": {
+                    "const": "none"
+                  }
+                },
+                "required": [
+                  "pool"
+                ]
+              }
+            },
+            "required": [
+              "carrier"
+            ]
+          },
+          "then": {
+            "properties": {
+              "notCarried": {
+                "minItems": 1
+              }
+            },
+            "required": [
+              "notCarried"
+            ]
+          }
+        }
+      ]
     }
   },
   "examples": [
@@ -158,9 +211,7 @@
             "shape": "borderRadius:<token>.shapeCornerFull",
             "stateLayer": "stateEffect:true"
           },
-          "notCarried": [
-            "hoverShadow"
-          ],
+          "notCarried": [],
           "styles": [
             "md3"
           ]
