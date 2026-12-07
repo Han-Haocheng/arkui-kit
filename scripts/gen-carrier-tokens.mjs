@@ -71,7 +71,7 @@ function palette(src, roles) {
 }
 
 /** styleMap 的每一条：<attr>:<token>.<role> 解析成 <attr>:<hex>；非 token 形态原样保留（如 stateEffect:true）。 */
-function resolveStyleMap(map, light) {
+function resolveStyleMap(map, look) {
   const out = new Map();
   for (const [key, raw] of Object.entries(map || {})) {
     const text = String(raw);
@@ -80,8 +80,8 @@ function resolveStyleMap(map, light) {
       out.set(key, text);
       continue;
     }
-    const hex = light.get(m[2]);
-    out.set(key, m[1] + ':' + (hex === undefined ? FALLBACK : hex));
+    const hit = look(m[2]);
+    out.set(key, m[1] + ':' + (hit === undefined ? FALLBACK : hit));
   }
   return out;
 }
@@ -141,10 +141,24 @@ function build() {
     for (const [k, v] of Object.entries(tokens.radius || {})) radius.set(k, Number(v));
     const spacing = new Map();
     for (const [k, v] of Object.entries(tokens.spacing || {})) spacing.set(k, Number(v));
+    // 一个 <token>.<role> 的解析顺序：颜色 → 圆角 → 间距 → 字号。
+    // 为什么不止颜色：styleMap 里也有 borderRadius:<token>.full 这类非颜色位（ADR 0012 的样式位
+    // 是多组的）；只查颜色会把 full 解析成回落值，生成物就成了假数据。
+    const look = (role) => {
+      const c = light.get(role);
+      if (c !== undefined) return c;
+      const r = radius.get(role);
+      if (r !== undefined) return String(r);
+      const s = spacing.get(role);
+      if (s !== undefined) return String(s);
+      const t = type.get(role);
+      if (t !== undefined) return String(t);
+      return undefined;
+    };
     const rows = (carriers.components || []).map((r) => ({
       component: r.component,
       carrier: r.carrier && r.carrier.name ? r.carrier.name : '',
-      resolved: resolveStyleMap(r.styleMap, light)
+      resolved: resolveStyleMap(r.styleMap, look)
     }));
     workloads.push({ id: st.id, rows, light, dark, type, radius, spacing });
   }

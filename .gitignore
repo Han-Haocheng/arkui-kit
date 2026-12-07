@@ -28,3 +28,5 @@ packages/core/kit-core/BuildProfile.ets
 oh-package-lock.json5
 # 伞工程（Refs #190）构建期在工程根生成的索引产物（hvigor 自己写，属本机产物）
 .appanalyzer/
+# 唯一实现包（S3）：hvigor 生成的构建期文件，与 harmony / core 同类，不入库。
+packages/kit/kit/BuildProfile.ets
