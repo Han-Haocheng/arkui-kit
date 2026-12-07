@@ -121,17 +121,52 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 
 | # | 切片 | 范围 | 依赖 |
 |---|---|---|---|
-| S1 | ADR 0012 + core 升级为统一入口 | 本条文档；`packages/core` 增加 31 个中性门面导出；demo 真依赖 core | 无 |
+| S1 | ADR 0012 落档 + 载体策略表 schema 定稿 | 本条文档（含 `docs/decisions/README.md` 索引）+ schema 定义文件 `shared/theme/carriers.schema.json`（只定 schema 与 KitButton 一行示例；全量行与每风格数据文件留 S2） | 无 |
 | S2 | token 与载体策略表层 | 两个风格包改为 token + 策略数据，`Index.ets` 删组件导出 | S1 |
 | S3 | atoms 重写 | 11 个原子按官方件承载重写，读策略表分派 | S2 |
 | S4 | molecules 重写 | 9 个分子同上 | S3 |
 | S5 | organisms 重写 + templates 空层 | 11 个区块重写；`templates/` 建层，第 3 道层表加一行 | S4 |
-| S6 | core 门面实装 + demo 切换 | core 门面接唯一实现；demo 页面只 import core；删生成门面 | S5 |
+| S6 | core 门面实装（31 个中性门面导出 + demo 真依赖 core）+ demo 切换 | core 门面接唯一实现；demo 页面只 import core；删生成门面 | S5 |
+
+## 载体策略表 schema（S1 定稿）
+
+载体策略表是「风格 → 官方载体」的唯一数据面：两个风格包各出一份 `carriers.<style>.json`（S2 填全量），实现包在 S3–S5 读它决定每个组件用哪个官方件、样式怎么映射、哪些能力不承载。schema 定义落在 `shared/theme/carriers.schema.json`（JSON Schema 2020-12）；**S1 只定 schema 与一行示例（KitButton），不填 31 行**。
+
+行级字段（每组件一行）：
+
+| 字段 | 必填 | 类型 | 含义 |
+|---|---|---|---|
+| `component` | 是 | string（`^Kit[A-Za-z0-9]+$`） | 组件名，必须与实现包的 `export struct` 同名 |
+| `carrier` | 是 | object | 官方载体：`pool` ∈ `arkui` / `advanced` / `hds`（分层准入见决定 5）、`name` 官方件名、`root` 是否作根节点、`module` 来源模块（`advanced` / `hds` 必填） |
+| `styleMap` | 是 | object<string, string\|number\|boolean> | 样式属性映射：键 = 中性样式位，值 = 官方属性 + token 引用 |
+| `notCarried` | 是 | string[] | 不承载能力清单，键名与 `KIT_CAPS` 一致 |
+| `styles` | 是 | string[] | 风格限定：本行允许被哪些风格使用（HDS 行只能含 `harmony`） |
+
+文件级字段：`style`（风格 id，须等于文件名里的风格段）、`version`（本表 schema 版本）、`components`（行数组）。
+
+示例行（`KitButton`，md3 档；与 schema 文件 `examples` 一致）：
+
+```json
+{
+  "component": "KitButton",
+  "carrier": { "pool": "arkui", "name": "Button", "root": true },
+  "styleMap": {
+    "container": "backgroundColor:<token>.primary",
+    "label": "fontColor:<token>.onPrimary",
+    "shape": "borderRadius:<token>.shapeCornerFull",
+    "stateLayer": "stateEffect:true"
+  },
+  "notCarried": ["hoverShadow"],
+  "styles": ["md3"]
+}
+```
+
+判据边界（不给结论、只给口径）：schema 只判结构合法性（字段齐备、枚举、必填、风格限定），不判「该官方件是否真的承载得了」——后者由 S3–S5 逐组件实测，判据落在第 10 道与 (`docs/variants.md`) 的既有口径内，不新增脚本。
 
 ## 待落地细节（不改变本裁决）
 
 1. **core 与实现包的 import 方向**：core 是唯一对外入口，但 core 又持有 `KitMode` / `KitCaps` 等类型；若实现包也 import core 会成环。方向在 S2 定（倾向：实现包不 import core，core 单向依赖实现包并在门面里转出类型），本条只锁「消费方只经 core」。
-2. **载体策略表 schema** 与生成 / 校验方式（S2）。
+2. **载体策略表的生成与校验方式**（S2）：schema 已由 S1 定稿（见上节），S2 起定生成器与门禁落点（按「门禁不新增脚本」口径复用既有门禁）。
 3. **24 条差集的逐条重判**（S2 / S3）：补回、降能力位、移出对外 API 三选一。
 4. **`KIT_CAPS` 新增能力位的键名**（S3）。
 5. **HDS 组件在 OpenHarmony 档的降级形态**：md3 不引 HDS，对应组件在 md3 策略表里只能落官方基础件或降能力位（S3 逐组件定）。

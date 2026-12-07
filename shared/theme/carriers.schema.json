@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "arkui-kit/carriers.schema.json",
+  "title": "arkui-kit 载体策略表（carriers.<style>.json）",
+  "description": "风格 → 官方载体的唯一数据面（ADR 0012）。每风格一份、每组件一行；S1 只定 schema 与 KitButton 一行示例，全量由 S2 填充。",
+  "type": "object",
+  "required": [
+    "style",
+    "version",
+    "components"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "style": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "风格 id，必须等于文件名 carriers.<style>.json 里的风格段"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+$",
+      "description": "本表 schema 版本；当前 1.0"
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/carrierRow"
+      }
+    }
+  },
+  "$defs": {
+    "carrierRow": {
+      "type": "object",
+      "required": [
+        "component",
+        "carrier",
+        "styleMap",
+        "notCarried",
+        "styles"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "type": "string",
+          "pattern": "^Kit[A-Za-z0-9]+$",
+          "description": "组件名，必须与实现包的 export struct 同名"
+        },
+        "carrier": {
+          "type": "object",
+          "required": [
+            "pool",
+            "name",
+            "root"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "pool": {
+              "enum": [
+                "arkui",
+                "advanced",
+                "hds"
+              ],
+              "description": "载体池分层准入（ADR 0012 决定 5）；hds 只在 harmony 档登记"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "description": "官方件名"
+            },
+            "root": {
+              "type": "boolean",
+              "description": "是否作为组件根节点（官方承载的判据）"
+            },
+            "module": {
+              "type": "string",
+              "minLength": 1,
+              "description": "来源模块；pool 为 advanced / hds 时必填"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "pool": {
+                    "enum": [
+                      "advanced",
+                      "hds"
+                    ]
+                  }
+                },
+                "required": [
+                  "pool"
+                ]
+              },
+              "then": {
+                "required": [
+                  "module"
+                ]
+              }
+            }
+          ]
+        },
+        "styleMap": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-zA-Z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "样式属性映射：键 = 中性样式位；值 = 官方属性 + token 引用（形如 backgroundColor:<token>.primary）"
+        },
+        "notCarried": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "description": "官方件给不出的能力位，键名与 KIT_CAPS 一致"
+        },
+        "styles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "description": "风格限定：本行允许被哪些风格使用"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "style": "md3",
+      "version": "1.0",
+      "components": [
+        {
+          "component": "KitButton",
+          "carrier": {
+            "pool": "arkui",
+            "name": "Button",
+            "root": true
+          },
+          "styleMap": {
+            "container": "backgroundColor:<token>.primary",
+            "label": "fontColor:<token>.onPrimary",
+            "shape": "borderRadius:<token>.shapeCornerFull",
+            "stateLayer": "stateEffect:true"
+          },
+          "notCarried": [
+            "hoverShadow"
+          ],
+          "styles": [
+            "md3"
+          ]
+        }
+      ]
+    }
+  ]
+}
