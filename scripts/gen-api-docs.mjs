@@ -49,8 +49,11 @@ const PACKAGES = [
   {
     id: "kit",
     name: "@arkui-kit/md3",
+    // S6b-1（ADR 0012 / #209 裁定）：组件页只保留一份、收进 docs/api，源码真源改指唯一实现包。
+    // componentRoots 是「组件源码根」，etsRel 保留（token/主题文档仍按风格包取）。
     etsRel: "packages/md3/kit/src/main/ets",
-    barrelRel: "packages/md3/kit/Index.ets",
+    componentRoots: ["packages/kit/kit/src/main/ets"],
+    barrelRel: "packages/kit/kit/Index.ets",
     docsRel: "docs/api",
     headerBadge: false
   },
@@ -60,7 +63,9 @@ const PACKAGES = [
     etsRel: "packages/harmony/kit-harmony/src/main/ets",
     barrelRel: "packages/harmony/kit-harmony/Index.ets",
     docsRel: "docs/api-harmony",
-    headerBadge: true
+    headerBadge: true,
+    // 组件面已收进 docs/api（单实现）；本包只留 README 说明 token / 能力位 / 不承载项差异。
+    noComponents: true
   }
 ];
 /** 当前正在处理的包（runPackage 逐个设置；各渲染函数据此取源码根 / 桶导出 / 文档目录）。 */
@@ -450,8 +455,10 @@ function readBarrel() {
 function findComponents() {
   const barrel = readBarrel();
   const found = [];
+  if (ACTIVE.noComponents === true) return found;
+  const sourceRoot = (ACTIVE.componentRoots && ACTIVE.componentRoots[0]) || ACTIVE.etsRel;
   for (const layer of LAYERS) {
-    const dir = join(ROOT, ACTIVE.etsRel, layer);
+    const dir = join(ROOT, sourceRoot, layer);
     if (!existsSync(dir)) continue;
     for (const name of readdirSync(dir).sort()) {
       if (!name.endsWith(".ets")) continue;
@@ -478,7 +485,9 @@ function findComponents() {
       }
     }
   }
-  return found;
+  // S6b-1：按入口导出过滤——入口导出了的 struct 才生成文档页。
+  // 反向校验（--check 的「多余文件」段）不因此改动：页面变少后它自然要求删掉多余页。
+  return found.filter((c) => c.barrel !== null);
 }
 /* ---------- Markdown 渲染 ---------- */
 
@@ -719,6 +728,29 @@ function renderReadme(components) {
   );
   L.push("");
   L.push("漂移判定：" + BT + "node scripts/gen-api-docs.mjs --check" + BT + " —— 源码改了没重生文档、或文档被手改，都会红并指出文件（第 12 道门禁）。");
+  if (!ACTIVE.headerBadge) {
+    // 能力位与不提供项（S6b-1）：组件页只覆盖 27 个已实现的 struct；官方件承载不了的组件不实现、
+    // 由 KitCaps 能力位登记为 false。规格文档 §0.1 的 not-provided 行引用的就是这张表。
+    L.push("");
+    L.push("## 能力位与不提供项");
+    L.push("");
+    L.push("组件经 " + BT + "@arkui-kit/core" + BT + " 消费；实现真源是 " + BT + "packages/kit" + BT + "。下面这些组件**不提供实现**（ADR 0012 决定 6：承载不了就不做假实现），消费方按能力位降级：");
+    L.push("");
+    L.push("| 能力位 | 组件 | 取值 | 依据 |");
+    L.push("| --- | --- | --- | --- |");
+    const notProvided = [
+      ["skeleton", "KitSkeletonBar"],
+      ["snackbar", "KitSnackbar"],
+      ["cardHeader", "KitCardHeader"],
+      ["card", "KitCard"]
+    ];
+    for (const row of notProvided) {
+      L.push("| " + BT + row[0] + BT + " | " + BT + row[1] + BT + " | " + BT + "false" + BT + " | 载体策略表 pool=none（ADR 0009 §2）+ ADR 0012 决定 6 |");
+    }
+    for (const extra of ["indeterminate（Checkbox 三态）", "waveProgress（Progress 波浪）"]) {
+      L.push("| " + BT + extra.split("（")[0] + BT + " | — | " + BT + "false" + BT + " | 官方件无此形态（ADR 0009 §2） |");
+    }
+  }
   L.push("");
   L.push("约束：只覆盖 " + BT + "export struct" + BT + "（对外契约）；" + BT + "@CustomDialog" + BT + " 内部面板、" + BT + "@State" + BT + " 等实现细节不上表；解析不可靠的组件整件跳过并在表里标 " + BT + "TODO" + BT + "，不会输出错表。");
   L.push("");

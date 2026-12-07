@@ -439,6 +439,8 @@ function checkSpecContract(source) {
   const counts = checkSpecCounts(specText, source, parsed.components);
   const api = readApiContracts();
   const plannedComponents = new Set();
+  // not-provided（S6b-1）：架构裁决不实现的组件，跳过字段对拍但仍要求可追溯。
+  const notProvidedComponents = new Set();
   const plannedFields = new Map();
   let plannedCount = 0;
   for (const row of parsed.registry) {
@@ -451,12 +453,22 @@ function checkSpecContract(source) {
         if (!plannedFields.has(row.kit)) plannedFields.set(row.kit, new Set());
         plannedFields.get(row.kit).add(row.field);
       }
+    } else if (row.status === 'not-provided') {
+      // not-provided（S6b-1 / ADR 0012 决定 6）：组件按架构裁决**不实现**，终态是能力位 false。
+      // 与 planned 的区别：planned 是「要实现、必须指向 issue」；not-provided 是「已决定不做」——
+      // 因此不进 planned 集合、也不该有源码实现；§4 的 props/事件两行保留为历史契约，跳过字段对拍。
+      if (!ISSUE_RE.test(row.issue)) problems.push('§0.1 第 ' + row.line + ' 行：not-provided 缺 issue（' + row.kit + '）——不提供的决定必须可追溯');
+      notProvidedComponents.add(row.kit);
     } else if (row.status !== 'implemented') {
-      problems.push('§0.1 第 ' + row.line + ' 行：状态只允许 implemented|planned，实际「' + row.status + '」（' + row.kit + '）');
+      problems.push('§0.1 第 ' + row.line + ' 行：状态只允许 implemented|planned|not-provided，实际「' + row.status + '」（' + row.kit + '）');
     }
   }
   for (const kit of parsed.components.keys()) {
     if (!parsed.registry.some((row) => row.kit === kit)) problems.push('§0.1 未登记组件：' + kit + '（§4 有契约行，登记表缺行）');
+  }
+  // not-provided 的组件不得有源码实现：(1) 源码若已实现，说明它是 implemented，登记写错了；
+  for (const kit of notProvidedComponents) {
+    if (api.has(kit)) problems.push('not-provided 但源码已实现：' + kit + '（源码 ' + api.get(kit).page + '；要么改 implemented，要么删实现）');
   }
   for (const row of parsed.registry) {
     if (!parsed.components.has(row.kit)) problems.push('§0.1 第 ' + row.line + ' 行：登记了 ' + row.kit + ' 但 §4 没有它的契约行');
@@ -468,6 +480,10 @@ function checkSpecContract(source) {
     const plannedComp = plannedComponents.has(kit);
     const plannedSet = plannedFields.get(kit) || new Set();
     fieldTotal += entry.fields.size;
+    if (notProvidedComponents.has(kit)) {
+      // not-provided：架构裁决不实现，跳过「源码实现 ⇄ §4 契约」的字段对拍（历史契约保留）。
+      continue;
+    }
     if (plannedComp) {
       if (contract) problems.push('planned 但源码已实现：' + kit + '（源码 ' + contract.page + '；§0.1 请改 implemented）');
       for (const field of plannedSet) {

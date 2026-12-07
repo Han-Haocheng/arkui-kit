@@ -3,7 +3,7 @@
 # KitButton
 
 - 层：`atoms` · 契约组件
-- 源码：`packages/md3/kit/src/main/ets/atoms/Button.ets` · 桶导出：`packages/md3/kit/Index.ets`
+- 源码：`packages/kit/kit/src/main/ets/atoms/Button.ets` · 桶导出：`packages/kit/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props
@@ -24,7 +24,7 @@
 
 | 名称 | 签名 | 说明 |
 | --- | --- | --- |
-| `onTap` | `() => void` | 事件一律走回调，不在组件里做业务。 |
+| `onTap` | `() => void` | — |
 
 ## 最小调用示例
 
@@ -47,4 +47,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `pressed` / `hovered` / `focused`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitStyle`）属实现细节，不是对外 API，故不列入上表。

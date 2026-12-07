@@ -3,7 +3,7 @@
 # KitTabs
 
 - 层：`organisms` · 契约组件
-- 源码：`packages/md3/kit/src/main/ets/organisms/Tabs.ets` · 桶导出：`packages/md3/kit/Index.ets`
+- 源码：`packages/kit/kit/src/main/ets/organisms/Tabs.ets` · 桶导出：`packages/kit/kit/Index.ets`
 - 重新生成：`node scripts/gen-api-docs.mjs` · 校验：`node scripts/gen-api-docs.mjs --check`
 
 ## props
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- |
 | `tabs` | `string[]` | `[]` | `@Prop` | — |
 | `activeIndex` | `number` | `0` | `@Prop` | — |
-| `boxHeight` | `number` | `360` | `@Prop` | 盒子高度（vp）：真 Tabs 必须有界高度，旧的自绘 Column 是按内容自适应的。 默认 360 按「内容区 + 底部页签栏」估算，调用方可按需覆盖。 不叫 height：CustomComponent 已继承 height 属性方法，同名 @Prop 会编译报「不可赋值」。 |
+| `boxHeight` | `number` | `360` | `@Prop` | — |
 
 ## slot（`@BuilderParam`）
 
@@ -52,4 +52,4 @@ struct Demo {
 
 > 表内 props 均有默认值，可按需省略；示例按默认口径写全，事件给空实现。
 >
-> 内部状态（`kitThemeRevision` / `barHeight`）属实现细节，不是对外 API，故不列入上表。
+> 内部状态（`kitStyle`）属实现细节，不是对外 API，故不列入上表。
