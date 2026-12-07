@@ -1,0 +1,531 @@
+{
+  "$schema": "./carriers.schema.json",
+  "style": "harmony",
+  "version": "1.0",
+  "components": [
+    {
+      "component": "KitBadge",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Badge",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.error",
+        "label": "fontColor:<token>.onError",
+        "shape": "borderRadius:<token>.shapeCornerFull"
+      },
+      "notCarried": [
+        "maxCountFolding"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitBottomSheet",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindSheet",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerLow",
+        "dragBar": "backgroundColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitButton",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Button",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.primary",
+        "label": "fontColor:<token>.onPrimary",
+        "shape": "borderRadius:<token>.shapeCornerFull",
+        "stateEffect": "stateEffect:true"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitCard",
+      "carrier": {
+        "pool": "none",
+        "name": "",
+        "root": false
+      },
+      "styleMap": {},
+      "notCarried": [
+        "elevationLadder",
+        "containerRole"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitCardHeader",
+      "carrier": {
+        "pool": "none",
+        "name": "",
+        "root": false
+      },
+      "styleMap": {},
+      "notCarried": [
+        "titleSubtitleActionsComposition"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitCheckbox",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Checkbox",
+        "root": true
+      },
+      "styleMap": {
+        "box": "selectedColor:<token>.primary",
+        "shape": "shape:Rounded",
+        "hotArea": "width:48,height:48"
+      },
+      "notCarried": [
+        "indeterminate"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitChip",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Toggle",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainer",
+        "label": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [
+        "fiveStateLayer"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitDialog",
+      "carrier": {
+        "pool": "arkui",
+        "name": "CustomDialog",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerHigh",
+        "title": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitDivider",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Divider",
+        "root": true
+      },
+      "styleMap": {
+        "color": "color:<token>.outlineVariant",
+        "thickness": "strokeWidth:1vp"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitDrawer",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsSideBar",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerLow"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitFormField",
+      "carrier": {
+        "pool": "arkui",
+        "name": "TextInput",
+        "root": true
+      },
+      "styleMap": {
+        "input": "backgroundColor:<token>.surfaceContainer",
+        "text": "fontColor:<token>.onSurface",
+        "shape": "borderRadius:<token>.shapeCornerMedium"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitIcon",
+      "carrier": {
+        "pool": "arkui",
+        "name": "SymbolGlyph",
+        "root": true
+      },
+      "styleMap": {
+        "color": "fontColor:<token>.onSurfaceVariant",
+        "size": "fontSize:<token>.iconM"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitListItem",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsListItem",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surface",
+        "title": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitMenu",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindMenu",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainer",
+        "label": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitNavigationBar",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsTabs",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "bar": "barPosition:End",
+        "label": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitNavigationRail",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsSideBar",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "rail": "alignment:Start",
+        "label": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitProgress",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Progress",
+        "root": true
+      },
+      "styleMap": {
+        "track": "backgroundColor:<token>.surfaceVariant",
+        "value": "color:<token>.primary"
+      },
+      "notCarried": [
+        "waveProgress",
+        "stopIndicator"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitRadio",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Radio",
+        "root": true
+      },
+      "styleMap": {
+        "dot": "radioStyle:<token>.primary",
+        "hotArea": "width:48,height:48"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSearchField",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Search",
+        "root": true
+      },
+      "styleMap": {
+        "input": "backgroundColor:<token>.surfaceContainer",
+        "placeholder": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSectionList",
+      "carrier": {
+        "pool": "arkui",
+        "name": "List",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surface",
+        "header": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSegmentedControl",
+      "carrier": {
+        "pool": "advanced",
+        "name": "CapsuleSegmentButtonV2",
+        "root": true,
+        "module": "@kit.ArkUI"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.secondaryContainer",
+        "label": "fontColor:<token>.onSecondaryContainer"
+      },
+      "notCarried": [
+        "universalAttributes"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSideSheet",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsSideBar",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerLow"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSkeletonBar",
+      "carrier": {
+        "pool": "none",
+        "name": "",
+        "root": false
+      },
+      "styleMap": {},
+      "notCarried": [
+        "skeletonAnimation"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSlider",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Slider",
+        "root": true
+      },
+      "styleMap": {
+        "track": "selectedColor:<token>.primary",
+        "thickness": "trackThickness:4vp",
+        "thumb": "blockStyle:Round"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSnackbar",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsSnackBar",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.inverseSurface",
+        "label": "fontColor:<token>.inverseOnSurface"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSpinner",
+      "carrier": {
+        "pool": "arkui",
+        "name": "LoadingProgress",
+        "root": true
+      },
+      "styleMap": {
+        "color": "color:<token>.primary",
+        "size": "width:<token>.spinnerM"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitSwitch",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Toggle",
+        "root": true
+      },
+      "styleMap": {
+        "track": "selectedColor:<token>.primary",
+        "thumb": "switchPointColor:<token>.onPrimary",
+        "size": "width:48,height:28"
+      },
+      "notCarried": [
+        "trackTwoTone",
+        "pressTiming"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitTabs",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsTabs",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "bar": "barMode:Fixed",
+        "label": "fontColor:<token>.onSurfaceVariant"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitText",
+      "carrier": {
+        "pool": "arkui",
+        "name": "Text",
+        "root": true
+      },
+      "styleMap": {
+        "color": "fontColor:<token>.onSurface",
+        "type": "fontSize:<token>.bodyMedium"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitTooltip",
+      "carrier": {
+        "pool": "arkui",
+        "name": "bindTips",
+        "root": true
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surfaceContainerHigh",
+        "label": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [
+        "positioning"
+      ],
+      "styles": [
+        "harmony"
+      ]
+    },
+    {
+      "component": "KitTopBar",
+      "carrier": {
+        "pool": "hds",
+        "name": "HdsNavigation",
+        "root": true,
+        "module": "@kit.UIDesignKit"
+      },
+      "styleMap": {
+        "container": "backgroundColor:<token>.surface",
+        "title": "fontColor:<token>.onSurface"
+      },
+      "notCarried": [],
+      "styles": [
+        "harmony"
+      ]
+    }
+  ]
+}
