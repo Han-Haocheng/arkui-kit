@@ -7,7 +7,7 @@
       "component": "KitBadge",
       "carrier": {
         "pool": "arkui",
-        "name": "Text",
+        "name": "Badge",
         "root": true
       },
       "styleMap": {
@@ -15,7 +15,9 @@
         "label": "fontColor:<token>.onError",
         "shape": "borderRadius:<token>.shapeCornerFull"
       },
-      "notCarried": [],
+      "notCarried": [
+        "maxCountFolding"
+      ],
       "styles": [
         "md3"
       ]
