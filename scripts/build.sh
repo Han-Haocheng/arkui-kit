@@ -168,6 +168,15 @@ bash "$REPO_ROOT/packages/kit/build.sh"
 # （docs/handover.md §7 第二条硬约束）。清掉后 kit 与其它模块一样向上解析仓根那份。
 rm -rf "$REPO_ROOT/packages/kit/node_modules/@ohos"
 
+# 统一门面（S6a / ADR 0012 决定 7）：core 依赖 kit 的 HAR，故顺序必须是 kit → core → demo。
+# 注意：本段**不**把 core.har 送进第 16 道——该道判据 6 的 token 清单检查把 KIT_ROOT（md3）的
+# src/main/ets/tokens/styles.index.json 当通用前提（check-package.mjs:326），对门面包是结构性误报，
+# 实测会 FAIL [tokens] '源码有 ets/tokens/styles.index.json、包里没有'。是否给该道加「包种类」豁免另待裁决。
+echo '== 2/5c core（统一门面）→ HAR =='
+bash "$REPO_ROOT/packages/core/build.sh"
+# 第 16 道对 core.har 的检查：check-package 按「包种类」取值（style / facade），facade 不要求 token 清单。
+node "$REPO_ROOT/scripts/check-package.mjs" --har "$REPO_ROOT/packages/core/out/har/core.har"
+
 # 第 16 道（唯一执行点）：包元数据 × HAR 产物对账。判定对象是上一步刚产出的 .har，只能构建之后跑；
 # CI 没有构建产物，那里 step 16 显式 SKIP（口径见 docs/ci.md）。
 echo '== 3/5 包元数据 × HAR 产物对账（第 16 道）=='

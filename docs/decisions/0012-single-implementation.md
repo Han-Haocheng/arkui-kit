@@ -127,7 +127,8 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 | S3 | atoms 重写 | `packages/kit` 工程搭建（OpenHarmony，四层目录）+ **10 个**原子按官方件承载重写（`KitSkeletonBar` 登记能力位不实现）+ token 生成器 `scripts/gen-carrier-tokens.mjs`（JSON → ArkTS，查表取值）+ 伞工程与 `scripts/build.sh` 接线 | S2 |
 | S4 | molecules 重写 | 9 个分子同上 | S3 |
 | S5 | organisms 重写 + templates 空层 | **10 个**区块按官方件承载重写（`KitCard` 两档都无官方载体 → 不实现、登记 `card=false` 能力位）+ 两档分歧载体 5 行统一为 OpenHarmony 可实现件；`templates/` 空层已在 S3 建好，六层层表不变 | S4 |
-| S6 | core 门面实装（31 个中性门面导出 + demo 真依赖 core）+ demo 切换 + 两包 `Index` 删组件导出 | core 门面接唯一实现；demo 页面只 import core；删生成门面；删导出的连锁面同笔（contract / docs / demo / 生成器四块一并） | S5 |
+| S6a | core 门面实装 + 构建接线 | `packages/core` 增加 27 个组件门面导出（同名 re-export 自 `@arkui-kit/kit`）、声明 kit 的 HAR 依赖、`scripts/build.sh` 顺序改为 kit → core → demo；**不触第 12/17 道判据面** | S5 |
+| S6b | 原子切换：两包删组件导出 + demo 切 core | 两包 `Index` 删组件导出、contract 重写并加 `packages.core`、`check-contract` 扩三包对拍、docs 62 页重生成、demo 改 import core 并删两份生成物、`select-style` 改写 | S6a |
 
 ## 载体策略表 schema（S1 定稿，S2 修订）
 

@@ -139,3 +139,38 @@ export interface KitNavItemData {
   disabled?: boolean
 }
 // ──────────── 门面中性数据接口（结束）────────────
+// ──────────── 统一门面（S6a，ADR 0012 决定 7）────────────
+// core 单向依赖唯一实现包 @arkui-kit/kit（kit 不依赖 core，无环）；这里只做同名 re-export，
+// 不复制实现、不写兜底空实现。27 个组件 = atoms 10 + molecules 7 + organisms 10
+// （KitSnackbar / KitCardHeader / KitCard 无 OpenHarmony 可实现载体，不在实现包内，
+//  由 kitCapability 的能力位登记；类型继续由 core 自持，kit 不 import core 类型）。
+export { KitText, KitTextScale, KitTextTone } from '@arkui-kit/kit';
+export { KitIcon } from '@arkui-kit/kit';
+export { KitDivider } from '@arkui-kit/kit';
+export { KitSpinner, KitSpinnerSize } from '@arkui-kit/kit';
+export { KitBadge, KitBadgeTone } from '@arkui-kit/kit';
+export { KitButton, KitButtonVariant } from '@arkui-kit/kit';
+export { KitSwitch } from '@arkui-kit/kit';
+export { KitCheckbox } from '@arkui-kit/kit';
+export { KitRadio } from '@arkui-kit/kit';
+export { KitSlider } from '@arkui-kit/kit';
+export { KitFormField } from '@arkui-kit/kit';
+export { KitSearchField } from '@arkui-kit/kit';
+export { KitMenu, KitMenuItem } from '@arkui-kit/kit';
+export { KitTooltip, KitTooltipPosition } from '@arkui-kit/kit';
+export { KitChip, KitChipVariant } from '@arkui-kit/kit';
+export { KitListItem } from '@arkui-kit/kit';
+export { KitSegmentedControl } from '@arkui-kit/kit';
+export { KitSectionList, KitSection } from '@arkui-kit/kit';
+export { KitProgress, KitProgressType } from '@arkui-kit/kit';
+export { KitTabs } from '@arkui-kit/kit';
+export { KitTopBar } from '@arkui-kit/kit';
+export { KitDialog } from '@arkui-kit/kit';
+export { KitBottomSheet } from '@arkui-kit/kit';
+export { KitDrawer } from '@arkui-kit/kit';
+export { KitSideSheet } from '@arkui-kit/kit';
+export { KitNavigationBar } from '@arkui-kit/kit';
+export { KitNavigationRail } from '@arkui-kit/kit';
+export { KitNavItem } from '@arkui-kit/kit';
+export { KIT_STYLE_IDS, kitCapability } from '@arkui-kit/kit';
+

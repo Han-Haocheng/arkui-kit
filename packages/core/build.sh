@@ -27,6 +27,19 @@ ln -sfn "$HVIGOR_HOME/hvigor" "$PKG_ROOT/node_modules/@ohos/hvigor"
 ln -sfn "$HVIGOR_HOME/hvigor-ohos-plugin" "$PKG_ROOT/node_modules/@ohos/hvigor-ohos-plugin"
 
 echo "== core → HAR（-p module=core@default assembleHar，buildMode=${BUILD_MODE}）=="
+# 依赖解析（S6a）：core 现在对 @arkui-kit/kit 有 HAR 依赖，assembleHar 前必须 ohpm install。
+# 与 demo/build.sh 同口径：~/.ohpm 只读时用工程内 HOME 兜底。
+OHPM_HOME="${OHPM_HOME:-/opt/deveco-sdk/cmdline-tools/ohpm}"
+echo '== core 依赖解析（ohpm install --all）=='
+mkdir -p "$PKG_ROOT/out/ohpm-home"
+if ! HOME="$PKG_ROOT/out/ohpm-home" "$OHPM_HOME/bin/ohpm" install --all > "$PKG_ROOT/out/ohpm-install.log" 2>&1; then
+  if ! "$OHPM_HOME/bin/ohpm" install --all > "$PKG_ROOT/out/ohpm-install.log" 2>&1; then
+    echo '== ohpm install 失败（完整日志在 packages/core/out/ohpm-install.log）==' >&2
+    tail -20 "$PKG_ROOT/out/ohpm-install.log" >&2
+    exit 1
+  fi
+fi
+
 mkdir -p "$PKG_ROOT/out"
 set +e
 ( cd "$PKG_ROOT" && OHOS_BASE_SDK_HOME="$SDK_HOME" NODE_HOME="$NODE_HOME" NODE_PATH="$PKG_ROOT/node_modules" \
