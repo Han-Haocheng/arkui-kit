@@ -313,9 +313,62 @@ function build() {
   return head + '\n' + body + '\n' + tables;
 }
 
+/**
+ * 载体策略表的 token 引用审计：把两份表里所有 <token>.X 引用逐一与两份 token JSON 的
+ * color / radius / spacing / typography / elevation 五组键集对拍，报告无法解析的引用。
+ * 为什么要它：S2 填表时把官方 shape 档名（shapeCorner*）与组件档位名（iconM / spinnerM）
+ * 当成了本仓 token 角色，生成器只会在运行时回落成一个「看起来正常」的色值，不报错——
+ * 这类错只有静态对拍能抓出来。
+ * 用法：node scripts/gen-carrier-tokens.mjs --audit（rc=0 且 missing=0 才算通过）
+ */
+function audit() {
+  const missing = [];
+  let total = 0;
+  const keySets = [];
+  for (const st of STYLES) {
+    const tokens = readJson(st.tokens);
+    const keys = new Set();
+    for (const group of ['radius', 'spacing', 'typography', 'elevation']) {
+      for (const k of Object.keys(tokens[group] || {})) keys.add(k);
+    }
+    // 颜色角色在嵌套里：md3 是 schemes.<scheme>.light/dark，harmony 是 color.light/dark。
+    // 只取顶层键会把 color 读成 ['light','dark']，于是所有 <token>.primary 之类都被误判为缺失。
+    for (const pal of [st.lightAt(tokens), st.darkAt(tokens)]) {
+      for (const k of Object.keys(pal || {})) keys.add(k);
+    }
+    for (const k of Object.keys((tokens.color && tokens.color.light) || {})) keys.add(k);
+    keySets.push({ id: st.id, keys });
+  }
+  for (const st of STYLES) {
+    const carriers = readJson(st.carriers);
+    for (const row of carriers.components || []) {
+      for (const [slot, raw] of Object.entries(row.styleMap || {})) {
+        const m = TOKEN_REF.exec(String(raw));
+        if (m === null) continue;
+        total += 1;
+        const role = m[2];
+        const hit = keySets.some((k) => k.keys.has(role));
+        if (!hit) missing.push({ style: st.id, component: row.component, slot, role });
+      }
+    }
+  }
+  return { total, missing };
+}
+
 const text = build();
 const target = join(ROOT, OUT);
 const check = process.argv.includes('--check');
+
+if (process.argv.includes('--audit')) {
+  const res = audit();
+  if (res.missing.length === 0) {
+    console.log('PASS gen-carrier-tokens --audit refs=' + res.total + ' missing=0');
+    process.exit(0);
+  }
+  console.error('FAIL gen-carrier-tokens --audit refs=' + res.total + ' missing=' + res.missing.length);
+  for (const m of res.missing) console.error('  ' + m.style + ' | ' + m.component + ' | ' + m.slot + ' | <token>.' + m.role);
+  process.exit(1);
+}
 
 if (check) {
   const cur = existsSync(target) ? readFileSync(target, 'utf8') : null;

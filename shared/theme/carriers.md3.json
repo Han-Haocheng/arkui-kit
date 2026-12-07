@@ -109,17 +109,16 @@
     {
       "component": "KitChip",
       "carrier": {
-        "pool": "advanced",
-        "name": "Chip",
-        "root": true,
-        "module": "@kit.ArkUI"
+        "pool": "arkui",
+        "name": "Toggle",
+        "root": true
       },
       "styleMap": {
         "container": "backgroundColor:<token>.surfaceContainer",
         "label": "fontColor:<token>.onSurface"
       },
       "notCarried": [
-        "stateLayerTransition",
+        "fiveStateLayer",
         "focusRing"
       ],
       "styles": [
@@ -184,7 +183,7 @@
       "styleMap": {
         "input": "backgroundColor:<token>.surfaceContainer",
         "text": "fontColor:<token>.onSurface",
-        "shape": "borderRadius:<token>.shapeCornerMedium"
+        "shape": "borderRadius:<token>.md"
       },
       "notCarried": [],
       "styles": [
@@ -200,7 +199,7 @@
       },
       "styleMap": {
         "color": "fontColor:<token>.onSurfaceVariant",
-        "size": "fontSize:<token>.iconM"
+        "size": "fontSize:<token>.xl"
       },
       "notCarried": [],
       "styles": [
@@ -350,7 +349,7 @@
       "component": "KitSegmentedControl",
       "carrier": {
         "pool": "advanced",
-        "name": "SegmentButton",
+        "name": "CapsuleSegmentButtonV2",
         "root": true,
         "module": "@kit.ArkUI"
       },
@@ -440,7 +439,7 @@
       },
       "styleMap": {
         "color": "color:<token>.primary",
-        "size": "width:<token>.spinnerM"
+        "size": "width:<token>.lg"
       },
       "notCarried": [],
       "styles": [
