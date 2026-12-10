@@ -5,11 +5,11 @@
 # Cannot depend on HAP modules outside of this project），所以 demo/ 自带 build-profile.json5 /
 # hvigorfile.ts / hvigor/ / AppScope/，源码模块在 demo/entry/。
 #
-# 模板（md3 | harmony | dual）由 scripts/select-style.mjs 写进四件同源的文件：demo/entry/oh-package.json5
-# 的依赖、demo/build-profile.json5 的 runtimeOS（+ compileSdkVersion）、demo/entry/oh-package-lock.json5、
-# demo/templates.json 的 installed。本脚本**从 installed 反推模板**，据此选 SDK 环境与 HAR 落位，
-# 并让 select-style 按同一模板校验：
-#   ① select-style --check --template <模板>：适配层 / nav / main_pages 生成物 + 切模板四件同源（只校验不写盘）；
+# 落地态（s6b2 = core + kit 单一装配面）的四件配置文件（demo/entry/oh-package.json5 的依赖、
+# demo/build-profile.json5 的 runtimeOS（+ compileSdkVersion）、demo/entry/oh-package-lock.json5、
+# demo/templates.json 的 installed）自 S6b-3 起**手工维护**（生成链已拆除，见 ADR 0012 落地登记）。
+# 本脚本**从 installed 反推落地态**，据此选 SDK 环境与 HAR 落位：
+#   ① 四件配置同源：手工终态，本脚本不再调 select-style；
 #   ② 取预构建 HAR：md3 → 仓根 out/har/md3.har；harmony → out/har/harmony/harmony.har；
 #      dual → out/har/md3_harmony/md3.har + out/har/harmony/harmony.har（两包同装，两条依赖）；
 #   ③ ohpm install --all：解析 entry 对预构建 HAR 的依赖；
@@ -144,8 +144,7 @@ else
   fi
 fi
 
-echo '== 生成物 + 切模板四件校验（scripts/select-style.mjs --check --template '"$TEMPLATE"'）=='
-node "$REPO_ROOT/scripts/select-style.mjs" --check --template "$TEMPLATE"
+echo '== 四件配置同源：生成链已拆除（S6b-3），四件为手工维护的终态配置，本脚本不再调 select-style =='
 
 # ohpm 在 $HOME/.ohpm 下有缓存目录：不可写时（本机 ~/.ohpm 只读）落到工程内，免得到 install 才报系统错。
 OHPM_HOME_DIR="$HOME"

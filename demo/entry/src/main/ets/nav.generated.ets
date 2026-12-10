@@ -1,10 +1,9 @@
 /**
- * nav.generated.ets —— 底栏导航的生成物（**勿手改**）。
+ * nav.generated.ets —— 底栏导航声明（S6b-3 起**手工维护**：生成链已拆除，勿再由脚本重写）。
  *
- * 由 scripts/select-style.mjs --template s6b2 生成：底栏项 = demo/pages.manifest.json 里
- * 「exports ⊆ 适配层可见名 且 essentialCaps 全满足」的页（4 项）。
- * 风格：s6b2（包 @arkui-kit/harmony）。所需导出被裁掉 / 能力不足的页面不在底栏里，也不进 main_pages.json。
- * 重新生成：node scripts/select-style.mjs --template s6b2；校验：node scripts/select-style.mjs --check --template s6b2
+ * 底栏项 = demo/pages.manifest.json 里「所需导出 ⊆ @arkui-kit/core ∪ @arkui-kit/kit 公开导出
+ * 且 essentialCaps 全满足」的页（4 项）。所需导出缺失 / 能力不足的页面不在底栏里，也不进 main_pages.json。
+ * 与 demo/entry/src/main/resources/base/profile/main_pages.json 的页面集合必须同源。
  */
 
 /** 底栏一项：route 与 main_pages.json 的 src 同值（如 pages/Home），title 为底栏文案。 */

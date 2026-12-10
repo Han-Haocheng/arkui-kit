@@ -993,25 +993,6 @@ const DEMO_SWITCH = {
       }
     ]
   },
-  // S6b-2 迁移期装配面：core（统一门面）+ kit（唯一实现）。md3/harmony 移出 demo 依赖集。
-  s6b2: {
-    deps: [
-      {
-        id: 'core',
-        pkg: '@arkui-kit/core',
-        path: 'out/har/core.har',
-        spec: '../../out/har/core.har',
-        producer: 'bash packages/core/build.sh（或 bash scripts/build.sh 的 2/5c 段）'
-      },
-      {
-        id: 'kit',
-        pkg: '@arkui-kit/kit',
-        path: 'out/har/kit.har',
-        spec: '../../out/har/kit.har',
-        producer: 'bash packages/kit/build.sh（或 bash scripts/build.sh 的 2/5b 段）'
-      }
-    ]
-  },
   // 双包装配（W3）：两条依赖，md3 那条是**HarmonyOS runtime 版**的 md3 HAR
   // （伞工程 -p product=md3_harmony assembleHar 产出，落 out/har/md3_harmony/md3.har）。
   // 为什么不用 OpenHarmony 版的 md3.har：dual 产物是 HarmonyOS 工程（鸿蒙包只能在此 runtime 下编），
@@ -1036,13 +1017,9 @@ const DEMO_SWITCH = {
   }
 };
 /** demo 工程的 product.runtimeOS 必须与它消费的包一致：OpenHarmony 工程吃 OpenHarmony HAR。 */
-// s6b2（S6b-2 迁移期）：demo 仍为 HarmonyOS 落地态（core/kit 是 OpenHarmony HAR，可运行，ADR 0010 §9.1 机制不变）。
-const RUNTIME_OS = { md3: 'OpenHarmony', harmony: 'HarmonyOS', dual: 'HarmonyOS', s6b2: 'HarmonyOS' };
+const RUNTIME_OS = { md3: 'OpenHarmony', harmony: 'HarmonyOS', dual: 'HarmonyOS' };
 /** 模板 → templates.json 的 installed 清单（dual = 两包同装）。第 17 道 A 判「依赖集 == installed」。 */
-// S6b-2 迁移期：demo 装配面从「两个风格包」切到「core + kit」。这一条是**数据登记**（不是生成链改动）：
-// 让 detectedTemplate 能把磁盘上的 installed=["core","kit"] 反查成一个模板标识，四件同源校验才有对照物。
-const S6B2_TEMPLATE = 's6b2';
-const INSTALLED_OF = { md3: ['md3'], harmony: ['harmony'], dual: ['md3', 'harmony'], s6b2: ['core', 'kit'] };
+const INSTALLED_OF = { md3: ['md3'], harmony: ['harmony'], dual: ['md3', 'harmony'] };
 
 /** dual 的 canonical 风格包（适配层 / 页面裁剪 / 门面缺省分支都按它走）。 */
 function canonOf(template) {
@@ -1109,9 +1086,7 @@ const CAP_KEYS = Object.keys(CAPS);
 const CAPS_BY_TEMPLATE = {
   md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true, fontScale: true },
   harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false, fontScale: true },
-  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true, fontScale: true },
-  // S6b-2：单实现包的真值表（与 packages/kit 的 KIT_CAPS 一致）：六个能力位 false，styleSwitch 也 false。
-  s6b2: { material: true, elevation: true, skeleton: false, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: false, fontScale: true }
+  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true, fontScale: true }
 };
 /** dual 的两张按包能力表：单装行的能力 + styleSwitch 恒 true（dual 下切回来另一套的入口必须一直在）。 */
 const DUAL_PKG_CAPS = {
@@ -1134,7 +1109,7 @@ const HOSTS = [
     id: 'demo',
     ets: 'demo/entry/src/main/ets',
     resources: 'demo/entry/src/main/resources/base/profile',
-    templates: ['md3', 'harmony', 'dual', 's6b2'],
+    templates: ['md3', 'harmony', 'dual'],
     manifest: MANIFEST_PATH,
     adapters: true
   }
@@ -1563,7 +1538,7 @@ function intersectionOf(contract) {
       'AppTheme',
       'KitColorScheme'
     ])];
-    return { names, set: new Set(names), md3, harmony, migration: true };
+    return { names, set: new Set(names), md3, harmony };
   }
   const names = md3.names.filter((name) => harmony.set.has(name));
   const set = new Set(names);
@@ -2213,7 +2188,7 @@ function walkEts(dir, out) {
 }
 
 /** 断言 1：从适配层 import 的名字 ⊆ 适配层可见名；断言 2：页面不得直接 import 包名（MD3_ONLY_ALLOW 除外）。 */
-function scanHostImports(host, exp, adapterVisible, migration) {
+function scanHostImports(host, exp, adapterVisible) {
   const rootDir = abs(host.ets);
   const result = { files: 0, adapterImports: 0, violations: [] };
   if (!existsSync(rootDir)) return result;
@@ -2247,13 +2222,7 @@ function scanHostImports(host, exp, adapterVisible, migration) {
         const name = piece.split(/\s+as\s+/)[0].trim().replace(/^type\s+/, '');
         result.adapterImports += 1;
         if (!adapterVisible.has(name)) {
-          // 迁移期（S6b-1 → S6b-2）：页面里还留着对「不提供组件」与旧自有类型的引用，
-          // 它们在 S6b-2 裁页面时才真正删除。这里降为警告，不改变退出码。
-          if (migration) {
-            warns.push('迁移期：' + rel(file) + " 从适配层 import 了 '" + name + "'（可见名之外，S6b-2 裁页面后消失）");
-          } else {
-            result.violations.push(rel(file) + " 从适配层 import 了 '" + name + "'，但它既不在两包交集也不在适配层自有成员里");
-          }
+          result.violations.push(rel(file) + " 从适配层 import 了 '" + name + "'，但它既不在两包交集也不在适配层自有成员里");
         }
       }
     }
@@ -2292,31 +2261,12 @@ function evaluate(host, template, contract, inter) {
       pages.push(page);
     }
     if (missingExports.length > 0) {
-      // 迁移期（S6b-1 → S6b-2）：只放行「不提供」的 4 个组件（NOT_PROVIDED）——页面里对它们的引用
-      // 在 S6b-2 裁页面时删除。其余缺失（数据类型、core 组件等）一律照旧报红，退出码 1。
-      if (inter.migration === true) {
-        const hardPages = [];
-        for (const t of missingExports) {
-          const hard = t.missing.filter((name) => !NOT_PROVIDED.has(name));
-          const soft = t.missing.filter((name) => NOT_PROVIDED.has(name));
-          if (hard.length > 0) hardPages.push({ route: t.route, missing: hard });
-          if (soft.length > 0) warns.push('迁移期：' + t.route + ' 引用了不提供的组件 ' + soft.join(', ') + '（S6b-2 裁页面后消失）');
-        }
-        if (hardPages.length > 0) {
-          violations.push(
-            '（可见名 = core 契约组件 + 数据类型 + ADAPTER_MEMBERS）packages.' + template + ' 下 ' + hardPages.length + '/' + declared.length +
-              ' 页所需导出不在适配层可见名里（需裁剪页面或补交集）：' + hardPages.map((t) => t.route).join(', '),
-          );
-          for (const t of hardPages) violations.push('' + t.route + ' 适配层缺：' + t.missing.join(', '));
-        }
-      } else {
-        violations.push(
-          'packages.' + template + ' 下 ' + missingExports.length + '/' + declared.length + ' 页所需导出不在适配层可见名里（需裁剪页面或补交集）：' +
-            missingExports.map((t) => t.route).join(', '),
-        );
-        for (const t of missingExports) {
-          violations.push(t.route + ' 需要 ' + declared.filter((p) => p.route === t.route)[0].exports.length + ' 个导出，适配层缺：' + t.missing.join(', '));
-        }
+      violations.push(
+        'packages.' + template + ' 下 ' + missingExports.length + '/' + declared.length + ' 页所需导出不在适配层可见名里（需裁剪页面或补交集）：' +
+          missingExports.map((t) => t.route).join(', '),
+      );
+      for (const t of missingExports) {
+        violations.push(t.route + ' 需要 ' + declared.filter((p) => p.route === t.route)[0].exports.length + ' 个导出，适配层缺：' + t.missing.join(', '));
       }
     }
     if (host.resources) {
@@ -2329,7 +2279,7 @@ function evaluate(host, template, contract, inter) {
   if (!host.resources && outputs.length === 0) {
     outputs.push({ path: join(host.ets, 'kit.generated.ets'), content: renderBarrel(template, exp, host.legacy === true) });
   }
-  const scan = scanHostImports(host, exp, adapterVisible, inter.migration === true);
+  const scan = scanHostImports(host, exp, adapterVisible);
   violations.push(...scan.violations);
   return { exp, outputs, violations, pages, scan, trimmedByCaps, adapterContent };
 }
@@ -2348,8 +2298,7 @@ function resolvePairs(contract, templateArg, hostArg) {
   if (templateArg) {
     // dual 是**装配档**而不是第三个风格包：contract.packages 里没有它（风格包只有 md3 / harmony），
     // 所以这里放行 dual，其余仍必须是 contract 里登记过的包。
-    // S6b-2 迁移期：s6b2 与 dual 一样是**装配档**（不是风格包），contract.packages 里没有它。
-    const assemblyTemplates = [DUAL_TEMPLATE, S6B2_TEMPLATE];
+    const assemblyTemplates = [DUAL_TEMPLATE];
     if (!assemblyTemplates.includes(templateArg) && (!contract.packages || !contract.packages[templateArg])) {
       fail(['--template ' + templateArg + ' 不是 contract 里的包（可用：' + Object.keys((contract && contract.packages) || {}).join(' / ') + ' / ' + DUAL_TEMPLATE + '）']);
     }
@@ -2471,12 +2420,6 @@ for (const out of planned) {
   const target = abs(out.path);
   const current = existsSync(target) ? readFileSync(target, 'utf8') : null;
   if (current === out.content) continue;
-  // 迁移期（S6b-1）：可见名扩成「core 组件 + core 数据类型 + ADAPTER_MEMBERS + 旧自有类型」后，
-  // 生成内容必然与磁盘上的旧产物不同——降为警告，S6b-2 重生成 / 删生成物时收口。
-  if (CHECK_ONLY && inter.migration === true) {
-    warns.push('迁移期：' + out.path + (current === null ? ' 不存在' : ' 与 contract 不一致（生成物过期，S6b-2 处理）'));
-    continue;
-  }
   drift.push(out.path + (current === null ? ' 不存在' : ' 与 contract 不一致（生成物过期）'));
   if (!CHECK_ONLY) {
     mkdirSync(dirname(target), { recursive: true });
