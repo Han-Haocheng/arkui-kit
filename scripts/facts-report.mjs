@@ -19,12 +19,12 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT_ETS = join(ROOT, 'packages/md3/kit/src/main/ets');
+const KIT_ETS = join(ROOT, 'packages/kit/kit/src/main/ets');
 const TOKENS_DIR = join(KIT_ETS, 'tokens');
 const INDEX_FILE = join(TOKENS_DIR, 'styles.index.json');
-const KIT_PKG = join(ROOT, 'packages/md3/kit/oh-package.json5');
-const BUILD_PROFILE = join(ROOT, 'packages/md3/kit/BuildProfile.ets');
-const BARREL = join(ROOT, 'packages/md3/kit/Index.ets');
+const KIT_PKG = join(ROOT, 'packages/kit/kit/oh-package.json5');
+const BUILD_PROFILE = join(ROOT, 'packages/kit/kit/BuildProfile.ets');
+const BARREL = join(ROOT, 'packages/kit/kit/Index.ets');
 
 /** 层序：下标越小越底层，与 scripts/check-layer-deps.mjs 的 KIT_LAYERS 保持同口径。 */
 const LAYER_ORDER = ['tokens', 'theme', 'atoms', 'molecules', 'organisms', 'demo'];
@@ -112,7 +112,7 @@ function materialSupportOf() {
     while ((r = roleRe.exec(m[2])) !== null) roles.push(r[1]);
     entries.push({ name: m[1], roles, via: m[3] });
   }
-  return { found: true, declaredAt: 'packages/md3/kit/Index.ets', entries };
+  return { found: true, declaredAt: 'packages/kit/kit/Index.ets', entries };
 }
 
 let report;
