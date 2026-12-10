@@ -8,13 +8,13 @@
  *       radius / offsetY / color（走 .shadow），并在 aboutToAppear 打印六行
  *       机器可读 JSON：ELEVATION levelN {radius:X,offsetY:Y,color:"#..."}。
  * 数值一律取 AppTheme.elevation，本文件不写死阴影数值；底部件用 AppTheme.radius/spacing。
- * 主题切换走公共页头（DemoPageHeader → AppTheme.setMode + @StorageProp('md3.revision')）。
+ * 主题切换走公共页头（DemoPageHeader → AppTheme.setMode + @StorageProp('kit.revision')）。
  *
- * 不直连 @arkui-kit/md3：所有取值经适配层（AppTheme / KitColorScheme 由适配层按 canonical 重导出），
+ * 不直连任何风格包：所有取值经统一入口 @arkui-kit/core（AppTheme / KitColorScheme 由 core 转出），
  * 阴影只按字段读（radius / offsetY / opacity / color），不引用某一包的 KitShadow 类型。
  * 鸿蒙风格下本页由 pages.manifest.json 的 essentialCaps=['elevation'] 整页移出路由（KIT_CAPS.elevation=false 同判据）。
  */
-import { AppTheme, KitColorScheme } from './adapters/kit.generated';
+import { AppTheme, KitColorScheme } from '@arkui-kit/kit';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 
 /** 一档阴影本页真的用到的四个取值（显式逐字段读，避免依赖某一包的 KitShadow 类型）。 */
@@ -37,7 +37,7 @@ struct ElevationCard {
   @Prop shadowRadius: number = 0;
   @Prop shadowOffsetY: number = 0;
   @Prop shadowColor: string = AppTheme.elevation.level0.color;
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);
@@ -70,7 +70,7 @@ struct ElevationCard {
 export struct ElevationLadder {
   /** 页头是否显示返回：#119 起本正文也被底栏页签复用，页签里不显示返回。 */
   @Prop showBack: boolean = true;
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
 
   private colors(): KitColorScheme {
     return AppTheme.scheme(this.kitThemeRevision);

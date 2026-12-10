@@ -6,20 +6,20 @@
  * 再由页面根 KitThemeShell 消费、落到当前生效的包里。不再直接调 kitSetMode——那会绕过真源，
  * 造成「包内已切 Light、设置面板仍显示旧模式」的双真源（#202 P0-5）。
  */
-import { KitMode, KitThemeShell } from '../adapters/kit.generated';
+import { KitMode, KitThemeShell } from '@arkui-kit/kit';
 import { MinimalInstallPage } from '../MinimalInstallBody';
 
 @Entry
 @Component
 struct MinimalInstall {
   /** 唯一真源：设置面板写它、各页根 KitThemeShell 读它（不另设第二条写路径）。 */
-  @StorageLink('demo.themeMode') themeMode: KitMode = KitMode.System;
+  @StorageLink('demo.themeMode') themeMode: KitMode = 'system';
   @StorageLink('demo.reduceMotion') reduceMotion: boolean = false;
   @StorageLink('demo.paletteIndex') paletteIndex: number = 0;
 
   aboutToAppear(): void {
     // 演示一次主题切换：改真源即可，包内主题由页面根 KitThemeShell 负责落地。
-    this.themeMode = KitMode.Light;
+    this.themeMode = 'light';
     console.info('DEMO_PAGE minimal-install-route');
   }
 
