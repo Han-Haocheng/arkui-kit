@@ -17,7 +17,8 @@ export struct KitSegmentedControl {
   private buildItems(): SegmentButtonV2Items {
     const opts: SegmentButtonV2ItemOptions[] = [];
     for (const label of this.items) {
-      const one: SegmentButtonV2ItemOptions = { text: label };
+      // 逐项文案（载体显式提供的语义入口，SegmentButtonV2.d.ets:161）：通用属性落不到逐项。
+      const one: SegmentButtonV2ItemOptions = { text: label, accessibilityText: label };
       opts.push(one);
     }
     return new SegmentButtonV2Items(opts);
@@ -34,5 +35,10 @@ export struct KitSegmentedControl {
       }
     })
       .enabled(this.isEnabled)
+      // 角色与状态语义（#128 同口径）：分段控件是单选组。载体不支持逐项通用属性
+      // （SegmentButtonV2.d.ets:29/:33），逐项 role / selected 落不到，故组级 role 与
+      // 「当前选中索引是否落在合法区间」在根上声明。
+      .accessibilityRole(AccessibilityRoleType.RADIO)
+      .accessibilitySelected(this.selectedIndex >= 0 && this.selectedIndex < this.items.length)
   }
 }

@@ -30,6 +30,11 @@ export struct KitFormField {
         .backgroundColor(kitCarrierColor(this.kitStyle, false, 'surfaceVariant', '#E7E0EC'))
         .borderRadius(kitCarrierRadius(this.kitStyle, 'md', 12))
         .enabled(this.isEnabled)
+        .accessibilityText(this.label)
+        .accessibilityDescription(this.error.length > 0 ? this.error : this.helper)
+        // 键盘基线（#89 同口径）：TextInput 原生可获焦，这里显式声明禁用态不可获焦；
+        // 键位（输入 / 光标）走平台原生，不另造回调。
+        .focusable(this.isEnabled)
         .onChange((v: string) => {
           this.onChange(v)
         })
