@@ -27,8 +27,8 @@ HVIGOR_HOME="${HVIGOR_HOME:-/opt/deveco-sdk/cmdline-tools/hvigor}"
 OHPM_HOME="${OHPM_HOME:-/opt/deveco-sdk/cmdline-tools/ohpm}"
 NODE_HOME="${NODE_HOME:-/usr/bin}"
 
-# 模板 = demo/templates.json 的 installed 集合（four 件里的判据）：{md3} / {harmony} / {md3,harmony}=dual。
-# 为什么不用依赖判：dual 与「单装了 md3」的依赖首项相同，只看依赖区分不出来（见 select-style 的 detectedTemplate）。
+# 落地态 = demo/templates.json 的 installed 集合：S6b-3 起唯一可达 {core,kit}（= s6b2）。
+# 四件配置为手工维护终态（生成链已拆除，scripts/select-style.mjs 已退场）。
 ENTRY_PACKAGE="$DEMO_ROOT/entry/oh-package.json5"
 TEMPLATES_JSON="$DEMO_ROOT/templates.json"
 TEMPLATE="$(node -e '
@@ -41,54 +41,30 @@ try {
   installed = null;
 }
 const key = installed === null ? "" : installed.slice().sort().join(",");
-// S6b-2：core + kit（统一门面 + 唯一实现）是新的落地装配面
-const table = { md3: "md3", harmony: "harmony", "harmony,md3": "dual", "core,kit": "s6b2" };
+// S6b-3：落地装配面唯一，installed 必须是 core + kit（四件配置手工维护终态，见 ADR 0012 落地登记）
+const table = { "core,kit": "s6b2" };
 process.stdout.write(table[key] === undefined ? "unknown" : table[key]);
 ' "$TEMPLATES_JSON")"
 
 case "$TEMPLATE" in
-  md3 | harmony | dual | s6b2) ;;
+  s6b2) ;;
   *)
-    echo "FAIL 无法从 ${TEMPLATES_JSON#$REPO_ROOT/} 的 installed 判断落地模板（认 {md3} / {harmony} / {md3,harmony}）" >&2
-    echo "     先跑 node scripts/select-style.mjs --template md3|harmony|dual" >&2
+    echo "FAIL 无法从 ${TEMPLATES_JSON#$REPO_ROOT/} 的 installed 判断落地态（只认 {core,kit}）" >&2
+    echo "     四件配置是 S6b-3 起的手工维护终态；生成链已拆除（scripts/select-style.mjs 已退场）" >&2
     exit 2
     ;;
 esac
 
 case "$TEMPLATE" in
-  md3)
-    HAR="$REPO_ROOT/out/har/md3.har"
-    HAR_SRC="$REPO_ROOT/packages/md3/out/har/md3.har"
-    HAR_HINT="先跑 bash scripts/build.sh（2/5 段产出）或 bash packages/md3/build.sh"
-    SDK_HOME="${OHOS_BASE_SDK_HOME:-/opt/deveco-sdk/openharmony-sdk}"
-    SDK_ENV_NAME=OHOS_BASE_SDK_HOME
-    ;;
-  harmony)
-    HAR="$REPO_ROOT/out/har/harmony/harmony.har"
-    HAR_SRC="$REPO_ROOT/packages/harmony/out/har/harmony.har"
-    HAR_HINT="先跑 bash packages/harmony/build.sh（它出 packages/harmony/out/har/harmony.har）"
-    SDK_HOME="${DEVECO_SDK_HOME:-/opt/deveco-sdk}"
-    SDK_ENV_NAME=DEVECO_SDK_HOME
-    ;;
   s6b2)
-    # S6b-2 落地装配面：core（统一门面）+ kit（唯一实现），两个 HAR 都要拷到仓根 out/har，
-    # 因为 select-style 为新模板登记的依赖路径指向仓根（见 DEMO_SWITCH.s6b2）。
+    # S6b-3 落地装配面：core（统一门面）+ kit（唯一实现），两个 HAR 都拷到仓根 out/har，
+    # 因为 demo/entry/oh-package.json5 的依赖路径指向仓根（四件配置手工维护终态）。
     HAR_CORE="$REPO_ROOT/out/har/core.har"
     HAR_CORE_SRC="$REPO_ROOT/packages/core/out/har/core.har"
     HAR_KIT="$REPO_ROOT/out/har/kit.har"
     HAR_KIT_SRC="$REPO_ROOT/packages/kit/out/har/kit.har"
     HAR_HINT="先跑 bash scripts/build.sh（2/5b 出 kit.har、2/5c 出 core.har）"
     SDK_HOME="${DEVECO_SDK_HOME:-/opt/deveco-sdk}"
-    SDK_ENV_NAME=DEVECO_SDK_HOME
-    ;;
-  dual)
-    # dual 的两条依赖：md3 的 HarmonyOS 版 + 鸿蒙风格包（详见 select-style 的 DEMO_SWITCH.dual）。
-    HAR_MD3="$REPO_ROOT/out/har/md3_harmony/md3.har"
-    HAR_MD3_SRC="$REPO_ROOT/packages/md3/kit/build/md3_harmony/outputs/default/md3.har"
-    HAR_HARMONY="$REPO_ROOT/out/har/harmony/harmony.har"
-    HAR_HARMONY_SRC="$REPO_ROOT/packages/harmony/out/har/harmony.har"
-    HAR_HINT="先跑 bash scripts/build.sh（2/5 段出 md3 的 HarmonyOS 版 + packages/harmony/build.sh 出鸿蒙包）"
-    SDK_HOME="${DEVECO_SDK_HOME:-$REPO_ROOT/packages/harmony/out/sdkroot}"
     SDK_ENV_NAME=DEVECO_SDK_HOME
     ;;
 esac
@@ -110,41 +86,9 @@ if [ "$TEMPLATE" = s6b2 ]; then
       exit 2
     fi
   done
-elif [ "$TEMPLATE" = dual ]; then
-  echo "== demo 模板：dual（两包同装；HAR 落位 out/har/md3_harmony/md3.har + out/har/harmony/harmony.har，SDK 走 $SDK_ENV_NAME）=="
-  if [ ! -f "$HAR_MD3" ] && [ -f "$HAR_MD3_SRC" ]; then
-    mkdir -p "$(dirname "$HAR_MD3")"
-    cp -f "$HAR_MD3_SRC" "$HAR_MD3"
-    echo "   已从 ${HAR_MD3_SRC#$REPO_ROOT/} 拷到 ${HAR_MD3#$REPO_ROOT/}"
-  fi
-  if [ ! -f "$HAR_HARMONY" ] && [ -f "$HAR_HARMONY_SRC" ]; then
-    mkdir -p "$(dirname "$HAR_HARMONY")"
-    cp -f "$HAR_HARMONY_SRC" "$HAR_HARMONY"
-    echo "   已从 ${HAR_HARMONY_SRC#$REPO_ROOT/} 拷到 ${HAR_HARMONY#$REPO_ROOT/}"
-  fi
-  for f in "$HAR_MD3" "$HAR_HARMONY"; do
-    if [ ! -f "$f" ]; then
-      echo "缺少预构建 HAR：${f#$REPO_ROOT/}（demo/entry/oh-package.json5 消费的就是它）" >&2
-      echo "$HAR_HINT" >&2
-      exit 2
-    fi
-  done
-else
-  echo "== demo 模板：${TEMPLATE}（HAR 落位 ${HAR#$REPO_ROOT/}，SDK 走 $SDK_ENV_NAME）=="
-  # 预构建 HAR：仓根没有就从上一步的产物目录拷一份（README 里手工 copy 的那步收敛到这里，少一只手抄错的路径）。
-  if [ ! -f "$HAR" ] && [ -f "$HAR_SRC" ]; then
-    mkdir -p "$(dirname "$HAR")"
-    cp -f "$HAR_SRC" "$HAR"
-    echo "   已从 ${HAR_SRC#$REPO_ROOT/} 拷到 ${HAR#$REPO_ROOT/}"
-  fi
-  if [ ! -f "$HAR" ]; then
-    echo "缺少预构建 HAR：${HAR#$REPO_ROOT/}（demo/entry/oh-package.json5 消费的就是它）" >&2
-    echo "$HAR_HINT" >&2
-    exit 2
-  fi
 fi
 
-echo '== 四件配置同源：生成链已拆除（S6b-3），四件为手工维护的终态配置，本脚本不再调 select-style =='
+echo '== 四件配置同源：生成链已拆除（S6b-3），四件为手工维护的终态配置，本脚本不再调生成器 =='
 
 # ohpm 在 $HOME/.ohpm 下有缓存目录：不可写时（本机 ~/.ohpm 只读）落到工程内，免得到 install 才报系统错。
 OHPM_HOME_DIR="$HOME"

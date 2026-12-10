@@ -64,12 +64,12 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/kit`） | token / theme / **27 个基础组件**（atoms 10 / molecules 7 / organisms 10；§4.1–§4.19 的 22 个 + §4.20 的 5 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `packages/md3/kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `packages/md3/kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
-| demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/entry/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../../out/har/md3.har" }` |
+| kit 模块（HAR 包，`@arkui-kit/kit`） | token / theme / **27 个基础组件**（atoms 10 / molecules 7 / organisms 10；§4.1–§4.19 的 22 个 + §4.20 的 5 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `packages/kit/kit/src/main/ets/{tokens,atoms,molecules,organisms,theme,runtime}` + `packages/kit/kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| demo 消费方 | 唯一消费单实现面的工程：分页展示页，只经包名 import | `demo/`（`demo/entry/oh-package.json5`） | `dependencies: { "@arkui-kit/core": "file:../../out/har/core.har", "@arkui-kit/kit": "file:../../out/har/kit.har" }`（installed=[core,kit]） |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
 
-对外 API 只经 `packages/md3/kit/Index.ets` 显式具名导出，`export *` 禁用。
+对外 API 只经 `packages/kit/kit/Index.ets`（demo 侧另可经 `@arkui-kit/core` 统一入口）显式具名导出，`export *` 禁用。
 
 四条硬规则（对 L2/L3 全部生效，验收见 §8.3）：
 

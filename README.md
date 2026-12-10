@@ -51,7 +51,7 @@ packages/harmony/            # 模板包工程②：@arkui-kit/harmony（runtime
     Index.ets  oh-package.json5  build-profile.json5  hvigorfile.ts
     src/main/ets/{tokens,theme,atoms,molecules,organisms}
 demo/                        # 唯一可运行宿主：独立 HAP 工程（第三个 hvigor 工程）
-  build.sh                   # select-style --check → ohpm install --all → assembleHap（零门禁调用）
+  build.sh                   # 四件同源 → ohpm install --all → assembleHap（零门禁调用；四件配置手工维护）
   build-profile.json5  hvigorfile.ts  hvigor/  AppScope/  oh-package.json5  pages.manifest.json
   entry/                     # entry 模块（HAP 必须落在工程根内，否则 00306052）
     oh-package.json5         # 消费预构建 HAR：{"@arkui-kit/md3":"file:../../out/har/md3.har"}
@@ -60,7 +60,7 @@ shared/                      # 跨包真源（仓根不再有 theme/、contract/
   contract/index.contract.json   # 两包接口契约：人工维护的单一源，不从 md3 生成
   theme/harmony/                 # 鸿蒙风格 token 真源：harmony.tokens.json + HarmonyTheme.ets
   version.json  tokens.hash
-scripts/                     # 唯一编号门禁入口 build.sh + 门禁/工具脚本（check-*.mjs / gen-*.mjs / select-style.mjs）
+scripts/                     # 唯一编号门禁入口 build.sh + 门禁/工具脚本（check-*.mjs / gen-*.mjs；select-style.mjs 已退场为零职责占位）
 .github/                     # workflows/ci.yml（17 道轻门禁）+ scripts/（CI 专用第 4/5 道）
 docs/                        # api/ api-harmony/ decisions/ facts/ + ci.md、arkui-kit-spec.md、variants.md
 ATOMIC.md  CHANGELOG.md  CONTRIBUTING.md  DEPRECATIONS.md  HARMONY.md  README.md
@@ -74,9 +74,9 @@ ATOMIC.md  CHANGELOG.md  CONTRIBUTING.md  DEPRECATIONS.md  HARMONY.md  README.md
 |---|---|---|---|
 | `bash scripts/build.sh` | md3 包 + 仓根 demo | 仓根产物目录 `out` 下的 `md3.har` 与 HAP | **唯一整链入口**：16 道静态门禁（第 1–15 道与第 17 道）→ md3 HAR → 第 16 道产物对账 → demo HAP；`BUILD_MODE=release` 只作用于 HAR |
 | `bash packages/harmony/build.sh` | harmony 包 | `packages/harmony/` 的产物目录 `out` 下的 `harmony.har` | 只 `assembleHar`：不出 HAP、不签名、不上设备；CI 只有 SKIP 占位（ADR 0010 §3） |
-| `bash demo/build.sh` | 仓根 demo | `demo/` 的产物目录 `out` 下的 HAP | 只出 HAP：`select-style --check` → `ohpm install --all` → `assembleHap`；消费**已构建**的预构建 HAR |
+| `bash demo/build.sh` | 仓根 demo | `demo/` 的产物目录 `out` 下的 HAP | 只出 HAP：四件同源 → `ohpm install --all` → `assembleHap`；消费**已构建**的预构建 HAR |
 
-只想要一个 md3 HAR 时用 `bash packages/md3/build.sh`（零门禁调用）。顺序不可倒：先出 HAR 再装 demo；要换模板先 `node scripts/select-style.mjs --template <md3|harmony|dual>`，**验完必须切回 md3** 再跑整链门禁（`scripts/build.sh` 开头有前置检查；dual 档本身可直接跑门禁）。
+只想要一个 md3 HAR 时用 `bash packages/md3/build.sh`（零门禁调用）。顺序不可倒：先出 HAR 再装 demo；落地态自 #217 起唯一 core+kit（切模板生成链已退场，见 docs/ci.md §11），**验完必须切回 md3** 再跑整链门禁（`scripts/build.sh` 开头有前置检查；dual 档本身可直接跑门禁）。
 
 **仓根伞工程的命令**（档位见下表；统一前缀 `node $UMBRELLA_HVIGOR_HOME/hvigor/bin/hvigor.js --no-daemon --mode module -p product=<档位>`）：
 
