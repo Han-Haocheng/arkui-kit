@@ -7,7 +7,13 @@
 
 ## [Unreleased]
 
-当前版本：0.19.0
+当前版本：0.20.0
+
+### Breaking
+
+- **两包退化为数据包（S6b-4b，#220 / ADR 0012 决定 3）**：`@arkui-kit/md3` 与 `@arkui-kit/harmony` 删除全部组件源码（`atoms` / `molecules` / `organisms` 共 62 个 `.ets`），`Index.ets` 收窄为 token 数值与类型（md3 24 名 / harmony 10 名）。组件实现唯一面在 `@arkui-kit/kit`，对外统一入口仍是 `@arkui-kit/core`：消费方 `import { KitButton } from '@arkui-kit/core'` 不受影响，任何从两包取组件的写法从此不可用。
+- **md3 包移除 `AppMaterial` / `MaterialRole` / `MaterialSupport` / `MATERIAL_SUPPORT` / `KitTheme`**：材质门面实现留在 `@arkui-kit/kit` 的 `runtime/AppMaterial.ets`（本笔不动）。
+- **`DEPRECATIONS.md` 两条到期项移除**：`Md3ThemeMode`（过渡类型别名）与 `KitStyleId`（两包导出）随本条删除，源码 `@deprecated` 与登记行同笔清；风格 id 的单一真源是 `@arkui-kit/core` 的 `kit.style`。
 
 ### Added
 
