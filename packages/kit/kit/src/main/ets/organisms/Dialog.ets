@@ -1,7 +1,8 @@
 /**
  * KitDialog —— 有机体（ADR 0012 / S5）。载体 = 官方 @CustomDialog（两档表同值）。
  */
-import { kitCarrierColor } from '../tokens/CarrierTokens'
+import { kitCarrierColor, kitCarrierSpacing } from '../tokens/CarrierTokens'
+import { KeyCode } from '@kit.InputKit'
 
 @CustomDialog
 struct KitDialogPanel {
@@ -13,6 +14,32 @@ struct KitDialogPanel {
   tokensStyle: string = 'md3';
   onConfirmTap: () => void = () => {};
   onCancelTap: () => void = () => {};
+
+  /** 最小热区 48vp（HarmonyOS 口径）：与 md3 侧 touchMin() 同值（spacing.xxl 32 + spacing.lg 16）。 */
+  private touchMin(): number {
+    return kitCarrierSpacing(this.tokensStyle, 'xxl', 32) + kitCarrierSpacing(this.tokensStyle, 'lg', 16)
+  }
+
+  /** 键盘基线（#92 同口径）：Enter / Space / DPAD 中键等同点击；确认 / 取消由调用方决定。 */
+  private handleKey(event: KeyEvent, isCancel: boolean): void {
+    if (event.type !== KeyType.Down) {
+      return
+    }
+    const key: number = event.keyCode
+    if (key !== KeyCode.KEYCODE_ENTER && key !== KeyCode.KEYCODE_NUMPAD_ENTER &&
+      key !== KeyCode.KEYCODE_DPAD_CENTER && key !== KeyCode.KEYCODE_SPACE) {
+      return
+    }
+    if (isCancel) {
+      this.onCancelTap()
+    } else {
+      this.onConfirmTap()
+    }
+    if (this.controller !== undefined) {
+      this.controller.close()
+    }
+    event.stopPropagation()
+  }
 
   build() {
     Column({ space: 12 }) {
@@ -26,6 +53,12 @@ struct KitDialogPanel {
         Button(this.cancelLabel)
           .backgroundColor(kitCarrierColor(this.tokensStyle, false, 'surface', '#FEF7FF'))
           .fontColor(kitCarrierColor(this.tokensStyle, false, 'primary', '#6750A4'))
+          .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
+          .accessibilityText(this.cancelLabel)
+          .focusable(true)
+          .onKeyEvent((event: KeyEvent) => {
+            this.handleKey(event, true)
+          })
           .onClick(() => {
             this.onCancelTap()
             if (this.controller !== undefined) {
@@ -35,6 +68,12 @@ struct KitDialogPanel {
         Button(this.confirmLabel)
           .backgroundColor(kitCarrierColor(this.tokensStyle, false, 'primary', '#6750A4'))
           .fontColor(kitCarrierColor(this.tokensStyle, false, 'onPrimary', '#FFFFFF'))
+          .constraintSize({ minWidth: this.touchMin(), minHeight: this.touchMin() })
+          .accessibilityText(this.confirmLabel)
+          .focusable(true)
+          .onKeyEvent((event: KeyEvent) => {
+            this.handleKey(event, false)
+          })
           .onClick(() => {
             this.onConfirmTap()
             if (this.controller !== undefined) {

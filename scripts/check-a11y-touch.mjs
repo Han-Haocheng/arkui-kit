@@ -4,7 +4,7 @@
  *
  * 为什么需要它：#33 之后「可点元素热区 >= 48vp」「可点元素要有无障碍标签」一直只靠人记 —— 没有机械检查。
  * 实测 32 个组件里只有 3 个（Switch / NavigationBar / NavigationRail）有 accessibilityText。
- * 本门禁纯 node 扫 kit/src/main/ets/{atoms,molecules,organisms}/*.ets，按三条判据判定：
+ * 本门禁纯 node 扫 packages/kit/kit/src/main/ets/{atoms,molecules,organisms}/*.ets（S6b-4a 已迁实现包根），按四条判据判定：
  *   1. 可点元素的最小触控尺寸 >= 48vp（HarmonyOS 人机交互的 touch target 下限；WCAG 2.5.8 的 24px 是
  *      AA 下限，本仓按平台口径取 48）；
  *   2. 可点元素必须自带 .accessibilityText(...)（或等价语义 .accessibilityDescription(...)）；
@@ -25,8 +25,11 @@
  *
  * 尺寸解析规则（只判源码声明，判不了渲染）：
  *   - 取该元素链上的 .width( / .height( 与 .constraintSize({ minWidth | minHeight })；
- *   - 表达式只认「数字字面量 / AppTheme.spacing.<档> / 本文件里 private x(): number { return <expr>; }
- *     的单表达式返回」的 + - * / 与括号组合（例：AppTheme.spacing.xxl + AppTheme.spacing.lg = 48）；
+ *   - 表达式只认「数字字面量 / kitCarrierSpacing(this.<style>, '<档>', <兜底值>) / 本文件里
+ *     private x(): number { return <expr>; } 的单表达式返回」的 + - * / 与括号组合
+ *     （S6b-4a 迁根：kit 的间距取值走 token 真源 tokens/CarrierTokens.ets 的 KIT_SPACING_<style> 查表，
+ *     例：kitCarrierSpacing(this.kitStyle, 'xxl', 32) + kitCarrierSpacing(this.kitStyle, 'lg', 16) = 48；
+ *     旧的 AppTheme.spacing.<档> 形态随旧根一起退场）；
  *   - 同一维度的多个声明取最大值（.height(32) + constraintSize.minHeight 48 => 48 才是下界）；
  *   - '100%' / .layoutWeight(n>0) 记 flex（尺寸由父级或兄弟决定，静态不判）；
  *     既无确定值也无 flex 记 unresolved（由内容或子节点撑开）。
@@ -70,9 +73,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT = 'packages/md3/kit/src/main/ets';
+const KIT = 'packages/kit/kit/src/main/ets';
 const LAYERS = ['atoms', 'molecules', 'organisms'];
-const THEME_PATH = join(ROOT, KIT, 'theme/AppTheme.ets');
+// 间距数值真源（S6b-4a 迁根）：kit 的生成物 CarrierTokens.ets 里的 KIT_SPACING_<style> 常量表。
+// 旧的 theme/AppTheme.ets 已不在 kit 包内（取值改为运行期查表），故本门禁改读 token 真源。
+const TOKEN_PATH = join(ROOT, KIT, 'tokens/CarrierTokens.ets');
 const BASELINE_PATH = join(ROOT, 'scripts/a11y-touch-baseline.json');
 
 /** 反引号：模板字符串定界符（这里用码点，免得本文件的注释/字符串把外层工具弄坏）。 */
@@ -203,19 +208,18 @@ function maskSource(text) {
 // ---- 表达式求值：只认零依赖的确定值 ---------------------------------------
 
 function collectSpacing() {
-  const raw = readFileSync(THEME_PATH, 'utf8');
-  const re = /const\s+[A-Za-z_$][\w$]*\s*:\s*KitSpacing\s*=\s*\{([^}]*)\}/g;
-  const maps = [];
+  const raw = readFileSync(TOKEN_PATH, 'utf8');
+  // 每个风格一张表：KIT_SPACING_<STYLE>.set('<step>', <number>)（生成物，勿手改）。
+  const re = /KIT_SPACING_([A-Za-z0-9_]+)\.set\('([A-Za-z0-9_]+)',\s*(-?[0-9]+(?:\.[0-9]+)?)\)/g;
+  const byStyle = new Map();
   let m;
   while ((m = re.exec(raw))) {
-    const body = m[1];
-    const map = new Map();
-    const entryRe = /([A-Za-z_$][\w$]*)\s*:\s*(-?[0-9]+(?:\.[0-9]+)?)/g;
-    let e;
-    while ((e = entryRe.exec(body))) map.set(e[1], Number(e[2]));
-    if (map.size > 0) maps.push(map);
+    const style = m[1];
+    if (!byStyle.has(style)) byStyle.set(style, new Map());
+    byStyle.get(style).set(m[2], Number(m[3]));
   }
-  if (maps.length === 0) fail('读不到任何 KitSpacing 常量（AppTheme.ets 结构变了？）：' + THEME_PATH);
+  const maps = [...byStyle.values()].filter((x) => x.size > 0);
+  if (maps.length === 0) fail('读不到任何 KIT_SPACING_<style> 常量（CarrierTokens.ets 结构变了？）：' + TOKEN_PATH);
   const merged = new Map();
   const conflicts = [];
   for (const key of maps[0].keys()) {
@@ -244,7 +248,8 @@ function collectMethods(structText) {
       i++;
     }
     const body = structText.slice(bodyStart, i - 1).trim();
-    const rm = /^return\s+([\s\S]+);$/.exec(body);
+    // 尾分号可选：kit 侧源码风格不写分号（md3 侧写），两种都要能取到同一表达式。
+    const rm = /^return\s+([\s\S]+?)\s*;?$/.exec(body);
     if (rm) map.set(name, { expr: rm[1].trim() });
     else map.set(name, { expr: null });
   }
@@ -299,6 +304,17 @@ function evalExpr(expr, ctx) {
       const v = ctx.spacing.get(m[0]);
       if (v === undefined) bail();
       return v;
+    }
+    if (s.startsWith('kitCarrierSpacing(this.', pos)) {
+      // S6b-4a 迁根：kit 的尺寸表达式不再用 AppTheme.spacing.<档>，改用 token 真源的运行期查表
+      // kitCarrierSpacing(this.kitStyle, '<step>', <fallback>)：命中 token 表取表值，缺项回落 fallback。
+      // 两者都能从源码确定才算「确定值」（与旧 AppTheme.spacing 分支同一口径，不放宽）。
+      // 接收者字段名不限（kitStyle / tokensStyle 等）：取值只由 <step> 查表决定。
+      const m = /^kitCarrierSpacing\(this\.[A-Za-z_$][\w$]*,'([A-Za-z0-9_]+)',(-?[0-9]+(?:\.[0-9]+)?)\)/.exec(s.slice(pos));
+      if (!m) bail();
+      pos += m[0].length;
+      const hit = ctx.spacing.get(m[1]);
+      return hit === undefined ? parseFloat(m[2]) : hit;
     }
     if (s.startsWith('this.', pos)) {
       pos += 'this.'.length;
@@ -420,7 +436,10 @@ function analyzeFile(file, spacing) {
     return j;
   };
 
-  const methods = collectMethods(masked.struct);
+  // S6b-4a 迁根：方法体的取值表达式改从 **code 掩码**（保留字符串）里取——kit 的尺寸表达式用
+  // kitCarrierSpacing(this.kitStyle, '<step>', <fallback>) 这种带字符串键的查表调用，
+  // struct 掩码会把 'xxl' 抹成空格从而永远判「不可判」。判据强度不变：仍要求解析出确定值。
+  const methods = collectMethods(masked.code);
   const ctx = { spacing, methods, stack: [] };
 
   const targets = [];
@@ -461,7 +480,9 @@ function analyzeFile(file, spacing) {
     const headLine = structLines[headIdx].trim();
     const headMatch = /^([A-Z][A-Za-z0-9_]*)\s*[<(]/.exec(headLine);
     const head = headMatch ? headMatch[1] : headLine.replace(/\s+/g, ' ').slice(0, 48);
-    const key = file.rel + '#' + head + '/' + hm[1];
+    // key 带 head 行的实参（如 Button(this.cancelLabel)）：同一文件里两个同类元素用同名处理器时
+    // 才分得开（Dialog 的取消/确认两个 Button 实测撞 key）。只加区分度，不放宽任何判据。
+    const key = file.rel + '#' + headLine.replace(/\s+/g, '') + '/' + hm[1];
 
     if (seenHeads.has(file.rel + '#' + headIdx)) {
       merged.push({ path: file.rel, line: h + 1, head, handler: hm[1], target: seenHeads.get(file.rel + '#' + headIdx).key });

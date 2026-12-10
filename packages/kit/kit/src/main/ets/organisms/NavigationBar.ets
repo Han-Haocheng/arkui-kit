@@ -14,6 +14,14 @@ export struct KitNavigationBar {
   onSelect: (index: number) => void = () => {};
   @StorageProp('kit.style') kitStyle: string = 'md3';
 
+  /** 读屏语义（S6b-4a 补齐）：处于选中索引的那一项文案；索引越界回落族名。 */
+  private a11yText(): string {
+    if (this.selectedIndex >= 0 && this.selectedIndex < this.items.length) {
+      return this.items[this.selectedIndex].label
+    }
+    return '底部导航'
+  }
+
   @Builder
   tabBarItem(item: KitNavItem, index: number) {
     Text(this.showLabels ? item.label : '')
@@ -32,6 +40,9 @@ export struct KitNavigationBar {
     }
     .height(64)
     .enabled(this.isEnabled)
+    .accessibilityText(this.a11yText())
+    // 键盘基线（#89 同口径）：容器级可获焦；逐项方向键导航由官方 Tabs 容器自带，不另造回调。
+    .focusable(this.isEnabled)
     .onChange((index: number) => {
       this.onSelect(index)
     })
