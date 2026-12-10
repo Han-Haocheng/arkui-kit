@@ -46,14 +46,9 @@ export interface KitTemplateInfo {
  * 为什么放 core：本壳不引用任何风格包的行或组件，是两包与宿主共用的纯壳；
  * 放进任一份模板包都会让「只装另一个包」的宿主被迫引入它（ADR 0010 §1 的依赖方向）。
  */
-@Component
-export struct KitRoot {
-  @BuilderParam content: () => void
+// KitRoot 的实现已于 S6b-2 迁入唯一实现包（packages/kit/kit/src/main/ets/runtime/KitRoot.ets），
+// core 改为转出（见文件末尾的 re-export 段）。这里不再保留第二份定义。
 
-  build() {
-    this.content()
-  }
-}
 
 /**
  * 包内明暗模式枚举的**成员名**（两包的 KitThemeMode 成员集合一致：Light / Dark / System）。
@@ -173,4 +168,18 @@ export { KitNavigationBar } from '@arkui-kit/kit';
 export { KitNavigationRail } from '@arkui-kit/kit';
 export { KitNavItem } from '@arkui-kit/kit';
 export { KIT_STYLE_IDS, kitCapability } from '@arkui-kit/kit';
+// ──────────── 运行时面（S6b-2 / ADR 0012 决定 7：统一面随包发布）────────────
+// 14 个运行时管道 + AppTheme/KitColorScheme，全部由唯一实现包实装、core 转出。
+// KitRoot 的 struct 定义已迁入实现包（S6b-2），core 改为转出。
+export { AppTheme, KitElevationLevel, KitElevationSet, KitTypeStyle } from '@arkui-kit/kit';
+export { KitTheme } from '@arkui-kit/kit';
+export { KitThemeShell } from '@arkui-kit/kit';
+export { KitRoot } from '@arkui-kit/kit';
+export { KitColorScheme, KIT_PALETTES, KIT_SCHEME_IDS, kitPalette, kitPalettes } from '@arkui-kit/kit';
+export { KIT_CAPS } from '@arkui-kit/kit';
+export { kitApplyConfig, kitCurrentDark, kitCurrentMode, kitCurrentScheme, kitFontScale, kitSetFontScale, kitSetMode, kitSetSystemDark } from '@arkui-kit/kit';
+export { kitCarrierMaterial, KitMaterialTokens } from '@arkui-kit/kit';
+export { kitFloatingTabBarStyle, kitMaterialOn, kitMaterialStateText, kitMaterialSupported, kitSetMaterialEnabled } from '@arkui-kit/kit';
+export { kitCarrierMaterialConfig } from '@arkui-kit/kit';
+export { AppMaterial, MaterialRole } from '@arkui-kit/kit';
 

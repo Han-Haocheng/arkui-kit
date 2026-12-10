@@ -14,18 +14,19 @@
  * BottomSheet / Dialog 是浮层，挂在页面根部 Stack 上（与切成多页前的结构一致）。
  */
 // 主题 / 枚举 / 能力表仍走适配层；组件与「中性数据接口」经风格门面取。
-import { AppTheme, KIT_CAPS, KitButtonVariant, KitCardVariant, KitColorScheme, KitProgressType, KitSpinnerSize, KitTextScale, KitTextTone } from './adapters/kit.generated';
+import { AppTheme, KIT_CAPS, KitButtonVariant, KitColorScheme, KitProgressType, KitSpinnerSize, KitTextScale, KitTextTone } from '@arkui-kit/kit';
 // 门面按 installed 生成、只做转交：@BuilderParam（cardBody / actions / content）由门面 struct 持有并下传；
 // 异形组件的 props 用 core 的中性数据接口（KitSectionData / KitNavItemData），不再依赖某一包的数组类型；
 // #200 的波浪参数（waveAmplitude / trackGap / barHeight）由门面按目标包实际 @Prop 面转发。
-import { KitBottomSheet, KitButton, KitCard, KitDialog, KitDrawer, KitNavigationBar, KitNavigationRail, KitProgress, KitSectionList, KitSideSheet, KitSpinner, KitTabs, KitText, KitTopBar, KitNavItemData, KitSectionData } from './facade.generated';
+import { KitBottomSheet, KitButton, KitDialog, KitDrawer, KitNavigationBar, KitNavigationRail, KitProgress, KitSectionList, KitSideSheet, KitSpinner, KitTabs, KitText, KitTopBar } from '@arkui-kit/kit';
+import { KitNavItemData, KitSectionData } from '@arkui-kit/core';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 import { DemoSection } from './shared/DemoSection';
 
 /** 卡片正文：只用原子组合，自带 @StorageProp 保证切主题刷新。 */
 @Component
 struct KitCardBody {
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
   /** 明细开关：用 @StorageLink 写回 AppStorage，页面侧读同一个键决定明细块显隐（不是只写不读的假开关）。 */
   @StorageLink('demo.detailOpen') detailOpen: boolean = false;
 
@@ -53,7 +54,7 @@ struct KitCardBody {
 export struct OrganismsPage {
   /** 页头是否显示返回：本正文也被底栏页签复用，页签里不显示返回。 */
   @Prop showBack: boolean = true;
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
   @State selectedItem: number = 0;
   @State tabSelected: number = 0;
   @State sheetOpen: boolean = false;
@@ -153,13 +154,6 @@ export struct OrganismsPage {
                 title: '标题式顶栏',
                 showBack: false,
                 elevated: false
-              })
-            }
-
-            DemoSection({ title: 'Card · elevated' }) {
-              KitCard({
-                variant: KitCardVariant.Elevated,
-                content: this.cardBody
               })
             }
 

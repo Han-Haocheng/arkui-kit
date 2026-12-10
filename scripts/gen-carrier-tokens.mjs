@@ -128,6 +128,182 @@ function renderStylePalette(style, light, dark) {
   ].join('\n');
 }
 
+
+// ─────────────────── E1–E5：运行时数据面（S6b-2 / 裁定 7477060926）───────────────────
+// ArkTS 三条硬限制决定生成形态（不是风格选择）：
+//   ① arkts-no-untyped-obj-literals：对象字面量必须对应已声明的 class → 一律生成 class + new
+//   ② arkts-no-noninferrable-arr-literals：数组字面量元素类型必须可推断 → 不在数组里放裸对象
+//   ③ arkts-no-comma-outside-loops：逗号运算符只能用在 for → 表一律 new Map() + .set()
+const q3 = (s) => "'" + String(s).split('\\').join('\\\\').split("'").join("\\'") + "'";
+const camel = (s) => s.replace(/_(n|d)(?=[a-z0-9])/g, (m, p) => p === 'n' ? 'N' : 'D');
+
+/** 解析风格 token 的某一段，返回「键 → 字段对象」的有序条目。 */
+function groupOf(tokens, group) {
+  const g = tokens[group] || {};
+  return Object.keys(g).sort().map((k) => ({ key: k, value: g[k] || {} }));
+}
+
+/** E1：阴影档位（六档；divider.color 存角色名，运行时再算）。 */
+function e1(classSuffix, tokens) {
+  const L = [];
+  L.push('/** E1 阴影档位（' + classSuffix + '）。 */');
+  L.push('export class KitElevation' + classSuffix + ' {');
+  L.push('  level: string = \'\'');
+  L.push('  radius: number = 0');
+  L.push('  offsetY: number = 0');
+  L.push('  opacity: number = 0');
+  L.push('  color: string = \'#00000000\'');
+  L.push('  dividerWidth: number = 0');
+  L.push('  dividerColor: string = \'outlineVariant\'');
+  L.push('  constructor(level: string, radius: number, offsetY: number, opacity: number, color: string, dividerWidth: number, dividerColor: string) {');
+  L.push('    this.level = level');
+  L.push('    this.radius = radius');
+  L.push('    this.offsetY = offsetY');
+  L.push('    this.opacity = opacity');
+  L.push('    this.color = color');
+  L.push('    this.dividerWidth = dividerWidth');
+  L.push('    this.dividerColor = dividerColor');
+  L.push('  }');
+  L.push('}');
+  L.push('function elevations' + classSuffix + '(): Map<string, KitElevation' + classSuffix + '> {');
+  L.push('  const m: Map<string, KitElevation' + classSuffix + '> = new Map<string, KitElevation' + classSuffix + '>()');
+  for (const e of groupOf(tokens, 'elevation')) {
+    const v = e.value;
+    const d = v.divider || {};
+    L.push('  m.set(' + q3(e.key) + ', new KitElevation' + classSuffix + '(' + q3(e.key) + ', ' + Number(v.radius || 0) + ', ' +
+      Number(v.offsetY || 0) + ', ' + Number(v.opacity || 0) + ', ' + q3(v.color || '#00000000') + ', ' +
+      Number(d.width || 0) + ', ' + q3(d.color || 'outlineVariant') + '))');
+  }
+  L.push('  return m');
+  L.push('}');
+  return L.join('\n');
+}
+
+/** E2：动效（时长数值 + 缓动字符串；两档键值全不同）。 */
+function e2(classSuffix, tokens) {
+  const mo = tokens.motion || {};
+  const dur = Object.keys(mo.duration || {}).sort();
+  const ease = Object.keys(mo.easing || {}).sort();
+  const L = [];
+  L.push('/** E2 动效时长（' + classSuffix + '）。 */');
+  L.push('function durations' + classSuffix + '(): Map<string, number> {');
+  L.push('  const m: Map<string, number> = new Map<string, number>()');
+  for (const k of dur) L.push('  m.set(' + q3(k) + ', ' + Number(mo.duration[k]) + ')');
+  L.push('  return m');
+  L.push('}');
+  L.push('/** E2 缓动曲线（' + classSuffix + '）。 */');
+  L.push('function easings' + classSuffix + '(): Map<string, string> {');
+  L.push('  const m: Map<string, string> = new Map<string, string>()');
+  for (const k of ease) L.push('  m.set(' + q3(k) + ', ' + q3(mo.easing[k]) + ')');
+  L.push('  return m');
+  L.push('}');
+  return L.join('\n');
+}
+
+/** E3：完整排版对象（size/lineHeight/tracking/weight/fontFamily）。 */
+function e3(classSuffix, tokens) {
+  const L = [];
+  L.push('/** E3 排版对象（' + classSuffix + '）。 */');
+  L.push('export class KitTypeStyle' + classSuffix + ' {');
+  L.push('  scale: string = \'\'');
+  L.push('  size: number = 0');
+  L.push('  lineHeight: number = 0');
+  L.push('  tracking: number = 0');
+  L.push('  weight: number = 400');
+  L.push('  fontFamily: string = \'\'');
+  L.push('  constructor(scale: string, size: number, lineHeight: number, tracking: number, weight: number, fontFamily: string) {');
+  L.push('    this.scale = scale');
+  L.push('    this.size = size');
+  L.push('    this.lineHeight = lineHeight');
+  L.push('    this.tracking = tracking');
+  L.push('    this.weight = weight');
+  L.push('    this.fontFamily = fontFamily');
+  L.push('  }');
+  L.push('}');
+  L.push('function typeStyles' + classSuffix + '(): Map<string, KitTypeStyle' + classSuffix + '> {');
+  L.push('  const m: Map<string, KitTypeStyle' + classSuffix + '> = new Map<string, KitTypeStyle' + classSuffix + '>()');
+  for (const e of groupOf(tokens, 'typography')) {
+    const v = e.value;
+    L.push('  m.set(' + q3(e.key) + ', new KitTypeStyle' + classSuffix + '(' + q3(e.key) + ', ' + Number(v.size || 0) + ', ' +
+      Number(v.lineHeight || 0) + ', ' + Number(v.tracking || 0) + ', ' + Number(v.weight || 400) + ', ' + q3(v.fontFamily || '') + '))');
+  }
+  L.push('  return m');
+  L.push('}');
+  return L.join('\n');
+}
+
+/** E4：色板对象（md3 四套；harmony 明暗各一套）。 */
+function e4(classSuffix, tokens) {
+  const L = [];
+  L.push('/** E4 色板（' + classSuffix + '）：键 = 色板 id，值 = {light, dark}。 */');
+  L.push('function schemes' + classSuffix + '(): Map<string, KitCarrierPalette> {');
+  L.push('  const m: Map<string, KitCarrierPalette> = new Map<string, KitCarrierPalette>()');
+  const list = Array.isArray(tokens.schemes) && tokens.schemes.length > 0
+    ? tokens.schemes.map((s) => ({ id: s.id || s.name || 'default', light: s.light || {}, dark: s.dark || {} }))
+    : [{ id: 'default', light: (tokens.color && tokens.color.light) || {}, dark: (tokens.color && tokens.color.dark) || {} }];
+  for (const s of list) {
+    L.push('  {');
+    L.push('    const light: Map<string, string> = new Map<string, string>()');
+    for (const k of Object.keys(s.light).sort()) L.push('    light.set(' + q3(k) + ', ' + q3(s.light[k]) + ')');
+    L.push('    const dark: Map<string, string> = new Map<string, string>()');
+    for (const k of Object.keys(s.dark).sort()) L.push('    dark.set(' + q3(k) + ', ' + q3(s.dark[k]) + ')');
+    L.push('    m.set(' + q3(s.id) + ', new KitCarrierPalette(light, dark))');
+    L.push('  }');
+  }
+  L.push('  return m');
+  L.push('}');
+  return L.join('\n');
+}
+
+/** E5：材质配置（两档逐字节相同；class 形态便于 ArkTS）。 */
+function e5(classSuffix, tokens) {
+  const m = tokens.material || {};
+  const le = m.lightEffect || {};
+  const L = [];
+  L.push('/** E5 材质配置（' + classSuffix + '）。 */');
+  L.push('export class KitMaterialConfig' + classSuffix + ' {');
+  L.push('  lightEffectColor: string = \'#66FFFFFF\'');
+  L.push('  applyShadow: boolean = true');
+  L.push('  constructor(lightEffectColor: string, applyShadow: boolean) {');
+  L.push('    this.lightEffectColor = lightEffectColor');
+  L.push('    this.applyShadow = applyShadow');
+  L.push('  }');
+  L.push('}');
+  L.push('function material' + classSuffix + '(): KitMaterialConfig' + classSuffix + ' {');
+  L.push('  return new KitMaterialConfig' + classSuffix + '(' + q3(le.color || '#66FFFFFF') + ', ' + (m.applyShadow === true) + ')');
+  L.push('}');
+  return L.join('\n');
+}
+
+
+/** E4b：颜色角色集合（class 形态，字段 = E4 表里的实际角色键；ArkTS 不接受 Record 点号取值）。 */
+function e4b(classSuffix, tokens) {
+  const list = Array.isArray(tokens.schemes) && tokens.schemes.length > 0
+    ? tokens.schemes.map((s) => s.light || {})
+    : [(tokens.color && tokens.color.light) || {}];
+  const roles = [...new Set([].concat(...list.map((o) => Object.keys(o))))].sort();
+  const L = [];
+  L.push('/** E4b 颜色角色（' + classSuffix + '）：字段 = E4 色板里的实际角色键。 */');
+  L.push('export class KitColorScheme' + classSuffix + ' {');
+  for (const r of roles) L.push('  ' + r + ": string = '#00000000'");
+  L.push('}');
+  L.push('/** 按风格/色板/明暗装配一个颜色角色集合（未知角色留透明，不抛）。 */');
+  L.push('function colorScheme' + classSuffix + '(): Map<string, KitColorScheme' + classSuffix + '> {');
+  L.push('  const out: Map<string, KitColorScheme' + classSuffix + '> = new Map<string, KitColorScheme' + classSuffix + '>()');
+  L.push('  const tables: Map<string, KitCarrierPalette> = schemes' + classSuffix + '()');
+  L.push('  tables.forEach((pal: KitCarrierPalette, id: string) => {');
+  L.push('    for (const dark of [false, true]) {');
+  L.push('      const src: Map<string, string> = dark ? pal.dark : pal.light');
+  L.push('      const one: KitColorScheme' + classSuffix + ' = new KitColorScheme' + classSuffix + '()');
+  for (const r of roles) L.push("      one." + r + " = src.get('" + r + "') === undefined ? '#00000000' : (src.get('" + r + "') as string)");
+  L.push("      out.set(id + (dark ? ':dark' : ':light'), one)");
+  L.push('    }');
+  L.push('  })');
+  L.push('  return out');
+  L.push('}');
+  return L.join('\n');
+}
+
 function build() {
   const workloads = [];
   for (const st of STYLES) {
@@ -310,7 +486,108 @@ function build() {
     ''
   ].join('\n');
 
-  return head + '\n' + body + '\n' + tables;
+  // ── E1–E5：表 + 取值函数（S6b-2）。全部按 ArkTS 合法形态生成。─────────────────
+  const e1md3 = e1('Md3', readJson(STYLES[0].tokens));
+  const e1har = e1('Harmony', readJson(STYLES[1].tokens));
+  const e2md3 = e2('Md3', readJson(STYLES[0].tokens));
+  const e2har = e2('Harmony', readJson(STYLES[1].tokens));
+  const e3md3 = e3('Md3', readJson(STYLES[0].tokens));
+  const e3har = e3('Harmony', readJson(STYLES[1].tokens));
+  const e4md3 = e4('Md3', readJson(STYLES[0].tokens));
+  const e4har = e4('Harmony', readJson(STYLES[1].tokens));
+  const e5md3 = e5('Md3', readJson(STYLES[0].tokens));
+  const e5har = e5('Harmony', readJson(STYLES[1].tokens));
+  const e4bmd3 = e4b('Md3', readJson(STYLES[0].tokens));
+  const e4bhar = e4b('Harmony', readJson(STYLES[1].tokens));
+
+  const runtime = [
+    e1md3, e1har, e2md3, e2har, e3md3, e3har, e4md3, e4har, e5md3, e5har, e4bmd3, e4bhar,
+    '',
+    'const ELEVATIONS_MD3: Map<string, KitElevationMd3> = elevationsMd3()',
+    'const ELEVATIONS_HARMONY: Map<string, KitElevationHarmony> = elevationsHarmony()',
+    'const DURATIONS_MD3: Map<string, number> = durationsMd3()',
+    'const DURATIONS_HARMONY: Map<string, number> = durationsHarmony()',
+    'const EASINGS_MD3: Map<string, string> = easingsMd3()',
+    'const EASINGS_HARMONY: Map<string, string> = easingsHarmony()',
+    'const TYPESTYLES_MD3: Map<string, KitTypeStyleMd3> = typeStylesMd3()',
+    'const TYPESTYLES_HARMONY: Map<string, KitTypeStyleHarmony> = typeStylesHarmony()',
+    'const SCHEMES_MD3: Map<string, KitCarrierPalette> = schemesMd3()',
+    'const SCHEMES_HARMONY: Map<string, KitCarrierPalette> = schemesHarmony()',
+    'const MATERIAL_MD3: KitMaterialConfigMd3 = materialMd3()',
+    'const MATERIAL_HARMONY: KitMaterialConfigHarmony = materialHarmony()',
+    'const COLORSCHEMES_MD3: Map<string, KitColorSchemeMd3> = colorSchemeMd3()',
+    'const COLORSCHEMES_HARMONY: Map<string, KitColorSchemeHarmony> = colorSchemeHarmony()',
+    '',
+    '/** E1：取阴影档（未登记回落到零阴影）。 */',
+    'export function kitCarrierElevation(style: string, level: string): KitElevationMd3 {',
+    '  const table: Map<string, KitElevationMd3> = style === \'harmony\' ? elevationsHarmony() : ELEVATIONS_MD3',
+    '  const hit: KitElevationMd3 | undefined = table.get(level)',
+    '  if (hit !== undefined) {',
+    '    return hit',
+    '  }',
+    '  return new KitElevationMd3(level, 0, 0, 0, \'#00000000\', 0, \'outlineVariant\')',
+    '}',
+    '',
+    '/** E2：取动效时长（毫秒）。 */',
+    'export function kitCarrierDuration(style: string, key: string, fallback: number): number {',
+    '  const table: Map<string, number> = style === \'harmony\' ? DURATIONS_HARMONY : DURATIONS_MD3',
+    '  const hit: number | undefined = table.get(key)',
+    '  return hit === undefined ? fallback : hit',
+    '}',
+    '',
+    '/** E2：取缓动曲线。 */',
+    'export function kitCarrierEasing(style: string, key: string, fallback: string): string {',
+    '  const table: Map<string, string> = style === \'harmony\' ? EASINGS_HARMONY : EASINGS_MD3',
+    '  const hit: string | undefined = table.get(key)',
+    '  return hit === undefined ? fallback : hit',
+    '}',
+    '',
+    '/** E3：取完整排版对象。 */',
+    'export function kitCarrierTypeStyle(style: string, scale: string): KitTypeStyleMd3 {',
+    '  const table: Map<string, KitTypeStyleMd3> = style === \'harmony\' ? typeStylesHarmony() : TYPESTYLES_MD3',
+    '  const hit: KitTypeStyleMd3 | undefined = table.get(scale)',
+    '  if (hit !== undefined) {',
+    '    return hit',
+    '  }',
+    '  return new KitTypeStyleMd3(scale, 14, 20, 0, 400, \'\')',
+    '}',
+    '',
+    '/** E4：取某风格的色板 id 列表。 */',
+    'export function kitCarrierSchemeIds(style: string): string[] {',
+    '  const table: Map<string, KitCarrierPalette> = style === \'harmony\' ? SCHEMES_HARMONY : SCHEMES_MD3',
+    '  return Array.from(table.keys())',
+    '}',
+    '',
+    '/** E4：取某风格某色板某明暗的调色板。 */',
+    'export function kitCarrierScheme(style: string, scheme: string, dark: boolean): Map<string, string> {',
+    '  const table: Map<string, KitCarrierPalette> = style === \'harmony\' ? SCHEMES_HARMONY : SCHEMES_MD3',
+    '  const pal: KitCarrierPalette | undefined = table.get(scheme)',
+    '  if (pal === undefined) {',
+    '    return new Map<string, string>()',
+    '  }',
+    '  return dark ? pal.dark : pal.light',
+    '}',
+    '',
+    '/** E4b：取某风格某色板某明暗的颜色角色集合（字段 = 角色键）。 */',
+    'export function kitCarrierColorScheme(style: string, scheme: string, dark: boolean): KitColorSchemeMd3 {',
+    '  const table: Map<string, KitColorSchemeMd3> = style === \'harmony\' ? COLORSCHEMES_HARMONY : COLORSCHEMES_MD3',
+    '  const key: string = scheme + (dark ? \':dark\' : \':light\')',
+    '  const hit: KitColorSchemeMd3 | undefined = table.get(key)',
+    '  if (hit !== undefined) {',
+    '    return hit',
+    '  }',
+    '  const first: string[] = Array.from(table.keys())',
+    '  return first.length > 0 ? (table.get(first[0]) as KitColorSchemeMd3) : new KitColorSchemeMd3()',
+    '}',
+    '',
+    '/** E5：取材质配置（两档逐字节相同）。 */',
+    'export function kitCarrierMaterialConfig(style: string): KitMaterialConfigMd3 {',
+    '  return style === \'harmony\' ? materialHarmony() : MATERIAL_MD3',
+    '}',
+    ''
+  ].join('\n');
+
+  return head + '\n' + body + '\n' + tables + '\n' + runtime;
 }
 
 /**

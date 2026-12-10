@@ -2,5 +2,12 @@
   // demo 工程根清单：只声明 modelVersion / devDependencies（与 packages/md3/oh-package.json5、packages/harmony/oh-package.json5 同口径）。
   // 依赖在模块级 demo/entry/oh-package.json5；工程根不放 dependencies。
   "modelVersion": "6.0.0",
-  "devDependencies": {}
+  "devDependencies": {},
+  // S6b-2 迁移期（裁定 #209/#7583958333 §二）：core.har 的内嵌清单把 @arkui-kit/kit 声明为**版本号**
+  // （发布形态；file: 随包解到 oh_modules 后失效），本地 registry 上没有该版本，故把传递依赖的 kit 指到
+  // 本地预构建 HAR。**只能配在工程级**：ohpm 实测 "Only project-level \"overrides\" is supported"，
+  // 配在 demo/entry 会被 WARN 并忽略。S6b-3 拆生成链后随 s6b2 退场 / 由终态手写配置承接。
+  "overrides": {
+    "@arkui-kit/kit": "file:../out/har/kit.har"
+  }
 }

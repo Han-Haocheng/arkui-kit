@@ -43,7 +43,8 @@ function walk(dir, out) {
  * 「装了哪些包」的单一真源是 templates.json（第 17 道 A 也按它判依赖集），写死在门禁里就是第二处真源。
  * 深路径（@arkui-kit/md3/atoms/...）在任何装配下仍一律禁止。
  */
-const PKG_OF_TEMPLATE_ID = { md3: '@arkui-kit/md3', harmony: '@arkui-kit/harmony' };
+// S6b-2：demo 装配面改为 core + kit（ADR 0012 单实现），映射表随之扩两项；判据强度不变。
+const PKG_OF_TEMPLATE_ID = { md3: '@arkui-kit/md3', harmony: '@arkui-kit/harmony', core: '@arkui-kit/core', kit: '@arkui-kit/kit' };
 function installedPackages() {
   const set = new Set();
   try {

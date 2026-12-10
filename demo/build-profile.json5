@@ -1,18 +1,18 @@
 {
   // demo 宿主工程的工程级（app）配置 —— 布局 P2a（#165）把 demo 拆成「HAP 工程 + entry 模块」。
-  // **由 scripts/select-style.mjs --template dual 生成，勿手改**：runtimeOS / compileSdkVersion
+  // **由 scripts/select-style.mjs --template s6b2 生成，勿手改**：runtimeOS / compileSdkVersion
   // 随所选风格包切换（#168），与 demo/entry/oh-package.json5 的依赖、demo/entry/oh-package-lock.json5、demo/templates.json 四件同源。
   // 为什么必须独立工程：hvigor 报 00306052「Cannot depend on HAP modules outside of this project」——
   // entry HAP 模块必须落在本工程根内；packages/md3/ 是 HAR 工程，不能把工程外的 HAP 目录挂进它的 modules[]。
   // runtimeOS / compileSdkVersion 是 product 级配置，一个工程只能有一套（ADR 0010 §2），故 md3 / harmony / demo
-  // 各一个工程。依赖口径：本工程只消费**预构建 HAR**（file:../../out/har/md3_harmony/md3.har / file:../../out/har/harmony/harmony.har），
+  // 各一个工程。依赖口径：本工程只消费**预构建 HAR**（file:../../out/har/core.har / file:../../out/har/kit.har），
   // 不写源码 file: 依赖——源码依赖会继承消费工程的 runtimeOS 并被按本工程 product 重编（ADR 0010 §7）。
   "app": {
     "signingConfigs": [],
     "products": [
       {
         "name": "default",
-        // 双包装配是 HarmonyOS 工程（产物里同时编入鸿蒙风格包，它只在 HarmonyOS runtime 下可编）：compileSdkVersion **故意不写**（IDE 错误码 00303-1：HarmonyOS 工程
+        // 鸿蒙风格包是 HarmonyOS 工程：compileSdkVersion **故意不写**（IDE 错误码 00303-1：HarmonyOS 工程
         // 默认用 DevEco 内置 SDK；实测显式写 26.0.1 报 00303312、写 "26.0.1(26)" 报 00303313）。
         // compatible/target 恒 26.0.0（产物 module.json 的 minAPIVersion 来源；写 26.0.1 会让 hdc install
         // 报 9568297 older sdk version in the device，#157 的教训）。

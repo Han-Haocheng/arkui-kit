@@ -103,7 +103,7 @@
   门禁的「半透明合成」本身是**假设**：`outline=#66000000` 只有按纯色 `surface`（light `#FFFFFF`）合成才是 2.85，表面一换叠层/图片/模糊材质即失真 —— 所以合成结果写进输出的 `compositionAssumptions` 与基线条目的 `assumption` 字段，不当观感结论用。**季度复审**：基线的 `meta.nextReviewBy`（当前 `2027-03-31`）到期未复审即红，复审动作固定两步——要么修 token 删条目，要么续期并重写 `why` 与 `expiresAt`。
 
 - **包能不能装、装进去能不能编译**：门禁 16 只对账「声明的入口在不在包里」，不跑 `ohpm install`、不编译消费方；真消费验证仍要本地起 demo 或另开真机/模拟器实测。
-- **门面装配面（#184 W2a）**：第 17 道另判 `demo/entry/src/main/ets/facade.generated.ets` 的 `@arkui-kit/*` import 集必须 ⊆ `demo/templates.json` 的 `installed`，且 `installed` 里每个包都必须被门面 import——多引 / 少引都点名包名。门面是**按 `installed` 生成的产物**（放 `packages/core` 会让「只装一个不编入」失效，见 ADR 0010 §1）；它内部的门面 struct 只转交 props，`@BuilderParam` 槽由 struct 持有再下传。
+- **门面装配面（#184 W2a → S6b-2 由 core 统一入口取代）**：门面生成物已在 S6b-2 删除，该判据由统一入口 `packages/core/kit-core/Index.ets` 承接——第 17 道判据 4a 的终态口径是 demo 的 `@arkui-kit/*` import 集必须 ⊆ **core ∪ kit 公开导出**（两包 `Index.ets` 的导出面任一命中即可）。原门面「按 `installed` 生成的产物（放 `packages/core` 会让「只装一个不编入」失效，见 ADR 0010 §1）；门面 struct 只转交 props，`@BuilderParam` 槽由 struct 持有再下传」作历史记录保留（ADR 0012）。
 - **contract 的差集字段**：`packages.harmony.notProvided`（以及 `renamed` / `harmonyOnly` / `counts`）由人工维护，但**已由第 17 道 `check-contract.mjs` 断言**（#155）：差集项必须确实不在 harmony 导出集、`renamed` / `harmonyOnly` 与 `counts` 必须等于两包 `Index.ets` 导出集的现算值。它只判「名字集合」，不判同名接口的类型 / 默认值 / 语义是否等价——那仍靠评审与 `docs/api`。
 - **发布动作本身**：门禁 14 只判「版本串一致 / semver 不降 / 废弃项登记齐」，不判版本号**该**取 minor 还是 patch、不推 tag、不上 ohpm（TBD-7 仍待决策）、也不读 HAR / HAP 产物里的版本戳——产物自称什么版本只能解包看，属发布流程与人测。
 

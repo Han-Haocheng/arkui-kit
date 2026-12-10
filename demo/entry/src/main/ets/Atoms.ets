@@ -15,9 +15,9 @@
  * 本文件属 demo 层，import kit 组件用 ../atoms/...（宿主 ets/ 下 kit 目录层级不变）。
  */
 // 类型 / 枚举 / 主题取值仍走适配层（门面只承载组件，主题与枚举不是组件）。
-import { AppTheme, KitButtonVariant, KitColorScheme, KitSpinnerSize, KitTextScale, KitTextTone } from './adapters/kit.generated';
+import { AppTheme, KitButtonVariant, KitColorScheme, KitSpinnerSize, KitTextScale, KitTextTone } from '@arkui-kit/kit';
 // 组件一律经风格门面取：切风格时门面按 installed 分流，门面只转交同形 props，不含实现 / 不自绘。
-import { KitBadge, KitButton, KitCheckbox, KitDivider, KitIcon, KitRadio, KitSlider, KitSpinner, KitSwitch, KitText } from './facade.generated';
+import { KitBadge, KitButton, KitCheckbox, KitDivider, KitIcon, KitRadio, KitSlider, KitSpinner, KitSwitch, KitText } from '@arkui-kit/kit';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 import { DemoSection } from './shared/DemoSection';
 
@@ -25,7 +25,7 @@ import { DemoSection } from './shared/DemoSection';
 export struct AtomsPage {
   /** 页头是否显示返回：本正文也被底栏页签复用，页签里不显示返回。 */
   @Prop showBack: boolean = true;
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
   /** #13 输入控件的受控状态（组件只上报意图，状态在这里回写）。 */
   @State switchOn: boolean = true;
   @State checkA: boolean = true;

@@ -16,14 +16,14 @@
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
 // 组件经风格门面取；主题 / 枚举走适配层（门面只承载组件，换风格时按 installed 分流）。
-import { AppTheme, KitButtonVariant, KitColorScheme, KitTextTone } from '../adapters/kit.generated';
-import { KitButton, KitIcon, KitTopBar } from '../facade.generated';
+import { AppTheme, KitButtonVariant, KitColorScheme, KitTextTone } from '@arkui-kit/kit';
+import { KitButton, KitIcon, KitTopBar } from '@arkui-kit/kit';
 import { SettingsPanel } from './SettingsPanel';
 
 /** 右上角齿轮 + 全局设置面板（bindSheet 半模态，不占 route）。 */
 @Component
 export struct DemoSettingsButton {
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
   @State showSettings: boolean = false;
 
   private colors(): KitColorScheme {
@@ -81,7 +81,7 @@ export struct DemoSettingsButton {
 export struct DemoPageHeader {
   @Prop title: string = '';
   @Prop showBack: boolean = true;
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
 
   private back(): void {
     this.getUIContext().getRouter().back();

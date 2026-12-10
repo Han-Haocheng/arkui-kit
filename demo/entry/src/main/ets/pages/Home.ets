@@ -37,9 +37,9 @@ import {
   KitThemeShell,
   kitFloatingTabBarStyle,
   kitMaterialOn
-} from '../adapters/kit.generated';
+} from '@arkui-kit/kit';
 // 组件一律经风格门面取（门面是风格无关的中性接口，换装风格只换生成物、不改页面）。
-import { KitIcon, KitText } from '../facade.generated';
+import { KitIcon, KitText } from '@arkui-kit/kit';
 import { DemoPageHeader } from '../shared/DemoPageHeader';
 // 页正文：页壳 pages/*.ets 与底栏页签共用同一份正文，route 只做深链。
 import { AtomsPage } from '../Atoms';
@@ -53,7 +53,7 @@ import { KIT_NAV_ENTRIES, KitNavEntry } from '../nav.generated';
 @Entry
 @Component
 struct Home {
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
   /**
    * 运行期风格订阅（双包装配）：门面各 struct 各自 @StorageProp('kit.style')，Home 订阅同一个键（写法照门面）。
    * 本页必须订阅：页签集合按 KIT_CAPS.elevation 现算，而 KIT_CAPS 不是可观察状态——不订阅就只在别的原因
@@ -61,7 +61,7 @@ struct Home {
    */
   @StorageProp('kit.style') @Watch('onStyleChange') kitFaceStyle: string = 'md3';
   /** 全局设置：主题模式（页头齿轮面板写入），根节点 KitThemeShell 消费并负责过渡。 */
-  @StorageLink('demo.themeMode') themeMode: KitMode = KitMode.System;
+  @StorageLink('demo.themeMode') themeMode: KitMode = 'system';
   /** 全局设置：减少动效 —— 只把主题壳的 duration 置 0，不改 motion token。 */
   @StorageLink('demo.reduceMotion') reduceMotion: boolean = false;
   /** 全局设置：色板下标，根节点 KitThemeShell 消费并负责过渡（KIT_CAPS.palettes 为 false 时恒 0）。 */
@@ -140,10 +140,10 @@ struct Home {
   }
 
   private modeLabel(): string {
-    if (this.themeMode === KitMode.Light) {
+    if (this.themeMode === 'light') {
       return 'Light';
     }
-    if (this.themeMode === KitMode.Dark) {
+    if (this.themeMode === 'dark') {
       return 'Dark';
     }
     return 'System';

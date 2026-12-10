@@ -41,12 +41,13 @@ try {
   installed = null;
 }
 const key = installed === null ? "" : installed.slice().sort().join(",");
-const table = { md3: "md3", harmony: "harmony", "harmony,md3": "dual" };
+// S6b-2：core + kit（统一门面 + 唯一实现）是新的落地装配面
+const table = { md3: "md3", harmony: "harmony", "harmony,md3": "dual", "core,kit": "s6b2" };
 process.stdout.write(table[key] === undefined ? "unknown" : table[key]);
 ' "$TEMPLATES_JSON")"
 
 case "$TEMPLATE" in
-  md3 | harmony | dual) ;;
+  md3 | harmony | dual | s6b2) ;;
   *)
     echo "FAIL 无法从 ${TEMPLATES_JSON#$REPO_ROOT/} 的 installed 判断落地模板（认 {md3} / {harmony} / {md3,harmony}）" >&2
     echo "     先跑 node scripts/select-style.mjs --template md3|harmony|dual" >&2
@@ -69,6 +70,17 @@ case "$TEMPLATE" in
     SDK_HOME="${DEVECO_SDK_HOME:-/opt/deveco-sdk}"
     SDK_ENV_NAME=DEVECO_SDK_HOME
     ;;
+  s6b2)
+    # S6b-2 落地装配面：core（统一门面）+ kit（唯一实现），两个 HAR 都要拷到仓根 out/har，
+    # 因为 select-style 为新模板登记的依赖路径指向仓根（见 DEMO_SWITCH.s6b2）。
+    HAR_CORE="$REPO_ROOT/out/har/core.har"
+    HAR_CORE_SRC="$REPO_ROOT/packages/core/out/har/core.har"
+    HAR_KIT="$REPO_ROOT/out/har/kit.har"
+    HAR_KIT_SRC="$REPO_ROOT/packages/kit/out/har/kit.har"
+    HAR_HINT="先跑 bash scripts/build.sh（2/5b 出 kit.har、2/5c 出 core.har）"
+    SDK_HOME="${DEVECO_SDK_HOME:-/opt/deveco-sdk}"
+    SDK_ENV_NAME=DEVECO_SDK_HOME
+    ;;
   dual)
     # dual 的两条依赖：md3 的 HarmonyOS 版 + 鸿蒙风格包（详见 select-style 的 DEMO_SWITCH.dual）。
     HAR_MD3="$REPO_ROOT/out/har/md3_harmony/md3.har"
@@ -81,7 +93,24 @@ case "$TEMPLATE" in
     ;;
 esac
 
-if [ "$TEMPLATE" = dual ]; then
+if [ "$TEMPLATE" = s6b2 ]; then
+  echo "== demo 模板：s6b2（core + kit；HAR 落位 out/har/core.har + out/har/kit.har，SDK 走 $SDK_ENV_NAME）=="
+  for pair in "$HAR_CORE:$HAR_CORE_SRC:core" "$HAR_KIT:$HAR_KIT_SRC:kit"; do
+    dst="${pair%%:*}"; rest="${pair#*:}"; src="${rest%%:*}"; name="${rest#*:}"
+    if [ ! -f "$dst" ] && [ -f "$src" ]; then
+      mkdir -p "$(dirname "$dst")"
+      cp -f "$src" "$dst"
+      echo "   已从 ${src#$REPO_ROOT/} 拷到 ${dst#$REPO_ROOT/}"
+    fi
+  done
+  for f in "$HAR_CORE" "$HAR_KIT"; do
+    if [ ! -f "$f" ]; then
+      echo "缺少预构建 HAR：${f#$REPO_ROOT/}（demo/entry/oh-package.json5 消费的就是它）" >&2
+      echo "$HAR_HINT" >&2
+      exit 2
+    fi
+  done
+elif [ "$TEMPLATE" = dual ]; then
   echo "== demo 模板：dual（两包同装；HAR 落位 out/har/md3_harmony/md3.har + out/har/harmony/harmony.har，SDK 走 $SDK_ENV_NAME）=="
   if [ ! -f "$HAR_MD3" ] && [ -f "$HAR_MD3_SRC" ]; then
     mkdir -p "$(dirname "$HAR_MD3")"

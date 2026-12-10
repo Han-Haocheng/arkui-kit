@@ -389,6 +389,9 @@ if (contract && contract.packages && contract.packages.harmony) {
 //   4c) KIT_CAPS：两套风格的 KIT_CAPS 必须等于真值表（md3 全 true；harmony 仅 themeMode true，其余 false）——
 //       用 select-style.mjs --print-adapters 现算，不读磁盘，避免「磁盘上刚好只有一种风格」的假绿；
 //   4d) 生成物对账：磁盘上的适配层必须等于它自己声明的风格的生成结果（手改即红）。
+// demo 宿主的依赖声明（迁移期判据要用它判「是否已切到 core」）
+const DEMO_ENTRY_PACKAGE = 'demo/entry/oh-package.json5';
+
 const ADAPTER = 'demo/entry/src/main/ets/adapters/kit.generated.ets';
 const ADAPTER_MEMBERS = [
   'KitMode',
@@ -509,7 +512,7 @@ if (!existsSync(adapterAbs)) {
   // 迁移期（S6b-1 → S6b-3）：S6b-2 会删掉两句生成物。跳过条件 = 生成物不存在 **且** 迁移标记成立
   // （contract 已登记 packages.core 且 demo 依赖已含 @arkui-kit/core）。S6b-3 改为终态判据：生成物存在即红。
   const migratingToCore = contract.packages !== undefined && contract.packages.core !== undefined
-    && readText(DEMO_ENTRY_PACKAGE).indexOf("'@arkui-kit/core'") >= 0;
+    && readTextSafe(DEMO_ENTRY_PACKAGE).indexOf('@arkui-kit/core') >= 0;
   if (!migratingToCore) {
     fail(ADAPTER, null, 'adapter-missing', '适配层缺失（demo 页面只许经它取组件与主题入口）');
   } else {
@@ -698,9 +701,15 @@ if (!existsSync(adapterAbs)) {
 //   B) demo/entry/src/main/ets/adapters/kit.generated.ets 的 @arkui-kit/* import 集合 ⊆ dependencies 集合。
 // 为什么放在契约门禁里：适配层是 demo 的唯一闸口，而「声明装了什么」此前只有 oh-package.json5 一处、
 // 没有任何判据把它与 select-style 的产物钉在一起；A/B 让「声明装的」与「实际 import 的」必须同源。
-const DEMO_ENTRY_PACKAGE = 'demo/entry/oh-package.json5';
+// 迁移期判定用：文件不存在时返回空串（不抛），存在时读原文。
+function readTextSafe(relPath) {
+  const target = join(ROOT, relPath);
+  return existsSync(target) ? readFileSync(target, 'utf8') : '';
+}
 const DEMO_TEMPLATES = 'demo/templates.json';
-const TEMPLATE_PACKAGES = new Map([['md3', MD3], ['harmony', HARMONY]]);
+// S6b-2：demo 的依赖集合从「两个风格包」变为「core + kit」（ADR 0012 单实现）。
+// installed 仍必须等于 demo 的 @arkui-kit/* 依赖集（判据 5 语义不变），只是合法 id 集合扩为四个。
+const TEMPLATE_PACKAGES = new Map([['md3', MD3], ['harmony', HARMONY], ['core', '@arkui-kit/core'], ['kit', '@arkui-kit/kit']]);
 const demoTemplateIds = [];
 const demoInstalledPkgs = new Set();
 const demoDepNames = new Set();
@@ -788,7 +797,7 @@ const facadeAbs = join(ROOT, FACADE);
 if (!existsSync(facadeAbs)) {
   // 迁移期（同判据 4）：S6b-2 会删门面生成物；迁移标记成立时只记 WARN，S6b-3 改回「存在即红」。
   const facadeMigrating = contract.packages !== undefined && contract.packages.core !== undefined
-    && readText(DEMO_ENTRY_PACKAGE).indexOf("'@arkui-kit/core'") >= 0;
+    && readTextSafe(DEMO_ENTRY_PACKAGE).indexOf('@arkui-kit/core') >= 0;
   if (!facadeMigrating) {
     fail(FACADE, null, 'facade-missing', '门面生成物缺失（用 node scripts/select-style.mjs --template <id> 产出）');
   } else {

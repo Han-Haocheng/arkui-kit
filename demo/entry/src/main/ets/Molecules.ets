@@ -13,8 +13,9 @@
  * Snackbar 自绘贴底、Menu 用官方 bindMenu（浮层由系统在页面级渲染），根节点统一用 Stack。
  */
 // 类型 / 枚举 / 主题取值仍走适配层；组件与「中性数据接口」经风格门面取（切风格时门面按 installed 分流）。
-import { AppTheme, KitButtonVariant, KitChipVariant, KitColorScheme, KitTextScale, KitTextTone } from './adapters/kit.generated';
-import { KitButton, KitCardHeader, KitChip, KitFormField, KitListItem, KitMenu, KitMenuItemData, KitSearchField, KitSegmentedControl, KitSnackbar, KitText } from './facade.generated';
+import { AppTheme, KitButtonVariant, KitChipVariant, KitColorScheme, KitTextScale, KitTextTone } from '@arkui-kit/kit';
+import { KitButton, KitChip, KitFormField, KitListItem, KitMenu, KitSearchField, KitSegmentedControl, KitText } from '@arkui-kit/kit';
+import { KitMenuItemData } from '@arkui-kit/core';
 import { DemoPageHeader } from './shared/DemoPageHeader';
 import { DemoSection } from './shared/DemoSection';
 
@@ -22,7 +23,7 @@ import { DemoSection } from './shared/DemoSection';
 export struct MoleculesPage {
   /** 页头是否显示返回：本正文也被底栏页签复用，页签里不显示返回。 */
   @Prop showBack: boolean = true;
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
   @State selectedItem: number = 0;
   @State query: string = '';
   @State formValue: string = '';
@@ -158,20 +159,6 @@ export struct MoleculesPage {
               }
             }
 
-            DemoSection({ title: 'CardHeader' }) {
-              KitCardHeader({
-                title: '本周回顾',
-                subtitle: '12 条语音 · 4 条合并',
-                badgeCount: 4,
-                actionLabel: '全部',
-                onAction: () => {
-                  // 「全部」= 清掉搜索过滤并取消选中：动作有真实后果（列表回到全量）。
-                  this.submitted = '';
-                  this.selectedItem = -1;
-                }
-              })
-            }
-
             DemoSection({ title: 'FormField' }) {
               KitFormField({
                 label: '标题',
@@ -300,19 +287,6 @@ export struct MoleculesPage {
       .width('100%')
       .height('100%')
 
-      // 贴底轻提示：show 由页面回写，到点只回调 onHide
-      KitSnackbar({
-        show: this.snackShow,
-        message: '已保存到离线缓存',
-        actionLabel: '撤销',
-        duration: this.snackDuration,
-        onAction: () => {
-          this.snackShow = false;
-        },
-        onHide: () => {
-          this.snackShow = false;
-        }
-      })
     }
     .width('100%')
     .height('100%')

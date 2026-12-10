@@ -11,8 +11,7 @@
  *
  * 颜色/尺寸/字号一律取 AppTheme：本文件不写色值字面量，也不用 $r('app.color…')。
  */
-import { AppTheme, KitColorScheme, KitTextScale, KitTextTone } from '../adapters/kit.generated';
-import { KitText } from '../facade.generated';
+import { AppTheme, KitColorScheme, KitText, KitTextScale, KitTextTone } from '@arkui-kit/kit';
 
 @Component
 export struct DemoSection {
@@ -20,7 +19,7 @@ export struct DemoSection {
   @Prop title: string = '';
   /** 段提示（可选）：原来夹在段间、或段首的说明行。 */
   @Prop hint: string = '';
-  @StorageProp('md3.revision') kitThemeRevision: number = 0;
+  @StorageProp('kit.revision') kitThemeRevision: number = 0;
   @BuilderParam content: () => void = this.emptyContent;
 
   private colors(): KitColorScheme {
