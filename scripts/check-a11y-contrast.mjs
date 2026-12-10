@@ -90,7 +90,9 @@ const PAIRS = [
   // ---- 正文（>= 4.5）----
   {
     fg: 'onSurface', bg: 'surface', min: TEXT, level: 'text', why: '正文/标题默认前景（Text 默认色落在 surface）',
-    consumers: []
+    consumers: [
+      { path: 'packages/kit/kit/src/main/ets/atoms/Text.ets', line: 63, usage: "KitText 默认 tone=OnSurface 经 roleKey 查表 'onSurface'（kit Text.ets:63）" }
+    ]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerLowest', min: TEXT, level: 'text', why: '正文落在最低层容器底',
@@ -168,9 +170,10 @@ const PAIRS = [
     // 官方 error 只留给非文本图形，见「大字与图形」段的 error/surface#graphic。
     fg: 'onErrorContainer', bg: 'surface', min: TEXT, level: 'text',
     why: '错误文本色落在 surface（KitText tone=error / FormField 错误文案）：#59 起取 onErrorContainer',
-    consumers: []
-    // S6b-4b：实现包重写后错误文案取 'error' / 'onSurfaceVariant'（不写 onErrorContainer），
-    // 本对的消费点在源码层已不存在，按 no-consumer 处理（比率仍照算给裁决留证据）。
+    consumers: [
+      { path: 'packages/kit/kit/src/main/ets/atoms/Text.ets', line: 59, usage: "KitText tone=Error → 'onErrorContainer'（kit Text.ets:59；S6b-4b 按 #59 口径修回，见裁定 #7596323665 2(b)4）" },
+      { path: 'packages/kit/kit/src/main/ets/molecules/FormField.ets', line: 44, usage: "FormField 错误文案取 'onErrorContainer'（kit FormField.ets:44）" }
+    ]
   },
   {
     fg: 'inverseOnSurface', bg: 'inverseSurface', min: TEXT, level: 'text', why: '反色面（snackbar 底）上的文本',

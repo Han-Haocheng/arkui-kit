@@ -56,10 +56,10 @@ function roleKey(tone: KitTextTone): string {
   switch (tone) {
     case KitTextTone.OnSurfaceVariant: return 'onSurfaceVariant'
     case KitTextTone.Primary: return 'primary'
-    case KitTextTone.Error: return 'error'
+    case KitTextTone.Error: return 'onErrorContainer'
     case KitTextTone.OnPrimary: return 'onPrimary'
     case KitTextTone.OnSecondaryContainer: return 'onSecondaryContainer'
-    case KitTextTone.OnErrorContainer: return 'onPrimaryContainer'
+    case KitTextTone.OnErrorContainer: return 'onErrorContainer'
     default: return 'onSurface'
   }
 }
