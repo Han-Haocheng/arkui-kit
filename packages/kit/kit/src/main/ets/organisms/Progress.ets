@@ -6,10 +6,12 @@ import { kitCarrierColor } from '../tokens/CarrierTokens'
 
 export enum KitProgressType {
   Linear = 0,
-  Circular = 1,
+  /** 线性不确定：不吃 value，由官方 Progress 的扫描动效（enableScanEffect）承载（spec 的「不确定循环」）。 */
+  LinearIndeterminate = 1,
   Ring = 2,
-  ScaleRing = 3,
-  Capsule = 4
+  Circular = 3,
+  ScaleRing = 4,
+  Capsule = 5
 }
 
 @Component
@@ -34,9 +36,18 @@ export struct KitProgress {
   }
 
   build() {
-    Progress({ value: this.value, total: 100, type: this.progressType() })
-      .color(kitCarrierColor(this.kitStyle, false, 'primary', '#6750A4'))
-      .backgroundColor(kitCarrierColor(this.kitStyle, false, 'surfaceVariant', '#E7E0EC'))
-      .width(this.type === KitProgressType.Linear ? '100%' : (this.boxSize > 0 ? this.boxSize : 48))
+    if (this.type === KitProgressType.LinearIndeterminate) {
+      // 线性不确定：value 置满 + 官方扫描动效（带参 .style(options) 是 ArkUI 属性方法，非风格分支）。
+      Progress({ value: 100, total: 100, type: ProgressType.Linear })
+        .color(kitCarrierColor(this.kitStyle, false, 'primary', '#6750A4'))
+        .backgroundColor(kitCarrierColor(this.kitStyle, false, 'surfaceVariant', '#E7E0EC'))
+        .width('100%')
+        .style({ enableScanEffect: true })
+    } else {
+      Progress({ value: this.value, total: 100, type: this.progressType() })
+        .color(kitCarrierColor(this.kitStyle, false, 'primary', '#6750A4'))
+        .backgroundColor(kitCarrierColor(this.kitStyle, false, 'surfaceVariant', '#E7E0EC'))
+        .width(this.type === KitProgressType.Linear ? '100%' : (this.boxSize > 0 ? this.boxSize : 48))
+    }
   }
 }

@@ -19,7 +19,7 @@
 |---|---|
 | md3 组件根节点是官方件的比例 | 31 个里 5 个（16%）；Button / Switch / Checkbox / Radio / Slider 五个核心互动原子的官方组件调用数均为 **0** |
 | 两包实现规模 | md3 37 个 `.ets` / harmony 31 个 `.ets`，各一棵完整实现树；交集 49 名、差集 24 条 |
-| 统一使用面在哪 | 不在任何包里：`demo/entry/src/main/ets/facade.generated.ets` 承载 29 个 struct，全仓 `@arkui-kit/core` 消费数 **0** |
+| 统一使用面在哪 | 不在任何包里：当时由 `demo/entry/src/main/ets/` 下的生成门面承载 29 个 struct，全仓 `@arkui-kit/core` 消费数 **0**（该生成物已在 S6b-2 删除；统一入口实装于 `packages/core/kit-core/Index.ets`） |
 | 禁自绘门禁覆盖面 | 只有 harmony 一侧（`scripts/check-component-purity.mjs` 第二维）；md3 侧自绘合法且是默认写法 |
 | 原子分层 | 五层（tokens / theme / atoms / molecules / organisms），**无模板层**；`ATOMIC.md` 明文排除 templates |
 

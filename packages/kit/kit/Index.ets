@@ -37,3 +37,16 @@ export { KitNavigationBar } from './src/main/ets/organisms/NavigationBar';
 export { KitNavigationRail } from './src/main/ets/organisms/NavigationRail';
 export { KitNavItem } from './src/main/ets/organisms/NavItem';
 export { KIT_STYLE_IDS, kitCapability } from './src/main/ets/KitCaps';
+// S6b-2：运行时管道（mode 状态 / 材质 / 能力位 / 调色板 / 根容器）
+export { kitInitState, kitIsDark, kitMode, kitScheme, kitSetMode, kitSetScheme, kitSetSystemDark, kitSystemDark, KitMode } from './src/main/ets/runtime/KitModeState';
+export { kitCarrierMaterial, KitMaterialTokens } from './src/main/ets/runtime/KitCarrierMaterial';
+export { kitCarrierMaterialConfig, KitMaterialConfigMd3, KitMaterialConfigHarmony, kitCarrierElevation, KitElevationMd3, kitCarrierTypeStyle, KitTypeStyleMd3, kitCarrierDuration, kitCarrierEasing, kitCarrierScheme, kitCarrierSchemeIds, KitCarrierPalette } from './src/main/ets/tokens/CarrierTokens';
+export { KIT_CAPS, KitCaps } from './src/main/ets/runtime/KitRuntimeCaps';
+export { KIT_PALETTES, KIT_SCHEME_IDS, KitColorScheme, kitColorScheme, kitPalette, kitPalettes } from './src/main/ets/runtime/KitPalettes';
+export { KitRoot } from './src/main/ets/runtime/KitRoot';
+export { AppTheme, KitElevationLevel, KitElevationSet, KitMotionSet, KitRadiusSet, KitSpacingSet, KitTypeStyle, KitTypographySet } from './src/main/ets/runtime/KitAppTheme';
+export { KitTheme } from './src/main/ets/runtime/KitTheme';
+export { KitThemeShell } from './src/main/ets/runtime/KitThemeShell';
+export { KitConfig, kitApplyConfig, kitCurrentDark, kitCurrentMode, kitCurrentScheme, kitFontScale, kitSetFontScale } from './src/main/ets/runtime/KitConfigRuntime';
+export { kitFloatingTabBarStyle, kitMaterialOn, kitMaterialStateText, kitMaterialSupported, kitSetMaterialEnabled } from './src/main/ets/runtime/KitMaterial';
+export { AppMaterial, MaterialRole } from './src/main/ets/runtime/AppMaterial';

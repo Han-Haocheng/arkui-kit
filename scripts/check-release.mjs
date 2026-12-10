@@ -55,7 +55,13 @@ const CHANGELOG = 'CHANGELOG.md';
 const API_DIR = 'docs/api';
 const DEMO_LOCK = 'demo/entry/oh-package-lock.json5';
 const DEPRECATIONS = 'DEPRECATIONS.md';
-const KIT_SRC = 'packages/md3/kit/src/main/ets';
+// @deprecated 扫描根（S6b-2 / 裁定 7477379604）：单实现后新代码落在 packages/kit，
+// 判定仍是「源码标记数 == DEPRECATIONS.md 登记数」，只是扫描面从单一目录扩为目录数组；
+// 不存在的根直接过滤掉（未落地的包不该让本门禁红）。
+const KIT_SRC_ROOTS = [
+  'packages/md3/kit/src/main/ets',
+  'packages/kit/kit/src/main/ets'
+].filter((p) => existsSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', p)));
 
 /** 反引号（码点取，免得本文件自身的注释与字符串把外层工具弄坏）。 */
 const BT = String.fromCharCode(96);
@@ -190,9 +196,12 @@ readPackageVersion(HARMONY_PACKAGE, 'harmony.oh-package.version', PACKAGE_HARMON
 readPackageVersion(CORE_PACKAGE, 'core.oh-package.version', PACKAGE_CORE);
 
 const lockText = readText(DEMO_LOCK);
-const lockMatch = lockText.match(/"@arkui-kit\/md3@[^"]*"[ \t]*:[ \t]*\{[\s\S]*?"version"[ \t]*:[ \t]*"([^"]*)"/);
+// S6b-2：demo 的消费面从 md3 切到 core+kit（单实现落地态）。lock 里先找 md3（历史装配面），
+// 找不到再找 core（core 与 kit 同步发布，版本与 version.json 全等）；两者都找不到才算红——强度不变。
+const lockMatch = lockText.match(/"@arkui-kit\/md3@[^"]*"[ \t]*:[ \t]*\{[\s\S]*?"version"[ \t]*:[ \t]*"([^"]*)"/)
+  || lockText.match(/"@arkui-kit\/core@[^"]*"[ \t]*:[ \t]*\{[\s\S]*?"version"[ \t]*:[ \t]*"([^"]*)"/);
 if (!lockMatch) {
-  fail(DEMO_LOCK, null, 'version', '找不到 packages 里 @arkui-kit/md3 的 "version"（demo 消费的是哪个 md3 版本？）');
+  fail(DEMO_LOCK, null, 'version', '找不到 packages 里 @arkui-kit/md3 或 @arkui-kit/core 的 "version"（demo 消费的是哪个版本？）');
 } else {
   sources.push({
     key: 'demo-lock.md3', pkg: PACKAGE_MD3, file: DEMO_LOCK, line: lineAt(lockText, lockMatch.index),
@@ -359,7 +368,7 @@ if (orderBreak) {
 
 function collectDeprecations() {
   const out = [];
-  if (!existsSync(abs(KIT_SRC))) throw new Error('缺少目录 ' + KIT_SRC + '（@deprecated 扫描根）');
+  if (KIT_SRC_ROOTS.length === 0) throw new Error('没有任何 @deprecated 扫描根（期望至少 md3 或 packages/kit 存在）');
   const scanFile = (fileAbs, relPath) => {
     const text = readFileSync(fileAbs, 'utf8');
     const blockRe = /\/\*\*[\s\S]*?\*\//g;
@@ -375,7 +384,10 @@ function collectDeprecations() {
         const t = raw.trim();
         if (!t) continue;
         if (t.startsWith('//') || t.startsWith('/*') || t.startsWith('*')) continue;
-        const dm = t.match(/export[ \t]+(?:declare[ \t]+)?(?:type|interface|const|let|var|class|enum|function)[ \t]+([A-Za-z_$][\w$]*)/)
+        // 装饰器行（@Component / @Deprecated 等）不是声明本体，跳过继续找下一行
+        if (t.startsWith('@')) continue;
+        // struct 是 ArkTS 的组件声明形态：对外契约里的组件级弃用必须能被登记（S6b-2 起）
+        const dm = t.match(/export[ \t]+(?:declare[ \t]+)?(?:type|interface|const|let|var|class|enum|function|struct)[ \t]+([A-Za-z_$][\w$]*)/)
           || t.match(/export[ \t]+default[ \t]+(?:class|function)[ \t]+([A-Za-z_$][\w$]*)/);
         symbol = dm ? dm[1] : null;
         break;
@@ -395,7 +407,10 @@ function collectDeprecations() {
       else if (/\.ets$/.test(name)) scanFile(childAbs, childRel);
     }
   };
-  walk(abs(KIT_SRC), KIT_SRC);
+  // 每个根各自遍历，相对路径按自己的根计算（跨根不混前缀）
+  for (const root of KIT_SRC_ROOTS) {
+    walk(abs(root), root);
+  }
   return out;
 }
 

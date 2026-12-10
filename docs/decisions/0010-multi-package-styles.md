@@ -183,7 +183,7 @@
 | 判据 | 判什么 |
 |---|---|
 | A | `demo/templates.json` 的 `installed` == `demo/entry/oh-package.json5` 的 `@arkui-kit/*` 依赖集；适配层的 `@arkui-kit/*` import 集 ⊆ 依赖集 |
-| C1 | 门面 `demo/entry/src/main/ets/facade.generated.ets` 的 `@arkui-kit/*` import 集 ⊆ `installed`（多引一个包 = 把没装的风格编进了宿主） |
+| C1 | 门面 `packages/core/kit-core/Index.ets` 的 `@arkui-kit/*` import 集 ⊆ `installed`（多引一个包 = 把没装的风格编进了宿主） |
 | C2 | `installed` 里每个包都必须被门面 import（少引一个 = 声明装了却没接进面） |
 | C3 | 门面 `kitFaceStyle` 分支里出现的风格 id 也必须在 `installed`（import 与 if 分支是两处真源） |
 | C4a / C4b | 伞工程存在名为 `dual` 的 product 且 `runtimeOS = HarmonyOS`；该 product 的模块覆盖 `md3` 与 `kit_harmony` 两个包模块 |
@@ -192,7 +192,7 @@
 
 #### 9.4 两条保不住项（如实登记）
 
-1. **`@BuilderParam` 槽跨包承载不全**：两包合计 **9** 个 `@BuilderParam` 槽形态，门面只承载其中 **6** 个（生成物 `demo/entry/src/main/ets/facade.generated.ets` 里 `@BuilderParam` 计数 = 6）；余下 3 个是包内专有 builder，中性门面原样转交承载不了，双包装配下只能走各包自己的实现。9 / 6 的计数取自门面生成期对拍（W2b / issue #194），本节不重算。
+1. **`@BuilderParam` 槽跨包承载不全**：两包合计 **9** 个 `@BuilderParam` 槽形态，门面只承载其中 **6** 个（生成物 `packages/core/kit-core/Index.ets` 对应的门面里 `@BuilderParam` 计数 = 6）；余下 3 个是包内专有 builder，中性门面原样转交承载不了，双包装配下只能走各包自己的实现。9 / 6 的计数取自门面生成期对拍（W2b / issue #194），本节不重算。
 2. **切风格必然重建子树**：`kit.style` 一变，29 个 struct 全部重新 `build()`，子树整体重建、状态层与动效从头开始。这是「运行期切风格」的固有代价；用局部更新保住子树状态的做法与 ArkUI 的更新模型相悖，不做补偿。
 
 #### 9.5 当前限制：切换只作用于组件实现
@@ -209,3 +209,5 @@
 - 本节 §1 说的「两包锁步」→ 本节起为**三包锁步**：`@arkui-kit/md3` / `@arkui-kit/harmony` / `@arkui-kit/core` 版本全等，当前 **0.19.0**；第 14 道判据扩成三包全等，脚本不变。
 
 
+
+- **路径更新登记（#209 / S6b-2）**：上文 C1 行与 §7 第 1 条里指向门面生成物的两处路径，已随该生成物退场改为其后继路径 `packages/core/kit-core/Index.ets`（仅路径跟随搬迁，判据与结论未改）。
