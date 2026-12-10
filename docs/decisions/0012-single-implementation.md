@@ -181,6 +181,16 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 - 官方能力判断部分沿用 ADR 0009 记录的行号，本轮未逐个重新打开 d.ts 复验。
 - 「官方件能承载」的判定是按组件逐条设备无关推的，尚未按 MD3 官方规范逐项量化保真差距。
 - 下游消费方（legado-harmony）的迁移成本未量化。
+### 追加（S6b-4b 终局，2026-12-11）
+
+- **两包已收窄为数据包**：`packages/md3` / `packages/harmony` 的 `atoms` / `molecules` / `organisms` 组件源码（62 个 `.ets`）删除，`Index.ets` 只导出 token 数值与类型（md3 24 名 / harmony 10 名）；md3 的 `AppMaterial` / `MaterialRole` / `MaterialSupport` / `MATERIAL_SUPPORT` / `KitTheme` 导出随本笔移除（材质实现留在 `@arkui-kit/kit` 的 `runtime/AppMaterial.ets`）。决定 3 的目标结构至此落地。
+- **契约与门禁终态**：`shared/contract/index.contract.json` 的两包导出集按新事实重登记；`check-contract` 的 B 类迁移分支（`contract-missing-migration`）删除、恢复全等 FAIL 口径，全仓 `grep -rniE migration scripts/ shared/` 归 **0**；`check-layer-deps` / `check-component-purity` 扫描面迁唯一实现包；`check-a11y-contrast` 迁 `packages/kit` 根（消费点按实现包重指向，其中 15 处因官方载体原生渲染而无源码消费点，基线条目 2 → 1、`entriesCeiling` 2 → 1）。
+- **`select-style.mjs` 退役占位为永久终态**（#7595028367 B 节 (i) 裁定）：27 行零职责占位，主登记在文件头、流程登记见 `docs/ci.md` §11、目录登记见 `README.md`；删除或复活必须先过新裁决，本笔与后续波次均不动（S6b-4b 的 B 类清零范围不含占位内文本——占位内无 `migration` 字面）。
+- **版本**：两包组件导出移除属破坏性变更，按既有纪律走 minor 全包锁步 bump **0.20.0**（`shared/version.json` 单一真源 + 三包 `oh-package.json5` + `BuildProfile.HAR_VERSION` + CHANGELOG `### Breaking`）；`DEPRECATIONS.md` 的两条到期项（`Md3ThemeMode` / `KitStyleId`）同笔移除，读数 `deprecated=0 registered=0 overdue=0`。
+
+### 未验证（需人测，累计）
+
+- 两包退化为数据包后，消费方是否仍有依赖「从两包取组件」的旧写法（本仓内 0 处，仓外消费方未知）；`.d.ets` 投影在真实 IDE 的解析、a11y 读屏与 48vp 热区手感、底栏 `barFloatingStyle.systemMaterial` 材质观感均未人测。
 
 ---
 

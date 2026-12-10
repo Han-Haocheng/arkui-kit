@@ -27,7 +27,7 @@ esac
 # S6b-3 起 demo 的落地态唯一：installed = [core, kit]（四件配置手工维护终态，生成链已拆除）。
 # 这里只做一句前置，不碰任何门禁判据。旧 md3/harmony/dual 落地态的判据与流转随删除波次（S6b-4b）处理。
 # 落地态 = demo/templates.json 的 installed 集合：
-# {core,kit} → s6b2（唯一可达）；其余 → unknown（下面按 s6b2 跑整链，unknown 走旧分支的报错）。
+# {core,kit} → 已收窄落地态（唯一可达）；其余 → unknown（下面按 已收窄落地态 跑整链，unknown 走旧分支的报错）。
 LANDED_TEMPLATE="$(node -e '
 const fs = require("fs");
 let installed = null;
