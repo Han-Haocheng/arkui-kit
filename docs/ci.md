@@ -198,7 +198,7 @@ node scripts/check-package.mjs
 - spec 段（#88）：扫 `docs/arkui-kit-spec.md` 的 §4——`### 4.x 名称（…，`KitX`）` 的标题给组件名，字段 / 值表里的 `props` / `事件` 两行给字段；`### 4.16`–`### 4.20` 是行表（`名称 | 层 | props | 事件 | 状态`），逐行取组件与 props / 事件两列。
 - 源码侧不重复实现 ArkTS 解析：取 `docs/api/kit-*.md` 的 props / slot / 事件三张表（第 12 道门禁保证它与源码逐字节一致，那边绿了这边就没有 stale 投影）。
 - spec 段四条判据：§4 的组件必须能在源码找到，否则要么实现、要么在 §0.1 登记 planned；已实现组件的字段集合 == 源码集合（两侧多出的都点名「组件、字段、哪一侧」）；未落地字段必须 `planned` + issue（缺 issue 即红）；§0.1 与 §4 双向覆盖、同一组件只许一张契约表。
-- spec §1 计数（#99）：扫 `docs/arkui-kit-spec.md` §1「分层与依赖方向」——「N 个基础组件」的总数、「§4.1–§4.19 的 a 个 + §4.20 的 b 个」的拆分、三层计数（`atoms 11 / molecules 9 / organisms 11`，写了才判）三项必须等于源码枚举与 §4 的实际分层；不一致点名 `docs/arkui-kit-spec.md` 的具体行号（`文件:行` 形态），`--json` 里是 `specCounts`。它挡住「加一个组件，§1 的计数静默失真」：加组件时 §1、§4、`docs/variants.md` 三处必须一起动。
+- spec §1 计数（#99）：扫 `docs/arkui-kit-spec.md` §1「分层与依赖方向」——「N 个基础组件」的总数、「§4.1–§4.19 的 a 个 + §4.20 的 b 个」的拆分、三层计数（`atoms 10 / molecules 7 / organisms 10`，写了才判）三项必须等于源码枚举与 §4 的实际分层；不一致点名 `docs/arkui-kit-spec.md` 的具体行号（`文件:行` 形态），`--json` 里是 `specCounts`。它挡住「加一个组件，§1 的计数静默失真」：加组件时 §1、§4、`docs/variants.md` 三处必须一起动。
 - doc 段（#123）：扫 `docs/` 下全部 `.md`（跳过 `docs/decisions/`——该目录只增不改，旧 ADR 的历史计数不回改），把「`components=` / `rows=` / `source=` / `fields=` / 「N 个基础组件」/「N 个 export struct」/「N 个 struct」/「N 个受控组件」/「N 行 == 源码」」与三层计数（atoms / molecules / organisms）逐处对拍现算值（组件总数、三层计数、§4 字段数），围栏代码块里的数字不判（示例不是声明）；FAIL 逐条点名 `文件:行`。**能力边界**：散文里自由措辞的计数（如「31 个组件」）不判——没有唯一形态，硬判会误伤合法他值，登记为已知限制。
 - spec 段的能力边界：只判**字段名与存在性**，不判类型 / 默认值 / 语义；`planned` 登记只用于单点缺口，当前为 0——§4.10 Toast 已判定并入 §4.17 `KitSnackbar`（#90，`superseded`），不再作为独立组件参与对账。
 
@@ -232,12 +232,12 @@ node scripts/check-package.mjs
 - 门禁 9：`PASS layout-stability: 36 个文件，0 处「无确定尺寸 Stack + 100% 子节点」`（修 #33 之前的基线是 4 处：`KitButton` / `KitChip` / `KitMenu` / `KitNavigationRail`）。
 - 门禁 10：`PASS check-component-purity scanned=32 layers=[atoms,molecules,organisms] rules=9 harmony=4 files 0 selfdraw (warn @Builder=0)`（32 个 kit `.ets`、9 条规则、`theme/` 与 `tokens/` 白名单，0 处风格判断；#133 起加第二维，扫 `harmony/` 的 4 个 `.ets`、4 条禁自绘规则，0 处自绘、0 个 `@Builder`；盲区与变异自测见 §5）。
 - 门禁 11：`PASS check-a11y-contrast styles=2 pairs=120 fail=0 known=2 skipped=3 excluded=4 composition=22 (strict=false, baseline=2/2, nextReviewBy=2027-03-31)`（2 风格 × 明暗 = 4 槽位 × 30 对 = 120 项；md3 全绿，harmony-next 的 2 条官方色缺口登记在 `scripts/a11y-contrast-baseline.json`（每条带 consumers/issue/expiresAt，`meta.entriesCeiling=2` 只许缩小），`--strict` 下 `fail=2` 并 exit 1）。判定对象按消费点定：30 对里 13 对当前无 consumer（达标照常计数，不达标降级 `skipped(no-consumer)`），`outline/surface` 与 `error/surface` 分别按「装饰边界 / 控件边界」「非文本图形 / 错误文本」拆成两条——见 `docs/decisions/0007-a11y-contrast-gate-scope.md`；错误语义的消费角色见 issue #59。
-- 门禁 12：`PASS api-docs pkg=kit docs=docs/api components=31 props=129 slots=7 events=30 internal=79 links=0 (by-design, ADR 0008) binding=unidirectional files=32 drifted=0 problems=0 skipped=0` + 鸿蒙包同一形状的第二行（`pkg=harmony docs=docs/api-harmony`：props 118 / slot 6 / 事件 30 / internal 31 / files 30，`drifted=0 problems=0 skipped=0`）（两包各一行：md3 31 个组件 / 32 个文件、鸿蒙包 29 个组件 / 30 个文件；`internal` 旧读数写 78、重跑是 77，而 `docs/api` 逐字节未变——差的那 1 个是旧读数陈旧，不是本笔改动；**期望值一行**：`drifted=0 problems=0 links=0 (by-design) binding=unidirectional`，`skipped=0` + 2 条 WARN（by-design 口径，#83）；解析器对 0 个组件降级为 `TODO`）。
+- 门禁 12：`PASS api-docs pkg=kit docs=docs/api components=27 props=113 slots=6 events=26 internal=28 links=0 (by-design, ADR 0008) binding=unidirectional files=32 drifted=0 problems=0 skipped=0` + 鸿蒙包同一形状的第二行（`pkg=harmony docs=docs/api-harmony`：props 118 / slot 6 / 事件 30 / internal 31 / files 30，`drifted=0 problems=0 skipped=0`）（两包各一行：md3 31 个组件 / 32 个文件、鸿蒙包 29 个组件 / 30 个文件；`internal` 旧读数写 78、重跑是 77，而 `docs/api` 逐字节未变——差的那 1 个是旧读数陈旧，不是本笔改动；**期望值一行**：`drifted=0 problems=0 links=0 (by-design) binding=unidirectional`，`skipped=0` + 2 条 WARN（by-design 口径，#83）；解析器对 0 个组件降级为 `TODO`）。
 - 门禁 13：`PASS check-a11y-touch files=32 targets=18 fail=0 known=0 skipped=11 unjudged=0 parentDetermined=1 keyboard=0/0 role=7/7 (strict=false, minTouch=48vp, baseline=0/0, nextReviewBy=2027-03-31)`（32 个 `.ets`、`targets=18`（可点元素）；收敛历史：`fail=0 known=17 skipped=11 unjudged=0 parentDetermined=1 keyboard=17/17` 是 #89 刚加 `keyboard` 判据那轮的读数，`known` 从 24 条清零（#69）——15 个可点元素补齐 `accessibilityText`（Button / Checkbox / Radio / Slider / Chip / FormField / ListItem / Menu / SearchField 输入框与清除键 / SegmentedControl / Snackbar / Card / Tabs / TopBar），9 条 size 缺口全部改成门禁可解析且平台强制执行的 `.constraintSize({ minWidth / minHeight: touchMin() })`（真不达标的 SearchField 输入框 32vp 与 8 条 `unresolved` 一并收口）；`skipped` 11 条是同一元素上被合并的重复处理器（onTouch + onClick 只算一个目标）；`unjudged` 14 → 0（#72）——14 处补 `.constraintSize({ minWidth: touchMin(), minHeight: touchMin() })`（宽 + 高都写，一律 `constraintSize` 最小值、不锁死 flex），只剩 `KitButton` 1 条 `parentDetermined`（`minWidth` 是 `fullWidth ? '100%' : touchMin()`，条件分支含 `100%`，静态只能判到「跟随父级」）；`--strict` 下同样 `fail=0`；基线条目清零、`meta.entriesCeiling` 24 → 0，`nextReviewBy=2027-03-31`）；#89 再加第三判据 `keyboard`（同一条链上必须有 `.focusable(...)` 或 `.onKeyEvent(...)`）后一次性暴露 17 个他组件缺口，全部如实登记（`kind: 'keyboard'` + `issue: #92` + `expiresAt: 2027-03-31` + `consumers`），`meta.entriesCeiling` 0 → 17——**判据没有放宽**，补齐的组件必须同笔删条目并下调上限；Menu 自己已进焦点链，读数是 `keyboard=17/17`（17 条已知 / 17 条缺口）、`known=17`）。#92 收口：那 17 条 `keyboard` 缺口已全部补上 `.focusable(...)`（需要键位语义的按 MD3 补 `.onKeyEvent(...)`，Enter / Space / DPAD 中键走既有回调；Slider 用 ←/↓ 减一档、→/↑ 加一档、Home / End 跳两端；Tabs 是容器，焦点落在原生页签项、只显式声明可获焦），读数变成 `known=0 keyboard=0/0 baseline=0/0`、`meta.entriesCeiling` 17 → 0；**没有引入「容器类组件不算可点」的豁免**，可点元素判定规则与判据一字未改，焦点环统一走新抽的 `packages/md3/kit/src/main/ets/theme/FocusRing.ets`（`focusRingWidth` / `focusRingColor`，内部入口、不进 `Index.ets`）；门禁 11 的 PAIRS consumer 行号随源码位移同笔同步。#128 再加第四判据 `role`（`accessibilityRole` + 状态调用，强制集 7 个组件），读数 `role=7/7`——7 个可开关 / 可选中 / 可调值组件全部补齐：`KitSwitch`（`SWITCH` + `accessibilityChecked(this.checked)`）、`KitCheckbox`（`CHECKBOX` + `accessibilityChecked`，三态仍由文案「部分选中」承载，`accessibilityChecked` 只收 boolean）、`KitRadio`（`RADIO` + `accessibilitySelected(this.selected())`）、`KitSlider`（`SLIDER` + `accessibilityStateDescription` 报「当前值 / 范围」，名字回到 `accessibilityText` 以免同一句被念两遍）、`KitChip`（filter → `CHECKBOX`、assist → `BUTTON`，状态 `accessibilityChecked(this.isOn())`）、`KitSegmentedControl`（`RADIO` + `accessibilitySelected`）、`KitTabs`（容器 `TABS` + 页签 `accessibilitySelected(index === activeIndex)`）；`accessibilityText` **全部原样保留**，没有一处用角色替换文案；`known=0`、`meta.entriesCeiling` 仍 0（7 个组件一次补齐，没有新增缺口条目）。
 - 门禁 14：`PASS check-release version=0.18.0 sources=8 fail=0 warn=0 deprecated=0 registered=0 overdue=0 (strict=false, docsApi=unversioned)`（版本单一真源 `shared/version.json`：`version` 与 `packages` 两包版本全等为 0.18.0；八处版本源齐——kit 的 `HAR_VERSION`、两包 `oh-package.version`、demo lock（布局 P3 / #170 起只剩一处）、CHANGELOG 顶部锚、`shared/version.json` 与它的两条 `packages` 登记，0 条降级；`deprecated=0 registered=0 overdue=0` 是 #71 删除 10 个 `Md3*` 类型别名后的收敛读数（删除前 `deprecated=10 registered=10 overdue=10 warn=12`）；`warn=0`——原 2 条 CHANGELOG 历史结构缺陷（重复的 `## [Unreleased]`、`0.5.0` 排在 `0.4.0` 之后）已由 #76 修复（只合并重复段、只挪条目块顺序，未改任何事件描述），与废弃项无关；`--strict` 下 `fail=0 warn=0`（**无 overdue**）。
-- 门禁 15：`PASS  variants: rows=31 source=31（atoms 11 + molecules 9 + organisms 11）三列齐全、组件集合一致` + `PASS  spec: components=31 fields=166 planned=0 fail=0` + `PASS  spec-counts: §1 31 个 = 24 + 7（atoms 11 + molecules 9 + organisms 11）` + `PASS  doc-counts files=44 checked=18`（`docs/variants.md` 31 行 == 源码 31 个 `export struct`，`missing=0 extra=0 problems=0`，表头四列齐全、三列非空；spec 段 `components=31 fields=166 planned=0 fail=0`（31 个 implemented，#88；§4.10 Toast 已并入 `KitSnackbar`，#90）——§4 的 props / 事件字段与 `docs/api` 31 页 props / slot / 事件集合相等，§0.1 与 §4 双向覆盖。
+- 门禁 15：`PASS  variants: rows=27 source=27（atoms 10 + molecules 7 + organisms 10）三列齐全、组件集合一致` + `PASS  spec: components=27 fields=145 planned=0 fail=0` + `PASS  spec-counts: §1 27 个 = 22 + 5（atoms 10 + molecules 7 + organisms 10）` + `PASS  doc-counts files=44 checked=18`（`docs/variants.md` 27 行 == 源码 27 个 `export struct`，`missing=0 extra=0 problems=0`，表头四列齐全、三列非空；spec 段 `components=27 fields=145 planned=0 fail=0`（27 个 implemented，#88；§4.10 Toast 已并入 `KitSnackbar`，#90）——§4 的 props / 事件字段与 `docs/api` 31 页 props / slot / 事件集合相等，§0.1 与 §4 双向覆盖。
 - 门禁 16：`PASS check-package har=out/har/md3.har mode=bytecode entries=44 files=default deps=35 styles=2 fail=0 warn=1`（**取证日期与命令**：2026-12-05，`bash scripts/build.sh` 的第 3/5 步自动跑，也可单跑 `node scripts/check-package.mjs`（需先有 HAR）；包内 44 个文件条目、入口 `Index.d.ets` 的 35 个相对 import 全部落在包里、`styles.index.json` 的 2 个风格 token 文件都在；`warn=2` → `warn=1`（#80 收敛）：「包内无 `Index.ets`」按官方字节码 HAR 形态改记 `note`（`main` 必选指源码入口、包内清单只有 `types`，两者自洽，见 §5），只剩「演练产物是 debug 构建」这一条发布资格提示——`BUILD_MODE=release` 构建后实测 `fail=0 warn=0`（`entries=43`、`warn=0`），不在脚本里绕过；CI 里 SKIP，见 §5）。
-- 门禁 17：`PASS check-contract md3=74 harmony=51 docs=md3=31/31,harmony=29/29 notProvided=24 renamed=1 typography=[tiers=15,tokens=15,probes=1.15/2,linear=ok] … problems=0`（contract 的 74 / 51 个具名导出与两包 `Index.ets` 逐名相等；两包 API 文档 31 / 29 页与契约组件集相等；`notProvided` 24 条 + 改名 1 条（`Md3ThemeMode` → `KitThemeMode`）确实不在 harmony 导出集；字号体系 15 档 × 15 token 档位同键集、scale 探针 1.15 / 2 线性。变异自测真跑（两处）：临时删 `harmony/kit-harmony/Index.ets` 的 `KitSideSheet` 导出 → rc=1 并点名；临时删 `md3` 的 `scaleType` 里 `lineHeight` 乘法 → rc=1，点名 `[typography-scale-linear] md3 的 scaleType(displayLarge, 1.15).lineHeight = 64，应为 73.6`；把 harmony 的 `titleSmall` 改成直通原值 → rc=1，点名 `[typography-scaled-tier] harmony 的 scaledTypography 里 titleSmall 不是「AppTheme.scaleType(src.titleSmall, s)」`；逐项还原 → rc=0、`problems=0`）。
+- 门禁 17：`PASS check-contract md3=43 harmony=22 docs=harmony=0/0,core=27/27 typography=[tiers=15,tokens=15,probes=1.15/2,linear=ok] … problems=0`（contract 的 md3 43 / harmony 22 个具名导出与两包 `Index.ets` 逐名相等；`docs/api` 的 27 页与 core 契约组件集相等（harmony 包 0 组件页）；`notProvided` 差集登记已随 S6b-3 整段退场（#7594608150 RC-1）；字号体系 15 档 × 15 token 档位同键集、scale 探针 1.15 / 2 线性。变异自测真跑（两处）：临时删 `harmony/kit-harmony/Index.ets` 的 `KitSideSheet` 导出 → rc=1 并点名；临时删 `md3` 的 `scaleType` 里 `lineHeight` 乘法 → rc=1，点名 `[typography-scale-linear] md3 的 scaleType(displayLarge, 1.15).lineHeight = 64，应为 73.6`；把 harmony 的 `titleSmall` 改成直通原值 → rc=1，点名 `[typography-scaled-tier] harmony 的 scaledTypography 里 titleSmall 不是「AppTheme.scaleType(src.titleSmall, s)」`；逐项还原 → rc=0、`problems=0`）。
 
 - **对账发现与处置（#100）**：① §6 这行此前写 `entries=45`、`scripts/check-package.mjs:31` 的用法示例写 `entries=44`——实测 debug 产物是 `entries=45`，**文档是对的、脚本注释是旧的**，已把注释改成 45（本笔至多 1 处脚本注释改动）；② 本地 `scripts/build.sh` 的「1/5 门禁」段当时只跑 **13 道**（缺第 4 道 JSON 校验与第 5 道文档路径），所以「build 绿」不等于 15 道全绿——推之前按 §4 清单逐条单跑，本页读数正是逐条单跑取的。**该欠账已由 #104 销账**：1/5 段补齐这两道、现在跑满 16 道静态门禁，并由 `node scripts/check-gate-parity.mjs` 把「本地静态集合 == CI 集合」变成可判不变量（见 §1.1）。
 - 变异自测（#89 键盘维）：① 删掉 Menu 的 `.focusable(...)` / `.onKeyEvent(...)` → 门禁 13 rc=1、`fail=1`，点名 `packages/md3/kit/src/main/ets/molecules/Menu.ets:300 Stack/onTouch [keyboard/missing]`（删掉 14 行后 onTouch 落在 300 行）；② 还原 → rc=0、`known=17 keyboard=17/17`；③ 在 `KitChip` 的标签 `Text` 上临时加 `.onClick(...)`（基线里没有的新可点元素）→ rc=1、`fail=3`，其中 `Chip.ets:153 Text/onClick [keyboard/missing]` 记「新增缺口」而不是被基线放行；④ 全部还原 → rc=0、`git diff` 干净。
@@ -245,7 +245,7 @@ node scripts/check-package.mjs
 - 变异自测：#20 实测——改事实页 `upstream` 为别的版本 → 门禁 7 rc=1；临时分支名 `tmp` → 门禁 8 rc=1；提交信息 `update` → 门禁 8 rc=1；还原后全绿。#33 实测——新增一个含「无尺寸 `Stack` + 100% 子节点」的临时 `.ets` → 门禁 9 rc=1 并打印 `文件:行号`；删掉临时文件 → `PASS offenders=0`。#54 实测——把 md3 `light.onSurface` 改成 `#FFFFFF` → 门禁 11 rc=1 并逐条打印 `md3/light onSurface/surface ratio=1.05 < 4.5` 等 6 对；`git checkout --` 还原 → rc=0、`fail=0 known=7`（token 文件 `git diff` 干净）。#58 实测——① 往 `PAIRS` 加一条不达标 pair（`outlineVariant/surface`，3.0 档）→ rc=1、`fail=4` 逐条点名 md3/harmony-next 明暗四槽；② 把基线里 `onError/error` light 的 `ratio` 4.04 改成 4.30 → rc=1、漂移 0.26 > 相对容差 0.0908；③ 把某条 `expiresAt` 设为 `2026-01-01` → rc=1「已过期」；④ 把一条已达标对（md3/light `onSurface/surface`）塞进基线 → rc=1「stale：已达标必须删除」（stale 转失败）；全部 `git checkout --` 还原 → rc=0、`fail=0 known=5 skipped=2`、`git diff` 干净。#59 实测——① 把 `KitText` tone=error 改回官方 `error` → rc=1「consumers 没有任何一行引用 onErrorContainer」；② 把 `onError/error` light 塞回基线（临时上调 ceiling）→ rc=1「基线条目指向无 consumer 的对」；还原后 rc=0、`fail=0 known=2 skipped=3`、`git diff` 干净。#63 实测——① 把 `KitSwitch` 的 `.height(this.touchMin())` 改成 `.height(AppTheme.spacing.xxl)`（32vp）→ 门禁 13 rc=1 并点名 `packages/md3/kit/src/main/ets/atoms/Switch.ets:168 height=32vp < 48`；`git checkout --` 还原 → rc=0、`fail=0 known=24`、`git diff` 干净。② 把基线里一条 `expiresAt` 改成 `2026-01-01` → rc=1「已过期」。③ 给一条 a11y 缺口对应的元素补上 `.accessibilityText(...)` → rc=1「stale：该缺口已补上」。三项都 `git checkout --` 还原。#64 实测——① 只把 `packages/md3/kit/oh-package.json5` 的 version 改成 0.13.1 → rc=1，一行里点名三处分歧（`oh-package.version = 0.13.1 与 HAR_VERSION = 0.13.0、demo-lock.md3 = 0.13.0、changelog.top = 0.13.0 不一致（3 处）`）；② 把 CHANGELOG 顶部锚改成 0.12.0 → rc=1 并点名 `changelog.top = 0.12.0 与 HAR_VERSION = 0.13.0 不一致`；③ 从 `DEPRECATIONS.md` 删掉 `Md3Motion` 那一行 → rc=1 并点名 `新增 @deprecated 未在 DEPRECATIONS.md 登记：Md3Motion`（该例随 0.15.0 / #71 删除全部别名后已无适用样本，仅存历史）。三项都 `git checkout --` 还原 → rc=0、`fail=0 warn=12`、`git diff` 干净。#65 实测——① 删掉 `KitBadge` 那一行 → rc=1「映射表缺 1 行：KitBadge」并点名 `packages/md3/kit/src/main/ets/atoms/Badge.ets`；② 把行内 `KitBadge` 改成 `KitBadeg` → rc=1「缺 1 行 KitBadge / 多 1 行 KitBadeg / 疑似改名」；③ 把 `KitButton` 行第三列清空 → rc=1「第 61 行（KitButton）的「限制或只能人测项」列为空」；三项还原后（sha256 逐一核对）rc=0、`missing=0 extra=0`、`git diff` 干净。#69 实测——① 删掉 `KitMenu` 的 `.accessibilityText(this.a11yText(item))` → 门禁 13 rc=1 并点名 `packages/md3/kit/src/main/ets/molecules/Menu.ets:157 Stack/onTouch [a11y/missing]`「可点元素没有 .accessibilityText」；② 把 `KitSearchField` 输入框的 `.constraintSize({ minHeight: this.touchMin() })` 改回 `.height(AppTheme.spacing.xxl)` → rc=1 点名 `packages/md3/kit/src/main/ets/molecules/SearchField.ets:54 TextInput/onChange [size/below] height=32vp < 48`；两项还原后 rc=0、`fail=0 known=0`、`git diff` 只剩正式改动。#72 实测——① 把 `KitCard` 的 `minWidth` 从 48 改成 32vp → rc=1 并点名 `packages/md3/kit/src/main/ets/organisms/Card.ets:157 Column/onTouch [size/below] width=32vp < 48`；② 删掉 `KitSnackbar` 动作键的 `minWidth` → `unjudged` 0 → 1（unresolved 仍如实进 `unjudged`，没被挪进 `parentDetermined`）；③ 把 `KitButton` 的 `'100%'` 分支去掉（`minWidth` 固定成 `touchMin()`）→ `parentDetermined` 1 → 0（该维变成 `value 48`，证明这个计数器是从 flex 派生的真计数，不是写死的常数）；三项还原后 rc=0、`fail=0 known=0 unjudged=0 parentDetermined=1`、`git diff` 只剩正式改动。#73 实测——① 把 `packages/md3/kit/oh-package.json5` 的 `main` 改成 `IndexMissing.ets` → rc=1 并两处点名：`packages/md3/kit/oh-package.json5`「main = "IndexMissing.ets" 指向的文件不存在」+ `out/har/md3.har`「包内既无 IndexMissing.ets 也无 IndexMissing.d.ets」；② 解包后删 `ets/modules.abc` 与 `harmony-next.tokens.json` 再重打包、`--har` 指向它 → rc=1 逐条点名「byteCodeHAR 缺 ets/modules.abc」与「styles.index.json 列出的风格 harmony-next 缺 …/harmony-next.tokens.json」；两项还原后 rc=0、`fail=0 warn=2`、`git diff` 只剩正式改动。#80 实测——① 把 `packages/md3/kit/oh-package.json5` 的 `types` 加成不存在的 `IndexMissing.d.ets` → rc=1 并点名「types = "IndexMissing.d.ets" 指向的文件不存在（应为 kit/IndexMissing.d.ets）」；② 把 `main` 改成 `IndexMissing.ets`（回归 #73 的样本）→ rc=1 同时点名源清单与包内两处；③ `BUILD_MODE=release bash scripts/build.sh` 的产物 → `module.json` `debug=false buildMode=release`、`fail=0 warn=0`；全部还原后 rc=0、`fail=0 warn=1`、`git diff` 只剩正式改动。
 
 - 门禁 8 双向对账变异实测（#86）——① 在 `### Breaking` 段加一行、提交首行写 `docs: 变异1` → rc=1 并点名「有 `### Breaking` 段增行但对侧缺失——没有 `type(scope)!:` 提交首行」；② 空提交首行 `refactor(kit)!: 变异2`、CHANGELOG 不加行 → rc=1 并点名「有含 ! 的破坏性提交但对侧缺失——`### Breaking` 段没有增行」；③ 两边都改（`refactor(kit)!: 变异3` + `### Breaking` 增行）→ rc=0、`breaking-bang` = `双向一致`；④ 普通 `ci:` 提交、CHANGELOG 只加 `### Changed` → rc=0、`breaking-bang` = `非破坏性`；⑤ 分支名 `breaking/mutation5` → rc=1（`branch-name` 仍按 `^(feat|fix|refactor|docs|ci)/[a-z0-9-]+$` 判，未偷偷放行 `breaking/` 前缀）。五项都在 `ci/mutation-scratch` 上用临时提交真跑、每次 `git reset --hard` 回基线，`git diff` 与分支都还原。
-- 门禁 15 的 spec 段变异实测（#88）——① 把 §4.1 props 的 `label` 改成 `text` → rc=1，点名「spec 侧多出字段：KitButton.text（§4.1；源码 `docs/api/kit-button.md` 无此 props/slot/事件）」+「源码侧多出字段：KitButton.label」；② 删掉 §0.1 的 `KitSnackbar` 行 → rc=1，点名「§0.1 未登记组件：KitSnackbar（§4 有契约行，登记表缺行）」；③ 新增一行 `| KitButton | size | planned | — |`（无 issue）→ rc=1，点名「§0.1 第 34 行：planned 缺 issue（KitButton.size）」+「planned 字段不在 §4 契约里」。三项都现场还原 → rc=0、`PASS spec: components=31 fields=166 planned=0 fail=0`、`git diff` 只剩正式改动。
+- 门禁 15 的 spec 段变异实测（#88）——① 把 §4.1 props 的 `label` 改成 `text` → rc=1，点名「spec 侧多出字段：KitButton.text（§4.1；源码 `docs/api/kit-button.md` 无此 props/slot/事件）」+「源码侧多出字段：KitButton.label」；② 删掉 §0.1 的 `KitSnackbar` 行 → rc=1，点名「§0.1 未登记组件：KitSnackbar（§4 有契约行，登记表缺行）」；③ 新增一行 `| KitButton | size | planned | — |`（无 issue）→ rc=1，点名「§0.1 第 34 行：planned 缺 issue（KitButton.size）」+「planned 字段不在 §4 契约里」。三项都现场还原 → rc=0、`PASS spec: components=27 fields=145 planned=0 fail=0`、`git diff` 只剩正式改动。
 
 - 门禁 12 绑定不变量实测（#83；#74 的 `no-sample` 口径已被 by-design 取代，旧样本的三个形状断言 `link-decorator` / `link-default` / `linkInitial` 仍在）——① 临时给 `KitBadge` 加一个 `@Link count: number = 0;` → `--check` 报 `links=1 binding=unidirectional`、`problems=4`，点名 `COUNT docs/decisions/0008-unidirectional-binding-only.md [binding-contradicts-adr]`（另两条是该页 `link-decorator` / `link-default` 形状断言）、rc=1；② 删掉 ADR 0008 的 `binding: unidirectional` 行 → `binding=(missing)`、`COUNT … [binding-adr-missing]`、rc=1；③ `--check --require-links` → rc=1 并点名 `COUNT docs/api [link-no-sample]`「先改 ADR 0008（marker 改判或新增 ADR）再补样本」；三项全部还原后 `links=0 (by-design, ADR 0008) binding=unidirectional` + 2 条 WARN、rc=0、`git diff` 干净。
 
@@ -291,9 +291,9 @@ gh label create "needs-device-test"  --color FBC02D --description "必须真机�
 ## 10. 三工程结构与鸿蒙包编译（本地判据 / CI SKIP / 本机阻塞）
 
 - **三工程 = 两个 HAR 模板包 + 一个 HAP demo**（ADR 0011）：仓根不再是 hvigor 工程。`packages/md3/`（`@arkui-kit/md3`，`runtimeOS: OpenHarmony`，入口 `bash scripts/build.sh`）与 `packages/harmony/`（`@arkui-kit/harmony`，`runtimeOS: HarmonyOS`，**独立 hvigor 工程**，入口 `bash packages/harmony/build.sh`）各带一个 HAR 模块（`kit/` / `kit-harmony/`），只出 HAR；`demo/` 是第三个工程（HAP），入口 `bash demo/build.sh`。`runtimeOS` / `compileSdkVersion` 是 product 级配置，一个工程只能有一套，所以两包必须两个工程（ADR 0010 §2）；两包版本锁步、接口以 `shared/contract/index.contract.json` 为单一源（ADR 0010 §1、§2）。
-- **demo 是第三个工程（布局 P2a / #165）**：`demo/` 是独立 HAP 工程（`runtimeOS: OpenHarmony`、`compileSdkVersion` 26.0.0），源码模块在 `demo/entry/`（原 `demo/src/` 用 `git mv` 搬入），工程壳是 `demo/build-profile.json5` / `demo/hvigorfile.ts` / `demo/hvigor/` / `demo/AppScope/`。为什么必须独立：hvigor 的 entry HAP 模块必须落在工程根内，挂在 `packages/md3/` 下会报 `00306052 Cannot depend on HAP modules outside of this project`。依赖口径是**预构建 HAR**：`demo/entry/oh-package.json5` → `file:../../out/har/md3.har`，**不写**源码 `file:` 依赖（源码依赖会继承消费工程 runtimeOS，ADR 0010 §7）。入口 `bash demo/build.sh`（select-style --check → ohpm install --all → assembleHap，零门禁调用）；`scripts/build.sh` 的 4/5 段委托它，5/5 段把 HAP 收到仓根产物目录。
+- **demo 是第三个工程（布局 P2a / #165）**：`demo/` 是独立 HAP 工程（`runtimeOS: OpenHarmony`、`compileSdkVersion` 26.0.0），源码模块在 `demo/entry/`（原 `demo/src/` 用 `git mv` 搬入），工程壳是 `demo/build-profile.json5` / `demo/hvigorfile.ts` / `demo/hvigor/` / `demo/AppScope/`。为什么必须独立：hvigor 的 entry HAP 模块必须落在工程根内，挂在 `packages/md3/` 下会报 `00306052 Cannot depend on HAP modules outside of this project`。依赖口径是**预构建 HAR**：`demo/entry/oh-package.json5` → `file:../../out/har/core.har` + `file:../../out/har/kit.har`（installed=[core,kit]），**不写**源码 `file:` 依赖（源码依赖会继承消费工程 runtimeOS，ADR 0010 §7）。入口 `bash demo/build.sh`（四件同源 → ohpm install --all → assembleHap，零门禁调用）；`scripts/build.sh` 的 4/5 段委托它，5/5 段把 HAP 收到仓根产物目录。
 - **CI 形态**：`.github/workflows/ci.yml` 加了 `harmony build rehearsal (needs HarmonyOS SDK, skipped)` step，只守 `packages/harmony/build.sh` 存在并打印 `SKIP`，**不编、也不假装编过**（ADR 0010 §3）。它不满足 `node ... .mjs` 的解析形状，所以不进入第 1.1 节的集合校验，白名单无需扩条。
-- **两包导出集差集（contract 新字段，波 3a / #149）**：`shared/contract/index.contract.json` 的 `packages.harmony.notProvided` 记录「md3 有、鸿蒙包不提供」的 24 个导出名与理由，`reasonEnum` 只允许两种取值——`官方无对应件`、`必须自绘（违禁自绘约束）`；`renamed`（当前 1 条：`Md3ThemeMode` → `KitThemeMode`）与 `harmonyOnly`（当前 2 条）把两侧导出集的差集账做平：`counts` 里写死 `73 − 51 = 25 = 24（entries）+ 1（renamed）`，`onlyInHarmony` = 3（其中 1 个是改名目标名）。差集按两包 `Index.ets` 的**实际**导出集现算，不按组件清单抄。
+- **两包导出集差集（原波 3a / #149；S6b-3 起整段退场）**：`shared/contract/index.contract.json` 的 `packages.harmony.notProvided`（entries / renamed / harmonyOnly / counts）与其判据已按 #7594608150 RC-1 删除——单实现下「另一套没有的东西」概念消失，历史语义由 `packages/kit/kit/src/main/ets/KitCaps.ets` 的能力位与 `shared/theme/carriers.md3.json` / `shared/theme/carriers.harmony.json` 的 none 行承载；第 17 道的 `md3=` / `harmony=` 两数仍是两包 `Index.ets` 的具名导出集现算值。
 - **本地判据**：`bash packages/harmony/build.sh` → 产出 `harmony.har`（构建产物目录，走 `.gitignore` 的 out 规则）并打印包内 tar 清单；**不安装、不上设备**。SDK 解析走 `DEVECO_SDK_HOME`：hvigor 按 runtimeOS 二选一（HarmonyOS 读 `DEVECO_SDK_HOME` 的 `hwsdk.dir`，OpenHarmony 才读 `OHOS_BASE_SDK_HOME`，见 `hvigor-ohos-plugin/src/sdk/lib/property-get.js`）。
 - **三条命令的共同前置**：Node 20 + JDK 17；`OHOS_BASE_SDK_HOME`（md3 / demo，缺省 `/opt/deveco-sdk/openharmony-sdk`）、`DEVECO_SDK_HOME`（harmony，缺省 `/opt/deveco-sdk`）、`HVIGOR_HOME`（缺省取 cmdline 版；编 OpenHarmony 工程需指到 DevEco Studio 自带的那份，否则 `00302013`）；`~/.ohpm` 不可写时 `demo/build.sh` 把 ohpm 的 `HOME` 落到 `demo/` 的产物目录 `out` 下的 `ohpm-home`。
 - **门禁的路径口径**（三工程落地后）：第 5 道扫 `README.md`、`ATOMIC.md` 与 `docs/` 全部 `.md`（规则见 §5）；第 14 道的版本源 8 处含 `demo/entry/oh-package-lock.json5`；第 16 道只吃 md3 的 `out/har/*.har`；第 17 道吃两包 `Index.ets` 与 `docs/api` / `docs/api-harmony`。
@@ -304,7 +304,7 @@ gh label create "needs-device-test"  --color FBC02D --description "必须真机�
   - 实测产物：`bash packages/harmony/build.sh` → `packages/harmony/out/har/*.har`（24.3 KB / 30 tasks）；`bash scripts/build.sh` → 门禁全绿 + `out/har/md3.har` + `out/demo/*.hap`。**未绕过**：不改 `runtimeOS`、不伪造 SDK 版本、不跳门禁。
 - **本机 2026-12-06 现状（#157 装机实测，仍不改仓配置）**：
   - 前提一的失败形态升级：`/opt/deveco-sdk` 所在挂载现在**只读**，`ln -s 26.0.1 /opt/deveco-sdk/HarmonySDK/26.0.1-B1` 直接报「只读文件系统」，故 `bash packages/harmony/build.sh` 在本机会停在 `00303312`。替代（同一个 SDK，只换目录名与查找根）：在可写目录建 `<root>/HarmonySDK/26.0.1-B1 -> /opt/deveco-sdk/HarmonySDK/26.0.1`（如 `packages/harmony/out/sdkroot`，已被 out 忽略），构建时 `DEVECO_SDK_HOME=<root> bash packages/harmony/build.sh`。
-  - **第二个 app 已删除（布局 P3 / #170，ADR 0010 §8）**：`packages/harmony/` 下的 `demo/` 目录（module `demo_harmony`）随本笔退场，`packages/harmony/build-profile.json5` 只剩 `kit_harmony` 一个模块，`bash packages/harmony/build.sh` **只出 HAR、不出 HAP、不签名、不上设备**（原 `sign-and-install.sh` 在 `packages/harmony/` 下，因唯一消费方是那个 HAP 而一并删除）。要看鸿蒙风格的运行画面走三步：`bash packages/harmony/build.sh` → `node scripts/select-style.mjs --template harmony` → `bash demo/build.sh`；整链门禁仍只在 md3 落地态判（切完必须切回）。
+  - **第二个 app 已删除（布局 P3 / #170，ADR 0010 §8）**：`packages/harmony/` 下的 `demo/` 目录（module `demo_harmony`）随本笔退场，`packages/harmony/build-profile.json5` 只剩 `kit_harmony` 一个模块，`bash packages/harmony/build.sh` **只出 HAR、不出 HAP、不签名、不上设备**（原 `sign-and-install.sh` 在 `packages/harmony/` 下，因唯一消费方是那个 HAP 而一并删除）。要看鸿蒙风格的运行画面需先过裁决（demo 引用面自 #217 起冻结 @arkui-kit/core ∪ @arkui-kit/kit，切模板链已退场，见 §11 头注）；整链门禁只在 core+kit 落地态判。
   - 版本口径：`compatibleSdkVersion` / `targetSdkVersion` 是产物 `module.json` 的 `minAPIVersion` 来源，不是装饰。本机模拟器 `const.product.software.version=260000`：写 26.0.1 → 产物 `minAPIVersion=260001026` → `hdc install` 报 `9568297 older sdk version in the device`；写 26.0.0 → `260000026` → 实装 + `aa start` 冷启动通过（签名 901,115 B）。`compileSdkVersion` 仍省略，显式写编不过（`26.0.1` → 00303312、`26.0.1(26)` → 00303313）。
 - **仓根伞工程（W3 / #191、#193；ADR 0011 的追加节）**：仓根 `build-profile.json5` 变成**伞工程**，`products` 四个——`default`（OpenHarmony，挂 `md3` / `core` / `demo`）、`harmony`（HarmonyOS，挂 `kit_harmony`）、`md3_harmony`（HarmonyOS，再编一份 md3 HAR，挂 `md3` / `core` / `demo`）、`dual`（HarmonyOS，两包同装，挂 `md3` / `core` / `kit_harmony` / `demo`）。`modules[].srcPath` 指到既有工程里的**模块目录**（`packages/md3/kit`、`packages/core/kit-core`、`packages/harmony/kit-harmony`、`demo/entry`），**真实模块位置未变**；它只服务 IDE 索引与多 product 调试，不取代三个子工程的构建入口。
   - 两条硬约束：① **必须有一个叫 `default` 的 product**，否则 `00303040 Configuration Error / Unable to find or load the default product`（显式传别的 product 名也救不回来）；② **伞工程内所有模块必须解析到同一份 `hvigor-ohos-plugin`**，否则 `00308018 e.getModule is not a function`（模块级 `node_modules/@ohos` 软链指向不同物理副本即触发，双向可复现）——动伞工程前清掉模块级软链，让 node 统一向上解析。
@@ -313,86 +313,28 @@ gh label create "needs-device-test"  --color FBC02D --description "必须真机�
 
 ```
 
-## 11. 切风格模板（demo 的 md3 ↔ harmony）
+## 11. 切风格模板（已退场：demo 落地态唯一 {core,kit}）
 
-`demo/` 是**单模板落地**：一个 hvigor 工程只能有一套 `runtimeOS`，所以换风格 = 重写生成物 + 重新构建，不是运行时切换（ADR 0010 §4）。入口只有 `scripts/select-style.mjs`：
+> **本节所述入口已在 S6b-3 整体退场**（#7594608150 RC-2）。`scripts/select-style.mjs` 的生成链
+> （`--template` / `--check` / `--print-adapters`，含适配层、门面、底栏 nav 与四件配置的重写）已全部删除，
+> 该文件现为**零职责占位**（仅为不让历史 ADR 的路径引用变成第 5 道死链而保留，见文件头说明）。
+> demo 的落地态自 #217 起唯一：`demo/templates.json` 的 `installed=[core,kit]`；四件配置
+> （`demo/entry/oh-package.json5` / `demo/build-profile.json5` / `demo/entry/oh-package-lock.json5` /
+> `demo/templates.json`）为**手工维护终态**（ADR 0012 落地登记）。md3 / harmony / dual 三档落地态
+> 已不可达（demo 引用面冻结 @arkui-kit/core ∪ @arkui-kit/kit，见 #7583958333 §二）：鸿蒙风格包
+> **只出 HAR**（`bash packages/harmony/build.sh`），不再进 demo 装配面。
 
-```bash
-node scripts/select-style.mjs --template harmony        # 切到鸿蒙风格包（写盘）
-node scripts/select-style.mjs --template md3            # 切回 md3（写盘）
-node scripts/select-style.mjs --check --template md3    # 只校验、不写盘（demo/build.sh 用这一档）
-```
-
-一次切换重写**三件必须同源的文件**（都标了「由 select-style 生成，勿手改」）：
-
-| 文件 | 内容 | 不同源的后果 |
-|---|---|---|
-| `demo/entry/oh-package.json5` | 只依赖所选包的**预构建 HAR**：md3 → `file:../../out/har/md3.har`；harmony → `file:../../out/har/harmony/harmony.har` | ohpm 解析不到包 / 装到的还是另一个包 |
-| `demo/build-profile.json5` | `products[0].runtimeOS` 随模板（md3 → `OpenHarmony`，harmony → `HarmonyOS`）；`compileSdkVersion` **只在 OpenHarmony 写**（HarmonyOS 工程省略，官方 00303-1，见 §10）；`compatibleSdkVersion` / `targetSdkVersion` 恒 `26.0.0` | HAR 的 `compatibleSdkType` 与工程 runtimeOS 对不上：编不过，或装机报兼容性错 |
-| `demo/entry/oh-package-lock.json5` | 按所选 HAR 内层 `package/oh-package.json5` 的 version 重写（HAR 还没构建出来时回落 `shared/version.json` 的登记值） | 第 14 道读到的版本与真源不一致 |
-
-`--check` 只校验不写盘，并且判「三件与所选模板同源」：显式给 `--template` 时还要求盘上落地的就是这个模板；依赖 / `runtimeOS` / lock 任一不符即 rc=1，点名文件、当前值与应为值（例：`demo/build-profile.json5 与所选模板 harmony 不符：当前 runtimeOS=OpenHarmony（应为 HarmonyOS）`）。
-
-**切换后必须重跑的两步**（都不会自动发生）：
-
-- `ohpm install --all`：依赖换了，`oh_modules` 与 lock 都要重解析。`bash demo/build.sh` 已含这一步，所以换完模板**重跑它**即可。
-- **第 14 道** `node scripts/check-release.mjs`：它读 `demo/entry/oh-package-lock.json5` 里 `@arkui-kit/md3` 的条目；切成 harmony 后那条目不存在，这一道按现有判据会红。**判据不改**——整链门禁只在 md3 落地态判：`scripts/build.sh` 开头加了前置，看出 demo 落地 harmony 就直接退出并提示切回。
-
-同理第 2 / 3 道（消费方只许 `from '@arkui-kit/md3'`）在 harmony 落地态也会红：适配层会 `import '@arkui-kit/harmony'`。所以**验完 harmony 必须切回 md3 再跑门禁**。
-
-### 11.1 完整验证链（本机实测命令）
-
-```bash
-# ① md3 侧
-node scripts/select-style.mjs --check --template md3
-bash demo/build.sh                    # → demo/out/demo/*-unsigned.hap
-# 签名 + hdc install -r + aa start（签名链见 §10；未签名 HAP 取 demo/out/demo/demo-default-unsigned.hap，
-# 签名产物落 out/sign/demo-default-signed.hap）
-bash scripts/sign-and-install.sh
-
-# ② harmony 侧（先出 HAR，再出 HAP；SDK 目录名前见 §10）
-node scripts/select-style.mjs --check --template harmony
-DEVECO_SDK_HOME=<root> bash packages/harmony/build.sh
-DEVECO_SDK_HOME=<root> bash demo/build.sh
-
-# ③ 切回 md3 再验一次，然后跑整链门禁
-node scripts/select-style.mjs --template md3
-bash demo/build.sh
-bash scripts/build.sh                 # 十七道门禁 + 产物
-```
-
-| 步骤 | 判据 |
-|---|---|
-| `--check --template <模板>` | rc=0（PASS 行末尾报 `switch=<模板>`） |
-| `bash demo/build.sh` | `BUILD SUCCESSFUL` + demo/out/demo/ 下出 `*-unsigned.hap` |
-| 装机 | `hdc install -r` 打 `install bundle successfully`，`aa start` 打 `start ability successfully`（只装与启动，不模拟触控、不截图） |
-| `bash scripts/build.sh` | 十七道门禁全 PASS（md3 落地态；2026-12-06 实测 `fail=0`） |
-
-`demo/build.sh` 不再假定 md3：它从 `demo/entry/oh-package.json5` 的依赖反推模板，据此选 `OHOS_BASE_SDK_HOME` / `DEVECO_SDK_HOME`、按模板找 HAR 落位（harmony 缺件时从 packages/harmony/out/har/harmony.har 拷一份到仓根），并让 `select-style --check` 按同一模板校验。
-
-### 11.2 上一笔登记的两个阻塞（已打通）
-
-- **harmony 落地态下 `bash demo/build.sh` 出 HAP**：原阻塞是 `demo/entry/src/main/ets/pages/Home.ets` 静态 import 了 `demo/entry/src/main/ets/ElevationLadder.ets`（`select-style` 的 `MD3_ONLY_ALLOW` 唯一豁免，用 md3 独有的 `AppTheme.elevation` / `KitShadow`），ArkTS 按可达源集编译 → `10505001 Cannot find module '@arkui-kit/md3'`。现在 Home 不再引它：elevation 页签只留一行提示 + 复用页内已有的路由入口 this.open 跳到 pages/Elevation。正文仍只在那一页里（md3 侧功能不变），鸿蒙侧该页签本来就被 `KIT_CAPS.elevation` 整块裁掉。
-- **`scripts/sign-and-install.sh` 的未签名 HAP 路径**：已从 P2a 之前的 demo/build 下 outputs 改到 demo 内的 demo/out/demo/（`demo/build.sh` 的产物，两种模板都出这一份），签名产物落 out/sign/；缺件时的报错也点名该跑哪条命令。
-
-### 11.3 dual 装配档（两包同装 + 运行期切风格）
-
-`dual` 是第三档模板：demo **同时**消费两包 HAR，运行期按 `kit.style` 切组件实现（ADR 0010 §9.2）。
-
-```bash
-bash scripts/build.sh                            # 2/5 出 md3(OpenHarmony) HAR；dual 落地态时 2/5b 另出 md3_harmony 版
-bash packages/harmony/build.sh                   # 鸿蒙包 HAR
-node scripts/select-style.mjs --template dual    # 写依赖 / runtimeOS / lock / installed
-bash demo/build.sh                               # dual 档走伞工程 -p product=dual -p module=demo@default assembleHap
-node scripts/select-style.mjs --check --template dual   # 只校验：三件同源 + 落地档 == dual
-```
+### 11.1 demo 落地态的同源判据（现在由门禁守）
 
 | 判据 | 期望 |
 |---|---|
-| `--check --template dual` | rc=0（`installed=[md3,harmony]`、依赖两条、`runtimeOS=HarmonyOS` 且不写 `compileSdkVersion`） |
-| `bash scripts/build.sh` | 十七道 PASS；第 17 道 C4 判 `dual` product（`runtimeOS=HarmonyOS` + 覆盖 `md3` / `kit_harmony`） |
-| HAP 内 `pkgContextInfo.json` | 同时列 `@arkui-kit/md3` 与 `@arkui-kit/harmony`（两套实现都编进了宿主） |
+| `demo/templates.json` 的 `installed` | `["core","kit"]` |
+| 第 17 道判据 5 A（`node scripts/check-contract.mjs`） | installed == `demo/entry/oh-package.json5` 的 `@arkui-kit/*` 依赖集（两条 `file:` 指向仓根预构建 core.har / kit.har，见该文件） |
+| 第 2 / 3 道 | demo 源码 0 处直连 `@arkui-kit/md3` / `@arkui-kit/harmony` |
+| `bash demo/build.sh` | 从 installed 反推落地态（只认 core+kit），拷两个预构建 HAR、`ohpm install --all`、assembleHap → `demo/out/demo/*-unsigned.hap` |
 
-- **切换只作用于组件实现**：适配层只装一套主题入口（`AppTheme` / `KitTheme` / 色板取 md3），设置页的主题模式 / 色板 / 沉浸光感**不受**风格影响（ADR 0010 §9.5）。
-- **两条保不住项**（ADR 0010 §9.4）：`@BuilderParam` 槽两包合计 9 处、门面只承载 6 处；切风格必然重建子树。
-- 切到别的档之后再跑整链门禁要先切回：`scripts/build.sh` 开头会拦下「纯 harmony 落地」的档（第 2/3/14 道按 md3 消费方判），dual 档本身可直接跑。
+### 11.2 历史记录（已不可达，保留供对照）
+
+- 上一笔登记的 harmony 落地态阻塞已打通（`Home` 不再静态 import `ElevationLadder`），但该档自 #217 起不再可达。
+- `scripts/sign-and-install.sh` 的未签名 HAP 路径是 `demo/out/demo/*-unsigned.hap`，签名产物落 out/sign。
+- dual 装配档（两包同装 + 运行期切风格）的实现史与判据见 ADR 0010 §9 与 git 历史；第 17 道 C4 仍保留伞工程 dual product 的静态判据（那是产物面判据，与 demo 装配面无关）。

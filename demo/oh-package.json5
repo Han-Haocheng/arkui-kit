@@ -6,7 +6,7 @@
   // S6b-2 迁移期（裁定 #209/#7583958333 §二）：core.har 的内嵌清单把 @arkui-kit/kit 声明为**版本号**
   // （发布形态；file: 随包解到 oh_modules 后失效），本地 registry 上没有该版本，故把传递依赖的 kit 指到
   // 本地预构建 HAR。**只能配在工程级**：ohpm 实测 "Only project-level \"overrides\" is supported"，
-  // 配在 demo/entry 会被 WARN 并忽略。S6b-3 拆生成链后随 s6b2 退场 / 由终态手写配置承接。
+  // 配在 demo/entry 会被 WARN 并忽略。本配置是 S6b-3 起的终态手写配置（生成链已拆除）。
   "overrides": {
     "@arkui-kit/kit": "file:../out/har/kit.har"
   }

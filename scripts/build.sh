@@ -24,11 +24,10 @@ case "$BUILD_MODE" in
     ;;
 esac
 
-# 门禁 2/3/14 把 demo 消费方钉在 @arkui-kit/md3（第 2/3 道只许 from '@arkui-kit/md3'，第 14 道读 demo
-# lock 里的 md3 条目），所以整链门禁只在 md3 落地态判：用 select-style 切到 harmony 验完必须切回再跑门禁
-# （#168，口径见 docs/ci.md 的「切风格模板」一节）。这里只做一句前置，不碰任何门禁判据。
-# 落地模板 = demo/templates.json 的 installed 集合（与 select-style 的 detectedTemplate 同一判据）：
-# {md3} → md3；{harmony} → harmony；{md3,harmony} → dual（双包装配，W3 #192）。
+# S6b-3 起 demo 的落地态唯一：installed = [core, kit]（四件配置手工维护终态，生成链已拆除）。
+# 这里只做一句前置，不碰任何门禁判据。旧 md3/harmony/dual 落地态的判据与流转随删除波次（S6b-4b）处理。
+# 落地态 = demo/templates.json 的 installed 集合：
+# {core,kit} → s6b2（唯一可达）；其余 → unknown（下面按 s6b2 跑整链，unknown 走旧分支的报错）。
 LANDED_TEMPLATE="$(node -e '
 const fs = require("fs");
 let installed = null;
@@ -46,7 +45,7 @@ if [ "$LANDED_TEMPLATE" = harmony ]; then
   echo "FAIL demo 当前落地的是**纯鸿蒙模板**（demo/templates.json 的 installed=[harmony]）：" >&2
   echo "     第 2/3 道要求 demo 消费方在册的是 @arkui-kit/md3（第 14 道读 demo lock 的 md3 条目），" >&2
   echo "     纯鸿蒙档下这两道按现有判据必红；切回含 md3 的一档再跑门禁——" >&2
-  echo "     node scripts/select-style.mjs --template md3 \&\& bash demo/build.sh（或 --template dual）" >&2
+  echo "     四件配置为手工维护终态：把 demo/templates.json / demo/entry/oh-package.json5 改回 core+kit 再跑" >&2
   exit 2
 fi
 
@@ -182,7 +181,7 @@ node "$REPO_ROOT/scripts/check-package.mjs" --har "$REPO_ROOT/packages/core/out/
 echo '== 3/5 包元数据 × HAR 产物对账（第 16 道）=='
 node "$REPO_ROOT/scripts/check-package.mjs"
 
-echo '== 4/5 demo → HAP（独立 HAP 工程：select-style --check → ohpm install → assembleHap，见 demo/build.sh）=='
+echo '== 4/5 demo → HAP（独立 HAP 工程：四件同源 → ohpm install → assembleHap，见 demo/build.sh）=='
 # demo 不能沿用上面的 run_hvigor（它的 cwd 是 packages/md3）：HAP 模块必须落在自己工程根内（00306052）。
 bash "$REPO_ROOT/demo/build.sh"
 

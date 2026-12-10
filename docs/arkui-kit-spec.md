@@ -9,7 +9,7 @@
 1. `rules/ui-component-contracts.md` —— 组件级：单个 Compose 组件怎么重写成 ArkUI（八字段骨架，[ui-component-contracts.md:16-33](../../../rules/ui-component-contracts.md)）。
 2. `rules/ui-arkui-patterns.md` —— 页面级：9 个实测模式怎么搭骨架（[ui-arkui-patterns.md:22-34](../../../rules/ui-arkui-patterns.md)）。
 3. `rules/ui-props-mapping.md` —— 属性级：Compose 修饰符 → ArkUI 属性（[ui-props-mapping.md:5-20](../../../rules/ui-props-mapping.md)）。
-4. 本文件 —— 目标侧库设计：tokens / theme / 31 个基础组件的对外契约 / 库的验收。
+4. 本文件 —— 目标侧库设计：tokens / theme / 27 个基础组件的对外契约 / 库的验收。
 
 本文只做第 4 层；与前三份的冲突逐条裁决见 §7。**组件内的属性改写一律查第 3 份，本文不重抄属性表。**
 
@@ -31,7 +31,6 @@
 | 组件 | 字段 | 状态 | issue | 依据 |
 |---|---|---|---|---|
 | `KitButton` | 全部（§4.1） | implemented | — | §4.1 · `docs/api/kit-button.md` |
-| `KitCard` | 全部（§4.2） | not-provided | #209 | §4.2 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
 | `KitListItem` | 全部（§4.3） | implemented | — | §4.3 · `docs/api/kit-list-item.md` |
 | `KitDialog` | 全部（§4.4） | implemented | — | §4.4 · `docs/api/kit-dialog.md` |
 | `KitBottomSheet` | 全部（§4.5） | implemented | — | §4.5 · `docs/api/kit-bottom-sheet.md` |
@@ -56,11 +55,8 @@
 | `KitText` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-text.md` |
 | `KitIcon` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-icon.md` |
 | `KitDivider` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-divider.md` |
-| `KitSkeletonBar` | 全部（§4.20） | not-provided | #209 | §4.20 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
-| `KitCardHeader` | 全部（§4.20） | not-provided | #209 | §4.20 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
 | `KitFormField` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-form-field.md` |
 | `KitSectionList` | 全部（§4.20） | implemented | — | §4.20 · `docs/api/kit-section-list.md` |
-| `KitSnackbar` | 全部（§4.17） | not-provided | #209 | §4.17 · ADR 0009 §2「10 个不可换的组件」· ADR 0012 决定 6 · `docs/api/README.md` 能力位表 |
 
 > `KitToast`（§4.10）不登记：与 `KitSnackbar`（§4.17）判定为**同一层**，§4.10 已标 `superseded`（#90），本表 `planned` 归零。
 
@@ -68,12 +64,12 @@
 
 | 组成 | 内容 | 位置 | 依赖 |
 |---|---|---|---|
-| kit 模块（HAR 包，`@arkui-kit/md3`） | token / theme / **31 个基础组件**（atoms 11 / molecules 9 / organisms 11；§4.1–§4.19 的 24 个 + §4.20 的 7 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `packages/md3/kit/src/main/ets/{tokens,theme,atoms,molecules,organisms}` + `packages/md3/kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
-| demo 消费方 | 唯一消费 kit 的工程：分页展示页，只经包名 import | `demo/`（`demo/entry/oh-package.json5`） | `dependencies: { "@arkui-kit/md3": "file:../../out/har/md3.har" }` |
+| kit 模块（HAR 包，`@arkui-kit/kit`） | token / theme / **27 个基础组件**（atoms 10 / molecules 7 / organisms 10；§4.1–§4.19 的 22 个 + §4.20 的 5 个基础原子与分子；§4.10 Toast 判定并入 `KitSnackbar`，见 §4.10）+ 桶导出；对外只有具名导出 | `packages/kit/kit/src/main/ets/{tokens,atoms,molecules,organisms,theme,runtime}` + `packages/kit/kit/Index.ets` | 无外部依赖；内部 `theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme` |
+| demo 消费方 | 唯一消费单实现面的工程：分页展示页，只经包名 import | `demo/`（`demo/entry/oh-package.json5`） | `dependencies: { "@arkui-kit/core": "file:../../out/har/core.har", "@arkui-kit/kit": "file:../../out/har/kit.har" }`（installed=[core,kit]） |
 
 包内依赖方向单一：`theme → tokens`、`atoms → theme`、`molecules → atoms + theme`、`organisms → molecules + atoms + theme`，反向导入即违规。组件只认 token 语义键，不认具体色值、不认 M3 角色名之外的风格名词。
 
-对外 API 只经 `packages/md3/kit/Index.ets` 显式具名导出，`export *` 禁用。
+对外 API 只经 `packages/kit/kit/Index.ets`（demo 侧另可经 `@arkui-kit/core` 统一入口）显式具名导出，`export *` 禁用。
 
 四条硬规则（对 L2/L3 全部生效，验收见 §8.3）：
 
@@ -392,7 +388,12 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ---
 
-## 4 组件清单与契约（31 个：§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子；§4.10 Toast 并入 §4.17 `KitSnackbar`）
+## 4 组件清单与契约（27 个：§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 5 个基础原子与分子；§4.10 Toast 并入 §4.17 `KitSnackbar`）
+
+> **not-provided 登记（ADR 0012 决定 6/8，#209）**：`KitCard`（原 §4.2）、`KitCardHeader` 与 `KitSkeletonBar`（原 §4.20）、
+> `KitSnackbar`（原 §4.17）四项官方件承载不了：按 ADR 0012 决定 6 不实现、并从对外 API 移除，同时按决定 8 重判差集。
+> 能力位查 `packages/kit/kit/src/main/ets/KitCaps.ets`（skeleton / snackbar / cardHeader / card 均为 false）与 `docs/api/README.md`；
+> 载体策略表 none 行见 `shared/theme/carriers.md3.json` 与 `shared/theme/carriers.harmony.json`。编号保留空洞（不重编号）。
 
 ### 4.0 统一约定
 
@@ -417,19 +418,6 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 | 阴影 | 官方五变体按**交互态**取档（取证见 `docs/facts/md3-button-elevation-and-outline.md` §1）：`filled` / `tonal` rest 0、hover 1、pressed 0；`outlined` / `text` 全程零阴影；`elevated` rest 1 / hover 2 / focus 1 / pressed 1 / disabled 0。本版只给 `elevated` 挂 `.shadow()`（全文件单处调用），非 elevated 与 disabled 走 `elevation.level0` 零阴影档；阴影色取 `md-sys-color-shadow` 按官方 `opacity: .3` 预乘的值（`AppTheme.elevation.levelN.color`），无裸色值 / 裸数字。**注意本仓 `level1` 与 `level2` 同值**（radius 2 / offsetY 1 / `#4D000000`），hover 的 2↔1 切换肉眼不可见；触屏无 hover 时 `elevated` 与 `filled` 只差一层 1 档弱阴影。`.shadow()` 不参与 ArkUI 测量，`check-layout-stability` 仍 PASS |
 | 可访问性 | 触控区 ≥48（sm 档外扩）；`accessibilityText` 缺省取 `text`；disabled 仍要可被读屏说明原因（`accessibilityDescription`） |
 | 禁业务耦合 | 不得内置图标语义（如自动加「收藏」星）、不得内含路由、不得按业务状态改变文案 |
-
-### 4.2 Card（卡片容器，`KitCard`）
-
-> **not-provided（#209）**：按 ADR 0012 决定 6 不提供实现（载体策略表两档 pool=none，ADR 0009 §2），能力位 `card=false`。下面的 props / 事件是**历史契约**，保留以便对照；消费方查 `docs/api/README.md` 的能力位表降级。
-
-| 字段 | 值 |
-|---|---|
-| props | `variant: KitCardVariant = KitCardVariant.Filled`；`isEnabled: boolean = true`；`selected: boolean = false`；`accessibilityLabel: string = ''`；`content: @BuilderParam` |
-| 事件 | `onTap: () => void` |
-| 状态 | normal / pressed（叠加 `state.pressed`）/ disabled（`clickable=false` 且 `disabled=true` 时降透明）/ selected（描边 `primary` 1vp 或容器换 `primaryContainer`） |
-| 尺寸档 | 宽度由父容器决定（`'100%'`），不设档位；内边距走 `space` 档；圆角 `shape.md`/`shape.lg` |
-| 可访问性 | `clickable=true` 时整卡为单一焦点，`accessibilityGroup(true)` 合并内部文本；`selected` 不新造控件语义：用 `accessibilityDescription` 说明「已选中」，且整卡仍只占一个焦点位 |
-| 禁业务耦合 | 内容槽只收 UI；不得内置封面/封面比例/行数截断策略；不得内置点击跳转 |
 
 ### 4.3 ListItem（列表行，`KitListItem`）
 
@@ -603,22 +591,17 @@ KitSnackbar({
 `KitRadio` 取「受控单点」而非 `KitRadioGroup`：H3 禁止组件持有跨页状态，组语义由调用方把同一 `selectedValue` 传给组内各项组成；
 将来若需要组内方向键轮转，再单独加 `KitRadioGroup`（组只转发事件、仍不持状态）。
 
-### 4.17 反馈与菜单（#14 增补：Snackbar / Tooltip / Menu / Chip）
-
-> **`KitSnackbar` 为 not-provided（#209）**：按 ADR 0012 决定 6 不提供实现（两档 pool=none，ADR 0009 §2），能力位 `snackbar=false`；下表该行是**历史契约**，保留以便对照。
+### 4.17 反馈与菜单（#14 增补：Tooltip / Menu / Chip；Snackbar 已从对外 API 移除）
 
 | 名称 | 层 | props | 事件 | 状态 |
 |---|---|---|---|---|
-| `KitSnackbar` | molecules | `show: boolean = false`；`message: ResourceStr = ''`；`actionLabel: string = ''`；`duration: number = 4000` | `onAction: () => void`；`onHide: () => void` | hidden / shown（计时中或常驻）/ 动作按钮按下 / 无动作（actionLabel 为空） |
 | `KitTooltip` | molecules | `text: ResourceStr = ''`；`placement: KitTooltipPosition = KitTooltipPosition.Above`；`duration: number = 1500`；`holdDuration: number = 500`；`isEnabled: boolean = true`；`content: @BuilderParam` | 无（组件不派发事件） | hidden / shown（悬停或长按）/ disabled（不弹） |
 | `KitMenu` | molecules | `show: boolean = false`；`items: KitMenuItem[] = []`；`anchorX: number = 0`（**已废弃 #130**）；`anchorY: number = 0`（**已废弃 #130**）；`minMenuWidth: number = 0` | `onSelect: () => void`；`onClose: () => void` | normal / hover（状态层）/ pressed（状态层）/ focus（focus 状态层 + 1vp 焦点环）/ disabled（逐项）/ 选中（常驻状态层 + ✓） |
 | `KitChip` | molecules | `label: ResourceStr = ''`；`variant: KitChipVariant = KitChipVariant.Assist`；`selected: boolean = false`；`isEnabled: boolean = true` | `onTap: () => void`；`onToggle: () => void` | normal / hover / pressed（状态层）/ disabled / selected（filter：secondaryContainer + ✓） |
 
-四者的共性口径：hover / pressed 一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
+三者的共性口径：hover / pressed 一律「叠一层 `onSurface`@`AppTheme.state.{hover,pressed}`」，不给整节点改 `opacity`（§2.8）；
 禁用态取 `state.disabledContent`；热区一律 ≥ `size.touch.min`(48vp)（§4.0 可访问性①）；事件只上报意图（H3）。
 
-- `KitSnackbar` 用 `@Prop show` 而非 `@Link`：H3 禁止组件持有跨页状态，自动消失只上报 `onHide`，由调用方回写；
-  底部位移、动作按钮、时长都自绘（系统 Toast 三样都不可控），因此不走系统 Toast。
 - `KitTooltip` 位置只有 Above / Below 两档（H4：不给任意像素定位），碰撞检测与跟手位移不做；文案走 `ResourceStr`，不自带动画库。
 - `KitMenu` 的**载体（#130）是官方 `bindMenu`**：位置、边缘翻转、避让、点外关闭由系统菜单容器托管，本组件只给「画什么」
   （`@Builder menuBody()` 里的条目列表），宿主节点只占 0 尺寸（与 `KitBottomSheet` 的 0 尺寸宿主同一写法）。故 `.position()` 落位与
@@ -716,22 +699,19 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 ### 4.20 基础原子与补充分子（§4.1–§4.19 未单列，契约同级）
 
-> 本节中 `KitSkeletonBar` 与 `KitCardHeader` 为 **not-provided（#209）**：按 ADR 0012 决定 6 不提供实现（两档 pool=none，ADR 0009 §2），能力位分别为 `skeleton=false` / `cardHeader=false`；它们的契约行是**历史契约**，保留以便对照。
->
-> 这 7 个组件在 #13–#49 的各批里落地，此前 §4 未单列，导致 spec 只覆盖 25 个组件而 §1 还写着 28。
-> 本节补齐到 **31 个**：`props` / `事件` 两行与源码逐字段一致（第 15 道门禁守），逐组件说明与最小示例见 `docs/api/kit-*.md`。
+> 本节的 5 个组件在 #13–#49 的各批里落地，此前 §4 未单列，导致 spec 只覆盖 25 个组件而 §1 还写着 28。
+> 本节补齐到 **27 个**（全库口径）：`props` / `事件` 两行与源码逐字段一致（第 15 道门禁守），逐组件说明与最小示例见 `docs/api/kit-*.md`。
+> 本节原列的 `KitSkeletonBar` / `KitCardHeader` 已按 ADR 0012 决定 8 从对外 API 移除，登记见 §4 头注。
 
 | 名称 | 层 | props | 事件 | 状态 |
 |---|---|---|---|---|
 | `KitText` | atoms | `content: string = ''`；`textScale: KitTextScale = KitTextScale.BodyMedium`；`tone: KitTextTone = KitTextTone.OnSurface`；`horizontalAlign: TextAlign = TextAlign.Start`；`maxTextLines: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
 | `KitIcon` | atoms | `symbol: Resource \| undefined = undefined`；`glyph: string = ''`；`iconSize: number = 0`；`tone: KitTextTone = KitTextTone.OnSurfaceVariant` | 无（组件不派发事件） | 无状态（展示型） |
 | `KitDivider` | atoms | `vertical: boolean = false`；`insetStart: number = 0`；`insetEnd: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
-| `KitSkeletonBar` | atoms | `widthValue: string = '100%'`；`barHeight: number = 0`；`barRadius: number = 0` | 无（组件不派发事件） | 无状态（展示型） |
-| `KitCardHeader` | molecules | `title: string = ''`；`subtitle: string = ''`；`badgeCount: number = 0`；`actionLabel: string = ''`；`isEnabled: boolean = true` | `onAction: () => void` | normal / pressed / disabled |
 | `KitFormField` | molecules | `label: string = ''`；`value: string = ''`；`placeholder: string = ''`；`helper: string = ''`；`error: string = ''`；`isEnabled: boolean = true` | `onChange: () => void` | normal / focused / disabled / error |
 | `KitSectionList` | molecules | `sections: KitSection[] = []`；`selected: string = ''` | `onItemTap: () => void` | normal / pressed / selected |
 
-> 组件数：**31**（§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 7 个基础原子与分子）；其中 §4.10 Toast 已判定并入 §4.17 `KitSnackbar`（#90）。
+> 组件数：**27**（§4.1–§4.15 的 15 个 + #13/#14/#15/#28 增补 + §4.20 的 5 个基础原子与分子）；其中 §4.10 Toast 已判定并入 §4.17 `KitSnackbar`（#90）。
 > 状态以 §0.1 登记表为准；按批次看：#13 增补见 §4.16、#14 见 §4.17、#15 见 §4.18、#28 见 §4.19，基础原子与补充分子见 §4.20。
 
 ---
@@ -831,7 +811,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 ## 8 验收
 
-> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 11 / molecules 9 / organisms 11；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、27 个契约组件（`scripts/facts-report.mjs` 现算 31 个 struct，含 4 个 internal 原子）与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
+> 本节定义的是**目标验收**：kit 目前**部分落地**（`tokens/`、`theme/`、atoms 10 / molecules 7 / organisms 10；demo 已按种类分页：Home 导航 + Atoms / Molecules / Organisms / Material + Elevation 六页；固定坐标 gallery 与检查脚本未建），条目现在不可执行；落地后按本文建 gallery 与检查脚本，逐条转成可跑用例。**现状**：仓库里已有 token/theme、27 个契约组件（`scripts/facts-report.mjs` 现算 27 个 struct）与 6 个 demo 页，但页面模板、ui-check 用例页、scripts 检查器都没有——不要以为这些检查已经在跑。
 
 ### 8.1 视觉快照点
 

@@ -105,40 +105,6 @@
           "HARMONY_COLOR"
         ]
       },
-      "notProvided": {
-        "fieldNote": "schemaVersion 1 的向后兼容新增（#149）：只增字段，不改既有字段含义。本字段为人工维护；#155 起由第 17 道 check-contract.mjs 断言——entries 里的名字必须确实不在 harmony 导出集、renamed / harmonyOnly 必须对得上、counts 必须等于两包导出集的现算值。",
-        "against": "packages.md3.exported.* 合起来 = kit/Index.ets 的 74 个导出名",
-        "method": "与 packages/harmony/kit-harmony/Index.ets 的 51 个导出名求差：md3 有、本包无的名字 25 个——24 个真不提供（本字段 entries），1 个是改名（renamed，Md3ThemeMode → KitThemeMode）；本包多出的 2 个名字见 harmonyOnly（KitThemeMode 自 #182 起两包都导出，已不属本包独有）。",
-        "counts": {
-          "notProvidedEntries": 4,
-          "renamed": 0
-        },
-        "reasonEnum": [
-          "官方无对应件",
-          "必须自绘（违禁自绘约束）"
-        ],
-        "renamed": [],
-        "harmonyOnly": [],
-        "entries": [
-          {
-            "name": "KitCard",
-            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
-          },
-          {
-            "name": "KitCardHeader",
-            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
-          },
-          {
-            "name": "KitSkeletonBar",
-            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
-          },
-          {
-            "name": "KitSnackbar",
-            "reason": "载体策略表 pool=none：官方件承载不了，不实现、登记能力位（ADR 0012 决定 6）"
-          }
-        ],
-        "migrationNote": "迁移期（S6b-1）：差集语义在单实现下消失，登记收敛为「载体策略表 none 行」；barrel 派生计数在 S6b-3 随整段退场"
-      },
       "note": "波 0 落 3 个代表组件（Text / Divider / SymbolGlyph）；波 1 落 KitButton（官方 Button）与 KitSwitch（官方 Toggle(ToggleType.Switch)）；波 2a 落 7 个（KitCheckbox / KitRadio / KitSlider / KitSpinner / KitBadge / KitChip / KitFormField）；波 2b 落 9 个组合件（KitCardHeader / KitCard / KitSectionList / KitSearchField / KitSegmentedControl / KitMenu / KitDialog / KitBottomSheet / KitProgress，载体依次是 Row·Column·Text / Column 容器 / List+ListItemGroup / Search / CapsuleSegmentButtonV2 / bindMenu+MenuItem / @CustomDialog / bindSheet / Progress）；波 2c 落 2 个（KitTabs / KitSnackbar，载体 HdsTabs / HdsSnackBar）；波 2c-b 落 6 个导航类（KitListItem / KitTopBar / KitNavigationRail / KitNavigationBar / KitDrawer / KitSideSheet，载体依次是 HdsListItem+HdsListItemCard / HdsNavigation(titleBar) / HdsSideBar(Start)+HdsSideMenu / HdsTabs 底部页签栏（近似）/ HdsSideBar(Start, 360vp) / HdsSideBar(End, 240–400vp)）。全部是「官方组件 + 参数/样式属性、零自绘」。其余组件按 harmony-first 波次进包，每次进包同笔更新本文件。"
     },
     "core": {
@@ -287,7 +253,7 @@
     }
   ],
   "gates": {
-    "implemented": "第 17 道 check-contract.mjs（#155 / 波 3c）：contract 的 packages.<pkg>.exported == 两包 Index.ets 具名导出集；packages.harmony.notProvided 的差集与 counts 可判；docs/api 与 docs/api-harmony 的组件页 == 契约组件集。",
+    "implemented": "第 17 道 check-contract.mjs（#155 / 波 3c；S6b-3 起按 #7594608150 RC-1 收口）：contract 的 packages.<pkg>.exported == 两包 Index.ets 具名导出集；docs/api 的组件页 == core 契约组件集。packages.harmony.notProvided 的差集登记与判据已整段退场（单实现下「另一套没有的东西」概念消失；历史语义由 KIT_CAPS 能力位与 shared/theme/carriers.*.json 的 none 行承载）。",
     "manual": "docs/ci.md §7.1（harmony 编译本地判据与 CI SKIP 形态）"
   }
 }
