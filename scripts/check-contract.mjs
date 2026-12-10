@@ -236,16 +236,7 @@ if (contract) {
       }
       for (const [name, line] of barrel) {
         if (!declaredSet.has(name)) {
-          if (pkg.libKind === 'style') {
-            // 迁移期（S6b-1 → S6b-3）：两风格包入口的组件导出尚未删除，契约已收窄到 token/数据/能力位。
-            // 本段是**迁移期**临时判据：入口多出的导出只记 WARN 不 FAIL；S6b-3 删入口导出后改回全等，
-            // 并删除全部带「迁移期」标记的分支（第 3 步用 grep '迁移期' 锁定清零）。
-            // B 类迁移期分支（本笔**保留**）：两包 Index 仍导出组件 → 契约未登记的名字只记 WARN。
-            // 删掉它 = 这 60 条 WARN 立刻转 FAIL（违反绿到绿）；终态是 07 删除波次删两包入口导出后
-            // 连同本分支一起退场（S6b-3 卡点裁定 #7594055053 (c)/(7)）。
-            warn(pkg.barrel, line, 'contract-missing-migration', pkg.name + ' 导出 ' + name + '，契约未登记（迁移期只记 WARN；两包入口导出删除后改回全等）');
-            continue;
-          }
+          // 终态（S6b-4b / #7594055053 (c)⑦）：两包已退化为数据包，B 类迁移期分支删除，全等判据生效。
           fail(pkg.barrel, line, 'contract-missing', pkg.name + ' 导出了 ' + name + '，但 ' + CONTRACT + ' 的 packages.' + pkg.contractKey + '.exported 没登记');
         }
       }
@@ -442,9 +433,12 @@ if (!existsSync(umbrellaAbs)) {
 //   8e) clamp 三个边界常量都在，且 fontScale getter 在「库级 × 系统级」超总上限时压低库级因子
 //       ——系统级的 Configuration.fontSizeScale 是用户权利，本库不替代它。
 // 变异自测：删掉某包 scaleType 的 lineHeight 乘法 → 8c 红；某档直通原值 → 8d 红（都点名包与档）。
+// S6b-4b：两包退化为数据包（组件源码删除），映射真源改为**唯一实现包**的 Text.ets（scaleKey 表）；
+// 每个包的 theme 仍是该包自己的 AppTheme.ets（token 投影面）。
+const TYPO_TEXT = 'packages/kit/kit/src/main/ets/atoms/Text.ets';
 const TYPO_PACKAGES = [
-  { id: 'md3', text: 'packages/md3/kit/src/main/ets/atoms/Text.ets', theme: 'packages/md3/kit/src/main/ets/theme/AppTheme.ets' },
-  { id: 'harmony', text: 'packages/harmony/kit-harmony/src/main/ets/atoms/Text.ets', theme: 'packages/harmony/kit-harmony/src/main/ets/theme/AppTheme.ets' }
+  { id: 'md3', text: TYPO_TEXT, theme: 'packages/md3/kit/src/main/ets/theme/AppTheme.ets' },
+  { id: 'harmony', text: TYPO_TEXT, theme: 'packages/harmony/kit-harmony/src/main/ets/theme/AppTheme.ets' }
 ];
 const TYPO_TIER_COUNT = 15;
 const TYPO_PROBES = [1.15, 2];
@@ -473,7 +467,24 @@ function typoMembers(text) {
   return out;
 }
 
-/** typeOf 的映射：分支（成员 → token 档位）+ 末尾默认分支（BodyMedium 走默认）。 */
+/**
+ * scaleKey() 的映射（S6b-4b 终态源）：分支（成员名 → token 档位名）+ default 兜底。
+ * 强度与旧 typeOf() 口径一致：每个 KitTextScale 成员都必须有分支（或唯一地走 default）、
+ * 15 档一一对应不许碰撞、目标档必须在该包 KitTypography 接口与 TYPOGRAPHY 表里。
+ */
+function typoScaleKeyMap(text) {
+  const body = typoBlock(text, 'function scaleKey(scale: KitTextScale): string {', '\n}');
+  if (body === null) return null;
+  const map = new Map();
+  const re = /case KitTextScale\.([A-Za-z_$][A-Za-z0-9_$]*):\s*return\s*'([A-Za-z0-9_]+)'/g;
+  let m;
+  while ((m = re.exec(body)) !== null) map.set(m[1], m[2]);
+  const fb = /default:\s*return\s*'([A-Za-z0-9_]+)'/.exec(body);
+  if (fb === null) return null;
+  return { map, fallback: fb[1] };
+}
+
+/** typeOf 的映射（历史形态，md3 侧旧实现）：分支（成员 → token 档位）+ 末尾默认分支（BodyMedium 走默认）。 */
 function typoTypeOf(text) {
   const body = typoBlock(text, 'private typeOf(): KitTypeScale {', '\n  }');
   if (body === null) return null;
@@ -558,11 +569,11 @@ for (const pkg of TYPO_PACKAGES) {
   }
 
   // 8b) 映射与同键集
-  const typeOf = typoTypeOf(text);
+  const typeOf = typoScaleKeyMap(text);
   const table = typoTable(theme);
   const iface = typoIface(theme);
   if (typeOf === null || table === null || iface === null) {
-    fail(pkg.text, null, 'typography-parse', pkg.id + ' 的 typeOf / TYPOGRAPHY / KitTypography 之一解析不到');
+    fail(pkg.text, null, 'typography-parse', pkg.id + ' 的 scaleKey / TYPOGRAPHY / KitTypography 之一解析不到');
     continue;
   }
   const mapping = new Map(typeOf.map);

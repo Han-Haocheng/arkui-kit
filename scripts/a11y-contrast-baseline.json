@@ -23,13 +23,13 @@
       "why": "官方 dark primary #317AF7 上放白色 filled 按钮标签只有 3.99（独立重算 #FFFFFF on #317AF7 = 3.996，与门禁一致）。filled Button 标签与 Badge 计数是 12–14sp，不适用 WCAG 大字豁免（大字线 24px 或 18.66px bold），4.5 门槛正确。",
       "consumers": [
         {
-          "path": "packages/md3/kit/src/main/ets/atoms/Button.ets",
-          "line": 61,
+          "path": "packages/kit/kit/src/main/ets/atoms/Button.ets",
+          "line": 46,
           "usage": "filled Button 标签 onPrimary（LabelLarge 14sp）"
         },
         {
-          "path": "packages/md3/kit/src/main/ets/atoms/Badge.ets",
-          "line": 33,
+          "path": "packages/kit/kit/src/main/ets/atoms/Badge.ets",
+          "line": 22,
           "usage": "Badge primary 调容器底 primary，标签走 onPrimary（LabelSmall 12sp）"
         }
       ]
@@ -44,23 +44,8 @@
       "expiresAt": "2027-03-31",
       "why": "官方 outline #66000000（40% 黑）落在白色 surface 上只有 2.85，控件边界差 3.0 门槛 0.15。消费点是 Checkbox/Radio 未选中框与 Switch off track —— 唯一可达性线索，按 1.4.11 硬判、不豁免（outlined Button/Chip 的装饰描边已拆到 outline/surface#decorative 并 skipped）。修法见另单。",
       "assumption": "outline=#66000000 按底 surface=#FFFFFF 合成（40% 黑叠白 = #999999 量级）；表面一旦变叠层/图片/模糊材质，2.85 即失真。",
-      "consumers": [
-        {
-          "path": "packages/md3/kit/src/main/ets/atoms/Checkbox.ets",
-          "line": 125,
-          "usage": "Checkbox 未选中边框"
-        },
-        {
-          "path": "packages/md3/kit/src/main/ets/atoms/Radio.ets",
-          "line": 110,
-          "usage": "Radio 未选中边框"
-        },
-        {
-          "path": "packages/md3/kit/src/main/ets/atoms/Switch.ets",
-          "line": 101,
-          "usage": "Switch off track"
-        }
-      ]
+      "consumers": [],
+      "consumersNote": "S6b-4b：实现包重写后 Checkbox / Radio 未选中框与 Switch off track 由官方载体（Checkbox / Radio / Toggle）原生渲染，源码层不再写 outline 角色，故本基线无源码消费点；缺口本身仍由 ratio=2.85 < 3 的现算值承载。"
     }
   ]
 }

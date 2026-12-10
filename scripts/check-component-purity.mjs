@@ -39,7 +39,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT_ETS = join(ROOT, 'packages/md3/kit/src/main/ets');
+const KIT_ETS = join(ROOT, 'packages/kit/kit/src/main/ets'); // S6b-4b：两包退化为数据包，扫描面迁唯一实现包
 // 第一维扫描根数组化（ADR 0012 决定 9）：唯一实现包 packages/kit 与 md3 同套 9 条规则，判据不变。
 const KIT_ROOTS = [KIT_ETS, join(ROOT, 'packages/kit/kit/src/main/ets')];
 const LAYERS = ['atoms', 'molecules', 'organisms'];
@@ -127,7 +127,8 @@ function maskSource(text) {
 // 盲区（静态判不出来，只 WARN 并登记为不可自动化项，见 docs/ci.md 第 10 道）：
 //   用 Row/Column/Stack「拼装仿造控件」在语法上就是官方容器 + 样式属性，与允许的排版写法同形，
 //   只能统计 @Builder 数量供人审，不能判红。
-const HARMONY_ETS = join(ROOT, 'packages/harmony/kit-harmony/src/main/ets');
+// S6b-4b：两包退化为数据包，鸿蒙风格 = token 数值维度（无第二份实现），本维与实现包同树。
+const HARMONY_ETS = join(ROOT, 'packages/kit/kit/src/main/ets');
 const HARMONY_RULES = [
   {
     id: 'draw-primitive',

@@ -4,7 +4,7 @@
  * 约定：
  *   - 颜色/圆角/间距/字号/阴影/动效全部来自 token，组件里不许再写字面量；
  *   - 对外只暴露只读访问：AppTheme.color.primary / AppTheme.radius.lg / AppTheme.typography.titleMedium …
- *   - 切明暗只改一处：AppTheme.setMode(Md3ThemeMode.Dark)。切换会 bump 'md3.revision'，
+ *   - 切明暗只改一处：AppTheme.setMode(KitThemeMode.Dark)。切换会 bump 'md3.revision'，
  *     组件用 @StorageProp('md3.revision') 订阅后自动重建并重取颜色。
  *   - 色板与明暗正交：setScheme('green') 只换「哪套色板」，setMode(...) 只换「light/dark」，
  *     二者各自 bump 'md3.revision'；AppTheme.color = SCHEMES[schemeId][isDark ? dark : light]。
@@ -39,13 +39,6 @@ export enum KitThemeMode {
   Dark = 1,
   System = 2
 }
-
-/**
- * @deprecated 0.19.0 起改用 KitThemeMode：本名只是它的**类型别名**，成员值 Light=0 / Dark=1 / System=2 不变。
- * 类型位置（mode: Md3ThemeMode）继续可用；值位置请写 KitThemeMode.Dark —— ArkTS 的 arkts-unique-names
- * 不允许同名 type 与 const 并存，故不提供值侧别名（本仓内部已全部改用 KitThemeMode）。
- */
-export type Md3ThemeMode = KitThemeMode;
 
 export interface KitColorScheme {
   primary: string;
@@ -120,10 +113,9 @@ export type KitSchemeId = Md3SchemeId;
  * 新增风格 = 新 token 表 + theme 映射表，组件契约不动；不要在这里加色板 id ——
  * 色板是同一风格内的配色变体（见 Md3SchemeId / KitSchemeId），只在 style='md3' 下有效。
  *
- * @deprecated 0.19.0 起风格的单一真源在 @arkui-kit/core 的 kit.style（风格由 core 持有），本类型只是过渡期
- * 保留的包内常量形状（成员值不变）；新代码不要再依赖它，移除计划见 DEPRECATIONS.md。
+ * 包内私有类型（0.20.0 起不再从桶导出：风格的单一真源在 @arkui-kit/core 的 kit.style）。
  */
-export type KitStyleId = 'md3' | 'harmony-next';
+type KitStyleId = 'md3' | 'harmony-next';
 
 // ==== gen-schemes:begin（由 scripts/gen-schemes.mjs 生成，勿手改）====
 /** 一套色板：id + light/dark 两张 48 语义色表（+ scrim/shadow/transparent 扩展）。 */
@@ -509,7 +501,7 @@ export interface KitState {
 
 /** 'md3.revision'：主题版本号。setMode / setScheme / setSystemDark / setReduceMotion 都会 +1。 */
 const KEY_REVISION: string = 'md3.revision';
-/** 'md3.themeMode'：AppStorage 里存 Md3ThemeMode 的数值。 */
+/** 'md3.themeMode'：AppStorage 里存 KitThemeMode 的数值。 */
 const KEY_MODE: string = 'md3.themeMode';
 /** 'md3.scheme'：AppStorage 里存 Md3SchemeId 字符串（'default' 起手）。 */
 const KEY_SCHEME: string = 'md3.scheme';
@@ -650,7 +642,7 @@ export class AppTheme {
   static readonly reduceMotionKey: string = KEY_REDUCE_MOTION;
 
   /** 唯一明暗切换点：Light / Dark / System。 */
-  static setMode(mode: Md3ThemeMode): void {
+  static setMode(mode: KitThemeMode): void {
     AppStorage.setOrCreate<number>(KEY_MODE, mode);
     AppTheme.bump();
   }
@@ -694,7 +686,7 @@ export class AppTheme {
    *              （finishCallbackType / expectedFrameRateRange 保持平台默认）；
    *              duration 缺省取 motion.duration.short4（200ms），「减少动效」开启时一律降为 0
    */
-  static setModeAnimated(uiContext: UIContext, mode: Md3ThemeMode, param?: AnimateParam): void {
+  static setModeAnimated(uiContext: UIContext, mode: KitThemeMode, param?: AnimateParam): void {
     uiContext.animateTo(AppTheme.animateParamOf(param), () => {
       AppTheme.setMode(mode);
     });
@@ -725,7 +717,7 @@ export class AppTheme {
     return result;
   }
 
-  static get mode(): Md3ThemeMode {
+  static get mode(): KitThemeMode {
     const raw = AppStorage.get<number>(KEY_MODE);
     if (raw === undefined) {
       return KitThemeMode.System;

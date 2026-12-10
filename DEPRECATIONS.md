@@ -25,8 +25,6 @@
 
 | 符号 | 文件 | 计划移除 | 状态 | issue |
 |---|---|---|---|---|
-| `Md3ThemeMode` | `packages/md3/kit/src/main/ets/theme/AppTheme.ets` | 0.19.0 | overdue | #182 |
-| `KitStyleId` | `packages/md3/kit/src/main/ets/theme/AppTheme.ets` | 0.19.0 | overdue | #182 |
 | `KitThemeShell` | `packages/kit/kit/src/main/ets/runtime/KitThemeShell.ets` | 0.21.0 | planned | #209 |
 
 **当前 2 条（0.19.0 的类型收敛，issue #182）。** 两条的计划移除版本 0.19.0 **已到期而未移除**：按 §1 规则 3 改记 `overdue` 并继续绑 #182（移除要先有裁决，版本笔里不顺手删对外契约）；第 14 道读数随之为 `deprecated=2 registered=2 overdue=2`（`overdue` 默认只 warn，`--strict` 转 FAIL）。 0.15.0（issue #71）删完最后一批 10 个 `Md3*` 类型别名后源码 `@deprecated` 曾清零（读数 `deprecated=0 registered=0 overdue=0`）；#182 为把两包的类型名收敛到同一套中性名，重新登记两条：

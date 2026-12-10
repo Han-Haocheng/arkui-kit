@@ -25,7 +25,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const KIT_ETS = join(ROOT, 'packages/md3/kit/src/main/ets');
+const KIT_ETS = join(ROOT, 'packages/kit/kit/src/main/ets'); // S6b-4b：两包退化为数据包，扫描面迁唯一实现包
 // 唯一实现包（ADR 0012 决定 9）：扫描根数组化，md3 与 packages/kit 同套层表与判据。
 const KIT_ROOTS = [KIT_ETS, join(ROOT, 'packages/kit/kit/src/main/ets')].filter((p) => existsSync(p));
 const KIT_BARREL = join(ROOT, 'packages/md3/kit/Index.ets');

@@ -22,26 +22,10 @@
       "exported": {
         "contractComponents": [],
         "internalPrimitives": [],
-        "dataTypes": [
-          "KitButtonVariant",
-          "KitBadgeTone",
-          "KitSpinnerSize",
-          "KitTooltipPosition",
-          "KitMenuItem",
-          "KitChipVariant",
-          "KitCardVariant",
-          "KitSection",
-          "KitProgressType",
-          "KitNavItem",
-          "KitTextScale",
-          "KitTextTone"
-        ],
+        "dataTypes": [],
         "theme": [
           "AppTheme",
-          "KitTheme",
           "KitThemeMode",
-          "Md3ThemeMode",
-          "KitStyleId",
           "KitSchemeId",
           "Md3SchemeId",
           "Md3SchemeEntry",
@@ -63,11 +47,7 @@
           "KitSpringSpec",
           "KitSpringCurve",
           "KitEasingToken",
-          "KitEasingTokens",
-          "AppMaterial",
-          "MaterialRole",
-          "MaterialSupport",
-          "MATERIAL_SUPPORT"
+          "KitEasingTokens"
         ]
       }
     },
@@ -78,22 +58,9 @@
       "versionPolicy": "与 @arkui-kit/md3 版本锁步（ADR 0010 §1，单一 shared/version.json 为源，首发 0.18.0）；波 0 不 bump 版本。",
       "exported": {
         "components": [],
-        "dataTypes": [
-          "KitTextScale",
-          "KitTextTone",
-          "KitButtonVariant",
-          "KitSpinnerSize",
-          "KitBadgeTone",
-          "KitChipVariant",
-          "KitMenuItem",
-          "KitSection",
-          "KitCardVariant",
-          "KitProgressType",
-          "KitNavItem"
-        ],
+        "dataTypes": [],
         "theme": [
           "AppTheme",
-          "KitStyleId",
           "KitThemeMode",
           "KitColorScheme",
           "KitStyleColors",

@@ -629,7 +629,7 @@ hvigorw --mode module -p product=default -p buildMode=debug assembleHap --no-dae
 **材质是全局能力，与风格无关**：`md3` 与 `harmony-next` 下都能开，风格只决定底色 / 圆角 / 字阶（裁决见 `docs/decisions/0005-immersive-material-is-global.md`）。
 **组件不提供 `material` prop**（0.8.0 破坏性变更，裁决见 `docs/decisions/0006-material-auto-at-effective-positions.md`）：
 材质在官方生效位按组件内固定角色**自动生效**，调用方不传材质参数。
-`packages/md3/kit/src/main/ets/theme/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成**全局策略 + 解析器**：
+`packages/kit/kit/src/main/ets/runtime/AppMaterial.ets` 把 `@ohos.arkui.uiMaterial`（起始 26.0.0，Stage 模型）包成**全局策略 + 解析器**：
 
 ```ts
 AppMaterial.setEnabled(on) / isEnabled(): boolean         // 应用级总开关，默认开；宿主可整体关掉
