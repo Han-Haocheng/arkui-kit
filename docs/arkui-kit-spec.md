@@ -432,7 +432,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.4 Dialog（对话框，`KitDialog`）
 
-> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `UltraThick`，材质在官方 `@CustomDialog` 载体上自动生效（`CustomDialogControllerOptions.systemMaterial`，§3.3）。实际 props 以 `packages/md3/kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
+> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `UltraThick`，材质在官方 `@CustomDialog` 载体上自动生效（`CustomDialogControllerOptions.systemMaterial`，§3.3）。实际 props 以 `packages/kit/kit/src/main/ets/organisms/Dialog.ets` 为准（`visible` 单向驱动，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
@@ -445,7 +445,7 @@ theme 只做一件事：把 §2 的 token 逻辑名映射到一套具体取值�
 
 ### 4.5 BottomSheet（半模态，`KitBottomSheet`）
 
-> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thick`，材质在真 `bindSheet` 上自动生效（`SheetOptions.systemMaterial`，§3.3）。实际 props 以 `packages/md3/kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
+> **材质（#34 / #40）**：**不提供 `material` prop**；组件内固定角色 `Thick`，材质在真 `bindSheet` 上自动生效（`SheetOptions.systemMaterial`，§3.3）。实际 props 以 `packages/kit/kit/src/main/ets/organisms/BottomSheet.ets` 为准（`visible` 单向驱动、`content` 为 `@BuilderParam`，见 §0 登记项）。
 
 | 字段 | 值 |
 |---|---|
@@ -759,7 +759,7 @@ progress 轨道与环宽 4vp / 环 48vp —— 这些是 **M3 组件级规格值
 
 | 既有文件 | 本文怎么用 | 不做什么 |
 |---|---|---|
-| `rules/ui-component-contracts.md` | 组件级重写仍按它的**八字段骨架**逐行填；本文 §4 提供「ArkUI 目标组件」这一格的目标形态（如 `packages/md3/kit/src/main/ets/atoms/Button.ets`） | 不替代、不改写它的字段顺序与验收点规则；不复制它的 Top50 表 |
+| `rules/ui-component-contracts.md` | 组件级重写仍按它的**八字段骨架**逐行填；本文 §4 提供「ArkUI 目标组件」这一格的目标形态（如 `packages/kit/kit/src/main/ets/atoms/Button.ets`） | 不替代、不改写它的字段顺序与验收点规则；不复制它的 Top50 表 |
 | `rules/ui-arkui-patterns.md` | 页面级仍按 9 模式选骨架；本文 §6.2 只声明「哪个模式由哪些 kit 组件承载」 | 不复制骨架代码、不改它的页数/覆盖率数字、不新造第 10 个模式 |
 | `rules/ui-props-mapping.md` | 属性级改写仍只查它的 `compose → arkui` 列；本文 token 的单位规则与它一致（`dp→vp`、`sp→fp`） | 不在本文重抄属性表；不发明新的 ArkUI 属性名 |
 

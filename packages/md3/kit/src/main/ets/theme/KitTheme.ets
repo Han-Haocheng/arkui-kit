@@ -20,7 +20,10 @@
  * kit 目前是 V1（@StorageProp + 模块级常量），这里按 V1 落地；V2 消费方请改用 animateToImmediately，
  * 或在 provider 内自持 @State 只动画自己的状态。
  */
-import { AppTheme, KitColorScheme, KitStyleId, KitThemeMode, Md3SchemeId } from './AppTheme';
+import { AppTheme, KitColorScheme, KitThemeMode, Md3SchemeId } from './AppTheme';
+
+/** 包内私有风格 id（0.20.0 起 AppTheme 不再导出 KitStyleId：风格单一真源在 @arkui-kit/core 的 kit.style）。 */
+type KitStyleId = 'md3' | 'harmony-next';
 
 @Component
 export struct KitTheme {

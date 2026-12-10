@@ -25,14 +25,9 @@
 
 | 符号 | 文件 | 计划移除 | 状态 | issue |
 |---|---|---|---|---|
-| `Md3ThemeMode` | `packages/md3/kit/src/main/ets/theme/AppTheme.ets` | 0.19.0 | overdue | #182 |
-| `KitStyleId` | `packages/md3/kit/src/main/ets/theme/AppTheme.ets` | 0.19.0 | overdue | #182 |
 | `KitThemeShell` | `packages/kit/kit/src/main/ets/runtime/KitThemeShell.ets` | 0.21.0 | planned | #209 |
 
-**当前 2 条（0.19.0 的类型收敛，issue #182）。** 两条的计划移除版本 0.19.0 **已到期而未移除**：按 §1 规则 3 改记 `overdue` 并继续绑 #182（移除要先有裁决，版本笔里不顺手删对外契约）；第 14 道读数随之为 `deprecated=2 registered=2 overdue=2`（`overdue` 默认只 warn，`--strict` 转 FAIL）。 0.15.0（issue #71）删完最后一批 10 个 `Md3*` 类型别名后源码 `@deprecated` 曾清零（读数 `deprecated=0 registered=0 overdue=0`）；#182 为把两包的类型名收敛到同一套中性名，重新登记两条：
-
-- `Md3ThemeMode`：md3 侧改为 `export type Md3ThemeMode = KitThemeMode`（成员值仍是 Light=0 / Dark=1 / System=2）。**只在类型位置可用**；值位置（`Md3ThemeMode.Dark`）请写 `KitThemeMode.Dark` —— ArkTS 的 `arkts-unique-names` 不允许同名 type 与 const 并存，故没有值侧别名（实测编译失败，见 PR 说明）。本仓内部已全部改用 `KitThemeMode`。
-- `KitStyleId`：两包都标 `@deprecated` 但**保留定义**（成员值不变）——风格的单一真源在 `@arkui-kit/core` 的 `kit.style`，包内同名常量形状只作过渡期兼容。第 14 道只扫 `packages/md3/kit/src/main/ets`，鸿蒙包那处标注不在扫描集内，故登记行只写 md3 的文件。
+**当前 0 条。** 0.19.0（issue #182）登记的两条已在 **0.20.0** 移除（S6b-4b / #220）：两包退化为数据包后，`Md3ThemeMode` 过渡别名与两包导出的 `KitStyleId` 都不再有对外契约意义，源码 `@deprecated` 与登记行同笔清；第 14 道读数为 `deprecated=0 registered=0 overdue=0`。风格 id 的单一真源仍是 `@arkui-kit/core` 的 `kit.style`（包内同名类型已改为不导出的私有类型）。
 
 ## 3. 已移除记录
 

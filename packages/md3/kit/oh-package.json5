@@ -1,6 +1,6 @@
 {
   "name": "@arkui-kit/md3",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "arkui-kit Material 3 组件库（HAR）：tokens / theme / atoms / molecules / organisms",
   // 入口：oh-package.json5 模块级字段表把 main 列为**必选**（「指定加载的入口文件」），省略时默认 Index.ets。
   // 官方依据：developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-oh-package-json5（模块级字段说明）；

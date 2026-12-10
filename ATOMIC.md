@@ -7,9 +7,9 @@
 
 | 层级 | 目录 | 定义 | 判定标准 |
 |---|---|---|---|
-| 原子 | `packages/md3/kit/src/main/ets/atoms/` | 单一职责、不可再拆、不组合任何分子/有机体 | 只做一件事（一个按钮、一段文字、一个图标）；props 是值 + 回调 |
-| 分子 | `packages/md3/kit/src/main/ets/molecules/` | 由 2–5 个原子组合，一个明确用途 | 组合原子解决一个小场景（列表项、空状态、搜索框） |
-| 有机体 | `packages/md3/kit/src/main/ets/organisms/` | 由分子/原子组合成功能区块 | 带布局与状态（顶栏、卡片、分组列表、Tab、弹层、对话框） |
+| 原子 | `packages/kit/kit/src/main/ets/atoms/` | 单一职责、不可再拆、不组合任何分子/有机体 | 只做一件事（一个按钮、一段文字、一个图标）；props 是值 + 回调 |
+| 分子 | `packages/kit/kit/src/main/ets/molecules/` | 由 2–5 个原子组合，一个明确用途 | 组合原子解决一个小场景（列表项、空状态、搜索框） |
+| 有机体 | `packages/kit/kit/src/main/ets/organisms/` | 由分子/原子组合成功能区块 | 带布局与状态（顶栏、卡片、分组列表、Tab、弹层、对话框） |
 
 ## 2 依赖方向（硬约束，由 `scripts/check-layer-deps.mjs` 守卫）
 
@@ -25,7 +25,7 @@ tokens/  ←  theme/  ←  atoms  ←  molecules  ←  organisms
 - 反向（theme→atoms、atoms→molecules/organisms、molecules→organisms）一律违规；
 - 任何一层都不许 import `demo/`、`pages/` 或仓内其他目录。
 
-守卫脚本扫描 `packages/md3/kit/src/main/ets/tokens`、`packages/md3/kit/src/main/ets/theme`、`packages/md3/kit/src/main/ets/atoms`、`packages/md3/kit/src/main/ets/molecules`、`packages/md3/kit/src/main/ets/organisms`、`packages/md3/kit/Index.ets` 与 `demo/entry/src/main/ets` 下全部 `.ets`/`.ts` 的 import，违规会点名 `文件:行` 与那条 import；demo 引用 kit 只许 `from '@arkui-kit/md3'`。
+守卫脚本扫描 `packages/kit/kit/src/main/ets/tokens`、`packages/kit/kit/src/main/ets/runtime`、`packages/kit/kit/src/main/ets/atoms`、`packages/kit/kit/src/main/ets/molecules`、`packages/kit/kit/src/main/ets/organisms`、`packages/md3/kit/Index.ets` 与 `demo/entry/src/main/ets` 下全部 `.ets`/`.ts` 的 import，违规会点名 `文件:行` 与那条 import；demo 引用 kit 只许 `from '@arkui-kit/md3'`。
 
 ## 3 组件表
 
@@ -33,34 +33,34 @@ tokens/  ←  theme/  ←  atoms  ←  molecules  ←  organisms
 
 | 组件 | 文件 | props 摘要 | 状态 |
 |---|---|---|---|
-| `KitText` | `packages/md3/kit/src/main/ets/atoms/Text.ets` | `content` / `textScale`(label/body/title/headline 五档) / `tone` / `horizontalAlign` / `maxTextLines` | normal / tone 变体 |
-| `KitIcon` | `packages/md3/kit/src/main/ets/atoms/Icon.ets` | `symbol`(Resource) / `glyph`(文本字形兜底) / `iconSize` / `tone` | symbol / glyph |
-| `KitBadge` | `packages/md3/kit/src/main/ets/atoms/Badge.ets` | `count` / `maxCount` / `dot` / `tone` | hidden / dot / count / overflow |
-| `KitDivider` | `packages/md3/kit/src/main/ets/atoms/Divider.ets` | `vertical` / `insetStart` / `insetEnd` | horizontal / vertical |
-| `KitSpinner` | `packages/md3/kit/src/main/ets/atoms/Spinner.ets` | `spinnerSize`(small/large) / `tone` | small / large |
-| `KitSkeletonBar` | `packages/md3/kit/src/main/ets/atoms/SkeletonBar.ets` | `widthValue` / `barHeight` / `barRadius` | 单条占位 |
-| `KitButton` | `packages/md3/kit/src/main/ets/atoms/Button.ets` | `label` / `variant`(filled/tonal/outlined/text) / `isEnabled` / `loading` / `fullWidth` / `onTap` | normal / pressed / disabled / loading |
+| `KitText` | `packages/kit/kit/src/main/ets/atoms/Text.ets` | `content` / `textScale`(label/body/title/headline 五档) / `tone` / `horizontalAlign` / `maxTextLines` | normal / tone 变体 |
+| `KitIcon` | `packages/kit/kit/src/main/ets/atoms/Icon.ets` | `symbol`(Resource) / `glyph`(文本字形兜底) / `iconSize` / `tone` | symbol / glyph |
+| `KitBadge` | `packages/kit/kit/src/main/ets/atoms/Badge.ets` | `count` / `maxCount` / `dot` / `tone` | hidden / dot / count / overflow |
+| `KitDivider` | `packages/kit/kit/src/main/ets/atoms/Divider.ets` | `vertical` / `insetStart` / `insetEnd` | horizontal / vertical |
+| `KitSpinner` | `packages/kit/kit/src/main/ets/atoms/Spinner.ets` | `spinnerSize`(small/large) / `tone` | small / large |
+| `KitSkeletonBar` | —（不实现：ADR 0012 决定 6，载体策略表 none 行） | `widthValue` / `barHeight` / `barRadius` | 单条占位 |
+| `KitButton` | `packages/kit/kit/src/main/ets/atoms/Button.ets` | `label` / `variant`(filled/tonal/outlined/text) / `isEnabled` / `loading` / `fullWidth` / `onTap` | normal / pressed / disabled / loading |
 
 ### 3.2 分子 molecules
 
 | 组件 | 文件 | props 摘要 | 状态 |
 |---|---|---|---|
-| `KitListItem` | `packages/md3/kit/src/main/ets/molecules/ListItem.ets` | `title` / `subtitle` / `trailing` / `showChevron` / `showDivider` / `isEnabled` / `selected` / `onItemTap` | normal / pressed / disabled / selected |
-| `KitSearchField` | `packages/md3/kit/src/main/ets/molecules/SearchField.ets` | `placeholder` / `value` / `isEnabled` / `onChange` / `onSubmit` / `onClear` | normal / focused / filled / disabled |
-| `KitCardHeader` | `packages/md3/kit/src/main/ets/molecules/CardHeader.ets` | `title` / `subtitle` / `badgeCount` / `actionLabel` / `isEnabled` / `onAction` | normal / withBadge / withAction / disabled |
-| `KitFormField` | `packages/md3/kit/src/main/ets/molecules/FormField.ets` | `label` / `value` / `placeholder` / `helper` / `error` / `isEnabled` / `onChange` | normal / focused / error / disabled |
-| `KitSegmentedControl` | `packages/md3/kit/src/main/ets/molecules/SegmentedControl.ets` | `items` / `selectedIndex` / `isEnabled` / `onSelect` | normal / selected / unselected / disabled |
+| `KitListItem` | `packages/kit/kit/src/main/ets/molecules/ListItem.ets` | `title` / `subtitle` / `trailing` / `showChevron` / `showDivider` / `isEnabled` / `selected` / `onItemTap` | normal / pressed / disabled / selected |
+| `KitSearchField` | `packages/kit/kit/src/main/ets/molecules/SearchField.ets` | `placeholder` / `value` / `isEnabled` / `onChange` / `onSubmit` / `onClear` | normal / focused / filled / disabled |
+| `KitCardHeader` | —（不实现：ADR 0012 决定 6，载体策略表 none 行） | `title` / `subtitle` / `badgeCount` / `actionLabel` / `isEnabled` / `onAction` | normal / withBadge / withAction / disabled |
+| `KitFormField` | `packages/kit/kit/src/main/ets/molecules/FormField.ets` | `label` / `value` / `placeholder` / `helper` / `error` / `isEnabled` / `onChange` | normal / focused / error / disabled |
+| `KitSegmentedControl` | `packages/kit/kit/src/main/ets/molecules/SegmentedControl.ets` | `items` / `selectedIndex` / `isEnabled` / `onSelect` | normal / selected / unselected / disabled |
 
 ### 3.3 有机体 organisms
 
 | 组件 | 文件 | props 摘要 | 状态 |
 |---|---|---|---|
-| `KitTopBar` | `packages/md3/kit/src/main/ets/organisms/TopBar.ets` | `title` / `showBack` / `backEnabled` / `elevated` / `busy` / `material` / `onBack` / `actions`(@BuilderParam) | normal / elevated / busy / disabled-back |
-| `KitCard` | `packages/md3/kit/src/main/ets/organisms/Card.ets` | `variant`(filled/elevated/outlined) / `isEnabled` / `selected` / `material` / `content`(@BuilderParam) / `onTap` | normal / pressed / disabled / selected |
-| `KitSectionList` | `packages/md3/kit/src/main/ets/organisms/SectionList.ets` | `sections`(`KitSection[]`) / `selected` / `onItemTap` | normal / 有选中 / 空分组 |
-| `KitTabs` | `packages/md3/kit/src/main/ets/organisms/Tabs.ets` | `tabs` / `activeIndex` / `material`(沉浸光感，默认 None) / `boxHeight`(默认 360) / `content`(@BuilderParam) / `onTabChange` | normal / active / inactive / 材质生效 / 材质回落 |
-| `KitBottomSheet` | `packages/md3/kit/src/main/ets/organisms/BottomSheet.ets` | `visible` / `title` / `content`(@BuilderParam) / `onClose` | hidden / visible（面板挂 THICK 材质） |
-| `KitDialog` | `packages/md3/kit/src/main/ets/organisms/Dialog.ets` | `visible` / `title` / `message` / `confirmLabel` / `cancelLabel` / `onConfirm` / `onCancel` | hidden / visible / confirm / cancel |
+| `KitTopBar` | `packages/kit/kit/src/main/ets/organisms/TopBar.ets` | `title` / `showBack` / `backEnabled` / `elevated` / `busy` / `material` / `onBack` / `actions`(@BuilderParam) | normal / elevated / busy / disabled-back |
+| `KitCard` | —（不实现：ADR 0012 决定 6，载体策略表 none 行） | `variant`(filled/elevated/outlined) / `isEnabled` / `selected` / `material` / `content`(@BuilderParam) / `onTap` | normal / pressed / disabled / selected |
+| `KitSectionList` | `packages/kit/kit/src/main/ets/organisms/SectionList.ets` | `sections`(`KitSection[]`) / `selected` / `onItemTap` | normal / 有选中 / 空分组 |
+| `KitTabs` | `packages/kit/kit/src/main/ets/organisms/Tabs.ets` | `tabs` / `activeIndex` / `material`(沉浸光感，默认 None) / `boxHeight`(默认 360) / `content`(@BuilderParam) / `onTabChange` | normal / active / inactive / 材质生效 / 材质回落 |
+| `KitBottomSheet` | `packages/kit/kit/src/main/ets/organisms/BottomSheet.ets` | `visible` / `title` / `content`(@BuilderParam) / `onClose` | hidden / visible（面板挂 THICK 材质） |
+| `KitDialog` | `packages/kit/kit/src/main/ets/organisms/Dialog.ets` | `visible` / `title` / `message` / `confirmLabel` / `cancelLabel` / `onConfirm` / `onCancel` | hidden / visible / confirm / cancel |
 
 > 材质（沉浸光感）支持矩阵见 `packages/md3/kit/Index.ets` 的 `MATERIAL_SUPPORT`：本批只有 `KitTabs` 真承载；
 > 登记空数组 = 本批不承载，也**不提供**该 prop（不做存在却 no-op 的假 prop）。

@@ -41,7 +41,7 @@ export struct KitFormField {
       if (this.error.length > 0 || this.helper.length > 0) {
         Text(this.error.length > 0 ? this.error : this.helper)
           .fontSize(kitCarrierTypeSize(this.kitStyle, 'labelMedium', 12))
-          .fontColor(kitCarrierColor(this.kitStyle, false, this.error.length > 0 ? 'error' : 'onSurfaceVariant', '#49454F'))
+          .fontColor(kitCarrierColor(this.kitStyle, false, this.error.length > 0 ? 'onErrorContainer' : 'onSurfaceVariant', '#49454F'))
       }
     }
     .width('100%')

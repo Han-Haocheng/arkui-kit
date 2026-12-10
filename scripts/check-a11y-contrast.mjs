@@ -90,7 +90,9 @@ const PAIRS = [
   // ---- 正文（>= 4.5）----
   {
     fg: 'onSurface', bg: 'surface', min: TEXT, level: 'text', why: '正文/标题默认前景（Text 默认色落在 surface）',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/atoms/Text.ets', line: 119, usage: 'KitText 默认前景 onSurface' }]
+    consumers: [
+      { path: 'packages/kit/kit/src/main/ets/atoms/Text.ets', line: 63, usage: "KitText 默认 tone=OnSurface 经 roleKey 查表 'onSurface'（kit Text.ets:63）" }
+    ]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerLowest', min: TEXT, level: 'text', why: '正文落在最低层容器底',
@@ -98,27 +100,27 @@ const PAIRS = [
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerLow', min: TEXT, level: 'text', why: '正文落在低层容器底',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/organisms/Drawer.ets', line: 135, usage: 'Drawer 面板底 surfaceContainerLow' }]
+    consumers: [{ path: 'packages/kit/kit/src/main/ets/organisms/Drawer.ets', line: 30, usage: 'Drawer 面板底 surfaceContainerLow（kit Drawer.ets:30）'}]
   },
   {
     fg: 'onSurface', bg: 'surfaceContainer', min: TEXT, level: 'text', why: '卡片/面板正文',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/organisms/Card.ets', line: 52, usage: 'Card filled 容器底 surfaceContainer' }]
+    consumers: []
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerHigh', min: TEXT, level: 'text', why: '高层容器正文（菜单/对话框底）',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/molecules/FormField.ets', line: 62, usage: '输入框底 surfaceContainerHigh' }]
+    consumers: []
   },
   {
     fg: 'onSurface', bg: 'surfaceContainerHighest', min: TEXT, level: 'text', why: '最高层容器正文',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/atoms/Switch.ets', line: 108, usage: 'Switch off track 底 surfaceContainerHighest' }]
+    consumers: []
   },
   {
     fg: 'onSurfaceVariant', bg: 'surface', min: TEXT, level: 'text', why: '次级文本（Text variant 色）',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/molecules/ListItem.ets', line: 128, usage: 'ListItem 副标题 onSurfaceVariant' }]
+    consumers: []
   },
   {
     fg: 'onSurfaceVariant', bg: 'surfaceVariant', min: TEXT, level: 'text', why: '次级文本落在 variant 容器底',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/atoms/SkeletonBar.ets', line: 27, usage: '骨架条底 surfaceVariant' }]
+    consumers: []
   },
   {
     fg: 'onBackground', bg: 'background', min: TEXT, level: 'text', why: '页面级正文（background 底）',
@@ -127,8 +129,8 @@ const PAIRS = [
   {
     fg: 'onPrimary', bg: 'primary', min: TEXT, level: 'text', why: 'filled 按钮标签（Button.ets foreground()）',
     consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Button.ets', line: 65, usage: 'filled Button 标签 onPrimary' },
-      { path: 'packages/md3/kit/src/main/ets/atoms/Badge.ets', line: 33, usage: 'Badge primary 调容器底 primary' }
+      { path: 'packages/kit/kit/src/main/ets/atoms/Button.ets', line: 46, usage: 'filled Button 标签 onPrimary（kit Button.ets:46）'},
+      { path: 'packages/kit/kit/src/main/ets/atoms/Badge.ets', line: 22, usage: 'Badge primary 调容器底 primary（kit Badge.ets:22）'}
     ]
   },
   {
@@ -141,7 +143,7 @@ const PAIRS = [
   },
   {
     fg: 'onSecondaryContainer', bg: 'secondaryContainer', min: TEXT, level: 'text', why: 'tonal 按钮标签（Button.ets tonal 前景）',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/molecules/Chip.ets', line: 75, usage: 'Chip 选中态标签 onSecondaryContainer' }]
+    consumers: [{ path: 'packages/kit/kit/src/main/ets/molecules/Chip.ets', line: 35, usage: 'Chip 选中态标签 onSecondaryContainer（kit Chip.ets:35）'}]
   },
   {
     // #58 口径收窄：kit 内 grep 'tertiary' 在非 theme 目录 0 命中，没有消费点。
@@ -161,10 +163,7 @@ const PAIRS = [
   },
   {
     fg: 'onErrorContainer', bg: 'errorContainer', min: TEXT, level: 'text', why: '错误容器底上的文本（Badge 错误调计数，LabelSmall）',
-    consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Badge.ets', line: 33, usage: 'Badge 错误调计数胶囊底 errorContainer' },
-      { path: 'packages/md3/kit/src/main/ets/atoms/Badge.ets', line: 43, usage: 'Badge 错误调计数文本 tone=OnErrorContainer' }
-    ]
+    consumers: []
   },
   {
     // #59：错误文本改用深层错误文本角色 onErrorContainer（官方 error 当正文 4.04 < 4.5）。
@@ -172,13 +171,13 @@ const PAIRS = [
     fg: 'onErrorContainer', bg: 'surface', min: TEXT, level: 'text',
     why: '错误文本色落在 surface（KitText tone=error / FormField 错误文案）：#59 起取 onErrorContainer',
     consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Text.ets', line: 111, usage: 'KitText tone=error 前景色' },
-      { path: 'packages/md3/kit/src/main/ets/molecules/FormField.ets', line: 85, usage: 'FormField 错误文案 LabelSmall' }
+      { path: 'packages/kit/kit/src/main/ets/atoms/Text.ets', line: 59, usage: "KitText tone=Error → 'onErrorContainer'（kit Text.ets:59；S6b-4b 按 #59 口径修回，见裁定 #7596323665 2(b)4）" },
+      { path: 'packages/kit/kit/src/main/ets/molecules/FormField.ets', line: 44, usage: "FormField 错误文案取 'onErrorContainer'（kit FormField.ets:44）" }
     ]
   },
   {
     fg: 'inverseOnSurface', bg: 'inverseSurface', min: TEXT, level: 'text', why: '反色面（snackbar 底）上的文本',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/molecules/Snackbar.ets', line: 102, usage: 'Snackbar 文案 inverseOnSurface' }]
+    consumers: []
   },
   {
     fg: 'onPrimaryFixed', bg: 'primaryFixed', min: TEXT, level: 'text', why: '主色 fixed 容器上的文本',
@@ -213,17 +212,14 @@ const PAIRS = [
     why: '装饰性控件描边（outlined Button / Chip），文本标签已标识，1.4.11 豁免',
     skip: 'decorative-boundary',
     consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Button.ets', line: 94, usage: 'outlined Button 描边色' },
-      { path: 'packages/md3/kit/src/main/ets/molecules/Chip.ets', line: 71, usage: 'Chip outlined 描边色' }
+      { path: 'packages/kit/kit/src/main/ets/atoms/Button.ets', line: 90, usage: 'outlined Button 描边色 outline（kit Button.ets:90）'},
+      { path: 'packages/kit/kit/src/main/ets/molecules/Chip.ets', line: 70, usage: 'Chip outlined 描边色 outline（kit Chip.ets:70）'}
     ]
   },
   {
     id: 'outline/surface#control', fg: 'outline', bg: 'surface', min: GRAPHIC, level: 'graphic',
     why: '控件边界（Checkbox / Radio 未选中框、Switch off track）：唯一可达性线索，按 1.4.11 硬判',
     consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Checkbox.ets', line: 183, usage: 'Checkbox 未选中边框' },
-      { path: 'packages/md3/kit/src/main/ets/atoms/Radio.ets', line: 166, usage: 'Radio 未选中边框' },
-      { path: 'packages/md3/kit/src/main/ets/atoms/Switch.ets', line: 112, usage: 'Switch off track' }
     ]
   },
   {
@@ -232,20 +228,19 @@ const PAIRS = [
     id: 'error/surface#graphic', fg: 'error', bg: 'surface', min: GRAPHIC, level: 'graphic',
     why: '错误语义的非文本图形（KitIcon tone=error、Badge dot 落在 surface）：WCAG 1.4.11 按 3.0 硬判',
     consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Icon.ets', line: 41, usage: 'KitIcon tone=error 图标色' },
-      { path: 'packages/md3/kit/src/main/ets/atoms/Badge.ets', line: 38, usage: 'Badge 错误调圆点色' }
+      { path: 'packages/kit/kit/src/main/ets/atoms/Badge.ets', line: 23, usage: 'Badge 错误调圆点色 error（kit Badge.ets:23）'}
     ]
   },
   {
     fg: 'primary', bg: 'surface', min: GRAPHIC, level: 'graphic', why: '选中标记与图标（Checkbox 勾选色落在 surface）',
     consumers: [
-      { path: 'packages/md3/kit/src/main/ets/atoms/Checkbox.ets', line: 94, usage: 'Checkbox 勾选框填充' },
-      { path: 'packages/md3/kit/src/main/ets/atoms/Slider.ets', line: 227, usage: 'Slider 已选轨道' }
+      { path: 'packages/kit/kit/src/main/ets/atoms/Checkbox.ets', line: 32, usage: 'Checkbox 勾选框填充 primary（kit Checkbox.ets:32）'},
+      { path: 'packages/kit/kit/src/main/ets/atoms/Slider.ets', line: 46, usage: 'Slider 已选轨道 primary（kit Slider.ets:46）'}
     ]
   },
   {
     fg: 'inversePrimary', bg: 'inverseSurface', min: GRAPHIC, level: 'graphic', why: '反色面上的主色图形',
-    consumers: [{ path: 'packages/md3/kit/src/main/ets/molecules/Snackbar.ets', line: 112, usage: 'Snackbar 动作按钮色' }]
+    consumers: []
   }
 ];
 
