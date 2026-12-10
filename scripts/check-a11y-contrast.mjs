@@ -161,17 +161,16 @@ const PAIRS = [
   },
   {
     fg: 'onErrorContainer', bg: 'errorContainer', min: TEXT, level: 'text', why: '错误容器底上的文本（Badge 错误调计数，LabelSmall）',
-    consumers: [
-    ]
+    consumers: []
   },
   {
     // #59：错误文本改用深层错误文本角色 onErrorContainer（官方 error 当正文 4.04 < 4.5）。
     // 官方 error 只留给非文本图形，见「大字与图形」段的 error/surface#graphic。
     fg: 'onErrorContainer', bg: 'surface', min: TEXT, level: 'text',
     why: '错误文本色落在 surface（KitText tone=error / FormField 错误文案）：#59 起取 onErrorContainer',
-    consumers: [
-      { path: 'packages/kit/kit/src/main/ets/molecules/FormField.ets', line: 44, usage: 'FormField 错误文案色（kit FormField.ets:44）'}
-    ]
+    consumers: []
+    // S6b-4b：实现包重写后错误文案取 'error' / 'onSurfaceVariant'（不写 onErrorContainer），
+    // 本对的消费点在源码层已不存在，按 no-consumer 处理（比率仍照算给裁决留证据）。
   },
   {
     fg: 'inverseOnSurface', bg: 'inverseSurface', min: TEXT, level: 'text', why: '反色面（snackbar 底）上的文本',

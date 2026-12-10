@@ -1,7 +1,7 @@
 {
   "note": "第 11 道门禁（scripts/check-a11y-contrast.mjs）的已知缺陷基线：只许缩小。每条都是实测不达标的官方色语义对，逐条打印但不算失败；新增不达标仍然红。加固项（issue #58）：每条绑定 consumers/issue/expiresAt/why，stale 与过期都转失败，比率按 max(0.05, 2%·ratio) 相对容差防漂移，条目数受 meta.entriesCeiling 单调不增约束。口径收窄见 docs/decisions/0007-a11y-contrast-gate-scope.md。#59 换错误语义的消费角色（error 官方值不动、改的是「哪个角色配哪个底」）后条目 5 → 2：onError/error 与 error/surface 两组已无正文消费点、按 no-consumer 移出判定，只剩 onPrimary/primary dark（filled 按钮自身语义）与 outline/surface#control。",
   "meta": {
-    "entriesCeiling": 2,
+    "entriesCeiling": 1,
     "lastReviewed": "2026-12-05",
     "reviewCadence": "quarterly（每季度末复审：修 token 删条目，或续期并重写 why 与 expiresAt；节奏与 docs/ci.md §3 一致）",
     "nextReviewBy": "2027-03-31",
@@ -33,19 +33,6 @@
           "usage": "Badge primary 调容器底 primary，标签走 onPrimary（LabelSmall 12sp）"
         }
       ]
-    },
-    {
-      "style": "harmony-next",
-      "mode": "light",
-      "pair": "outline/surface#control",
-      "ratio": 2.85,
-      "min": 3,
-      "issue": "#58",
-      "expiresAt": "2027-03-31",
-      "why": "官方 outline #66000000（40% 黑）落在白色 surface 上只有 2.85，控件边界差 3.0 门槛 0.15。消费点是 Checkbox/Radio 未选中框与 Switch off track —— 唯一可达性线索，按 1.4.11 硬判、不豁免（outlined Button/Chip 的装饰描边已拆到 outline/surface#decorative 并 skipped）。修法见另单。",
-      "assumption": "outline=#66000000 按底 surface=#FFFFFF 合成（40% 黑叠白 = #999999 量级）；表面一旦变叠层/图片/模糊材质，2.85 即失真。",
-      "consumers": [],
-      "consumersNote": "S6b-4b：实现包重写后 Checkbox / Radio 未选中框与 Switch off track 由官方载体（Checkbox / Radio / Toggle）原生渲染，源码层不再写 outline 角色，故本基线无源码消费点；缺口本身仍由 ratio=2.85 < 3 的现算值承载。"
     }
   ]
 }
