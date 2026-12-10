@@ -187,6 +187,7 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 - **契约与门禁终态**：`shared/contract/index.contract.json` 的两包导出集按新事实重登记；`check-contract` 的 B 类迁移分支（`contract-missing-migration`）删除、恢复全等 FAIL 口径，全仓 `grep -rniE migration scripts/ shared/` 归 **0**；`check-layer-deps` / `check-component-purity` 扫描面迁唯一实现包；`check-a11y-contrast` 迁 `packages/kit` 根（消费点按实现包重指向，其中 15 处因官方载体原生渲染而无源码消费点，基线条目 2 → 1、`entriesCeiling` 2 → 1）。
 - **`select-style.mjs` 退役占位为永久终态**（#7595028367 B 节 (i) 裁定）：27 行零职责占位，主登记在文件头、流程登记见 `docs/ci.md` §11、目录登记见 `README.md`；删除或复活必须先过新裁决，本笔与后续波次均不动（S6b-4b 的 B 类清零范围不含占位内文本——占位内无 `migration` 字面）。
 - **版本**：两包组件导出移除属破坏性变更，按既有纪律走 minor 全包锁步 bump **0.20.0**（`shared/version.json` 单一真源 + 三包 `oh-package.json5` + `BuildProfile.HAR_VERSION` + CHANGELOG `### Breaking`）；`DEPRECATIONS.md` 的两条到期项（`Md3ThemeMode` / `KitStyleId`）同笔移除，读数 `deprecated=0 registered=0 overdue=0`。
+- **`gen-schemes` 维持现状即终态（裁定 #7596323665 裁决项 1）**：对 `gen-schemes` 的「随收窄取消」支正式**废止**——触发前提「md3 `AppTheme` 写目标消失」未发生：`AppTheme` 保留为数据包的 token 数值面，生成块与 `tokens.schemes` 均为**活镜像**，`--check` 继续作为漂移守卫在列，门禁总数维持 **17 道**（`scripts/build.sh` 的「共 N 道」不动）。**token 真源终局布局＝维持现状**：md3 即 md3 风格 token 数据包，token JSON 留在包内与决定 3 一致；后续若迁 `shared/theme` 须新裁定。
 
 ### 未验证（需人测，累计）
 
