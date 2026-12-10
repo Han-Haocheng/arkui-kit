@@ -7,32 +7,20 @@
  * 「不提供」的组件悄悄被 harmony 包导出，都不会红。第 12 道只保证「文档 == 各自源码」，
  * 不保证「契约 == 两包导出集」，两者之间可以整体错位。
  *
- * 四条判据（纯 node、离线、不读 git tag）：
+ * 判据（纯 node、离线、不读 git tag）：
  *   1) 导出集对拍：contract 的 packages.<pkg>.exported 各数组并集 == 该包 <barrel> 的具名导出集。
  *      多一个（契约登记了、包里没有）/ 少一个（包里导出、契约没登记）都 FAIL 并点名。
- *   2) 差集对拍：packages.harmony.notProvided.entries[].name 必须确实不在 harmony 导出集
- *      （且仍在 md3 导出集里）；renamed 的旧名不在 harmony、新名在 harmony；harmonyOnly 在 harmony；
- *      counts 声明必须等于现算值（手改差集的静默漂移）。
- *   3) 文档对拍：docs/api（md3）与 docs/api-harmony（harmony）的组件页集合 == 契约里该包的组件名集合
- *      （md3: contractComponents + internalPrimitives；harmony: components）；页文件名沿用
- *      gen-api-docs 的 kit-<kebab>.md 口径；多页 / 缺页 / README 缺失都 FAIL。
- *   4) 适配层对拍（#162）：demo/entry/src/main/ets/adapters/kit.generated.ets 的重导出名字 == 两包交集
- *      （notProvided / renamed 因此天然被拒）；每一行都在行白名单里（手塞一行即红）；两套风格的
- *      KIT_CAPS 必须等于真值表（md3 全 true / harmony 全 false，用 select-style.mjs --print-adapters 现算，
- *      不读磁盘，避免「磁盘只剩一种风格」的假绿）；磁盘内容 == 它自己声明风格的生成结果。
- *   5) demo 消费面（#182）：demo/templates.json 的 installed == demo/entry/oh-package.json5 的 @arkui-kit/* 依赖集；
- *      且适配层的 @arkui-kit/* import 集 ⊆ 依赖集（装配面三处必须同源，多装 / 少装都红并点名包名）。
- *   6) 门面装配面（#184 W2a）：demo/entry/src/main/ets/facade.generated.ets 的 @arkui-kit/* import 集 ⊆ installed，
- *      且 installed 里每个包都必须被门面 import（门面只许引用装了的包；多引 = 把没装的风格编进去）。
- *      C3（#186 W2b）：门面 kitFaceStyle 分支里出现的风格 id 也必须落在 installed（import 与 if 分支两处都判）。
- *   0) （原第 1 条）导出集对拍：contract 的 packages.<pkg>.exported 各数组并集 == 该包 <barrel> 的具名导出集。
- *      多一个（契约登记了、包里没有）/ 少一个（包里导出、契约没登记）都 FAIL 并点名。
- *   2) 差集对拍：packages.harmony.notProvided.entries[].name 必须确实不在 harmony 导出集
- *      （且仍在 md3 导出集里）；renamed 的旧名不在 harmony、新名在 harmony；harmonyOnly 在 harmony；
- *      counts 声明必须等于现算值（手改差集的静默漂移）。
- *   3) 文档对拍：docs/api（md3）与 docs/api-harmony（harmony）的组件页集合 == 契约里该包的组件名集合
- *      （md3: contractComponents + internalPrimitives；harmony: components）；页文件名沿用
- *      gen-api-docs 的 kit-<kebab>.md 口径；多页 / 缺页 / README 缺失都 FAIL。
+ *      B 类迁移期分支：两包 Index 仍导出组件时，契约未登记的名字只记 WARN（见判据 1 内注释；
+ *      两包入口导出删除后改回全等——归 S6b-4b）。
+ *   2) 文档对拍：docs/api 的组件页集合 == core 契约的组件名集合（页文件名沿用 gen-api-docs 的
+ *      kit-<kebab>.md 口径）；多页 / 缺页 / README 缺失都 FAIL。
+ *   3) 生成物已退场（S6b-2 / S6b-3 终态）：适配层 kit.generated.ets 与门面 facade.generated.ets
+ *      **存在即红**（生成链已拆除；统一入口实装于 packages/core/kit-core/Index.ets）。
+ *   4) demo 消费面（#182 / 判据 5 A）：demo/templates.json 的 installed == demo/entry/oh-package.json5
+ *      的 @arkui-kit/* 依赖集。
+ *   5) 双包装配面（C4）：伞工程 dual product 存在、runtimeOS=HarmonyOS 且覆盖 md3 + kit_harmony。
+ *   6) 字号体系：两包 KitTextScale 15 档同名同值、键集同键集，scaleType 线性可执行。
+ *   注：packages.harmony.notProvided 的差集判据与登记数据已按 #7594608150 RC-1 整段退场。
  *
  * 能力边界：只判「名字集合」，不判同名接口的类型 / 默认值 / 语义是否等价（那靠 docs/api 与评审）；
  * 不判 harmony 包能不能编译（ADR 0010 §3，本地 bash packages/harmony/build.sh）。
@@ -283,7 +271,7 @@ if (existsSync(join(ROOT, ADAPTER))) {
 //   A) demo/entry/oh-package.json5 的 @arkui-kit/* dependencies 集合 == templates.json 的 installed 集合；
 //   B) demo/entry/src/main/ets/adapters/kit.generated.ets 的 @arkui-kit/* import 集合 ⊆ dependencies 集合。
 // 为什么放在契约门禁里：适配层是 demo 的唯一闸口，而「声明装了什么」此前只有 oh-package.json5 一处、
-// 没有任何判据把它与 select-style 的产物钉在一起；A/B 让「声明装的」与「实际 import 的」必须同源。
+// 没有任何判据把它与已退场的生成物钉在一起；A/B 让「声明装的」与「实际 import 的」必须同源。
 // 迁移期判定用：文件不存在时返回空串（不抛），存在时读原文。
 function readTextSafe(relPath) {
   const target = join(ROOT, relPath);
@@ -300,7 +288,7 @@ const demoImportNames = new Set();
 
 const demoTemplatesAbs = join(ROOT, DEMO_TEMPLATES);
 if (!existsSync(demoTemplatesAbs)) {
-  fail(DEMO_TEMPLATES, null, 'demo-templates-missing', '缺失：demo 装了哪个风格包必须落在这个文件（形如 {"installed":["md3"]}；用 node scripts/select-style.mjs --template <id> 生成）');
+  fail(DEMO_TEMPLATES, null, 'demo-templates-missing', '缺失：demo 装了哪个风格包必须落在这个文件（形如 {"installed":["md3"]}；四件配置是 S6b-3 起的手工维护终态）');
 } else {
   let parsed = null;
   try {
@@ -344,7 +332,7 @@ if (!existsSync(demoEntryAbs)) {
 // A) 依赖集 == installed（两个方向都点名：只是少写一条依赖也算不同源）
 for (const pkgName of demoInstalledPkgs) {
   if (!demoDepNames.has(pkgName)) {
-    fail(DEMO_TEMPLATES, null, 'demo-templates-dep-missing', DEMO_TEMPLATES + ' 声明装了 ' + pkgName + '，但 ' + DEMO_ENTRY_PACKAGE + ' 的 @arkui-kit/* dependencies 里没有它（切模板请用 scripts/select-style.mjs 重新生成，别手改）');
+    fail(DEMO_TEMPLATES, null, 'demo-templates-dep-missing', DEMO_TEMPLATES + ' 声明装了 ' + pkgName + '，但 ' + DEMO_ENTRY_PACKAGE + ' 的 @arkui-kit/* dependencies 里没有它（四件配置自 S6b-3 起手工维护，改这里必须与 demo/entry/oh-package.json5 的依赖同源）');
   }
 }
 for (const pkgName of demoDepNames) {
@@ -671,16 +659,14 @@ if (typoSeen.length === 2) {
 // ------------------------------------------------ 输出
 const md3Count = sets.has('md3') ? sets.get('md3').declared.size : 0;
 const harmonyCount = sets.has('harmony') ? sets.get('harmony').declared.size : 0;
-const np = contract && contract.packages && contract.packages.harmony && contract.packages.harmony.notProvided;
-const notProvidedCount = np && Array.isArray(np.entries) ? np.entries.length : 0;
-const renamedCount = np && Array.isArray(np.renamed) ? np.renamed.length : 0;
+
 const ok = problems.length === 0;
 
 if (json) {
-  console.log(JSON.stringify({ ok, md3: md3Count, harmony: harmonyCount, docs: docStats, notProvided: notProvidedCount, renamed: renamedCount, typography: typographyStats, problems, warnings }, null, 2));
+  console.log(JSON.stringify({ ok, md3: md3Count, harmony: harmonyCount, docs: docStats, typography: typographyStats, problems, warnings }, null, 2));
 } else if (ok) {
   console.log(
-    'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') + ' notProvided=' + notProvidedCount + ' renamed=' + renamedCount +
+    'PASS check-contract md3=' + md3Count + ' harmony=' + harmonyCount + ' docs=' + docStats.join(',') +
       ' typography=[' + typographyStats.join(',') + ']' +
       ' adapter=names:' + adapterStats.names + ',lines:' + adapterStats.lines + ',caps:' + adapterStats.caps
         + ' demo=installed:[' + demoTemplateIds.join(',') + '],deps:' + demoDepNames.size + ',imports:' + demoImportNames.size
