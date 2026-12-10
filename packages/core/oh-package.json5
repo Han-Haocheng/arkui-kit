@@ -1,4 +1,11 @@
 {
   "modelVersion": "6.0.0",
-  "devDependencies": {}
+  // S6b-2（裁定 #209/#7583958333 §二）：kit-core 的 kit 依赖改为**版本号**（发布形态；
+  // file: 会被原样写进 HAR 内嵌清单、消费方解包后失效）。本地构建时 registry 上没有
+  // @arkui-kit/kit@0.19.0，故用**工程级 overrides** 把它指到本地预构建 HAR（2/5b 段产出）。
+  // overrides 只影响本地解析，不进 HAR 内嵌清单，发布场景不受影响。
+  "devDependencies": {},
+  "overrides": {
+    "@arkui-kit/kit": "file:../kit/out/har/kit.har"
+  }
 }

@@ -32,8 +32,10 @@ echo "== core → HAR（-p module=core@default assembleHar，buildMode=${BUILD_M
 OHPM_HOME="${OHPM_HOME:-/opt/deveco-sdk/cmdline-tools/ohpm}"
 echo '== core 依赖解析（ohpm install --all）=='
 mkdir -p "$PKG_ROOT/out/ohpm-home"
-if ! HOME="$PKG_ROOT/out/ohpm-home" "$OHPM_HOME/bin/ohpm" install --all > "$PKG_ROOT/out/ohpm-install.log" 2>&1; then
-  if ! "$OHPM_HOME/bin/ohpm" install --all > "$PKG_ROOT/out/ohpm-install.log" 2>&1; then
+# cwd 必须是包目录（与下面 hvigor 段同口径）：从仓根调用本脚本时，ohpm 会读仓根的 oh-package.json5，
+# 那里没有 dependencies，于是 kit 的 HAR 依赖解析不到，报 "Fetch local file package error"。
+if ! ( cd "$PKG_ROOT" && HOME="$PKG_ROOT/out/ohpm-home" "$OHPM_HOME/bin/ohpm" install --all ) > "$PKG_ROOT/out/ohpm-install.log" 2>&1; then
+  if ! ( cd "$PKG_ROOT" && "$OHPM_HOME/bin/ohpm" install --all ) > "$PKG_ROOT/out/ohpm-install.log" 2>&1; then
     echo '== ohpm install 失败（完整日志在 packages/core/out/ohpm-install.log）==' >&2
     tail -20 "$PKG_ROOT/out/ohpm-install.log" >&2
     exit 1

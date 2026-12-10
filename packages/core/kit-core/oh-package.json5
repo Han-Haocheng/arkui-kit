@@ -11,8 +11,12 @@
   "license": "",
   // 统一门面（S6a / ADR 0012 决定 7）：core 单向依赖唯一实现包 @arkui-kit/kit，只做同名 re-export。
   // 走预构建 HAR（ADR 0010 §7）：跨模块相对导入会被 hvigor 00309001 拒，源码 file: 依赖也不行。
-  // 路径指 packages/kit 自己的产物目录（不拷进仓根 out/har——第 16 道判「out/har 恰好 1 个 .har」）。
+  // S6b-2（裁定 #209/#7583958333 §二）：kit 是 core 的**生产面**依赖——Index.ets 的
+  // `export {...} from '@arkui-kit/kit'` 由消费方在编译期解析；放 devDependencies 不触发传递解析，
+  // 消费方装 core 后 kit 定位不到（实测 146 处 arkts-no-any-unknown），故移回 dependencies。
+  // 用**版本号**声明而非 file: 路径：file: 会被原样写进 HAR 内嵌清单，消费方解包后相对路径失效
+  // （ohpm "Fetch local file package error"）；版本号是发布形态，本地构建由工程级 overrides 指到本地 HAR。
   "dependencies": {
-    "@arkui-kit/kit": "file:../../../packages/kit/out/har/kit.har"
+    "@arkui-kit/kit": "0.19.0"
   }
 }

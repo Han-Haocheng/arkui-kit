@@ -993,6 +993,25 @@ const DEMO_SWITCH = {
       }
     ]
   },
+  // S6b-2 迁移期装配面：core（统一门面）+ kit（唯一实现）。md3/harmony 移出 demo 依赖集。
+  s6b2: {
+    deps: [
+      {
+        id: 'core',
+        pkg: '@arkui-kit/core',
+        path: 'out/har/core.har',
+        spec: '../../out/har/core.har',
+        producer: 'bash packages/core/build.sh（或 bash scripts/build.sh 的 2/5c 段）'
+      },
+      {
+        id: 'kit',
+        pkg: '@arkui-kit/kit',
+        path: 'out/har/kit.har',
+        spec: '../../out/har/kit.har',
+        producer: 'bash packages/kit/build.sh（或 bash scripts/build.sh 的 2/5b 段）'
+      }
+    ]
+  },
   // 双包装配（W3）：两条依赖，md3 那条是**HarmonyOS runtime 版**的 md3 HAR
   // （伞工程 -p product=md3_harmony assembleHar 产出，落 out/har/md3_harmony/md3.har）。
   // 为什么不用 OpenHarmony 版的 md3.har：dual 产物是 HarmonyOS 工程（鸿蒙包只能在此 runtime 下编），
@@ -1017,9 +1036,13 @@ const DEMO_SWITCH = {
   }
 };
 /** demo 工程的 product.runtimeOS 必须与它消费的包一致：OpenHarmony 工程吃 OpenHarmony HAR。 */
-const RUNTIME_OS = { md3: 'OpenHarmony', harmony: 'HarmonyOS', dual: 'HarmonyOS' };
+// s6b2（S6b-2 迁移期）：demo 仍为 HarmonyOS 落地态（core/kit 是 OpenHarmony HAR，可运行，ADR 0010 §9.1 机制不变）。
+const RUNTIME_OS = { md3: 'OpenHarmony', harmony: 'HarmonyOS', dual: 'HarmonyOS', s6b2: 'HarmonyOS' };
 /** 模板 → templates.json 的 installed 清单（dual = 两包同装）。第 17 道 A 判「依赖集 == installed」。 */
-const INSTALLED_OF = { md3: ['md3'], harmony: ['harmony'], dual: ['md3', 'harmony'] };
+// S6b-2 迁移期：demo 装配面从「两个风格包」切到「core + kit」。这一条是**数据登记**（不是生成链改动）：
+// 让 detectedTemplate 能把磁盘上的 installed=["core","kit"] 反查成一个模板标识，四件同源校验才有对照物。
+const S6B2_TEMPLATE = 's6b2';
+const INSTALLED_OF = { md3: ['md3'], harmony: ['harmony'], dual: ['md3', 'harmony'], s6b2: ['core', 'kit'] };
 
 /** dual 的 canonical 风格包（适配层 / 页面裁剪 / 门面缺省分支都按它走）。 */
 function canonOf(template) {
@@ -1086,7 +1109,9 @@ const CAP_KEYS = Object.keys(CAPS);
 const CAPS_BY_TEMPLATE = {
   md3: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: true, fontScale: true },
   harmony: { material: false, elevation: false, skeleton: false, tooltip: false, palettes: false, themeMode: true, styleSwitch: false, wave: false, fontScale: true },
-  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true, fontScale: true }
+  dual: { material: true, elevation: true, skeleton: true, tooltip: true, palettes: true, themeMode: true, styleSwitch: true, wave: true, fontScale: true },
+  // S6b-2：单实现包的真值表（与 packages/kit 的 KIT_CAPS 一致）：六个能力位 false，styleSwitch 也 false。
+  s6b2: { material: true, elevation: true, skeleton: false, tooltip: true, palettes: true, themeMode: true, styleSwitch: false, wave: false, fontScale: true }
 };
 /** dual 的两张按包能力表：单装行的能力 + styleSwitch 恒 true（dual 下切回来另一套的入口必须一直在）。 */
 const DUAL_PKG_CAPS = {
@@ -1109,7 +1134,7 @@ const HOSTS = [
     id: 'demo',
     ets: 'demo/entry/src/main/ets',
     resources: 'demo/entry/src/main/resources/base/profile',
-    templates: ['md3', 'harmony', 'dual'],
+    templates: ['md3', 'harmony', 'dual', 's6b2'],
     manifest: MANIFEST_PATH,
     adapters: true
   }
@@ -1156,7 +1181,7 @@ function tarString(buf, start, end) {
  * .har 是 tar（可能 gzip 压缩）：只用 node 自带的 zlib 解，不依赖 tar 命令（本地与 CI 同口径）。
  * 返回 null = HAR 还没构建出来（此时回落 shared/version.json 的登记值）。
  */
-function readHarVersion(harPath) {
+function readHarManifest(harPath) {
   const file = abs(harPath);
   if (!existsSync(file)) return null;
   let buf = readFileSync(file);
@@ -1170,8 +1195,7 @@ function readHarVersion(harPath) {
     const dataStart = off + 512;
     if (name === 'package/oh-package.json5' || name === 'package/oh-package.json') {
       try {
-        const pkg = JSON.parse(buf.toString('utf8', dataStart, dataStart + size));
-        return typeof pkg.version === 'string' ? pkg.version : null;
+        return JSON.parse(buf.toString('utf8', dataStart, dataStart + size));
       } catch (err) {
         return null;
       }
@@ -1179,6 +1203,12 @@ function readHarVersion(harPath) {
     off = dataStart + Math.ceil(size / 512) * 512;
   }
   return null;
+}
+
+/** 内层清单的 version（lock 的真值来源）；HAR 未构建 / 无 version 时 null。 */
+function readHarVersion(harPath) {
+  const pkg = readHarManifest(harPath);
+  return pkg !== null && typeof pkg.version === 'string' ? pkg.version : null;
 }
 
 /** lock 里的 version：先取所选 HAR 的内层清单（真值），HAR 未构建时回落 shared/version.json 的登记值。 */
@@ -1297,13 +1327,21 @@ function renderDemoEntryLock(deps) {
   for (const dep of orderedDeps) {
     const key = dep.pkg + '@' + dep.spec;
     json.specifiers[key] = key;
-    json.packages[key] = {
+    // S6b-2：HAR 内层清单声明了传递依赖时（core → @arkui-kit/kit 版本号），ohpm 会把它原样写进
+    // lock 条目（位置固定在 registryType 与 addonSdk 之间）；不抄进来，install 完 --check 就报漂移。
+    const entry = {
       name: dep.pkg,
       version: dep.version,
       resolved: dep.spec,
-      registryType: 'local',
-      addonSdk: false
+      registryType: 'local'
     };
+    const manifest = readHarManifest(dep.path);
+    const declared = manifest !== null && manifest.dependencies !== undefined ? manifest.dependencies : undefined;
+    if (declared !== undefined && Object.keys(declared).length > 0) {
+      entry.dependencies = declared;
+    }
+    entry.addonSdk = false;
+    json.packages[key] = entry;
   }
   // 与 ohpm 的输出逐字节一致：2 空格缩进、无结尾换行（快照格式变了会让 --check 误报漂移）。
   return JSON.stringify(json, null, 2);
@@ -2310,7 +2348,9 @@ function resolvePairs(contract, templateArg, hostArg) {
   if (templateArg) {
     // dual 是**装配档**而不是第三个风格包：contract.packages 里没有它（风格包只有 md3 / harmony），
     // 所以这里放行 dual，其余仍必须是 contract 里登记过的包。
-    if (templateArg !== DUAL_TEMPLATE && (!contract.packages || !contract.packages[templateArg])) {
+    // S6b-2 迁移期：s6b2 与 dual 一样是**装配档**（不是风格包），contract.packages 里没有它。
+    const assemblyTemplates = [DUAL_TEMPLATE, S6B2_TEMPLATE];
+    if (!assemblyTemplates.includes(templateArg) && (!contract.packages || !contract.packages[templateArg])) {
       fail(['--template ' + templateArg + ' 不是 contract 里的包（可用：' + Object.keys((contract && contract.packages) || {}).join(' / ') + ' / ' + DUAL_TEMPLATE + '）']);
     }
     for (const host of hosts) {
