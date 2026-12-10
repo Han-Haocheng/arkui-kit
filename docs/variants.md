@@ -63,22 +63,18 @@
 | `KitDivider` | M3 `Divider` | 线宽两套都是 `AppTheme.strokeWidth`（1vp）；颜色取 `outlineVariant`——harmony-next 即官方 `comp_divider`（`#33000000` 明 / `#33FFFFFF` 暗） | token 存 vp 不是物理 px，高密度屏上比 1px 略粗（未验证） |
 | `KitIcon` | M3 无独立组件（图标随宿主组件） | 颜色角色沿用 M3 语义映射；harmony-next 的次级图标落到 `onSurfaceVariant` = `font_secondary` `#99000000`（半透明） | 图标是否带 `accessibilityText`、读屏顺序，只能人测 |
 | `KitRadio` | M3 `Radio` | 用 `Circle` 形状画，无圆角 token 参与；选中过渡曲线换成 spring 参数 | 圆点尺寸、命中区与选中态观感，只能人测 |
-| `KitSkeletonBar` | M3 无骨架屏组件（用加载占位惯例） | 圆角 `radius.sm` 两套同为 8；骨架条动画曲线不在 token 里，两套无差异 | 骨架条动画节奏与占位比例，只能人测 |
 | `KitSlider` | M3 `Slider` | 圆角 `radius.full` 同值；材质由系统在 Slider 生效位自动出，组件侧无 prop | 拖拽手感、thumb 热区、材质是否真的出，只能人测 |
 | `KitSpinner` | M3 `CircularProgressIndicator`（不确定进度） | 用系统 `LoadingProgress`，两套无 token 差异 | 旋转观感与配色，只能人测 |
 | `KitSwitch` | M3 `Switch` | 圆角 `radius.full` 同值；状态过渡曲线换成 spring 参数；材质由系统在 Toggle 生效位自动出 | off track 与底色的对比度（第 11 道门禁的 known 项）、48vp 热区，只能人测 |
 | `KitText` | M3 typescale（15 档） | 字号逐档不同（displayLarge 57→56、headlineLarge 32→30、titleLarge 22→18、labelLarge 14→12）；颜色走 `font_primary` / `font_secondary` / `font_tertiary` 的半透明（#E5 / #99 / #66） | 行高与字距官方未定义（本仓按 1.15–1.4 档给，非权威）；系统字号 200% 下的换行与截断、半透明前景叠在图片或材质上，只能人测 |
-| `KitCardHeader` | M3 无独立组件（`Card` 的标题区） | 标题取官方 Title 档（18 / 16 / 14），与 M3 的 22 / 16 / 14 不同；不参与圆角与阴影 | 标题与整卡圆角的对齐是视觉判断，只能人测 |
 | `KitChip` | M3 `Chip`（assist / filter / input） | 圆角 `radius.sm` 两套同为 8；容器色取 `background_secondary` / `background_tertiary`；选中过渡曲线换成 spring | 选中与未选中的层级差、描边在深色底上够不够亮，只能人测 |
 | `KitFormField` | M3 `OutlinedTextField` / `FilledTextField` | 圆角 `radius.md`（12→16）；描边色 `outline` = harmony-next `font_tertiary` `#66000000`（半透明）；禁用仍按整节点 0.38 近似 | 输入法弹起、光标色（系统默认值不是品牌色）、焦点层观感，只能人测 |
 | `KitListItem` | M3 `List item` | 圆角 `radius.lg`（16→20）；容器色 `background_secondary`；状态过渡曲线换成 spring | 48vp 行高命中区与实际点击反馈，只能人测 |
 | `KitMenu` | M3 `Menu` | 圆角 `radius.xs` 同为 4；阴影归 0 并改画 1vp 线（level2）；展开曲线 `standardDecelerate` 换成 spring | 弹出位置与屏幕边界避让、菜单项命中区，只能人测 |
 | `KitSearchField` | M3 `Search bar` | 圆角 `radius.full` 同值；容器 `background_secondary`、描边 `outline`（半透明） | 输入框源码声明高 32vp 小于 48vp（第 13 道门禁的已知缺口，靠父级外扩）；真实可点范围只能人测 |
 | `KitSegmentedControl` | M3 `SegmentedButton` | 圆角 `radius.full` 同值（内外两处）；选中容器色 `background_secondary` | 分段等宽与文字截断，只能人测 |
-| `KitSnackbar` | M3 `Snackbar` | 外框 `radius.full`、内层 `radius.xs`；阴影归 0 并改画 1vp 线（level2） | 出现时长、安全区与底部手势区避让，只能人测 |
 | `KitTooltip` | M3 `Plain tooltip` | 圆角 `radius.xs` 同为 4；阴影取 level2 的 radius / color / offsetY（harmony-next 全 0）并改画 1vp 线 | 触发时机与自动消失、气泡避让，只能人测 |
 | `KitBottomSheet` | M3 `Bottom sheet`（modal） | 上两角圆角 `radius.xl`（28→32）；阴影换成 `Thick` 材质（半模态转场生效位） | 拖拽高度档位、材质模糊观感，只能人测 |
-| `KitCard` | M3 `Card`（elevated / filled / outlined） | 圆角 `radius.lg`（16→20）；阴影 level2 归 0 并改画 1vp 线；elevated 变体的 level1 阴影同样归零 | 卡片与宿主底色的分层，只能人测（正文区不是材质生效位） |
 | `KitDialog` | M3 `Dialog`（basic） | 圆角 `radius.xl`（28→32）；阴影换成 `UltraThick` 材质（弹窗类全页面生效位） | 材质模糊观感、0.4 遮罩的对比，只能人测；材质只在 entry 模块可开 |
 | `KitDrawer` | M3 `NavigationDrawer`（modal drawer） | 圆角 `radius.lg`（16→20，贴边侧仍为 0）；阴影 level0 / level1 归 0 并改画 1vp 线；模态档走 `bindSheet` 的 `SheetType.SIDE` 出 `Thick` 材质 | 侧滑几何、手势边缘区、材质观感，只能人测；标准档是常驻自绘面板，不在官方生效位 |
 | `KitNavigationBar` | M3 `NavigationBar` | 两处圆角：`radius.full` 与 `radius.lg`（16→20）；当前项指示器色 `background_secondary` | 底部条与系统手势区重叠，只能人测 |
@@ -101,7 +97,7 @@
   props 一律有默认值、可省略；组件只上报意图（`onSelect` / `onChange` / `onToggle`），状态由调用方用
   `@State` 持有并回写。
 - **结论**：两者不能同时成立。给既有组件加一个 `@Link` prop = 把该组件的**全部既有调用方**改成双向传参
-  （破坏性变更），而 31 个受控组件正是按「props 全可选」发布的口径。所以输入类组件一律用
+  （破坏性变更），而 27 个受控组件正是按「props 全可选」发布的口径。所以输入类组件一律用
   **父持 `@State` + `@Prop` 传入 + 回调回写** 这一种形状，两个方向都能跑通：
 
 ```ets

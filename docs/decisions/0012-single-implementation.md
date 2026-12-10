@@ -181,3 +181,25 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 - 官方能力判断部分沿用 ADR 0009 记录的行号，本轮未逐个重新打开 d.ts 复验。
 - 「官方件能承载」的判定是按组件逐条设备无关推的，尚未按 MD3 官方规范逐项量化保真差距。
 - 下游消费方（legado-harmony）的迁移成本未量化。
+
+---
+
+## 追加：S6b-2 / S6b-3 落地登记（只增不改；依据 #209 评论区 #7593258785 / #7594055053 与实测）
+
+### 落地事实
+
+1. **统一入口已实装并随包发布**：`packages/core/kit-core/Index.ets` 转出唯一实现包 `@arkui-kit/kit` 的名字；demo 的 `@arkui-kit/*` 依赖集恰为 `{core, kit}`（`demo/templates.json` 的 `installed=["core","kit"]`），demo 源码 0 处直连 `@arkui-kit/md3` / `@arkui-kit/harmony`。
+2. **demo 引用面 = core ∪ kit**（用户 2026-12-07 拍板，见补充裁定 #7583958333 §一）：不再要求「demo 只从 core 引入」，外部消费方仍只经 core（决定 7 不变）。demo 从 `@arkui-kit/kit` 取组件与运行时入口——core 的 `.d.ets` 转出在消费方解析为 `any`（实测：`KitText` 从 core 改 kit 后该文件错误清零）。
+3. **overrides 落工程级**：`packages/core/kit-core/oh-package.json5` 的 kit 依赖用**版本号**声明（`"0.19.0"`；`file:` 会被写进 HAR 内嵌清单、消费方解包后失效），本地解析由**工程级** overrides 指到预构建 HAR：`packages/core/oh-package.json5` 与 `demo/oh-package.json5`。依据：ohpm 官方文档《oh-package.json5》overrides 节「overrides 必须配置在项目级别的 oh-package.json5 中，配置在模块级别……不会生效」（取证 2026-12-11，见 #7593258785 §B②）+ ohpm 实测 WARN `Only project-level "overrides" is supported`。裁定登记：#7478623982 §二的「demo 的 oh-package.json5 配 overrides」更正为「demo 工程级（`demo/oh-package.json5`）」，语义（指本地 HAR）不变。
+4. **T3a 门限校准 = 15**：demo 下 `from '@arkui-kit/(core|kit)'` 的导入文件集 = 15，且 15/15 全命中（覆盖 100%）；`nav.generated.ets` 无任何 `@arkui-kit` import，故不可能命中——原 ≥16 门限用错分母（#7593258785 §B①）。
+5. **第 17 道判据 4a 终态口径 = demo import ⊆ core ∪ kit 公开导出**（`docs/ci.md` 直写）；check-contract 的适配层 A 类迁移分支随生成物退场删除，B 类（两包入口仍导出 → 契约未登记只记 WARN）保留到删除波次。
+
+### 波次与边界（#7594055053 (7) 指令）
+
+- 顺序：**S6b-3 清理笔 → S6b-4a kit a11y 补齐笔**（分析真缺 vs 官方原生承载 → 按 md3 同款判据补齐 → 迁 `check-a11y-touch` 根 → 门禁真绿）→ **S6b-4b 两包收窄笔**（删两包组件源码、Index 收窄、契约重登记、md3 `AppMaterial` 残留清、`DEPRECATIONS.md` 两条到期清、`check-a11y-contrast` 差集重判、`gen-schemes` 取消、B 类迁移标记清零、token 数据终局布局定案）。
+- S6b-3 中间态：6 个 md3-only 扫描根中 3 个已迁到实现包根（`check-layout-stability` / `facts-report` / `check-variant-map`）；`check-a11y-touch` 留旧根（kit 17 组件 59 处 a11y 欠账，归 S6b-4a）；`check-a11y-contrast` 与 `gen-schemes` 随删除波次处理（token 数值真源不动）。
+- spec §4 的 4 条 not-provided 契约（`KitCard` / `KitCardHeader` / `KitSkeletonBar` / `KitSnackbar`）与 §0.1 登记同笔删除，**编号保留空洞**；§4 头注保留可追溯的 not-provided 登记（能力位查 `KitCaps.ets` 与 `docs/api/README.md`，none 行见 `shared/theme/carriers.*.json`）。
+
+### 未验证（需人测）
+
+- 本架构调整全程未做设备 / 模拟器实测：官方载体换过去的真实观感、a11y 读屏与 48vp 热区手感、底栏 `barFloatingStyle.systemMaterial` 的材质观感，均未验收。
