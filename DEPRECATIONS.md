@@ -27,7 +27,7 @@
 |---|---|---|---|---|
 | `KitThemeShell` | `packages/kit/kit/src/main/ets/runtime/KitThemeShell.ets` | 0.21.0 | overdue | #209 |
 
-**当前 1 条（`overdue`）。** `KitThemeShell` 的计划移除版本 0.21.0 **已到期而未移除**：按 §1 规则 3 改记 `overdue` 并继续绑 #209（移除属对外契约变更，要先有裁决，不在版本笔里顺手删）。0.19.0（issue #182）登记的两条已在 **0.20.0** 移除 0.19.0（issue #182）登记的两条已在 **0.20.0** 移除（S6b-4b / #220）：两包退化为数据包后，`Md3ThemeMode` 过渡别名与两包导出的 `KitStyleId` 都不再有对外契约意义，源码 `@deprecated` 与登记行同笔清；第 14 道读数为 `deprecated=0 registered=0 overdue=0`。风格 id 的单一真源仍是 `@arkui-kit/core` 的 `kit.style`（包内同名类型已改为不导出的私有类型）。
+**当前 1 条（`overdue`）。** `KitThemeShell` 的计划移除版本 0.21.0 **已到期而未移除**：按 §1 规则 3 改记 `overdue` 并继续绑 #209（移除属对外契约变更，要先有裁决，不在版本笔里顺手删）。0.19.0（issue #182）登记的两条已在 **0.20.0** 移除（S6b-4b / #220）：两包退化为数据包后，`Md3ThemeMode` 过渡别名与两包导出的 `KitStyleId` 都不再有对外契约意义，源码 `@deprecated` 与登记行同笔清；第 14 道读数为 `deprecated=0 registered=0 overdue=0`。风格 id 的单一真源仍是 `@arkui-kit/core` 的 `kit.style`（包内同名类型已改为不导出的私有类型）。
 
 ## 3. 已移除记录
 
