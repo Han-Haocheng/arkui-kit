@@ -191,7 +191,7 @@ export struct OrganismsPage {
 
             DemoSection({
               title: 'NavigationRail · 折叠档 80vp',
-              hint: 'isExpanded=true → M3 展开档 256vp；导航只回答「去哪」，不收内容槽、不切内容、只回调 onSelect。'
+              hint: 'isExpanded=true → M3 展开档 256vp；导航只回答「去哪」，不收内容槽、不切内容、只回调 onSelect。',
             }) {
               Row({ space: AppTheme.spacing.md }) {
                 KitNavigationRail({
@@ -227,7 +227,7 @@ export struct OrganismsPage {
 
             DemoSection({
               title: 'Progress · 线性确定 / 波浪 / 直线 / 不确定 / 环形',
-              hint: '默认波幅：md3 = 官方 ActiveWaveAmplitude 3vp（容器高自动取 4+2x3 = 10vp）；鸿蒙包的 KitProgress 无波浪能力（KIT_CAPS.wave=false），同一调用落到官方 Progress 即直线。'
+              hint: 'md3 = 波浪默认形态（振幅取 token 3vp，容器高自动 4+2x3 = 10vp，自绘经拍板豁免）；harmony 风格 waveProgress=false → 同一调用落到官方 Progress 线性（不自绘波浪，如实标注不假装生效）',
             }) {
               KitProgress({ value: 0.4, type: KitProgressType.Linear })
               if (KIT_CAPS.wave) {
@@ -275,7 +275,7 @@ export struct OrganismsPage {
 
             DemoSection({
               title: '模态浮层 · 抽屉 / 侧板 / 底部弹层 / 对话框',
-              hint: '四者都由组件自己接管遮罩、滑入与关闭，宿主只翻布尔开关。'
+              hint: '四者都由组件自己接管遮罩、滑入与关闭，宿主只翻布尔开关。',
             }) {
               Row({ space: AppTheme.spacing.md }) {
                 KitButton({

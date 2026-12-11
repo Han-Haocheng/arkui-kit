@@ -129,6 +129,20 @@ function maskSource(text) {
 //   只能统计 @Builder 数量供人审，不能判红。
 // S6b-4b：两包退化为数据包，鸿蒙风格 = token 数值维度（无第二份实现），本维与实现包同树。
 const HARMONY_ETS = join(ROOT, 'packages/kit/kit/src/main/ets');
+/**
+ * 文件级白名单（S6b-5 裁定 #7608424136 (b)(ii)）：被列文件**仅跳过 draw-primitive 一条规则**，
+ * overlay / content-modifier / draw-modifier 三条仍判（translate 方案用不到，若实现确需另行裁决）。
+ * 只许经裁决增删条目；每项必须写 reason + 裁定链接。当前恰 1 项（MD3 波浪默认形态自绘例外获批）。
+ */
+const DRAW_PRIMITIVE_WHITELIST = [
+  {
+    file: 'packages/kit/kit/src/main/ets/organisms/ProgressWave.ets',
+    reason: 'MD3 进度条波浪默认形态自绘（用户 2026-12-11 拍板；ADR 0012 追加节登记自绘例外的精确范围）',
+    ruling: 'https://github.com/Han-Haocheng/arkui-kit/issues/209#issuecomment-7608424136'
+  }
+];
+const DRAW_WHITELIST_FILES = new Set(DRAW_PRIMITIVE_WHITELIST.map((w) => w.file));
+
 const HARMONY_RULES = [
   {
     id: 'draw-primitive',
@@ -158,6 +172,8 @@ function scanHarmony() {
       for (const rule of HARMONY_RULES) {
         rule.re.lastIndex = 0;
         if (!rule.re.test(line)) continue;
+        const relFile = relative(ROOT, file).split('\\').join('/');
+        if (rule.id === 'draw-primitive' && DRAW_WHITELIST_FILES.has(relFile)) continue;
         offenders.push({
           file: relative(ROOT, file).split('\\').join('/'),
           line: i + 1,

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "note": "三包版本锁步的单一真源（ADR 0010 §1）：发版只改本文件，再由各版本源同步校验。version 与 packages 里三包版本必须全等——只 bump 一包等同分叉，第 14 道 check-release.mjs 会 FAIL。",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "packages": {
-    "@arkui-kit/md3": "0.20.0",
-    "@arkui-kit/harmony": "0.20.0",
-    "@arkui-kit/core": "0.20.0"
+    "@arkui-kit/md3": "0.21.0",
+    "@arkui-kit/harmony": "0.21.0",
+    "@arkui-kit/core": "0.21.0"
   }
 }

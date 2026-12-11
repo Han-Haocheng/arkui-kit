@@ -213,4 +213,12 @@ demo/             唯一 HAP 宿主，只 import core 的统一面
 
 ### 未验证（需人测）
 
+### 追加（S6b-5 波浪笔，2026-12-11；裁定 #7608424136）
+
+1. **拍板登记（2026-12-11 用户）**：波浪是 MD3 进度条的**默认形态**、不是可替换样式——保真度缺口必须补齐；**自绘载体例外获批**。同时取代 2026-12-05「可选变体、默认关闭」旧工程定位（#7593258785 的波浪挂起项就此销账）。
+2. **取代关系**：本拍板在「波浪」一项上取代**决定 6**（本文件 :43「官方件承载不了的能力不做，不补自绘」）与 **:119**（Progress 波浪行）；:43 / :119 原文不动，本节声明 supersede。
+3. **例外范围精确**：仅 **KitProgress 的波浪轨道自绘**（md3 风格默认形态；唯一自绘文件 `packages/kit/kit/src/main/ets/organisms/ProgressWave.ets`，门禁 10 文件级白名单仅豁免 draw-primitive 一条规则）；决定 6 其余全部不动（其他官方承载不了的能力仍不做、不自绘）；**鸿蒙风格禁自绘不受影响**（harmony 档 `waveProgress=false`，走官方 Progress——单实现内按风格能力位查表降级）。
+4. **停止点（stopIndicator）不在拍板范围**：维持 :119 处置与能力位 false，列后续待办。
+5. **参数权威**：`docs/facts/md3-progress-indicator.md` §4（androidx-main 41.1.19，2026-12-06 取证：amplitude 3dp / wavelength 40·20dp / height 10dp / trackGap 4dp / waveCycleDuration 1000ms / waveSpeed = 1 波长/秒）。实现口径：Shape + `Path.commands` 正弦折线 + 整条波带 `translate` 推相位（**不对 d 插值**，SDK 未声明可插值）；零字面参数（全经 E6 通道 `kitCarrierWave` 取 token）；逃生口 `waveAmplitude=0` 收平回平轨。
+
 - 本架构调整全程未做设备 / 模拟器实测：官方载体换过去的真实观感、a11y 读屏与 48vp 热区手感、底栏 `barFloatingStyle.systemMaterial` 的材质观感，均未验收。

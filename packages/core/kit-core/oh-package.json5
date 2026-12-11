@@ -1,6 +1,6 @@
 {
   "name": "@arkui-kit/core",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "arkui-kit 契约骨架包（HAR）：只出两套模板共用的 KitMode / KitCaps / KitConfig / KitTemplateInfo，不含组件",
   // 入口：与 md3 / harmony 同口径，main 指**源码**入口 Index.ets（oh-package.json5 模块级字段表把 main 列为必选）；
   // byteCodeHAR（5.0.3.800 起默认）的包内清单由 hvigor 生成为 types: Index.d.ts，不声明 types。

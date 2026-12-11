@@ -182,6 +182,7 @@ function md3Rows(): Map<string, KitCarrierRow> {
   const r16Map: Map<string, string> = new Map<string, string>()
   r16Map.set('track', 'backgroundColor:#E7E0EC')
   r16Map.set('value', 'color:#6750A4')
+  r16Map.set('waveEnabled', 'true')
   const r16: KitCarrierRow = new KitCarrierRow('Progress', r16Map)
   rows.set('KitProgress', r16)
   const r17Map: Map<string, string> = new Map<string, string>()
@@ -381,6 +382,7 @@ function harmonyRows(): Map<string, KitCarrierRow> {
   const r16Map: Map<string, string> = new Map<string, string>()
   r16Map.set('track', 'backgroundColor:#E5E5EA')
   r16Map.set('value', 'color:#0A59F7')
+  r16Map.set('waveEnabled', 'false')
   const r16: KitCarrierRow = new KitCarrierRow('Progress', r16Map)
   rows.set('KitProgress', r16)
   const r17Map: Map<string, string> = new Map<string, string>()
@@ -1259,6 +1261,28 @@ function colorSchemeHarmony(): Map<string, KitColorSchemeHarmony> {
   })
   return out
 }
+/** E6 波形参数（Md3）：键 = token 名，值 = vp / ms。 */
+function wavesMd3(): Map<string, number> {
+  const m: Map<string, number> = new Map<string, number>()
+  m.set('waveAmplitude', 3)
+  m.set('waveWavelength', 40)
+  m.set('waveWavelengthIndeterminate', 20)
+  m.set('waveHeight', 10)
+  m.set('trackGap', 4)
+  m.set('waveCycleDuration', 1000)
+  return m
+}
+/** E6 波形参数（Harmony）：键 = token 名，值 = vp / ms。 */
+function wavesHarmony(): Map<string, number> {
+  const m: Map<string, number> = new Map<string, number>()
+  m.set('waveAmplitude', 3)
+  m.set('waveWavelength', 40)
+  m.set('waveWavelengthIndeterminate', 20)
+  m.set('waveHeight', 10)
+  m.set('trackGap', 4)
+  m.set('waveCycleDuration', 1000)
+  return m
+}
 
 const ELEVATIONS_MD3: Map<string, KitElevationMd3> = elevationsMd3()
 const ELEVATIONS_HARMONY: Map<string, KitElevationHarmony> = elevationsHarmony()
@@ -1266,6 +1290,8 @@ const DURATIONS_MD3: Map<string, number> = durationsMd3()
 const DURATIONS_HARMONY: Map<string, number> = durationsHarmony()
 const EASINGS_MD3: Map<string, string> = easingsMd3()
 const EASINGS_HARMONY: Map<string, string> = easingsHarmony()
+const WAVES_MD3: Map<string, number> = wavesMd3()
+const WAVES_HARMONY: Map<string, number> = wavesHarmony()
 const TYPESTYLES_MD3: Map<string, KitTypeStyleMd3> = typeStylesMd3()
 const TYPESTYLES_HARMONY: Map<string, KitTypeStyleHarmony> = typeStylesHarmony()
 const SCHEMES_MD3: Map<string, KitCarrierPalette> = schemesMd3()
@@ -1296,6 +1322,13 @@ export function kitCarrierDuration(style: string, key: string, fallback: number)
 export function kitCarrierEasing(style: string, key: string, fallback: string): string {
   const table: Map<string, string> = style === 'harmony' ? EASINGS_HARMONY : EASINGS_MD3
   const hit: string | undefined = table.get(key)
+  return hit === undefined ? fallback : hit
+}
+
+/** E6：取波形参数（键 = progress.waveAmplitude | waveWavelength | waveWavelengthIndeterminate | waveHeight | trackGap | waveCycleDuration）。 */
+export function kitCarrierWave(style: string, key: string, fallback: number): number {
+  const table: Map<string, number> = style === 'harmony' ? WAVES_HARMONY : WAVES_MD3
+  const hit: number | undefined = table.get(key)
   return hit === undefined ? fallback : hit
 }
 

@@ -667,6 +667,42 @@ if (typoSeen.length === 2) {
   typographyStats.push('tiers=?', 'linear=?');
 }
 
+// ---- 4c'：能力位 per-style 真值表（S6b-5 裁定 #7608424136 (b) 连带；原 4a–4d 已随生成物退场）----
+// 真值口径：KitCaps.ets 的 CAPS map 逐风格声明——能力位是「组件能否提供某形态」的唯一登记。
+// waveProgress 是风格层能力：md3 = true（波浪 = MD3 进度条默认形态，(c)），harmony = false（鸿蒙禁自绘，走官方线性）。
+const CAPS_TRUTH = [{ cap: 'waveProgress', md3: true, harmony: false }];
+const CAPS_FILE = 'packages/kit/kit/src/main/ets/KitCaps.ets';
+{
+  const capsPath = join(ROOT, CAPS_FILE);
+  const capsText = existsSync(capsPath) ? readFileSync(capsPath, 'utf8') : '';
+  for (const row of CAPS_TRUTH) {
+    for (const style of ['md3', 'harmony']) {
+      const want = row[style];
+      const m = new RegExp(style + "\\.set\\('" + row.cap + "', (true|false)\\)").exec(capsText);
+      if (m === null) {
+        fail(CAPS_FILE, null, 'caps-missing', style + ' 未登记能力位 ' + row.cap + '（真值表要求 ' + want + '）');
+      } else if ((m[1] === 'true') !== want) {
+        fail(CAPS_FILE, null, 'caps-truth', style + ' 的 ' + row.cap + ' = ' + m[1] + '，真值表要求 ' + want + '（S6b-5 裁定 (c)）');
+      }
+    }
+  }
+  // 两侧对拍（策略表运行面 ↔ KitCaps 登记面）：组件读不到 kit-root，故两个面必须逐风格同值。
+  for (const style of ['md3', 'harmony']) {
+    const carriersPath = join(ROOT, 'shared/theme/carriers.' + style + '.json');
+    let slot = null;
+    if (existsSync(carriersPath)) {
+      const doc = JSON.parse(readFileSync(carriersPath, 'utf8'));
+      const row = (doc.components || []).find((c) => c.component === 'KitProgress');
+      slot = row && row.styleMap ? row.styleMap.waveEnabled : null;
+    }
+    const m = new RegExp(style + "\\.set\\('waveProgress', (true|false)\\)").exec(capsText);
+    if (slot !== null && m !== null && (slot === 'true') !== (m[1] === 'true')) {
+      fail(CAPS_FILE, null, 'caps-stylemap-drift', style + ' 的载体策略表 waveEnabled=' + slot + ' 与 KitCaps 的 waveProgress=' + m[1] + ' 不一致');
+    }
+  }
+}
+
+
 // ------------------------------------------------ 输出
 const md3Count = sets.has('md3') ? sets.get('md3').declared.size : 0;
 const harmonyCount = sets.has('harmony') ? sets.get('harmony').declared.size : 0;
