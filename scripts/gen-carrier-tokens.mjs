@@ -55,6 +55,7 @@ const STYLES = [
 ];
 
 const FALLBACK = '#000000';
+const WAVE_KEYS = ['waveAmplitude', 'waveWavelength', 'waveWavelengthIndeterminate', 'waveHeight', 'trackGap', 'waveCycleDuration'];
 const TOKEN_REF = /^([a-zA-Z]+):<token>\.([A-Za-z0-9]+)$/;
 
 function readJson(rel) {
@@ -275,6 +276,24 @@ function e5(classSuffix, tokens) {
   return L.join('\n');
 }
 
+
+/** E6：波形参数（S6b-5 裁定 #7608424136 (d)）——投影 tokens.progress 的波形组。
+ *  harmony 档取中性值 0（不消费；第 1 道键集纪律要求同键集），是否消费由能力位 waveProgress 决定。
+ *  真源键：progress.waveAmplitude / waveWavelength / waveWavelengthIndeterminate / waveHeight / trackGap / waveCycleDuration。 */
+function e6(classSuffix, tokens) {
+  const p = tokens.progress || {};
+  const L = [];
+  L.push('/** E6 波形参数（' + classSuffix + '）：键 = token 名，值 = vp / ms。 */');
+  L.push('function waves' + classSuffix + '(): Map<string, number> {');
+  L.push('  const m: Map<string, number> = new Map<string, number>()');
+  for (const k of WAVE_KEYS) {
+    const v = Number(p[k]);
+    L.push('  m.set(' + q3(k) + ', ' + (Number.isFinite(v) ? v : 0) + ')');
+  }
+  L.push('  return m');
+  L.push('}');
+  return L.join('\n');
+}
 
 /** E4b：颜色角色集合（class 形态，字段 = E4 表里的实际角色键；ArkTS 不接受 Record 点号取值）。 */
 function e4b(classSuffix, tokens) {
@@ -499,9 +518,11 @@ function build() {
   const e5har = e5('Harmony', readJson(STYLES[1].tokens));
   const e4bmd3 = e4b('Md3', readJson(STYLES[0].tokens));
   const e4bhar = e4b('Harmony', readJson(STYLES[1].tokens));
+  const e6md3 = e6('Md3', readJson(STYLES[0].tokens));
+  const e6har = e6('Harmony', readJson(STYLES[1].tokens));
 
   const runtime = [
-    e1md3, e1har, e2md3, e2har, e3md3, e3har, e4md3, e4har, e5md3, e5har, e4bmd3, e4bhar,
+    e1md3, e1har, e2md3, e2har, e3md3, e3har, e4md3, e4har, e5md3, e5har, e4bmd3, e4bhar, e6md3, e6har,
     '',
     'const ELEVATIONS_MD3: Map<string, KitElevationMd3> = elevationsMd3()',
     'const ELEVATIONS_HARMONY: Map<string, KitElevationHarmony> = elevationsHarmony()',
@@ -509,6 +530,8 @@ function build() {
     'const DURATIONS_HARMONY: Map<string, number> = durationsHarmony()',
     'const EASINGS_MD3: Map<string, string> = easingsMd3()',
     'const EASINGS_HARMONY: Map<string, string> = easingsHarmony()',
+    'const WAVES_MD3: Map<string, number> = wavesMd3()',
+    'const WAVES_HARMONY: Map<string, number> = wavesHarmony()',
     'const TYPESTYLES_MD3: Map<string, KitTypeStyleMd3> = typeStylesMd3()',
     'const TYPESTYLES_HARMONY: Map<string, KitTypeStyleHarmony> = typeStylesHarmony()',
     'const SCHEMES_MD3: Map<string, KitCarrierPalette> = schemesMd3()',
@@ -539,6 +562,13 @@ function build() {
     'export function kitCarrierEasing(style: string, key: string, fallback: string): string {',
     '  const table: Map<string, string> = style === \'harmony\' ? EASINGS_HARMONY : EASINGS_MD3',
     '  const hit: string | undefined = table.get(key)',
+    '  return hit === undefined ? fallback : hit',
+    '}',
+    '',
+    '/** E6：取波形参数（键 = progress.waveAmplitude | waveWavelength | waveWavelengthIndeterminate | waveHeight | trackGap | waveCycleDuration）。 */',
+    'export function kitCarrierWave(style: string, key: string, fallback: number): number {',
+    '  const table: Map<string, number> = style === \'harmony\' ? WAVES_HARMONY : WAVES_MD3',
+    '  const hit: number | undefined = table.get(key)',
     '  return hit === undefined ? fallback : hit',
     '}',
     '',
@@ -627,6 +657,15 @@ function audit() {
         const hit = keySets.some((k) => k.keys.has(role));
         if (!hit) missing.push({ style: st.id, component: row.component, slot, role });
       }
+    }
+  }
+  // E6 值级对拍（S6b-5 裁定 (d)）：两档 tokens 的 progress 波形组必须存在且为数值（第 1 道键集纪律）。
+  for (const st of STYLES) {
+    const tokens = readJson(st.tokens);
+    const p = tokens.progress || {};
+    for (const k of WAVE_KEYS) {
+      total += 1;
+      if (typeof p[k] !== 'number') missing.push({ style: st.id, component: 'progress', slot: k, role: 'progress.' + k });
     }
   }
   return { total, missing };
