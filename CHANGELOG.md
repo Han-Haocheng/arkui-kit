@@ -7,7 +7,13 @@
 
 ## [Unreleased]
 
-当前版本：0.20.0
+当前版本：0.21.0
+
+### Added
+
+- **进度条波浪 = MD3 默认形态（S6b-5 / #223，裁定 #7608424136）**：`KitProgress` 线性确定档在 **md3 风格**下默认渲染波浪（自绘例外经用户 2026-12-11 拍板批准），鸿蒙风格维持官方线性（能力位 `waveProgress=false`）。实现收敛到单一新文件 `organisms/ProgressWave.ets`（Shape + `Path.commands` 正弦折线 + 整条波带 `translate` 推相位，**不插值 d**；零字面参数——振幅 / 波长 / 容器高 / 周期全部经新 E6 通道 `kitCarrierWave` 取 `tokens.progress` 波形组，颜色走 `kitCarrierColor`，圆角走 `kitCarrierRadius`）；逃生口 `waveAmplitude=0` 收平回平轨，官方包络（value ≤10% 或 ≥95% 归 0）照旧生效。门禁 10 对该文件只豁免 draw-primitive 一条规则（白名单 1 项 + 裁定链接）；门禁 17 增判 per-style 能力位真值表（md3 true / harmony false）。
+- **token 通道 E6**：`gen-carrier-tokens` 新增波形组投影（`KIT_WAVE_<style>` 表 + `kitCarrierWave` 取值函数），`--check` 仍按字节对拍生成物，`--audit` 扩展为逐风格校验 `progress` 波形组存在且为数值；**真源键不新增**（沿用既有 `progress` 组），harmony 侧数值维持与真源一致（该文件由 `gen-harmony-next-tokens` 从真源投影，不手改）。
+- **能力位**：`KIT_CAPS.wave`（库级）翻 true（demo 门控用）；`carriers.md3.json` 的 `notCarried` 移除 `waveProgress`（`stopIndicator` 保留待办）。
 
 ### Breaking
 

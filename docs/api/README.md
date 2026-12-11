@@ -18,8 +18,8 @@
 | `snackbar` | `KitSnackbar` | `false` | 载体策略表 pool=none（ADR 0009 §2）+ ADR 0012 决定 6 |
 | `cardHeader` | `KitCardHeader` | `false` | 载体策略表 pool=none（ADR 0009 §2）+ ADR 0012 决定 6 |
 | `card` | `KitCard` | `false` | 载体策略表 pool=none（ADR 0009 §2）+ ADR 0012 决定 6 |
+| `waveProgress` | — | `true（md3）/ false（harmony）` | MD3 进度条默认形态（S6b-5 裁定 (c)）：md3 自绘例外，harmony 走官方线性 |
 | `indeterminate` | — | `false` | 官方件无此形态（ADR 0009 §2） |
-| `waveProgress` | — | `false` | 官方件无此形态（ADR 0009 §2） |
 
 约束：只覆盖 `export struct`（对外契约）；`@CustomDialog` 内部面板、`@State` 等实现细节不上表；解析不可靠的组件整件跳过并在表里标 `TODO`，不会输出错表。
 

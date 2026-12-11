@@ -747,7 +747,9 @@ function renderReadme(components) {
     for (const row of notProvided) {
       L.push("| " + BT + row[0] + BT + " | " + BT + row[1] + BT + " | " + BT + "false" + BT + " | 载体策略表 pool=none（ADR 0009 §2）+ ADR 0012 决定 6 |");
     }
-    for (const extra of ["indeterminate（Checkbox 三态）", "waveProgress（Progress 波浪）"]) {
+    // S6b-5（裁定 #7608424136 (c)）：waveProgress 不再是「无此形态」，改为 per-style 真值行。
+    L.push("| " + BT + "waveProgress" + BT + " | — | " + BT + "true（md3）/ false（harmony）" + BT + " | MD3 进度条默认形态（S6b-5 裁定 (c)）：md3 自绘例外，harmony 走官方线性 |");
+    for (const extra of ["indeterminate（Checkbox 三态）"]) {
       L.push("| " + BT + extra.split("（")[0] + BT + " | — | " + BT + "false" + BT + " | 官方件无此形态（ADR 0009 §2） |");
     }
   }
