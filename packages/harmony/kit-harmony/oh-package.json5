@@ -1,6 +1,6 @@
 {
   "name": "@arkui-kit/harmony",
-  "version": "0.21.0",
+  "version": "1.0.0",
   "description": "arkui-kit 鸿蒙风格组件库（HAR）：只用官方组件 + 样式属性，禁自绘（ADR 0010 §6）",
   // 入口：oh-package.json5 模块级字段表把 main 列为**必选**（「指定加载的入口文件」）。与 kit 同口径：
   // main 指**源码**入口，byteCodeHAR 的包内清单由 hvigor 生成为 types: Index.d.ets（5.0.3.800 起默认）。
