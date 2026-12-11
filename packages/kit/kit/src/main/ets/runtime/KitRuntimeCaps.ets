@@ -25,6 +25,6 @@ export const KIT_CAPS: KitCaps = {
   palettes: true,
   themeMode: true,
   styleSwitch: false,
-  wave: false,
+  wave: true,
   fontScale: true
 }

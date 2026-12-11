@@ -6,7 +6,9 @@
  *   - skeleton：骨架屏。两档载体策略表都是 pool: none（ADR 0009 §2:47 官方无骨架屏组件），
  *     故 KitSkeletonBar 不在实现包内，能力位恒 false。
  *   - indeterminate：Checkbox 三态。官方 Checkbox 只有选中/未选中，恒 false。
- *   - waveProgress：Progress 波浪（官方只有五种 ProgressType）。
+ *   - waveProgress：Progress 波浪（官方只有五种 ProgressType）。**md3 = true**（S6b-5：波浪是 MD3 进度条默认形态，
+ *     经裁定获批自绘例外——唯一自绘文件 organisms/ProgressWave.ets，门禁 10 文件级白名单仅豁免 draw-primitive）；
+ *     harmony = false（鸿蒙风格禁自绘，走官方 Progress 线性）。
  */
 const CAPS: Map<string, Map<string, boolean>> = new Map<string, Map<string, boolean>>()
 
@@ -16,7 +18,8 @@ function buildCaps(): Map<string, Map<string, boolean>> {
   const md3: Map<string, boolean> = new Map<string, boolean>()
   md3.set('skeleton', false)
   md3.set('indeterminate', false)
-  md3.set('waveProgress', false)
+  // S6b-5（裁定 #7608424136 (c)）：md3 的波浪是进度条**默认形态**（非可替换样式），能力位翻 true。
+  md3.set('waveProgress', true)
   // S4 载体冲突裁定：Snackbar / CardHeader 在两档都无 OpenHarmony 可实现载体 → 不实现、只登记。
   md3.set('snackbar', false)
   md3.set('cardHeader', false)

@@ -287,10 +287,10 @@
       },
       "styleMap": {
         "track": "backgroundColor:<token>.surfaceVariant",
-        "value": "color:<token>.primary"
+        "value": "color:<token>.primary",
+        "waveEnabled": "true"
       },
       "notCarried": [
-        "waveProgress",
         "stopIndicator"
       ],
       "styles": [
